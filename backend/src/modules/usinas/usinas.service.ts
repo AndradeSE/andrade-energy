@@ -4,6 +4,7 @@ import { configuracaoAutoleitura } from "../clientes/autoleituraConfig";
 import { conferirTransicaoParaCompensacao } from '../creditos/creditosPagos.service';
 import { cpfTitularPatch } from "./cpfTitularPatch";
 import { saldoCreditoInformado } from "./saldoAncora.policy";
+import { desempenhoFinanceiro } from "./desempenhoFinanceiro";
 import { receitaAtualDaCompetencia } from "./receitaDashboard.policy";
 import {
   buscarDashboardUsina,
@@ -841,6 +842,7 @@ export async function migrarUnidadesDaUsinaService(id: string, destinoUsinaId: s
 export async function obterDashboardUsina(
   id: string,
   empresaId?: string,
+  incluirDesempenho = false,
 ) {
   // Garante que salvar/mover/excluir uma UC seja refletido mesmo quando o app
   // consulta novamente a mesma usina sem trocar o contexto selecionado.
@@ -871,11 +873,23 @@ export async function obterDashboardUsina(
   }
   const competenciaAtual = competenciaAtualDaUsina();
   const fechamento = dashboard.historico?.find((item: any) => String(item.competencia ?? "").startsWith(competenciaAtual)) ?? dashboard.ultimo ?? null;
-  const { data: faturasAtuais, error: erroFaturasAtuais } = await supabase.from("faturas")
-    .select("referencia,status,valor_total,valor_total_unificado,cobrancas(status,pago_em)")
-    .eq("empresa_id", empresaId).eq("usina_id", id);
-  if (erroFaturasAtuais) throw erroFaturasAtuais;
+  const faturasAtuais: Record<string, any>[] = [];
+  const colunas = incluirDesempenho
+    ? "referencia,status,valor_total,valor_total_unificado,valor_usina,valor_andrade,base_calculo_kwh,tarifa_cheia,desconto_percentual,desconto_contratado_percentual,cobrancas(status,pago_em)"
+    : "referencia,status,valor_total,valor_total_unificado,cobrancas(status,pago_em)";
+  const tamanhoPagina = 500;
+  for (let inicio = 0; ; inicio += tamanhoPagina) {
+    const { data, error } = await supabase.from("faturas")
+      .select(colunas).eq("empresa_id", empresaId).eq("usina_id", id)
+      .order("id").range(inicio, inicio + tamanhoPagina - 1);
+    if (error) throw error;
+    faturasAtuais.push(...data);
+    if (data.length < tamanhoPagina) break;
+  }
   const receitaAtual = receitaAtualDaCompetencia(faturasAtuais ?? [], fechamento?.competencia ?? competenciaAtual, fechamento);
+  const desempenho = incluirDesempenho
+    ? { desempenho: desempenhoFinanceiro(faturasAtuais, competenciaAtual, Number(usina.investimento)) }
+    : {};
   const mediaAtual = await calcularProducaoMedia12Meses(id);
   usina.geracao_media = mediaAtual;
   const energiaAtual = Number(fechamento?.energia_gerada ?? 0);
@@ -895,6 +909,7 @@ export async function obterDashboardUsina(
       energiaDisponivel: alocacaoAtual.energia_disponivel,
       ocupacao: alocacaoAtual.ocupacao,
       ...receitaAtual,
+      ...desempenho,
       competencia: `${competenciaAtual.slice(5)}/${competenciaAtual.slice(0, 4)}`,
       status: "ABERTO",
     };
@@ -918,6 +933,7 @@ export async function obterDashboardUsina(
     ocupacao: alocacaoAtual.ocupacao,
 
     ...receitaAtual,
+    ...desempenho,
 
     competencia:
       `${String(fechamento.competencia).slice(5, 7)}/${String(fechamento.competencia).slice(0, 4)}`,

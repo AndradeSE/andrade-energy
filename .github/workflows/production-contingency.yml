@@ -1,0 +1,24 @@
+name: Contingência de produção
+
+on:
+  pull_request_target:
+    branches:
+      - codex/render-reserva-producao-20261024
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions: {}
+
+jobs:
+  production-contingency:
+    name: production-contingency
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Conferir executor ativo e prontidão das reservas
+        shell: bash
+        run: |
+          set -euo pipefail
+          netlify=$(curl --fail --silent --show-error --max-time 15 https://andrade-energy-api-reserva.netlify.app/health)
+          render=$(curl --fail --silent --show-error --max-time 15 https://andrade-energy-api-reserva-producao.onrender.com/health)
+          jq -e '.environment == "production" and .executor == "RENDER" and .contingency.readyForFailover == true' <<< "$netlify"
+          jq -e '.environment == "production" and .contingency.readyForFailover == true' <<< "$render"

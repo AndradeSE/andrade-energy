@@ -15,7 +15,7 @@ import { interpretarFatura } from "../../services/ocr/parser.service";
 import { identificarTipoGdDocumento, rotuloTipoGdDocumento } from "./tipoGdDocumento";
 
 const BUCKET = "faturas";
-export const VERSAO_LAYOUT_FATURA = "layout-20261016-v18";
+export const VERSAO_LAYOUT_FATURA = "layout-20261016-v19";
 export const VERSAO_RELATORIO_CALCULO = "relatorio-calculo-20261118-v10";
 const VERDE = "#107C5C";
 const VERDE_ESCURO = "#07533D";
