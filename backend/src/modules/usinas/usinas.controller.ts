@@ -158,6 +158,8 @@ export async function dashboardUsinaController(
     const data = await obterDashboardUsina(
       req.params.id,
       empresaIdDaRequisicao(req),
+      ["ADMIN", "GESTOR"].includes(String((req as any).usuario?.perfil ?? "").toUpperCase()) &&
+        !String((req as any).usuario?.papel_empresa ?? "").startsWith("COLABORADOR_"),
     );
 
     res.json(data);
