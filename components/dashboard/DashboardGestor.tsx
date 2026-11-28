@@ -1,3 +1,4 @@
+import { DesempenhoUsinaCard } from "./DesempenhoUsinaCard";
 import { IndicatorGradient } from "../ui/IndicatorGradient";
 import { INVERTER_INTEGRATIONS_ENABLED } from "../../config/appVariant";
 import { canViewServiceQuotas } from "../../utils/service-quota-access";
@@ -283,6 +284,7 @@ export default function DashboardGestor() {
           <Text style={{ color: "#881337" }}>Valor das faturas: {formatarMoeda(overdueTotal)}</Text>
           <Text style={{ color: "#881337" }}>Toque para conferir os pagamentos registrados e as cobranças desta usina.</Text>
         </Pressable> : overdueQuery.isError ? <Text accessibilityRole="alert" style={{ color: "#9F1239" }}>Não foi possível conferir as faturas vencidas. Atualize a página para tentar novamente.</Text> : null}
+        {!colaborador && data?.desempenho && <DesempenhoUsinaCard dados={data.desempenho} />}
         <Section title="Acesso rápido" framed={false}>
           <QuickAccessCarousel
             addedItemIds={["Trocar usina", ...(podeTrocarAmbiente ? ["trocar-ambiente"] : [])]}
