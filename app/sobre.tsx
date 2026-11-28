@@ -332,8 +332,13 @@ export default function SobreApp() {
   return <Screen>
     <AppHeader variant="subpage" title="Sobre o app" subtitle="Andrade Energy" contextTitle="" contextSubtitle="" icon="information-circle-outline" />
     <ElasticScrollView contentContainerStyle={styles.content}>
-      <Card><Text style={styles.title}>{APP_DISPLAY_NAME}</Text><Text style={styles.text}>Versão {version}</Text><Text style={styles.text}>Revisão: {revision}</Text><Text style={styles.text}>{ambiente}</Text></Card>
-      <Card><Text style={styles.title}>Atualização atual</Text><Text style={styles.text}>{installedUpdateDate ?? (Updates.isEmbeddedLaunch ? "Versão incluída no instalador" : "Data da atualização indisponível")}</Text></Card>
+      <Card>
+        <Text style={styles.title}>{APP_DISPLAY_NAME}</Text>
+        <Text style={styles.text}>Versão {version}</Text>
+        <Text style={styles.text}>Revisão: {revision}</Text>
+        <Text style={styles.text}>{ambiente}</Text>
+        <Text style={styles.text}>Atualização atual: {installedUpdateDate ?? (Updates.isEmbeddedLaunch ? "Versão incluída no instalador" : "Data indisponível")}</Text>
+      </Card>
       <Card><Text style={styles.title}>Histórico de atualizações</Text>{historico.map(versao => <View key={versao.numero} style={styles.release}><Text style={styles.releaseTitle}>{versao.numero}</Text><Text style={styles.date}>{versao.data}</Text>{versao.melhorias.map(texto => <View key={texto} style={styles.item}><Text style={styles.dot}>•</Text><Text style={[styles.text, { flex: 1 }]}>{texto}</Text></View>)}</View>)}</Card>
     </ElasticScrollView>
   </Screen>;
