@@ -2,7 +2,7 @@ import {router,useLocalSearchParams} from "expo-router";
 import {Alert} from "react-native";
 import {salvarProposta,type ArquivoProposta} from "../services/propostas-enviadas";
 import {useEffect,useRef,useState} from 'react';
-import {Keyboard,Text,View} from 'react-native';
+import {Keyboard,ScrollView,Text,View} from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import {File,Paths} from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
@@ -10,12 +10,12 @@ import {gerarPropostaEconomiaPdf} from '../utils/proposta-economia-pdf';
 import {useAuth} from '../contexts/AuthContext';
 import {analisarFatura} from '../services/faturas.service';
 import {TextInput} from '../components/assistant/AssistantNativeControls';
-import {AppHeader,Button,Card,Metric,Screen,ElasticScrollView as ScrollView} from '../components/ui';
+import {AppHeader,Button,Card,Metric,Screen} from '../components/ui';
 import ChoiceField from '../components/cadastro/ChoiceField';
 import {Colors} from '../theme';
 import {consultarTarifaCemig,consultarTributosCemig} from '../utils/tarifa-cemig';
 import {aplicarImpostosNaTarifa} from '../utils/impostos-tarifa';
-import {simularFaturas,calcularDisponibilidade} from '../utils/calculadora-fatura';
+import {simularFaturasComDescontoReal,calcularDisponibilidade} from '../utils/calculadora-fatura';
 
 const money=(n:number)=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const numero=(s:string)=>Number(s.replace(/\./g,'').replace(',','.'));
@@ -42,10 +42,12 @@ export default function SimulacaoEconomia(){
  const [consultando,setConsultando]=useState(false),[reconsulta,setReconsulta]=useState(0); const sequencia=useRef(0);
  const [modalidade,setModalidade]=useState('COMPENSACAO'),[gdEscolhida,setGd]=useState('GD1'),[ligacao,setLigacao]=useState('30');
  const gd=gdUsina??gdEscolhida;
- const [plano,setPlano]=useState('COM_FIDELIDADE'),[desconto,setDesconto]=useState('');
- const [repasseDisponibilidade,setRepasseDisponibilidade]=useState('REPASSAR'),[repasseFioB,setRepasseFioB]=useState('REPASSAR');
+ const [desconto,setDesconto]=useState('');
+ const [repasseDisponibilidade,setRepasseDisponibilidade]=useState('REPASSAR');
  const [fioB,setFioB]=useState('');
- const [resultado,setResultado]=useState<ReturnType<typeof simularFaturas>>();
+ const scrollRef=useRef<ScrollView>(null);
+ const [calculoId,setCalculoId]=useState(0);
+ const [resultado,setResultado]=useState<ReturnType<typeof simularFaturasComDescontoReal>>();
  const [importando,setImportando]=useState(false),[avisoImportacao,setAvisoImportacao]=useState('');
  async function importarFatura(compartilhada?:ArquivoProposta){
   setImportando(true);setErro('');setAvisoImportacao('');
@@ -105,7 +107,7 @@ export default function SimulacaoEconomia(){
   try{
    if(!usuario?.id || !usinaSelecionada?.id)throw new Error('Selecione uma usina antes de enviar a proposta.');
    if(!await Sharing.isAvailableAsync())throw new Error('Compartilhamento de arquivos indisponível neste dispositivo.');
-   const pdf=await gerarPropostaEconomiaPdf(resultado,consumo,desconto,gd==='GD2'?'GD II':'GD I');
+   const pdf=await gerarPropostaEconomiaPdf(resultado,consumo,gd==='GD2'?'GD II':'GD I');
    const arquivo=new File(Paths.cache,'proposta-andrade-energy.pdf');
    arquivo.create({overwrite:true});
    arquivo.write(pdf);
@@ -139,26 +141,27 @@ export default function SimulacaoEconomia(){
  // A máscara ao sair do campo não altera seu valor e não deve apagar a
  // simulação calculada pelo mesmo clique que encerra a edição.
  const valoresSimulacao=[consumo,tarifa,cheia,icms,pis,cofins,desconto,fioB].map(v=>v.trim()?numero(v):null).join('|');
- useEffect(()=>{setResultado(undefined);},[valoresSimulacao,classe,bandeira,referencia,modalidade,gd,ligacao,plano,repasseDisponibilidade,repasseFioB]);
+ useEffect(()=>{setResultado(undefined);},[valoresSimulacao,classe,bandeira,referencia,modalidade,gd,ligacao,repasseDisponibilidade]);
  function aplicar(){Keyboard.dismiss();try{setCheia(decimal(aplicarImpostosNaTarifa(tarifa,icms,pis,cofins)));setAvisoImpostos('Impostos aplicados à tarifa cheia abaixo.');}catch(e:any){setCheia('');setAvisoImpostos(e.message);}}
  const disponibilidadeSugerida=cheia&&tarifa?Math.max(0,Number(ligacao)*(gd==='GD1'?numero(tarifa):numero(cheia)-numero(tarifa))):0;
  function calcular(){Keyboard.dismiss();try{
   if(!consumo||!cheia||!desconto)throw new Error('Informe consumo e desconto. Se a tarifa automática estiver indisponível, preencha-a nas opções avançadas.');
   const disponibilidade=calcularDisponibilidade(Number(ligacao),gd as 'GD1'|'GD2',numero(tarifa),numero(cheia));
-  setResultado(simularFaturas({consumo:numero(consumo),compensacao:numero(consumo),injecao:numero(consumo),tarifa:numero(cheia),desconto:numero(desconto),modalidade:modalidade as 'INJECAO'|'COMPENSACAO',tipoGd:gd as 'GD1'|'GD2',disponibilidade,fioB:fioB.trim()?numero(fioB):gd==='GD2'?numero(consumo)*numero(cheia)*0.13:0,iluminacao:null,repassarDisponibilidade:repasseDisponibilidade==='REPASSAR',repassarFioB:repasseFioB==='REPASSAR'}));setErro('');
+  setResultado(simularFaturasComDescontoReal({consumo:numero(consumo),compensacao:numero(consumo),injecao:numero(consumo),tarifa:numero(cheia),modalidade:modalidade as 'INJECAO'|'COMPENSACAO',tipoGd:gd as 'GD1'|'GD2',disponibilidade,fioB:fioB.trim()?numero(fioB):gd==='GD2'?numero(consumo)*numero(cheia)*0.13:0,iluminacao:null,repassarDisponibilidade:gd==='GD2'||repasseDisponibilidade==='REPASSAR',repassarFioB:true},numero(desconto)));setCalculoId(id=>id+1);setErro('');
  }catch(e:any){setResultado(undefined);setErro(e.message);}}
  const campo=(label:string,value:string,set:(v:string)=>void,unidade='kWh',casas=3,imposto=false)=><View style={{gap:8}}><Text style={{color:Colors.text,fontWeight:'600'}}>{label}</Text><View style={{flexDirection:'row',alignItems:'center',borderWidth:1,borderColor:Colors.border,borderRadius:12,backgroundColor:Colors.surface,paddingRight:12}}><TextInput accessibilityLabel={label} value={value} onChangeText={v=>{const p=v.replace(/\./g,',').replace(/[^\d,]/g,'').split(',');set(p[0].slice(0,9)+(p.length>1?','+p.slice(1).join('').slice(0,casas):''));setErro('');if(imposto){setCheia('');setAvisoImpostos('');}}} onBlur={()=>{if(value)set(numero(value).toLocaleString('pt-BR',{useGrouping:false,minimumFractionDigits:unidade==='R$'?2:0,maximumFractionDigits:casas}));}} placeholder="Informe o valor" placeholderTextColor={Colors.subtitle} keyboardType="decimal-pad" maxLength={19} style={{flex:1,minWidth:0,padding:14,fontSize:18,color:Colors.text}}/><Text style={{color:Colors.subtitle}}>{unidade}</Text></View></View>;
  const escolha=(label:string,value:string,set:(v:string)=>void,options:[string,string][])=><ChoiceField label={label} value={value} onChange={set} options={options.map(([value,label])=>({value,label}))}/>;
  const titulo=(s:string)=><Text style={{fontSize:20,fontWeight:'700',color:Colors.text}}>{s}</Text>;
  const nota=(s:string)=><Text style={{color:Colors.subtitle,lineHeight:22}}>{s}</Text>;
- return <Screen><AppHeader variant="subpage" showPlantSwitch={false} title="Calculadora de economia" subtitle="Uma ideia da economia do cliente" contextTitle="Estimativa rápida" contextSubtitle="Compensação de 100% do consumo"/><ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={{padding:20,gap:20,paddingBottom:40}}>
+ return <Screen><AppHeader variant="subpage" showPlantSwitch={false} title="Calculadora de economia" subtitle="Uma ideia da economia do cliente" contextTitle="Estimativa rápida" contextSubtitle="Compensação de 100% do consumo"/><ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={{padding:20,gap:20,paddingBottom:40}}>
  <Card><View style={{gap:16}}>{titulo("Estime a economia")}
  <Button title="Propostas enviadas" onPress={()=>router.push("/propostas-enviadas")} />
  <Button title="Importar fatura (PDF ou foto)" disabled={importando||consultando} onPress={()=>void importarFatura()}/>
  {importando?nota('Lendo fatura…'):null}
  {avisoImportacao?nota(avisoImportacao):null}
  {campo('Consumo mensal',consumo,setConsumo)}
- {campo('Desconto oferecido',desconto,setDesconto,'%',4)}
+ {campo('Desconto real',desconto,setDesconto,'%',4)}
+ {nota('Informe a economia percentual desejada sobre o total sem Andrade. A calculadora determina o desconto necessário na tarifa.')}
  {escolha('Classe',classe,setClasse,[['B1','Residencial'],['B2','Rural'],['B3','Comércio e demais classes']])}
  {escolha('Ligação',ligacao,setLigacao,[['30','Monofásica'],['50','Bifásica'],['100','Trifásica']])}
  {gdUsina?nota('Usina ativa: '+usinaSelecionada?.nome+' · '+(gdUsina==='GD2'?'GD II':'GD I')):escolha('Usina',gd,setGd,[['GD1','GD I'],['GD2','GD II']])}
@@ -181,25 +184,24 @@ export default function SimulacaoEconomia(){
  <Button title="Aplicar impostos à tarifa" disabled={consultando} onPress={aplicar}/>{avisoImpostos?<Text accessibilityLiveRegion="polite" style={{color:Colors.text,fontWeight:'600'}}>{avisoImpostos}</Text>:null}
  {campo('Tarifa cheia, com impostos e bandeira',cheia,setCheia,'R$/kWh',8)}
  </View></Card>
- <Card><View style={{gap:16}}>{titulo('Repasses opcionais')}
- {escolha('Plano do contrato',plano,v=>{setPlano(v);if(v==='SEM_FIDELIDADE')setDesconto(gd==='GD2'?'30':'20');},[['COM_FIDELIDADE','Com fidelidade'],['SEM_FIDELIDADE','Sem fidelidade']])}
-  {escolha(`${gd==='GD1'?'GD I':'GD II'}: disponibilidade recalculada`,repasseDisponibilidade,setRepasseDisponibilidade,[['REPASSAR','Repassar ao cliente'],['ABSORVER','Absorver pela Andrade']])}
- {gd==='GD2'?escolha('GD II: diferença do Fio B',repasseFioB,setRepasseFioB,[['REPASSAR','Repassar ao cliente'],['ABSORVER','Absorver pela Andrade']]):null}
+ <Card><View style={{gap:16}}>{titulo('Disponibilidade e Fio B')}
+  {gd==='GD1'?escolha(`${gd==='GD1'?'GD I':'GD II'}: disponibilidade recalculada`,repasseDisponibilidade,setRepasseDisponibilidade,[['REPASSAR','Repassar ao cliente'],['ABSORVER','Absorver pela Andrade']]):null}
  <Metric title={`Disponibilidade calculada · ${ligacao} kWh`} value={cheia&&tarifa?money(disponibilidadeSugerida):'Aguardando tarifas'}/>
- {nota('Cálculo automático pela ligação: monofásica 30 kWh, bifásica 50 kWh ou trifásica 100 kWh. O app aplica as tarifas da modalidade GD selecionada e a opção de repasse ou absorção.')}
+ {nota('Cálculo automático pela ligação: monofásica 30 kWh, bifásica 50 kWh ou trifásica 100 kWh. A calculadora considera os custos da modalidade GD selecionada.')}
  {gd==='GD2'?<>{campo('Fio B do mês (opcional: substituir estimativa)',fioB,setFioB,'R$',2)}{nota('Deixe em branco para a estimativa provisória do cadastro, ou informe o valor da fatura para maior precisão.')}</>:null}
  </View></Card>
  </>:null}
- {resultado?<Card><View style={{gap:16}}>{titulo('Comparação mensal estimada')}
+ {resultado?<View key={calculoId} onLayout={({nativeEvent})=>scrollRef.current?.scrollTo({y:nativeEvent.layout.y,animated:true})}><Card><View style={{gap:16}}>{titulo('Comparação mensal estimada')}
  {nota('Esta simulação não considera a taxa de iluminação pública. Os totais exibidos não incluem essa cobrança municipal.')}
  <Metric title="Cemig sem Andrade" value={money(resultado.cemigSemAndrade)}/>
  <Text style={{color:Colors.subtitle}}>Cemig após compensação: {money(resultado.cemigComAndrade)} + Andrade: {money(resultado.andrade)}.</Text>
  <Metric title={'Total estimado: Cemig + Andrade'} value={money(resultado.totalComAndrade)}/>
  <Button title={compartilhando?"Preparando proposta…":"Compartilhar proposta em PDF"} disabled={compartilhando} onPress={()=>void enviarProposta()}/>
  <Metric title={resultado.economia>=0?'Economia estimada no mês':'Diferença a mais neste cenário'} value={money(Math.abs(resultado.economia))}/>
- {nota(`Abatimento de custos absorvidos pela Andrade: ${money(resultado.abatimento)}. ${'O total reúne as duas parcelas.'}`)}
+ <Metric title='Desconto real estimado' value={resultado.percentual.toLocaleString('pt-BR',{maximumFractionDigits:4})+'%'}/>
+ {nota('Desconto aplicado na tarifa para atingir a meta: '+resultado.descontoAplicado.toLocaleString('pt-BR',{maximumFractionDigits:4})+'%.')}
  {nota(`Estimativa para 12 meses iguais: ${money(resultado.economiaAnual)} de economia. A fatura real depende do consumo, dos créditos, e dos tributos. A taxa de iluminação pública está excluída. Esta tela não emite cobrança.`)}
- </View></Card>:null}
+ </View></Card></View>:null}
 
  </ScrollView></Screen>;
 }

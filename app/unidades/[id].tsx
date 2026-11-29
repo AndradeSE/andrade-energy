@@ -204,7 +204,7 @@ export default function UnidadeDocumentos() {
     <Card style={styles.unitHero}>
       <View style={styles.unitHeroTop}>
         <View style={styles.unitIcon}><Ionicons name="flash-outline" size={23} color={Colors.primary} /></View>
-        <View style={styles.unitCopy}><Text style={styles.unitEyebrow}>UNIDADE CONSUMIDORA</Text><Text style={styles.unitTitle}>UC {unidade.numero}</Text><Text numberOfLines={1} style={styles.unitOwner}>Cliente: {unidade.clientes?.nome ?? cliente ?? "Não identificado"}</Text><Text numberOfLines={2} style={styles.unitOwner}>{titularDaFatura ? `Titular da fatura: ${titularDaFatura}` : faturasCadastro.length ? "Titular não extraído da fatura desta UC" : "Nenhuma fatura anexada a esta UC para confirmar o titular"}</Text></View>
+        <View style={styles.unitCopy}><Text style={styles.unitEyebrow}>UNIDADE CONSUMIDORA</Text><Text style={styles.unitTitle}>UC {unidade.numero}</Text><Text style={styles.unitOwner}>Cliente: <Text style={styles.clientName}>{unidade.clientes?.nome ?? cliente ?? "Não identificado"}</Text></Text><Text numberOfLines={2} style={styles.unitOwner}>{titularDaFatura ? `Titular da fatura: ${titularDaFatura}` : faturasCadastro.length ? "Titular não extraído da fatura desta UC" : "Nenhuma fatura anexada a esta UC para confirmar o titular"}</Text></View>
       </View>
       <View style={styles.unitStatusRow}><Badge label={status === "PENDENTE_CONTRATO" ? "AGUARDANDO CONFERÊNCIA" : status} variant={status === "ATIVA" ? "success" : ["INATIVA", "CANCELADO"].includes(status) ? "danger" : "warning"} /></View>
       <View style={styles.heroDivider} />
@@ -310,6 +310,7 @@ const styles = StyleSheet.create({
   unitCopy: { flex: 1, minWidth: 0 },
   unitEyebrow: { color: Colors.subtitle, fontSize: 10, fontWeight: "900", letterSpacing: 0.9 },
   unitTitle: { marginTop: 2, color: Colors.text, fontSize: Typography.body, fontWeight: "900" },
+  clientName: { color: Colors.text, fontSize: Typography.body, fontWeight: "800" },
   unitOwner: { marginTop: 2, color: Colors.subtitle, fontSize: Typography.small },
   heroDivider: { height: 1, marginVertical: Spacing.sm, backgroundColor: Colors.border },
   metaRow: { flexDirection: "row", alignItems: "center", minHeight: 43 },

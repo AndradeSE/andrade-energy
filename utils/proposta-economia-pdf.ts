@@ -4,7 +4,6 @@ import type { simularFaturas } from './calculadora-fatura';
 export async function gerarPropostaEconomiaPdf(
   resultado: ReturnType<typeof simularFaturas>,
   consumo: string,
-  desconto: string,
   modalidadeGd: string,
 ) {
   const pdf = await PDFDocument.create();
@@ -23,7 +22,7 @@ export async function gerarPropostaEconomiaPdf(
   escrever('ANDRADE ENERGY', 44, 784, 13, true, branco);
   escrever('Proposta de economia', 44, 736, 30, true, branco);
   escrever('Simulação de compensação de energia', 44, 703, 14, false, branco);
-  escrever(`Consumo mensal: ${consumo} kWh  |  ${modalidadeGd}  |  Desconto oferecido: ${desconto}%`, 44, 635);
+  escrever(`Consumo mensal: ${consumo} kWh  |  ${modalidadeGd}  |  Desconto real estimado: ${resultado.percentual.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%`, 44, 635);
   escrever('Comparativo mensal', 44, 586, 19, true);
 
   const linhas: [string, number][] = [

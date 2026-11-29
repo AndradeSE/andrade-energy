@@ -520,43 +520,6 @@ export default function DashboardGestor() {
           </View>
         </View>
 
-        <View style={styles.operationCard}>
-          <View style={styles.operationHeading}>
-            <View>
-              <Text style={styles.operationEyebrow}>DESEMPENHO</Text>
-              <Text style={styles.operationTitle}>Uso da energia</Text>
-            </View>
-            <View style={styles.status}>
-              <View style={styles.statusDot} />
-              <Text style={styles.statusText}>Operação ativa</Text>
-            </View>
-          </View>
-          <View style={styles.allocationRow}>
-            <View>
-              <Text style={styles.allocationValue}>
-                {formatarPercentual(data.ocupacao)}
-              </Text>
-              <Text style={styles.allocationLabel}>energia alocada</Text>
-            </View>
-            <View style={styles.availableCopy}>
-              <Text style={styles.availableValue}>
-                {formatarEnergia(data.energiaDisponivel)}
-              </Text>
-              <Text style={styles.allocationLabel}>energia não distribuída</Text>
-            </View>
-          </View>
-          <View style={styles.progressTrack}>
-            <View
-              style={[
-                styles.progress,
-                {
-                  width: `${Math.min(Math.max(Number(data.ocupacao), 0), 100)}%`,
-                },
-              ]}
-            />
-          </View>
-        </View>
-
         {!colaborador && data?.desempenho && <DesempenhoUsinaCard dados={data.desempenho} />}
       </ScrollView>
     </Screen>
@@ -583,81 +546,11 @@ const styles = StyleSheet.create({
   teamCopy: { flex: 1, minWidth: 0 },
   teamTitle: { color: Colors.text, fontSize: Typography.caption, fontWeight: "900" },
   teamText: { marginTop: 3, color: Colors.subtitle, fontSize: 11, lineHeight: 16 },
-  operationCard: {
-    marginBottom: Spacing.xl,
-    padding: Spacing.lg,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    borderRadius: Radius.xl,
-    backgroundColor: Colors.surface,
-    ...Shadows.card,
-  },
-  operationHeading: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  operationEyebrow: {
-    color: Colors.primary,
-    fontSize: 10,
-    fontWeight: "900",
-    letterSpacing: 1,
-  },
   operationTitle: {
     marginTop: 3,
     color: Colors.text,
     fontSize: Typography.card,
     fontWeight: "900",
-  },
-  status: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: Spacing.sm,
-    paddingVertical: 7,
-    borderRadius: Radius.round,
-    backgroundColor: Colors.primaryLight,
-  },
-  statusDot: {
-    width: 7,
-    height: 7,
-    marginRight: 6,
-    borderRadius: Radius.round,
-    backgroundColor: Colors.primary,
-  },
-  statusText: {
-    color: Colors.primary,
-    fontSize: Typography.small,
-    fontWeight: "800",
-  },
-  allocationRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-end",
-    marginTop: Spacing.lg,
-  },
-  allocationValue: { color: Colors.text, fontSize: 28, fontWeight: "900" },
-  availableCopy: { alignItems: "flex-end" },
-  availableValue: {
-    color: Colors.text,
-    fontSize: Typography.body,
-    fontWeight: "900",
-  },
-  allocationLabel: {
-    marginTop: 2,
-    color: Colors.subtitle,
-    fontSize: Typography.small,
-  },
-  progressTrack: {
-    height: 8,
-    overflow: "hidden",
-    marginTop: Spacing.md,
-    borderRadius: Radius.round,
-    backgroundColor: Colors.primaryLight,
-  },
-  progress: {
-    height: "100%",
-    borderRadius: Radius.round,
-    backgroundColor: Colors.primary,
   },
   disabled: { opacity: 0.65 },
   generationSummary: {

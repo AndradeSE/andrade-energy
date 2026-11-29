@@ -185,7 +185,7 @@ export default function DetalheFatura() {
     try {
       setDocumentoBaixando(nomeArquivo);
 
-      router.push({ pathname: "/documento-fatura", params: { uri: url } });
+      router.push({ pathname: "/documento-fatura", params: { uri: url, nome: nomeArquivo } });
       return;
     } catch (erro: any) {
       if (/cancel/i.test(String(erro?.message ?? erro))) return;
@@ -235,7 +235,7 @@ export default function DetalheFatura() {
     const url = String(fatura?.pdf_boleto_url ?? "").trim();
     if (!url) return Alert.alert("Boleto em preparação", "O Asaas ainda não liberou o boleto.");
     try {
-      router.push({ pathname: "/documento-fatura", params: { uri: url } });
+      router.push({ pathname: "/documento-fatura", params: { uri: url, nome: `boleto-${referenciaArquivo}.pdf` } });
     } catch {
       Alert.alert("Não foi possível abrir o boleto", "Confira sua conexão e tente novamente.");
     }
@@ -391,14 +391,14 @@ export default function DetalheFatura() {
           />
           <DownloadButton
             available
-            label="Baixar memória de cálculo e desconto"
+            label="Memória de cálculo"
             loading={documentoBaixando === `relatorio-calculo-${referenciaArquivo}.pdf`}
             onPress={() => void baixarRelatorioCalculo()}
           />
           {!paga ? <>
           <DownloadButton
             available={Boolean(fatura.pdf_boleto_url)}
-            label="Abrir ou baixar boleto"
+            label="Boleto da fatura"
             loading={documentoBaixando === `boleto-${referenciaArquivo}.pdf`}
             onPress={() => void abrirBoleto()}
           />

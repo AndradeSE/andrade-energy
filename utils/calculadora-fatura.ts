@@ -32,3 +32,28 @@ export function simularFaturas(c: ConfiguracaoSimulacao) {
     economiaAnual: moeda(economia*12), percentual: cemigSemAndrade > 0 ? economia/cemigSemAndrade*100 : 0,
     abatimento: moeda(abatimento), iluminacao: moeda(iluminacao), iluminacaoInformada: c.iluminacao !== null};
 }
+
+export function simularFaturasComDescontoReal(
+  c: Omit<ConfiguracaoSimulacao, 'desconto'>,
+  descontoReal: number,
+) {
+  if (!Number.isFinite(descontoReal) || descontoReal < 0 || descontoReal > 100) {
+    throw new Error('Informe um desconto real entre 0% e 100%.');
+  }
+  const calcular = (desconto: number) => simularFaturas({ ...c, desconto });
+  const minimo = calcular(0);
+  const maximo = calcular(100);
+  const meta = moeda(minimo.cemigSemAndrade * descontoReal / 100);
+  if (meta < minimo.economia || meta > maximo.economia) {
+    throw new Error('O desconto real informado não é possível com as tarifas e os custos deste cenário.');
+  }
+  let inferior = 0;
+  let superior = 1_000_000;
+  while (inferior < superior) {
+    const meio = Math.floor((inferior + superior) / 2);
+    if (calcular(meio / 10_000).economia >= meta) superior = meio;
+    else inferior = meio + 1;
+  }
+  const descontoAplicado = inferior / 10_000;
+  return { ...calcular(descontoAplicado), descontoAplicado };
+}

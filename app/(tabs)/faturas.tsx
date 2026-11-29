@@ -128,7 +128,8 @@ export default function Faturas() {
     try {
       setBaixando(chave);
       const url = await obterRelatorioCalculoFatura(item.id);
-      await baixarDocumento(url, `relatorio-calculo-${referenciaArquivo}.pdf`, chave);
+      if (!url.startsWith("https://")) throw new Error("Link do PDF indisponível.");
+      router.push({ pathname: "/documento-fatura", params: { uri: url, nome: `relatorio-calculo-${referenciaArquivo}.pdf` } });
     } catch (erro: any) {
       Alert.alert("Não foi possível gerar o relatório", erro?.response?.data?.message ?? "Confira sua conexão e tente novamente.");
     } finally { setBaixando(undefined); }
@@ -260,13 +261,13 @@ export default function Faturas() {
                 />
               </View>
               <TouchableOpacity
-                accessibilityLabel={`Baixar memória de cálculo da fatura ${item.referencia || ""}`}
+                accessibilityLabel={`Memória de cálculo da fatura ${item.referencia || ""}`}
                 disabled={baixando === `relatorio-${item.id}`}
                 onPress={(event) => { event.stopPropagation(); void baixarRelatorio(item, referenciaArquivo); }}
                 style={styles.reportDownload}
               >
                 <Ionicons name={baixando === `relatorio-${item.id}` ? "hourglass-outline" : "document-text-outline"} size={18} color={Colors.primary} />
-                <Text style={styles.reportDownloadText}>{baixando === `relatorio-${item.id}` ? "Preparando relatório..." : "Baixar memória de cálculo e desconto"}</Text>
+                <Text style={styles.reportDownloadText}>{baixando === `relatorio-${item.id}` ? "Preparando relatório..." : "Memória de cálculo"}</Text>
                 <Ionicons name="download-outline" size={17} color={Colors.primary} />
               </TouchableOpacity>
               {proprietario ? <TouchableOpacity

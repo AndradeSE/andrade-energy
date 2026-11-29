@@ -33,6 +33,7 @@ function statusCadastro(cliente: any) {
   if (status === "AGUARDANDO_VERIFICACAO_EMAIL") return { label: "Aguardando e-mail", variant: "warning" as const };
   if (status === "AGUARDANDO_CONFIRMACAO_GERADOR") return { label: "Aguardando confirmação", variant: "warning" as const };
   if (status === "INATIVO" || status === "REJEITADO") return { label: status === "REJEITADO" ? "Recusado" : "Inativo", variant: "danger" as const };
+  if (cliente?.aguardando_assinatura === true) return { label: "Aguardando assinatura", variant: "warning" as const };
   return { label: "Ativo", variant: "success" as const };
 }
 
@@ -50,19 +51,29 @@ export default function Clientes() {
         listarClientes(usinaSelecionada?.id),
         queryClient.fetchQuery({
           queryKey: initialTabKey(String(user?.id ?? ""), usinaSelecionada?.id ?? user?.usina_id, "faturamento"),
-          queryFn: () => listarUnidadesGestor(),
-          staleTime: 60_000,
+          queryFn: () => listarUnidadesGestor(usinaSelecionada?.id),
+          staleTime: 0,
         }).catch(() => null),
       ]);
       const totalPorCliente = new Map<string, number>();
+      const clientesComAssinaturaPendente = new Set<string>();
       if (Array.isArray(unidades)) {
         for (const unidade of unidades) {
           const clienteId = String(unidade?.cliente_id ?? "");
           if (clienteId) totalPorCliente.set(clienteId, (totalPorCliente.get(clienteId) ?? 0) + 1);
+          const contrato = unidade?.contrato_resumo;
+          if (clienteId && contrato?.dados_documento?.envio_email_concluido === true &&
+              ["RASCUNHO", "ATIVO"].includes(String(contrato.status).toUpperCase()) &&
+              contrato.dados_documento.assinatura_externa_pendente !== true &&
+              !contrato.revisao_configuracao_pendente &&
+              !contrato.aceite_cliente_em && !contrato.contrato_assinado_url) {
+            clientesComAssinaturaPendente.add(clienteId);
+          }
         }
       }
       setClientes(Array.isArray(dados) ? dados.map((cliente) => ({
         ...cliente,
+        aguardando_assinatura: cliente.aguardando_assinatura === true || clientesComAssinaturaPendente.has(String(cliente.id)),
         total_ucs: Array.isArray(unidades)
           ? totalPorCliente.get(String(cliente.id)) ?? 0
           : cliente.total_ucs ?? null,

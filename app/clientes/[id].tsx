@@ -27,7 +27,7 @@ const documento = (valor: unknown) => {
   return String(valor ?? "");
 };
 const tipoGdDaFatura = (dados: any) => (Number(dados?.energiaCompensadaGD1 ?? 0) > 0 && Number(dados?.energiaCompensadaGD2 ?? 0) > 0 ? "MISTA" : Number(dados?.energiaCompensadaGD2 ?? 0) > 0 ? "GD2" : Number(dados?.energiaCompensadaGD1 ?? 0) > 0 ? "GD1" : "");
-const statusDaSolicitacao = (status: unknown) => {
+const statusDaSolicitacao = (status: unknown, aguardandoAssinatura: boolean) => {
   const valor = String(status ?? "ATIVO").toUpperCase();
   if (valor === "AGUARDANDO_VERIFICACAO_EMAIL") return { label: "Aguardando e-mail", variant: "warning" as const };
   if (valor === "AGUARDANDO_CONFIRMACAO_GERADOR") return { label: "Pronto para confirmação", variant: "warning" as const };
@@ -36,6 +36,7 @@ const statusDaSolicitacao = (status: unknown) => {
       label: valor === "REJEITADO" ? "Recusado" : "Inativo",
       variant: "danger" as const,
     };
+  if (aguardandoAssinatura) return { label: "Aguardando assinatura", variant: "warning" as const };
   return { label: "Ativo", variant: "success" as const };
 };
 const acaoContratualDaUc = (unidade: any) => {
@@ -108,7 +109,13 @@ export default function ClienteDetalhe() {
   const economia = faturas.reduce((t, f) => t + Number(f.economia_real ?? f.economia ?? 0), 0);
   const termoUnidade = buscaUnidades.trim().toLocaleLowerCase("pt-BR");
   const unidadesFiltradas = unidades.filter((unidade) => `${unidade.apelido} ${unidade.numero} ${unidade.titular} ${unidade.endereco} ${unidade.distribuidora}`.toLocaleLowerCase("pt-BR").includes(termoUnidade));
-  const statusCadastro = statusDaSolicitacao(cliente.cadastro_status ?? cliente.status);
+  const statusCadastro = statusDaSolicitacao(
+    cliente.cadastro_status ?? cliente.status,
+    unidades.some((unidade) =>
+      unidade.contrato_resumo?.dados_documento?.envio_email_concluido === true &&
+      acaoContratualDaUc(unidade).status === "Aguardando assinatura"
+    ),
+  );
   // O gerador precisa continuar vendo e configurando as UCs enquanto o
   // consumidor ainda não concluiu a criação da conta.
   const cadastroPendente = false;
