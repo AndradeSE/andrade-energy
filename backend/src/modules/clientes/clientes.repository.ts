@@ -1,3 +1,4 @@
+import { contratoAguardandoAssinatura } from "./assinaturaPendente.policy";
 import { supabase } from "../../config/supabase";
 import { EMPRESA_ANDRADE_ID } from "../../config/empresa";
 import { garantirRegistroDaEmpresa } from "../../utils/empresaScope";
@@ -166,7 +167,7 @@ async function incluirResumoContratos(clientes: any[], empresaId: string, usinaI
   const ids = clientes.map((cliente) => String(cliente?.id ?? "")).filter(Boolean);
   if (!ids.length) return clientes;
   let query = supabase.from("contratos")
-    .select("id,cliente_id,status,created_at")
+    .select("id,cliente_id,status,created_at,aceite_cliente_em,contrato_assinado_url,envio_concluido:dados_documento->envio_email_concluido,assinatura_externa_pendente:dados_documento->assinatura_externa_pendente")
     .eq("empresa_id", empresaId)
     .in("cliente_id", ids);
   if (usinaId) query = query.eq("usina_id", usinaId);
@@ -181,7 +182,12 @@ async function incluirResumoContratos(clientes: any[], empresaId: string, usinaI
   }
   return clientes.map((cliente) => {
     const lista = porCliente.get(String(cliente.id)) ?? [];
-    return { ...cliente, total_contratos: lista.length, contratos_status: lista.map((item) => item.status) };
+    return {
+      ...cliente,
+      total_contratos: lista.length,
+      contratos_status: lista.map((item) => item.status),
+      aguardando_assinatura: lista.some(contratoAguardandoAssinatura),
+    };
   });
 }
 
