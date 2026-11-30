@@ -70,17 +70,25 @@ export function unidadesQueAguardamFatura<T extends UcEsperada & {created_at?: s
   });
 }
 
-export function proximaLeituraPendente(competencia: string, unidades: UcEsperada[], faturas: any[]) {
+export function datasLeituraPorUc(competencia: string, unidades: UcEsperada[], faturas: any[]) {
   const anterior = new Date(`${competencia}-01T00:00:00Z`);
   anterior.setUTCMonth(anterior.getUTCMonth() - 1);
   const referencia = anterior.toISOString().slice(0, 7);
-  const pendentes = new Set(unidades.map(u => JSON.stringify([u.cliente_id, digitos(u.numero)])));
-  return faturas
-    .filter(f => faturaValida(f.status) && chaveCompetencia(f.referencia) === referencia
-      && pendentes.has(JSON.stringify([f.cliente_id, digitos(f.numero_instalacao)])))
-    .map(f => dia(f.proxima_leitura))
-    .filter(data => data.startsWith(competencia + "-"))
-    .sort()[0] ?? null;
+  const chave = (cliente: unknown, numero: unknown) => JSON.stringify([cliente, digitos(numero)]);
+  const datas = new Map<string, string>();
+  for (const fatura of faturas) {
+    const leitura = dia(fatura.proxima_leitura);
+    if (!faturaValida(fatura.status) || chaveCompetencia(fatura.referencia) !== referencia || !leitura.startsWith(competencia + "-")) continue;
+    const id = chave(fatura.cliente_id, fatura.numero_instalacao);
+    const anterior = datas.get(id);
+    if (!anterior || leitura < anterior) datas.set(id, leitura);
+  }
+  return unidades.map(uc => ({ id: uc.id, numero: uc.numero, proximaLeitura: datas.get(chave(uc.cliente_id, uc.numero)) ?? null }));
+}
+
+export function proximaLeituraPendente(competencia: string, unidades: UcEsperada[], faturas: any[]) {
+  return datasLeituraPorUc(competencia, unidades, faturas)
+    .flatMap(uc => uc.proximaLeitura ? [uc.proximaLeitura] : []).sort()[0] ?? null;
 }
 
 export function competenciaRateioCompleta(competencia:string,unidades:(UcEsperada & {created_at?:string|null})[],faturas:any[],producoes:any[]) {
