@@ -7,7 +7,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { Pressable } from "../assistant/AssistantNativeControls";
 import { Button, Card, Metric } from "../ui";
 import UcAncoraSelector from './UcAncoraSelector';
-import { gerarPlanilhaRateio,obterConfiguracaoRateio,salvarConfiguracaoRateio,buscarRateioAutomatico,type ConfiguracaoRateio } from "../../services/usinas.service";
+import { gerarPlanilhaRateio,obterConfiguracaoRateio,salvarConfiguracaoRateio,buscarRateioAutomatico,type ConfiguracaoRateio,type UcPendenteRateio,type LeituraPendenteRateio } from "../../services/usinas.service";
 import { Colors, Spacing } from "../../theme";
 import {obterSaldoAncora,type SaldoAncora} from "../../services/usinas.service";
 import OperationLoading from "../ui/OperationLoading";
@@ -56,7 +56,7 @@ export default function RateioMensalCard({usinaId,empresaId,competencia,abrirEnv
       .then(dados=>{if(ativo)setProgresso(dados.progresso);})
       .catch(()=>{if(ativo)setProgresso(undefined);});
     return()=>{ativo=false;};
-  },[usinaId,competencia]);
+  },[usinaId,empresaId,competencia,revisaoSaldo]);
   async function baixarAuto(){if(!competencia||ocupado)return;const pedido=escopo.current;setOcupado(true);try{const plano=await buscarRateioAutomatico(usinaId,competencia);if(pedido!==escopo.current)return;setResultado(plano);setVisualizando(true);}catch(e:any){Alert.alert("Rateio automático",e?.response?.data?.message??e.message??"Tente novamente.");}finally{setOcupado(false);}}
   async function gerar() {
     if(!competencia||ocupado)return;
@@ -79,14 +79,19 @@ export default function RateioMensalCard({usinaId,empresaId,competencia,abrirEnv
 
       {saldoAncora?<Text style={{color:"#E1F4E9"}}>UC {saldoAncora.uc}{!ancora?" · geradora (âncora sugerida)":""}{saldoAncora.referencia?` · referência ${saldoAncora.referencia.slice(5,7)}/${saldoAncora.referencia.slice(0,4)}`:""}</Text>:null}
       {detalhes?<Text style={{color:"#E1F4E9"}}>Saldo total informado pela Cemig, incluindo créditos de outras usinas, como GD1. A injeção recebida não é somada novamente; o rateio previsto ainda não compõe este saldo.</Text>:null}
-      <Pressable accessibilityRole="button" accessibilityLabel="Atualizar saldo da UC âncora" disabled={consultandoSaldo} onPress={()=>setRevisaoSaldo(v=>v+1)} style={{minHeight:44,justifyContent:"center"}}><Text style={{color:"#FFFFFF",fontWeight:"700"}}>Atualizar saldo</Text></Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel="Atualizar saldo e pendências do rateio" disabled={consultandoSaldo} onPress={()=>setRevisaoSaldo(v=>v+1)} style={{minHeight:44,justifyContent:"center"}}><Text style={{color:"#FFFFFF",fontWeight:"700"}}>Atualizar saldo e pendências</Text></Pressable>
       {!consultandoSaldo&&!erroSaldo&&saldoAncora?.saldoKwh==null?<Text style={{color:"#E1F4E9"}}>Importe uma fatura que informe o saldo de créditos para atualizar este indicador.</Text>:null}
         {progresso && progresso.competencia===competencia ? (
       <View style={{borderTopWidth:1,borderTopColor:"rgba(255,255,255,0.35)",paddingTop:Spacing.md,gap:8}}>
         <Text style={{color:"#fff",fontWeight:"700"}}>Faturas restantes para o rateio automático</Text>
         <Text style={{color:"#fff",fontSize:32,fontWeight:"800"}} accessibilityLabel={`${progresso.restantes} faturas restantes`}>{progresso.restantes}</Text>
         <Text style={{color:"#fff"}}>{progresso.total-progresso.restantes} de {progresso.total} faturas obrigatórias processadas.</Text>
-        {progresso.proximaLeitura ? <Text style={{color:"#fff"}}>Primeira leitura informada entre as pendências: {progresso.proximaLeitura.split("-").reverse().join("/")}.</Text> : null}
+        {progresso.ucsPendentes?.length ? <PendenciasRateio unidades={progresso.ucsPendentes} /> : null}
+        {progresso.restantes > 0 && !progresso.ucsPendentes ? <Text style={{color:"#E1F4E9"}}>A lista de UCs ainda não está disponível neste servidor.</Text> : null}
+        <Text style={{color:"#fff",fontWeight:"700"}}>Autoleituras pendentes{progresso.leiturasPendentes ? ` · ${progresso.leiturasPendentes.length}` : ""}</Text>
+        {progresso.leiturasPendentes?.length ? <PendenciasRateio unidades={progresso.leiturasPendentes} /> :
+          <Text style={{color:"#E1F4E9"}}>{progresso.leiturasPendentes ? "Nenhuma autoleitura programada está pendente neste mês." : "Lista de autoleituras temporariamente indisponível."}</Text>}
+        {!progresso.ucsPendentes && progresso.proximaLeitura ? <Text style={{color:"#fff"}}>Primeira leitura informada entre as pendências: {progresso.proximaLeitura.split("-").reverse().join("/")}.</Text> : null}
         <Text style={{color:"#fff"}}>O rateio também depende da produção validada.</Text>
       </View>
     ) : null}
@@ -125,3 +130,19 @@ export default function RateioMensalCard({usinaId,empresaId,competencia,abrirEnv
 }
 
 function SecaoRateio({titulo,resumo,aberto,onPress}:{titulo:string;resumo:string;aberto:boolean;onPress:()=>void}){return <Pressable accessibilityRole="button" accessibilityState={{expanded:aberto}} onPress={onPress} style={{minHeight:64,borderTopWidth:1,borderTopColor:Colors.border,paddingVertical:12,flexDirection:"row",alignItems:"center",gap:10}}><View style={{flex:1,gap:4}}><Text style={{fontWeight:"700",color:Colors.text}}>{titulo}</Text><Text style={{color:Colors.subtitle,lineHeight:20}}>{resumo}</Text></View><Ionicons name={aberto?"chevron-up":"chevron-down"} size={20} color={Colors.primary}/></Pressable>;}
+
+const estadosLeitura: Record<string,string> = {
+  AGUARDANDO_CLIENTE: "Aguardando leitura do cliente",
+  RECEBIDA: "Aguardando envio à Cemig",
+  EM_ENVIO: "Envio em andamento",
+  RECUSADA: "Recusada pela Cemig",
+  EM_REVISAO: "Requer revisão",
+};
+
+function PendenciasRateio({unidades}:{unidades:(UcPendenteRateio | LeituraPendenteRateio)[]}) {
+  return <View style={{gap:8}}>{unidades.map(uc => <View key={uc.id} style={{padding:10,borderRadius:8,backgroundColor:"rgba(255,255,255,0.12)",gap:3}}>
+    <Text style={{color:"#fff",fontWeight:"700"}}>UC {uc.numero}</Text>
+    <Text style={{color:"#E1F4E9"}}>{uc.proximaLeitura ? `Leitura prevista em ${uc.proximaLeitura.split("-").reverse().join("/")}` : "Data da leitura não informada"}</Text>
+    {"estado" in uc ? <Text style={{color:"#E1F4E9"}}>{estadosLeitura[uc.estado] ?? "Consulte o histórico da UC"}</Text> : null}
+  </View>)}</View>;
+}
