@@ -1,3 +1,4 @@
+import { notificarAutoleitura } from "./autoleituraNotificacao";
 import { GoogleGenAI } from "@google/genai";
 import { GEMINI_CONVERSATION_MODEL } from "../assistente/gemini-model";
 import { hojeNoBrasil } from "../contratos/desligamentoContrato.policy";
@@ -261,6 +262,7 @@ export async function registrarAutoleituraController(req: Request, res: Response
   });
   if (error?.code === "P0001") return res.status(409).json({ message: error.message });
   if (error) return res.status(500).json({ message: "Não foi possível registrar a leitura." });
+  await notificarAutoleitura(empresaIdDaRequisicao(req), req.params.unidadeId, String(data), "RECEBIDA");
   return res.json({ id: data, status: "RECEBIDA" });
 }
 
@@ -326,6 +328,7 @@ export async function executarAutoleituraController(req: Request, res: Response)
   });
   if (error) return res.status(500).json({ message: "Não foi possível registrar o retorno." });
   if (!data) return res.status(409).json({ message: "A leitura não está em envio." });
+  await notificarAutoleitura(empresa, unidadeId, leituraId, estado);
   return res.json({ estado });
 }
 

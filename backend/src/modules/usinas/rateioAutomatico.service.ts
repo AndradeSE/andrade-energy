@@ -2,7 +2,7 @@ import {createHash} from "node:crypto";
 import {supabase} from "../../config/supabase";
 import {chaveCompetencia} from "../dashboard/competencia.policy";
 import {criarNotificacaoApp} from "../notificacoes/push.service";
-import {competenciaRateioCompleta,faturasPendentesParaRateio,proximaLeituraPendente,unidadesQueAguardamFatura,unidadesElegiveisNoCiclo,recebimentosSuspensosParaFechamento,type UcEsperada} from "./rateioAutomatico.policy";
+import {competenciaRateioCompleta,faturasPendentesParaRateio,datasLeituraPorUc,proximaLeituraPendente,unidadesQueAguardamFatura,unidadesElegiveisNoCiclo,recebimentosSuspensosParaFechamento,type UcEsperada} from "./rateioAutomatico.policy";
 import {destinatarioDoRateio,prepararPlanilhaRateio,enviarPlanilhaAoGerador} from "./rateioMensal.service";
 
 async function todas(query:()=>any) {
@@ -36,7 +36,7 @@ export async function obterConfiguracaoRateio(usinaId:string,empresaId:string,co
   const registros=await supabase.from("rateios_mensais_automaticos").select("competencia,status,gerado_em,email_status,erro").eq("empresa_id",empresaId).eq("usina_id",usinaId).order("competencia",{ascending:false}).limit(12);
   if(registros.error)throw registros.error;
   const progresso = competencia && /^20\d{2}-(0[1-9]|1[0-2])$/.test(competencia)
-    ? (await consultarFechamentoRateio(usinaId,empresaId,competencia)).progresso
+    ? (await consultarFechamentoRateio(usinaId,empresaId,competencia,true)).progresso
     : undefined;
   return {...config.data,registros:registros.data??[],progresso};
 }
@@ -78,11 +78,11 @@ export async function fechamentoRateioAtualCompleto(usina:string,empresa:string,
   return (await consultarFechamentoRateio(usina,empresa,competencia)).completo;
 }
 
-async function consultarFechamentoRateio(usina:string,empresa:string,competencia:string) {
+async function consultarFechamentoRateio(usina:string,empresa:string,competencia:string,incluirLeituras=false) {
   const [producoes,faturas,unidades,recebimentos,contratos]=await Promise.all([
     todas(()=>supabase.from("fechamentos").select("competencia,energia_gerada,energia_gerada_fatura,fatura_usina_validada_em").eq("empresa_id",empresa).eq("usina_id",usina).gte("competencia",`${competencia}-01`).order("competencia")),
     todas(()=>supabase.from("faturas").select("id,numero_instalacao,cliente_id,referencia,status,proxima_leitura").eq("empresa_id",empresa).eq("usina_id",usina).order("id")),
-    todas(()=>supabase.from("unidades_consumidoras").select("id,numero,cliente_id,created_at").eq("empresa_id",empresa).eq("usina_id",usina).eq("status","ATIVA").neq("tipo","GERADORA").order("id")),
+    todas(()=>supabase.from("unidades_consumidoras").select("id,numero,cliente_id,created_at,zona_localizacao,autoleitura_rural_ativa").eq("empresa_id",empresa).eq("usina_id",usina).eq("status","ATIVA").neq("tipo","GERADORA").order("id")),
     todas(()=>supabase.from('recebimentos_faturas_email').select('id,empresa_id,status,unidade_consumidora_id,payload,unidades_consumidoras(numero,cliente_id,usina_id)').eq('empresa_id',empresa).eq('status','PROCESSADO').eq('payload->andrade_processamento->>tipo','FATURAMENTO_SUSPENSO').order('id')),
     todas(()=>supabase.from('contratos').select('unidade_consumidora_id,aceite_cliente_em,contrato_assinado_url,status,dados_documento,vigencia_inicio').eq('empresa_id',empresa).in('status',['ATIVO','VIGENTE']).order('id')),
   ]);
@@ -92,11 +92,32 @@ async function consultarFechamentoRateio(usina:string,empresa:string,competencia
   const esperadas=unidadesElegiveisNoCiclo(competencia,unidades,contratos,faturas,false) as UcEsperada[];
   const obrigatorias = unidadesQueAguardamFatura(esperadas);
   const pendentes = faturasPendentesParaRateio(competencia,obrigatorias,recebidas);
+  const ucsPendentes = datasLeituraPorUc(competencia,pendentes,faturas);
+  const leiturasPendentes = incluirLeituras
+    ? await consultarLeiturasPendentes(usina,empresa,competencia,unidades,faturas).catch(() => undefined)
+    : undefined;
   return {
     completo: competenciaRateioCompleta(competencia,esperadas,recebidas,producoes),
     progresso: {competencia,total:obrigatorias.length,restantes:pendentes.length,
-      proximaLeitura:proximaLeituraPendente(competencia,pendentes,faturas)},
+      proximaLeitura:proximaLeituraPendente(competencia,pendentes,faturas),ucsPendentes,leiturasPendentes},
   };
+}
+
+async function consultarLeiturasPendentes(usina: string, empresa: string, competencia: string, unidades: (UcEsperada & { zona_localizacao: string; autoleitura_rural_ativa: boolean })[], faturas: unknown[]) {
+  const rurais = unidades.filter(uc => uc.zona_localizacao === "RURAL" && uc.autoleitura_rural_ativa === true);
+  const programadas = datasLeituraPorUc(competencia, rurais, faturas).filter(uc => uc.proximaLeitura);
+  if (!programadas.length) return [];
+  const fim = new Date(`${competencia}-01T00:00:00Z`);
+  fim.setUTCMonth(fim.getUTCMonth() + 1);
+  const leituras = await todas(() => supabase.from("autoleituras_medidor")
+    .select("id,unidade_id,data_programada,estado,unidades_consumidoras!inner(empresa_id,usina_id)")
+    .eq("unidades_consumidoras.empresa_id", empresa).eq("unidades_consumidoras.usina_id", usina)
+    .gte("data_programada", `${competencia}-01`).lt("data_programada", fim.toISOString().slice(0, 10)).order("id"));
+  const estados = new Map(leituras.map(leitura => [`${leitura.unidade_id}:${leitura.data_programada}`, leitura.estado]));
+  return programadas.flatMap(uc => {
+    const estado = estados.get(`${uc.id}:${uc.proximaLeitura}`);
+    return estado === "ENVIADA" ? [] : [{ ...uc, estado: estado ?? "AGUARDANDO_CLIENTE" }];
+  });
 }
 
 async function processarUsina(config:any) {
