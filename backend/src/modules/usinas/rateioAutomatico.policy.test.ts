@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {competenciaRateioCompleta,contratoElegivelParaRateio,unidadesElegiveisNoCiclo,recebimentosSuspensosParaFechamento} from "./rateioAutomatico.policy";
+import {datasLeituraPorUc,competenciaRateioCompleta,contratoElegivelParaRateio,unidadesElegiveisNoCiclo,recebimentosSuspensosParaFechamento} from "./rateioAutomatico.policy";
 test("minutas, cancelados e assinatura externa pendente não são UCs esperadas",()=>{
   assert.equal(contratoElegivelParaRateio({status:"ATIVO"}),false);
   assert.equal(contratoElegivelParaRateio({status:"CANCELADO",aceite_cliente_em:"data"}),false);
@@ -59,4 +59,17 @@ test("UC que entrou após a leitura fica fora do ciclo, sem dispensar faturas da
   assert.equal(competenciaRateioCompleta("2026-11", elegiveis, [{ cliente_id: "a", numero_instalacao: "123", referencia: "NOV/2026", status: "PAGO" }], producao), true);
   assert.deepEqual(unidadesElegiveisNoCiclo("2026-12", [antigas, nova], contratos, historico), [antigas, nova]);
   assert.deepEqual(unidadesElegiveisNoCiclo("2026-11", [antigas, nova], contratos, []), [antigas, nova]);
+});
+
+test("datas previstas no rateio pertencem à UC e à competência corretas", () => {
+  const unidades = [{ id: "a", numero: "123456", cliente_id: "cliente-a" }, { id: "b", numero: "123456", cliente_id: "cliente-b" }];
+  const fatura = { cliente_id: "cliente-a", numero_instalacao: "123-456", referencia: "OUT/2026", status: "ABERTA", proxima_leitura: "2026-11-20" };
+  assert.deepEqual(datasLeituraPorUc("2026-11", unidades, [
+    fatura,
+    { ...fatura, cliente_id: "cliente-b", status: "CANCELADA" },
+    { ...fatura, cliente_id: "cliente-b", referencia: "SET/2026" },
+  ]), [
+    { id: "a", numero: "123456", proximaLeitura: "2026-11-20" },
+    { id: "b", numero: "123456", proximaLeitura: null },
+  ]);
 });

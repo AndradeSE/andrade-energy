@@ -35,7 +35,7 @@ export async function enviarPushDaNotificacao(notificacao: NovaNotificacaoApp & 
     .eq("usuario_id", notificacao.usuario_id)
     .eq("empresa_id", notificacao.empresa_id)
     .eq("ativo", true);
-  if (notificacao.tipo === "COTA_SERVICO") query = query.eq("app_variante", "gerador");
+  if (notificacao.tipo === "COTA_SERVICO" || notificacao.tipo === "AUTOLEITURA") query = query.eq("app_variante", "gerador");
   const { data: dispositivos, error } = await query;
   if (error) throw error;
 

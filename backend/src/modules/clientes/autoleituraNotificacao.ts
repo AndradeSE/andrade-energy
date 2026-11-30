@@ -1,0 +1,44 @@
+import { supabase } from "../../config/supabase";
+import { criarNotificacaoApp } from "../notificacoes/push.service";
+
+const avisos = {
+  RECEBIDA: { titulo: "Cliente enviou a leitura", detalhe: "A leitura foi registrada na Andrade Energy e aguarda envio à Cemig." },
+  ENVIADA: { titulo: "Leitura confirmada pela Cemig", detalhe: "O protocolo está disponível no histórico da unidade." },
+  RECUSADA: { titulo: "Leitura recusada pela Cemig", detalhe: "Consulte o histórico da unidade para conferir o retorno." },
+  EM_REVISAO: { titulo: "Envio da leitura precisa de revisão", detalhe: "O recebimento pela Cemig ainda não foi confirmado. Confira o histórico antes de tentar novamente." },
+} as const;
+
+export async function notificarAutoleitura(
+  empresaId: string,
+  unidadeId: string,
+  leituraId: string,
+  estado: keyof typeof avisos,
+) {
+  try {
+    const [unidades, acessos] = await Promise.all([
+      supabase.from("unidades_consumidoras").select("numero,usina_id").eq("empresa_id", empresaId).eq("id", unidadeId).maybeSingle(),
+      supabase.from("empresa_usuarios").select("usuario_id,papel,permissoes").eq("empresa_id", empresaId).eq("ativo", true)
+        .in("papel", ["SUPERADMIN", "ADMIN_EMPRESA", "GESTOR", "COLABORADOR_GERADOR"]),
+    ]);
+    if (unidades.error) throw unidades.error;
+    if (acessos.error) throw acessos.error;
+    if (!unidades.data) return;
+    const { numero, usina_id } = unidades.data;
+    const usuarios = new Set((acessos.data ?? [])
+      .filter(acesso => acesso.papel !== "COLABORADOR_GERADOR" || acesso.permissoes?.unidades !== false)
+      .map(acesso => acesso.usuario_id));
+    const aviso = avisos[estado];
+    const rota = `/unidades/leituras?id=${encodeURIComponent(unidadeId)}&numero=${encodeURIComponent(String(numero ?? ""))}`;
+    const entregas = await Promise.allSettled([...usuarios].map(usuario_id => criarNotificacaoApp({
+      usuario_id, empresa_id: empresaId, usina_id,
+      tipo: "AUTOLEITURA", titulo: aviso.titulo,
+      detalhe: `UC ${numero ?? "selecionada"} · ${aviso.detalhe}`,
+      rota, chave_dedupe: `autoleitura:${leituraId}:${estado}:${usuario_id}`,
+    })));
+    if (entregas.some(entrega => entrega.status === "rejected")) {
+      console.warn("Não foi possível registrar todos os avisos de autoleitura.", { estado });
+    }
+  } catch {
+    console.warn("Não foi possível registrar os avisos de autoleitura.", { estado });
+  }
+}
