@@ -1,5 +1,5 @@
 import { Client } from "pg";
-import { previewSupabaseUrl, restoreReserveSnapshot, type ReserveSnapshot } from "./neonSnapshot";
+import { previewSupabaseUrl, restoreReserveSnapshot, snapshotCatalogSql, snapshotFingerprint, type ReserveSnapshot } from "./neonSnapshot";
 import { mirrorNeonDocuments } from "./neonStorageRuntime";
 
 export function snapshotFailureReason(error: unknown) {
@@ -42,6 +42,27 @@ async function loadSnapshot(env: NodeJS.ProcessEnv): Promise<ReserveSnapshot> {
   });
   if (!response.ok) throw new Error("Exportação do snapshot recusada");
   return await response.json() as ReserveSnapshot;
+}
+
+export async function checkNeonPreviewSchema(env: NodeJS.ProcessEnv) {
+  const client = new Client(neonPreviewConnection(env));
+  try {
+    await client.connect();
+    const { rows: [state] } = await client.query(
+      "SELECT mode FROM reserve_control.snapshot_state WHERE id=1",
+    );
+    if (state?.mode !== "standby") throw new Error("Reserva não está em modo standby");
+    const snapshot = await loadSnapshot(env);
+    await client.query("SET search_path TO pg_catalog");
+    const { rows: [{ catalog }] } = await client.query(snapshotCatalogSql);
+    if (snapshotFingerprint({ ...catalog, routines: [] }) !==
+        snapshotFingerprint({ ...snapshot.catalog, routines: [] })) {
+      throw new Error("Estrutura do reserva desatualizada");
+    }
+    return { tables: snapshot.catalog.tables.length };
+  } finally {
+    await client.end();
+  }
 }
 
 export async function synchronizeNeonPreview(env: NodeJS.ProcessEnv) {
