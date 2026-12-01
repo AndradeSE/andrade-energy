@@ -14,7 +14,7 @@ export function primaryEnvironment(env: NodeJS.ProcessEnv): 'preview' | 'product
 export function primaryReadyForReturn(env: NodeJS.ProcessEnv, control: any): boolean {
   const commit = contingencyCommit(env);
   return !!primaryEnvironment(env) && /^[a-f0-9]{40}$/.test(commit ?? '') &&
-    control?.render_reserva_commit_validado === commit && !!control?.render_reserva_validado_em;
+    control?.render_principal_commit_validado === commit && !!control?.render_principal_validado_em;
 }
 
 /** Runs on the recovered primary, independently of the reserve and job ownership. */
