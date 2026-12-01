@@ -6,8 +6,7 @@ import {sha256} from '@noble/hashes/sha256';
 import {bytesToHex,utf8ToBytes} from '@noble/hashes/utils';
 import api from '../../config/api';
 import {obterSessao} from '../../storage/session';
-import {buscarRateioAutomatico} from '../../services/usinas.service';
-import {isPreviewEnvironment} from '../../config/environment';
+import type {buscarRateioAutomatico} from '../../services/usinas.service';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {Button} from '../ui';
 import {Pressable} from '../assistant/AssistantNativeControls';
@@ -66,9 +65,7 @@ export default function RateioSendOptions({usinaId,competencia,disabled=false}:{
     let hash:string|undefined;
     if(mode==='AUTORIZADO'){
      if(!competencia)throw Error('Selecione a competência.');
-     const plano=isPreviewEnvironment
-      ? (await api.post<Awaited<ReturnType<typeof buscarRateioAutomatico>>>(`/usinas/${encodeURIComponent(usinaId)}/rateios-mensais/${encodeURIComponent(competencia)}/preparar-envio`, {}, {timeout:60000})).data
-      : await buscarRateioAutomatico(usinaId,competencia);
+     const {data:plano}=await api.post<Awaited<ReturnType<typeof buscarRateioAutomatico>>>(`/usinas/${encodeURIComponent(usinaId)}/rateios-mensais/${encodeURIComponent(competencia)}/preparar-envio`, {}, {timeout:60000});
      if(plano.rascunho||!plano.formatoCemig||!plano.csv||plano.pendencias?.length)throw Error('Aguarde o fechamento completo da competência e confira a planilha.');
      hash=bytesToHex(sha256(utf8ToBytes(plano.csv)));
     }
