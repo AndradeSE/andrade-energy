@@ -61,8 +61,18 @@ export async function buscarRateioAutomatico(usinaId:string,empresaId:string,com
 }
 
 export async function prepararRateioAutorizado(usina: string, empresa: string, competencia: string) {
-  if (!/^20\d{2}-(0[1-9]|1[0-2])$/.test(competencia)) throw new Error("Competência inválida.");
   const atual = new Intl.DateTimeFormat("sv-SE", {timeZone:"America/Sao_Paulo", year:"numeric", month:"2-digit"}).format(new Date());
+  const usarDadosAtuais = competencia === "atual";
+  if (usarDadosAtuais) {
+    const producoes = await todas(() => supabase.from("fechamentos")
+      .select("competencia,energia_gerada,energia_gerada_fatura")
+      .eq("empresa_id", empresa).eq("usina_id", usina).lte("competencia", `${atual}-01`)
+      .not("fatura_usina_validada_em", "is", null).order("competencia", {ascending:false}));
+    const ultima = producoes.find(row => Number(row.energia_gerada) > 0 && Number(row.energia_gerada) === Number(row.energia_gerada_fatura));
+    if (!ultima) throw new Error("Valide uma fatura de produção da usina antes de enviar o rateio.");
+    competencia = chaveCompetencia(ultima.competencia);
+  }
+  if (!/^20\d{2}-(0[1-9]|1[0-2])$/.test(competencia)) throw new Error("Competência inválida.");
   if (competencia > atual) throw new Error("Selecione uma competência que já começou.");
   const fechamento = await consultarFechamentoRateio(usina, empresa, competencia);
   if (!fechamento.prontoComConsumoAnterior) throw new Error("A competência precisa de produção validada e de UCs vinculadas para gerar o rateio.");
@@ -70,7 +80,7 @@ export async function prepararRateioAutorizado(usina: string, empresa: string, c
   const existente = await supabase.from("rateios_mensais_automaticos").select("status,resultado")
     .eq("empresa_id", empresa).eq("usina_id", usina).eq("competencia", dataCompetencia).maybeSingle();
   if (existente.error) throw existente.error;
-  if (existente.data?.status === "GERADO" && existente.data.resultado) return existente.data.resultado;
+  if (!usarDadosAtuais && existente.data?.status === "GERADO" && existente.data.resultado) return existente.data.resultado;
 
   const config = await supabase.from("rateio_configuracoes").select("uc_ancora,numeros_confirmados,ucs_confirmadas")
     .eq("empresa_id", empresa).eq("usina_id", usina).maybeSingle();
@@ -79,7 +89,21 @@ export async function prepararRateioAutorizado(usina: string, empresa: string, c
   const {uc_ancora, numeros_confirmados, ucs_confirmadas} = config.data;
   const numerosConfirmados = numeros_confirmados === true &&
     fechamento.esperadas.every(uc => (ucs_confirmadas ?? []).includes(String(uc.numero)));
-  const plano = await prepararPlanilhaRateio(usina, empresa, competencia, uc_ancora, "", numerosConfirmados, true);
+  const plano = await prepararPlanilhaRateio(usina, empresa, competencia, uc_ancora, "", numerosConfirmados, true, usarDadosAtuais ? atual : competencia);
+  if (existente.data?.status === "GERADO" && existente.data.resultado) {
+    if (existente.data.resultado.csv === plano.csv) return existente.data.resultado;
+    const envios = await supabase.from("rateio_envios_nativos").select("id").eq("empresa_id", empresa)
+      .eq("usina_id", usina).eq("competencia", dataCompetencia).limit(1);
+    if (envios.error) throw envios.error;
+    if (envios.data?.length) throw new Error("Já existe um envio para essa referência de produção. Confira o andamento antes de preparar um novo rateio.");
+    const revisado = await supabase.from("rateios_mensais_automaticos")
+      .update({resultado:plano, gerado_em:new Date().toISOString(), atualizado_em:new Date().toISOString()})
+      .eq("empresa_id", empresa).eq("usina_id", usina).eq("competencia", dataCompetencia)
+      .eq("status", "GERADO").eq("resultado->>csv", existente.data.resultado.csv).select("id");
+    if (revisado.error) throw revisado.error;
+    if (revisado.data?.length !== 1) throw new Error("A planilha mudou durante o preparo. Abra o Rateio e tente novamente.");
+    return plano;
+  }
   const claim = await supabase.rpc("reivindicar_rateio_mensal", {
     p_empresa: empresa, p_usina: usina, p_competencia: dataCompetencia, p_ucs: fechamento.esperadas,
   });
