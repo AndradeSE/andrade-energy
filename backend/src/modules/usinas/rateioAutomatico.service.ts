@@ -5,10 +5,6 @@ import {criarNotificacaoApp} from "../notificacoes/push.service";
 import {competenciaRateioCompleta,faturasPendentesParaRateio,datasLeituraPorUc,proximaLeituraPendente,unidadesQueAguardamFatura,unidadesElegiveisNoCiclo,recebimentosSuspensosParaFechamento,type UcEsperada} from "./rateioAutomatico.policy";
 import {destinatarioDoRateio,prepararPlanilhaRateio,enviarPlanilhaAoGerador} from "./rateioMensal.service";
 
-function permiteConsumoAnterior(competencia: string) {
-  const atual = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit" }).format(new Date());
-  return process.env.RATEIO_AUTOMATICO_CONSUMO_ANTERIOR === "true" && competencia === atual;
-}
 
 async function todas(query:()=>any) {
   const rows:any[]=[];
@@ -137,7 +133,7 @@ async function consultarFechamentoRateio(usina:string,empresa:string,competencia
     ? await consultarLeiturasPendentes(usina,empresa,competencia,unidades,faturas).catch(() => undefined)
     : undefined;
   return {
-    completo: competenciaRateioCompleta(competencia,esperadas,recebidas,producoes,permiteConsumoAnterior(competencia)),
+    completo: competenciaRateioCompleta(competencia,esperadas,recebidas,producoes),
     prontoComConsumoAnterior: competenciaRateioCompleta(competencia,esperadas,recebidas,producoes,true),
     esperadas,
     progresso: {competencia,total:obrigatorias.length,restantes:pendentes.length,
@@ -178,7 +174,7 @@ async function processarUsina(config:any) {
   for(const competencia of [...new Set(producoes.map(p=>chaveCompetencia(p.competencia)))]) {
     if(competencia>competenciaAtual)continue;
     const esperadas=unidadesElegiveisNoCiclo(competencia,unidades,contratos,faturas,false) as UcEsperada[];
-    if(!competenciaRateioCompleta(competencia,esperadas,recebidas,producoes,permiteConsumoAnterior(competencia)))continue;
+    if(!competenciaRateioCompleta(competencia,esperadas,recebidas,producoes))continue;
     const claim=await supabase.rpc("reivindicar_rateio_mensal",{p_empresa:empresa,p_usina:usina,p_competencia:`${competencia}-01`,p_ucs:esperadas});
     if(claim.error)throw claim.error;
     const registro=claim.data?.[0];
