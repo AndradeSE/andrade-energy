@@ -92,6 +92,7 @@ export default function UnidadeDocumentos() {
         clientes: dados.clientes ?? clienteVinculado ?? null,
       };
       setUnidade(dados);
+      setLoading(false);
       const [faturasResultado, contratoResultado, anexosResultado, recebimentoResultado] = await Promise.allSettled([
         listarFaturas(undefined, dados.numero),
         String(dados.id ?? "").startsWith("cliente-") ? Promise.resolve(null) : buscarContratoDaUnidade(dados.id).then(async atual => atual ?? await buscarContratoDaUnidade(dados.id, true)),
