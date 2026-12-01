@@ -11,6 +11,8 @@ import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {Button} from '../ui';
 import {Pressable} from '../assistant/AssistantNativeControls';
 import {Colors} from '../../theme';
+import CemigCredentialVault from './CemigCredentialVault';
+import {isPreviewEnvironment} from '../../config/environment';
 
 type Mode='MANUAL'|'AUTORIZADO'|'AUTOMATICO';
 type Fila = {
@@ -33,24 +35,30 @@ const situacoes:Record<string,string>={
 };
 const summaries: Record<Mode, string> = {
   MANUAL: 'Salve o CSV e protocole no Cemig Atende.',
-  AUTORIZADO: 'Confira a planilha e autorize o app a enviar só esta competência.',
+  AUTORIZADO: 'Envia apenas esta competência em segundo plano. Acompanhe abaixo a falha ou o protocolo.',
   AUTOMATICO: 'Aguarda a produção da usina e as faturas das UCs elegíveis cadastradas há mais de 30 dias.',
 };
 const options:Record<Mode,{title:string;description:string;accept:string}>={
  MANUAL:{title:'Envio manual',description:'Você abre o CSV da competência, confere os dados e salva o arquivo. Ao aceitar, abrimos o Cemig Atende. Você entra na conta, anexa o CSV e conclui a solicitação no portal. Abrir o portal não envia o arquivo nem comprova protocolo.',accept:'Aceitar e abrir portal'},
- AUTORIZADO:{title:'Autorizar e enviar',description:'O app solicita à Cemig o cadastro da planilha da competência selecionada. Você pode conferir UCs, percentuais e âncora na Planilha do mês.',accept:'Enviar agora'},
+ AUTORIZADO:{title:'Autorizar e enviar',description:'O app prepara a planilha e solicita o cadastro à Cemig em segundo plano. O resultado aparece no acompanhamento desta competência.',accept:'Enviar em segundo plano'},
  AUTOMATICO:{title:'Envio automático',description:'O Android consultará os rateios prontos após a produção da usina e as faturas das UCs elegíveis cadastradas há mais de 30 dias. Para as demais, usa a última fatura válida ou o consumo médio cadastrado. O protocolo aparece após a confirmação da Cemig. Em resultado incerto, o envio não será repetido. Sem rede, desligado ou após forçar parada, a execução aguarda. Sair da conta cancela o agendamento.',accept:'Aceitar e ativar envio automático'},
 };
 export default function RateioSendOptions({usinaId,competencia,disabled=false}:{usinaId:string;competencia?:string;disabled?:boolean}){
  const [mode,setMode]=useState<Mode>(),[opening,setOpening]=useState(false);
  const [queue,setQueue]=useState<Fila>();
  const [statusIndisponivel,setStatusIndisponivel]=useState(false);
+ const [acessoAberto,setAcessoAberto]=useState(false);
+ const [,setAcessoConfigurado]=useState(false);
  const nativeAvailable=Boolean(Constants.expoConfig?.android?.package)&&Platform.OS==='android'&&Constants.expoConfig?.extra?.nativeCemigAutomation===true;
  const queueUrl=`/usinas/${encodeURIComponent(usinaId)}/cemig-fila`;
  const insets=useSafeAreaInsets();
  useEffect(()=>{setMode(undefined);},[usinaId,competencia]);
  const option=mode?options[mode]:undefined;
  const automaticoAtivo=queue?.habilitado===true&&queue.modo==='AUTOMATICO';
+ const autorizado=queue?.habilitado===true&&queue.modo==='AUTORIZADO';
+ const competenciaAutorizada=(queue?.competenciaAutorizada??competencia)?.slice(0,7);
+ const tarefaAutorizada=queue?.itens?.find(item=>item.competencia.slice(0,7)===competenciaAutorizada);
+ const autorizacaoEmCurso=autorizado&&(!tarefaAutorizada||['PENDENTE','EXECUTANDO','AGUARDANDO_USUARIO','REVISAO','ENVIANDO','INCERTO'].includes(tarefaAutorizada.estado));
  const tituloAutomatico=queue?(automaticoAtivo?'Envio automático ativado':'Envio automático desativado'):options.AUTOMATICO.title;
  const available=mode==='MANUAL'||nativeAvailable;
  useEffect(()=>{
@@ -119,16 +127,23 @@ export default function RateioSendOptions({usinaId,competencia,disabled=false}:{
   finally{setOpening(false);}
  }
  return <View style={{gap:12}}><Text style={styles.title}>Envio à Cemig</Text><Text style={styles.text}>Escolha uma opção para ler como funciona antes de confirmar.</Text>
-  {(Object.keys(options) as Mode[]).map(value=><View key={value} style={{gap:6}}><Button title={value==='AUTOMATICO'?tituloAutomatico:options[value].title} disabled={disabled} onPress={()=>setMode(value)}/><Text style={styles.text}>{summaries[value]}</Text></View>)}
+ {(Object.keys(options) as Mode[]).map(value=><View key={value} style={{gap:6}}><Button title={value==='AUTOMATICO'?tituloAutomatico:options[value].title} disabled={disabled||(value==='AUTORIZADO'&&autorizacaoEmCurso)} onPress={()=>setMode(value)}/><Text style={styles.text}>{summaries[value]}</Text></View>)}
   {nativeAvailable&&statusIndisponivel?<Text accessibilityLiveRegion="polite" style={styles.notice}>Não foi possível atualizar o andamento. Confira o protocolo antes de repetir o envio.</Text>:null}
   {nativeAvailable&&queue?<View accessibilityLiveRegion="polite" style={{gap:8}}>
    {queue.execucaoHabilitada===false?<Text style={styles.notice}>Executor de rateio indisponível. Novos envios ainda não podem iniciar.</Text>:null}
-   {queue.habilitado&&queue.modo==='AUTORIZADO'?<>
-    {!queue.itens?.some(item=>item.competencia.slice(0,7)===(queue.competenciaAutorizada??competencia)?.slice(0,7))?
+   {autorizado?<>
+    <Text accessibilityRole="header" style={styles.title}>Acompanhamento do envio autorizado</Text>
+    {!tarefaAutorizada?
      <Text style={styles.notice}>Autorização salva. A tarefa ainda não entrou na fila e não há protocolo confirmado.</Text>:null}
     <Button title="Cancelar envio autorizado" disabled={opening} onPress={()=>{setOpening(true);void configure(false).catch(e=>Alert.alert('Não foi possível cancelar',e?.message??'Confira a conexão.')).finally(()=>setOpening(false));}}/>
    </>:null}
    {queue.itens?.map(item=><Text key={item.id} style={styles.text}>{item.competencia.slice(0,7)} · {item.estado==='PROTOCOLADO'&&!item.protocolo?'Protocolo não informado':situacoes[item.estado]??item.estado}{item.protocolo?` · Protocolo ${item.protocolo}`:''}</Text>)}
+  </View>:null}
+  {nativeAvailable&&!isPreviewEnvironment?<View style={{gap:8}}>
+   <Pressable accessibilityRole="button" accessibilityState={{expanded:acessoAberto}} onPress={()=>setAcessoAberto(aberto=>!aberto)} style={styles.cancel}>
+    <Text style={{color:Colors.primary,fontWeight:'700'}}>Configurar acesso à Cemig</Text>
+   </Pressable>
+   {acessoAberto?<CemigCredentialVault usinaId={usinaId} onConfigured={setAcessoConfigurado}/>:null}
   </View>:null}
   <Modal visible={!!mode} transparent animationType="slide" onRequestClose={close}>
    <View style={styles.overlay}><View accessibilityViewIsModal style={[styles.sheet,{paddingBottom:Math.max(20,insets.bottom),marginTop:insets.top+24}]}>
