@@ -4,6 +4,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useEffect, useRef, useState } from "react";
 import { Alert, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { router } from "expo-router";
 import { Pressable } from "../assistant/AssistantNativeControls";
 import { Button, Card, Metric } from "../ui";
 import UcAncoraSelector from './UcAncoraSelector';
@@ -12,6 +13,13 @@ import { Colors, Spacing } from "../../theme";
 import {obterSaldoAncora,type SaldoAncora} from "../../services/usinas.service";
 import OperationLoading from "../ui/OperationLoading";
 import RateioFileViewer from './RateioFileViewer';
+import { listarUnidadesGestor } from "../../services/clientes.service";
+
+type ClienteDaUc = {
+  id: string;
+  cliente_id?: string | null;
+  clientes?: { id?: string; nome?: string | null } | null;
+};
 
 export default function RateioMensalCard({usinaId,empresaId,competencia,abrirEnvio=false}: {usinaId:string;empresaId:string;competencia?:string;abrirEnvio?:boolean}) {
   const [visualizando,setVisualizando]=useState(false);
@@ -50,6 +58,22 @@ export default function RateioMensalCard({usinaId,empresaId,competencia,abrirEnv
     finally{setOcupado(false);}
   }
   const [progresso,setProgresso]=useState<ConfiguracaoRateio["progresso"]>();
+  const [clientesPorUc, setClientesPorUc] = useState<Record<string, ClienteDaUc>>({});
+  const precisaBuscarClientes = Boolean(
+    (listaFaturasAberta && progresso?.ucsPendentes?.length) || progresso?.leiturasPendentes?.length
+  );
+  useEffect(() => {
+    if (!precisaBuscarClientes || !usinaId) return;
+    let ativo = true;
+    listarUnidadesGestor(usinaId)
+      .then((unidades: ClienteDaUc[]) => {
+        if (ativo) setClientesPorUc(Object.fromEntries(unidades.map((unidade) => [unidade.id, unidade])));
+      })
+      .catch(() => {
+        if (ativo) setClientesPorUc({});
+      });
+    return () => { ativo = false; };
+  }, [precisaBuscarClientes, usinaId]);
   useEffect(()=>{
     let ativo=true;
     setProgresso(undefined);
@@ -99,14 +123,14 @@ export default function RateioMensalCard({usinaId,empresaId,competencia,abrirEnv
               <Ionicons name={listaFaturasAberta ? "chevron-up" : "chevron-down"} size={20} color="#fff" />
             </Pressable>
             {listaFaturasAberta && (progresso.ucsPendentes?.length ? (
-              <PendenciasRateio unidades={progresso.ucsPendentes} />
+              <PendenciasRateio unidades={progresso.ucsPendentes} clientesPorUc={clientesPorUc} usinaId={usinaId} />
             ) : (
               <Text style={{color:"#E1F4E9"}}>O servidor retornou a quantidade de pendências sem identificar as UCs. Atualize saldo e pendências para tentar novamente.</Text>
             ))}
           </View>
         )}
         <Text style={{color:"#fff",fontWeight:"700"}}>Autoleituras pendentes{progresso.leiturasPendentes ? ` · ${progresso.leiturasPendentes.length}` : ""}</Text>
-        {progresso.leiturasPendentes?.length ? <PendenciasRateio unidades={progresso.leiturasPendentes} /> :
+        {progresso.leiturasPendentes?.length ? <PendenciasRateio unidades={progresso.leiturasPendentes} clientesPorUc={clientesPorUc} usinaId={usinaId} /> :
           <Text style={{color:"#E1F4E9"}}>{progresso.leiturasPendentes ? "Nenhuma autoleitura programada está pendente neste mês." : "Lista de autoleituras temporariamente indisponível."}</Text>}
         {!progresso.ucsPendentes && progresso.proximaLeitura ? <Text style={{color:"#fff"}}>Primeira leitura informada entre as pendências: {progresso.proximaLeitura.split("-").reverse().join("/")}.</Text> : null}
         <Text style={{color:"#fff"}}>O rateio também depende da produção validada.</Text>
@@ -156,10 +180,31 @@ const estadosLeitura: Record<string,string> = {
   EM_REVISAO: "Requer revisão",
 };
 
-function PendenciasRateio({unidades}:{unidades:(UcPendenteRateio | LeituraPendenteRateio)[]}) {
-  return <View style={{gap:8}}>{unidades.map(uc => <View key={uc.id} style={{padding:10,borderRadius:8,backgroundColor:"rgba(255,255,255,0.12)",gap:3}}>
-    <Text style={{color:"#fff",fontWeight:"700"}}>UC {uc.numero}</Text>
-    <Text style={{color:"#E1F4E9"}}>{uc.proximaLeitura ? `Leitura prevista em ${uc.proximaLeitura.split("-").reverse().join("/")}` : "Data da leitura não informada"}</Text>
-    {"estado" in uc ? <Text style={{color:"#E1F4E9"}}>{estadosLeitura[uc.estado] ?? "Consulte o histórico da UC"}</Text> : null}
-  </View>)}</View>;
+function PendenciasRateio({ unidades, clientesPorUc, usinaId }: {
+  unidades: (UcPendenteRateio | LeituraPendenteRateio)[];
+  clientesPorUc: Record<string, ClienteDaUc>;
+  usinaId: string;
+}) {
+  return <View style={{ gap: 8 }}>{unidades.map(uc => {
+    const vinculo = clientesPorUc[uc.id];
+    const cliente = vinculo?.clientes?.nome?.trim() ?? "";
+    return <Pressable
+      key={uc.id}
+      accessibilityRole="button"
+      accessibilityLabel={cliente ? `Abrir UC ${uc.numero}, ${cliente}` : `Abrir UC ${uc.numero}`}
+      onPress={() => router.push({
+        pathname: "/unidades/[id]",
+        params: { id: uc.id, numero: uc.numero, usinaId, cliente, clienteId: vinculo?.cliente_id ?? vinculo?.clientes?.id ?? "" },
+      })}
+      style={{ minHeight: 44, padding: 10, borderRadius: 8, backgroundColor: "rgba(255,255,255,0.12)", flexDirection: "row", alignItems: "center", gap: 8 }}
+    >
+      <View style={{ flex: 1, gap: 3 }}>
+        <Text style={{ color: "#fff", fontWeight: "700" }}>UC {uc.numero}</Text>
+        {cliente ? <Text style={{ color: "#fff" }}>{cliente}</Text> : null}
+        <Text style={{color:"#E1F4E9"}}>{uc.proximaLeitura ? `Leitura prevista em ${uc.proximaLeitura.split("-").reverse().join("/")}` : "Data da leitura não informada"}</Text>
+        {"estado" in uc ? <Text style={{color:"#E1F4E9"}}>{estadosLeitura[uc.estado] ?? "Consulte o histórico da UC"}</Text> : null}
+      </View>
+      <Ionicons name="chevron-forward" size={18} color="#fff" />
+    </Pressable>;
+  })}</View>;
 }
