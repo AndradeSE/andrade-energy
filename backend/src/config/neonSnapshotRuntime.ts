@@ -53,6 +53,7 @@ export async function checkNeonPreviewSchema(env: NodeJS.ProcessEnv) {
     );
     if (state?.mode !== "standby") throw new Error("Reserva não está em modo standby");
     const snapshot = await loadSnapshot(env);
+    await client.query("SET search_path TO pg_catalog");
     const { rows: [{ catalog }] } = await client.query(snapshotCatalogSql);
     if (snapshotFingerprint({ ...catalog, routines: [] }) !==
         snapshotFingerprint({ ...snapshot.catalog, routines: [] })) {
