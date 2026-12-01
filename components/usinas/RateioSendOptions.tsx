@@ -20,7 +20,7 @@ const summaries: Record<Mode, string> = {
 };
 const options:Record<Mode,{title:string;description:string;accept:string}>={
  MANUAL:{title:'Envio manual',description:'Você abre o CSV da competência, confere os dados e salva o arquivo. Ao aceitar, abrimos o Cemig Atende. Você entra na conta, anexa o CSV e conclui a solicitação no portal. Abrir o portal não envia o arquivo nem comprova protocolo.',accept:'Aceitar e abrir portal'},
- AUTORIZADO:{title:'Autorizar e enviar',description:'Quando a planilha estiver pronta, você confere a usina, a competência, as UCs, os percentuais e a âncora. Depois autoriza o robô a executar aquele envio. O resultado deve registrar o protocolo ou informar a falha; resultado incerto não permite repetir o envio automaticamente.',accept:'Aceitar e autorizar envio'},
+ AUTORIZADO:{title:'Autorizar e enviar',description:'O app solicita à Cemig o cadastro da planilha da competência selecionada. Você pode conferir UCs, percentuais e âncora na Planilha do mês.',accept:'Enviar agora'},
  AUTOMATICO:{title:'Envio automático',description:'O Android consultará os rateios prontos após a produção da usina e as faturas das UCs elegíveis cadastradas há mais de 30 dias. Para as demais, usa a última fatura válida ou o consumo médio cadastrado. O protocolo aparece após a confirmação da Cemig. Em resultado incerto, o envio não será repetido. Sem rede, desligado ou após forçar parada, a execução aguarda. Sair da conta cancela o agendamento.',accept:'Aceitar e ativar envio automático'},
 };
 export default function RateioSendOptions({usinaId,competencia,disabled=false}:{usinaId:string;competencia?:string;disabled?:boolean}){
@@ -55,11 +55,6 @@ export default function RateioSendOptions({usinaId,competencia,disabled=false}:{
   if(!available||opening)return;
   setOpening(true);
   try{
-   if(mode==='AUTORIZADO'){
-    if(!competencia)throw Error('Selecione a competência.');
-    const confirmed=await new Promise<boolean>(resolve=>Alert.alert('Deseja enviar o rateio agora?',`O app vai solicitar à Cemig o rateio da competência ${competencia.replace(/^(\d{4})-(\d{2})$/,'$2/$1')}.`,[{text:'Cancelar',style:'cancel',onPress:()=>resolve(false)},{text:'Enviar agora',onPress:()=>resolve(true)}],{cancelable:true,onDismiss:()=>resolve(false)}));
-    if(!confirmed)return;
-   }
    if(mode==='MANUAL')await Linking.openURL('https://atende.cemig.com.br/Login');
    else{
     const vault=(await api.get(`/usinas/${encodeURIComponent(usinaId)}/cemig-acesso`,{timeout:15000})).data;
@@ -84,7 +79,7 @@ export default function RateioSendOptions({usinaId,competencia,disabled=false}:{
   <Modal visible={!!mode} transparent animationType="slide" onRequestClose={close}>
    <View style={styles.overlay}><View accessibilityViewIsModal style={[styles.sheet,{paddingBottom:Math.max(20,insets.bottom),marginTop:insets.top+24}]}>
     <ScrollView style={{flexShrink:1}} contentContainerStyle={{gap:18,paddingBottom:8}}>
-     <Text accessibilityRole="header" style={styles.title}>{option?.title}</Text>
+     <Text accessibilityRole="header" style={styles.title}>{mode==='AUTORIZADO'?'Deseja enviar o rateio agora?':option?.title}</Text>
      <Text style={styles.text}>Competência {competencia?.replace(/^(\d{4})-(\d{2})$/,'$2/$1')??'não selecionada'}</Text>
      <Text style={styles.text}>{option?.description}</Text>
      {mode&&mode!=='MANUAL'&&nativeAvailable?<Text style={styles.text}>Autoriza usar o acesso salvo somente na Cemig e uma resolução CapMonster por execução, se necessária, descontada do saldo existente? O CapMonster recebe apenas URL e dados técnicos do desafio. Sem compra ou recarga. Se não houver saldo/configuração ou a Cemig exigir outra verificação, o app avisa e pausa para sua intervenção.</Text>:null}
