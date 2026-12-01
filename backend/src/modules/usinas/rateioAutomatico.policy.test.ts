@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import {consumoParaRateio} from "./rateioMensal.policy";
 import {datasLeituraPorUc,competenciaRateioCompleta,contratoElegivelParaRateio,unidadesElegiveisNoCiclo,recebimentosSuspensosParaFechamento} from "./rateioAutomatico.policy";
 test("minutas, cancelados e assinatura externa pendente não são UCs esperadas",()=>{
   assert.equal(contratoElegivelParaRateio({status:"ATIVO"}),false);
@@ -72,4 +73,21 @@ test("datas previstas no rateio pertencem à UC e à competência corretas", () 
     { id: "a", numero: "123456", proximaLeitura: "2026-11-20" },
     { id: "b", numero: "123456", proximaLeitura: null },
   ]);
+});
+test("rateio com consumo anterior continua exigindo produção validada e prioriza a fatura disponível", () => {
+  const mes = "2026-12";
+  const unidades = [
+    {id:"atual", cliente_id:"a", numero:"111111", consumo_medio_kwh:100},
+    {id:"anterior", cliente_id:"b", numero:"222222", consumo_medio_kwh:110},
+    {id:"nova", cliente_id:"c", numero:"333333", consumo_medio_kwh:120},
+  ];
+  const faturas = [
+    {cliente_id:"a", numero_instalacao:"111111", referencia:"2026-12", status:"ABERTA", consumo_kwh:250},
+    {cliente_id:"b", numero_instalacao:"222222", referencia:"2026-11", status:"PAGO", consumo_kwh:210},
+  ];
+  const producoes = [{competencia:"2026-12-01", energia_gerada:1000, energia_gerada_fatura:1000, fatura_usina_validada_em:"2026-12-01"}];
+  assert.equal(competenciaRateioCompleta(mes, unidades, faturas, producoes), false);
+  assert.equal(competenciaRateioCompleta(mes, unidades, faturas, producoes, true), true);
+  assert.equal(competenciaRateioCompleta(mes, unidades, faturas, [], true), false);
+  assert.deepEqual(unidades.map(uc => consumoParaRateio(uc, mes, faturas)), [250,210,120]);
 });
