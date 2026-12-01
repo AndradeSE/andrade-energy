@@ -37,6 +37,7 @@ class CemigAutomationWorker(context:Context,params:WorkerParameters):Worker(cont
  private var processing=false
  private var lastState=""
  private var loginWaitSince=0L
+ private var lastLoginResult=""
  private val preview get()=applicationContext.packageName.endsWith(".preview")
  private var submissionReserved=false
  private var submissionClicked=false
@@ -312,9 +313,9 @@ class CemigAutomationWorker(context:Context,params:WorkerParameters):Worker(cont
      val page=when {uri.path.orEmpty().contains("compensation-gd")->"SERVICO";uri.path=="/portal/home"->"HOME";uri.path.equals("/Login",true)->"LOGIN";uri.path=="/"->"RAIZ";else->"OUTRA"}
      android.util.Log.i("CemigAutomation","Preview state=$state page=$page");lastState=state
     }
-    if(state=="AGUARDANDO_LOGIN"){
+    if(state=="LOGIN"||state=="AGUARDANDO_LOGIN"){
      if(loginWaitSince==0L)loginWaitSince=android.os.SystemClock.elapsedRealtime()
-     if(android.os.SystemClock.elapsedRealtime()-loginWaitSince>=60000L){stop("AGUARDANDO_USUARIO","A Cemig não confirmou o retorno do login em um minuto. Nenhum protocolo foi enviado; confira a sessão no app.");return@evaluateJavascript}
+     if(android.os.SystemClock.elapsedRealtime()-loginWaitSince>=60000L){stop("AGUARDANDO_USUARIO","O login automático da Cemig não foi concluído em um minuto. Nenhum rateio foi enviado.");return@evaluateJavascript}
     }else loginWaitSince=0L
     when(state){
      "REVISAO"->reserveSubmission(view)
@@ -329,6 +330,12 @@ class CemigAutomationWorker(context:Context,params:WorkerParameters):Worker(cont
   val access=savedAccess?:return
   val script=applicationContext.assets.open("cemig-rateio-login.js").bufferedReader().use{it.readText()}.replace("__ANDRADE_ACCESS__",access.toString())
   view.evaluateJavascript(script){raw->
+   if(finished.get())return@evaluateJavascript
+   val result=raw.orEmpty().trim('"').takeIf{it.matches(Regex("[A-Z_]{1,40}"))}?:"SEM_RESULTADO"
+   if(result!=lastLoginResult){
+    android.util.Log.i("CemigAutomation","Rateio login=$result")
+    lastLoginResult=result
+   }
    if(raw=="\"LOGIN_ENVIADO\"")savedAccess=null
    if(raw=="\"CAPTCHA\""&&!solverRequested&&!detectorPending){
     if(config?.optBoolean("solver")!=true){stop("AGUARDANDO_USUARIO","O teste pediu CAPTCHA. Nenhum crédito foi usado; confira no app.");return@evaluateJavascript}

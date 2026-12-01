@@ -163,6 +163,13 @@
         "EXPO_PUBLIC_API_URL": "https://andrade-energy-api-vda.onrender.com/api"
       }
     },
+    "cemig-login-production-gerador": {
+      "extends": "share-production-gerador",
+      "env": {
+        "ANDRADE_PDF_PRINT_BUILD": "1",
+        "ANDRADE_CEMIG_LOGIN_BUILD": "1"
+      }
+    },
     "share-production-gerador": {
       "extends": "universal-production-gerador",
       "env": {

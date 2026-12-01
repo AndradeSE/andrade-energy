@@ -10,15 +10,16 @@
  var modal=document.querySelector('#modalLoginComSenha');
  if(!visible(modal)){
   var user=document.querySelector('#acesso'),open=document.querySelector('#btnEntrarComSenha');
-  if(!visible(user)||!visible(open)||user.disabled||open.disabled)return 'FORMULARIO';
+  if(!visible(user)||!visible(open)||user.disabled)return 'FORMULARIO';
   if(!same(user.value,access.login))fill(user,access.login);
+  if(open.disabled)return "ABRINDO_SENHA";
   var now=Date.now(),attempts=window.__andradeNativeOpenLoginAttempts||0,last=window.__andradeNativeOpenLoginAt||0;
   if(attempts<3&&now-last>=2000){window.__andradeNativeOpenLoginAttempts=attempts+1;window.__andradeNativeOpenLoginAt=now;open.click();}
   if(attempts>=3)return 'FORMULARIO';
   return 'ABRINDO_SENHA';
  }
  var user=modal.querySelector('#acessoModalSenhaValor'),password=modal.querySelector('#senhaModal'),submit=modal.querySelector('#btnConfirmarLoginComSenha');
- if(!visible(user)||!visible(password)||!visible(submit)||!same(user.value,access.login))return 'FORMULARIO';
+ if(!user||!visible(password)||!visible(submit)||!same(user.value,access.login))return 'FORMULARIO';
  fill(password,access.senha);
  var token=modal.querySelector('textarea[name="g-recaptcha-response"]')||document.querySelector('textarea[name="g-recaptcha-response"]');
  if(!token||token.value.length<20)return 'CAPTCHA';
