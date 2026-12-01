@@ -46,3 +46,12 @@ test('meses são ordenados cronologicamente e abatimento não muda com tarifa/de
   assert.equal(saldo,500);
   assert.equal(abaterCreditosPagos(saldo,100).utilizado_kwh,100);
 });
+
+test('reserva somente a redução do saldo Cemig já pago por injeção', () => {
+  assert.deepEqual(abaterCreditosPagos(214.96, 292, 214.96 - 188.96), {
+    saldo_anterior_kwh: 214.96,
+    utilizado_kwh: 26,
+    saldo_restante_kwh: 188.96,
+    energia_cobravel_kwh: 266,
+  });
+});

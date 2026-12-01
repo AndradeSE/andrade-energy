@@ -278,7 +278,7 @@ if (!cliente.usina_id) {
   }
 
   const creditosPagos = modalidade === 'COMPENSACAO'
-    ? await consultarCreditosPagos(cliente.empresa_id, cliente.unidade_consumidora.id, dados.uc, cliente.id, energiaCompensadaFaturada, dados.referencia)
+    ? await consultarCreditosPagos(cliente.empresa_id, cliente.unidade_consumidora.id, dados.uc, cliente.id, energiaCompensadaFaturada, dados.referencia, dados.saldoAtualInformado === true ? Number(dados.saldoAtual) : undefined)
     : null;
   const entradaCalculo: BillingInput = {
     modalidade,

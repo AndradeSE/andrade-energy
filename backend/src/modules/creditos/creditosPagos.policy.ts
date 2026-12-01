@@ -56,9 +56,9 @@ export function saldoCreditosPagos(historico: Historico[], referencia?: string):
   }
   return arredondar(saldo);
 }
-export function abaterCreditosPagos(saldo: number, compensada: number) {
+export function abaterCreditosPagos(saldo: number, compensada: number, reducaoSaldo = compensada) {
   const disponivel = kwh(saldo), energia = kwh(compensada);
-  const utilizado = Math.min(disponivel, energia);
+  const utilizado = Math.min(disponivel, energia, kwh(reducaoSaldo));
   return { saldo_anterior_kwh: disponivel, utilizado_kwh: arredondar(utilizado), saldo_restante_kwh: arredondar(disponivel-utilizado), energia_cobravel_kwh: arredondar(energia-utilizado) };
 }
 
