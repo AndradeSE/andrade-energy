@@ -201,6 +201,9 @@ export async function obterRecebimentoGeral(usuario: UsuarioAutenticado) {
 
 export async function definirRecebimentoGeral(ativo: boolean, usuario: UsuarioAutenticado) {
   const empresaId = empresaIdDoUsuario(usuario);
+  if (ativo && !dominioRecebimento()) {
+    throw new Error("O recebimento automático ainda não foi configurado pela Andrade Energy.");
+  }
   const { data, error } = await supabase
     .from("unidades_consumidoras")
     .select("id,cpf_titular,clientes(cpf),usinas(titularidade_ucs_recebedoras)")
@@ -208,6 +211,11 @@ export async function definirRecebimentoGeral(ativo: boolean, usuario: UsuarioAu
     .eq("tipo", "BENEFICIARIA")
     .eq("status", "ATIVA");
   if (error) throw error;
+
+  const { error: erroPreferencia } = await supabase.from("empresas")
+    .update({ recebimento_faturas_geral_ativo: ativo })
+    .eq("id", empresaId);
+  if (erroPreferencia) throw erroPreferencia;
 
   const falhas: string[] = [];
   const unidadesDoGerador = (data ?? []).filter((unidade: any) => String(usinaDaUnidade(unidade)?.titularidade_ucs_recebedoras ?? "GERADOR") === "GERADOR");
