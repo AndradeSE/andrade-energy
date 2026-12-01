@@ -5,7 +5,7 @@ import { saldoAnteriorParaRateio, type LeituraSaldoRateio } from "./saldoRateio.
 import {unidadesElegiveisNoCiclo} from "./rateioAutomatico.policy";
 import {atualizarBloqueioUc} from '../faturas/inadimplenciaUc.service';
 
-export async function prepararPlanilhaRateio(usinaId: string, empresaId: string, competencia: string, ancora: string, _documentoAncora = "", numerosAtuaisConfirmados = false, formatoCemig = false) {
+export async function prepararPlanilhaRateio(usinaId: string, empresaId: string, competencia: string, ancora: string, _documentoAncora = "", numerosAtuaisConfirmados = false, formatoCemig = false, referenciaConsumo = competencia) {
   if (!/^20\d{2}-(0[1-9]|1[0-2])$/.test(competencia)) throw new Error("Selecione a competência do rateio.");
   const { data: usina, error } = await supabase.from("usinas").select("id,nome,numero_instalacao,geracao_media,titularidade_ucs_recebedoras")
     .eq("id",usinaId).eq("empresa_id",empresaId).maybeSingle();
@@ -67,7 +67,7 @@ export async function prepararPlanilhaRateio(usinaId: string, empresaId: string,
     const saldo=saldoAnteriorParaRateio(String(u.numero),String(u.cliente_id),competencia,leituras);
     if(saldo.semHistorico)saldosSemHistorico++;
     return {numero:String(u.numero),nome:u.apelido||`UC ${u.numero}`,
-      documento:documentoDaTitularidade(usina.titularidade_ucs_recebedoras,geradoraResult.data?.cpf_titular,cliente?.empresa_id===empresaId?cliente?.cpf:null,u.cpf_titular),consumo_medio_kwh:consumoParaRateio(u,competencia,faturas.data??[]),saldo_atual_kwh:saldo.saldo,saldo_referencia:saldo.referencia};
+      documento:documentoDaTitularidade(usina.titularidade_ucs_recebedoras,geradoraResult.data?.cpf_titular,cliente?.empresa_id===empresaId?cliente?.cpf:null,u.cpf_titular),consumo_medio_kwh:consumoParaRateio(u,referenciaConsumo,faturas.data??[]),saldo_atual_kwh:saldo.saldo,saldo_referencia:saldo.referencia};
   }),ancora);
   const geradora=String(usina.numero_instalacao ?? "").replace(/\D/g,"");
   const pendencias=pendenciasCsvCemig(plano,geradora,documentoAncora,numerosAtuaisConfirmados);
