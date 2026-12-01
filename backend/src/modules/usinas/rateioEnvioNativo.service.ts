@@ -36,14 +36,15 @@ export async function configurarFilaNativa(usina:string,empresa:string,usuario:s
   try{await criarNotificacaoApp({usuario_id:usuario,empresa_id:empresa,usina_id:usina,tipo:'RATEIO_AUTOMATICO_DESATIVADO',titulo:'Envio automático do rateio desativado',detalhe:'O envio à Cemig desta usina foi desativado. A geração da planilha permanece independente. Toque para revisar e reativar o envio.',rota:`/operacao/rateio?usinaId=${encodeURIComponent(usina)}`,chave_dedupe:`rateio-auto-desativado:${usina}:${usuario}:${Date.now()}`});}
   catch{console.error('Falha ao registrar aviso de desativação do rateio',{usina});}
  }
- return {habilitado:body.habilitado,competenciaInicio,simulacao:preview()};
+ return {habilitado:body.habilitado,competenciaInicio,simulacao:preview(),execucaoHabilitada:execucaoHabilitada()};
 }
 export async function listarFilaNativa(usina:string,empresa:string,usuario:string){
  await scope(usina,empresa);
  const c=await supabase.from('rateio_envio_nativo_config').select('*').eq('empresa_id',empresa).eq('usina_id',usina).eq('usuario_id',usuario).maybeSingle();
  if(c.error)throw c.error;
- if(!c.data?.habilitado)return {habilitado:false,itens:[]};
- if(!execucaoHabilitada())return {habilitado:true,modo:c.data.modo,itens:[]};
+ const podeExecutar=execucaoHabilitada();
+ const enfileirar=c.data?.habilitado===true&&podeExecutar;
+ if(enfileirar){
  const now=new Date().toISOString();
  const uncertain=await supabase.from('rateio_envios_nativos').update({estado:'INCERTO',atualizado_em:now}).eq('empresa_id',empresa).eq('usuario_id',usuario).eq('usina_id',usina).eq('estado','ENVIANDO').lt('lease_ate',now);
  if(uncertain.error)throw uncertain.error;
@@ -60,9 +61,11 @@ export async function listarFilaNativa(usina:string,empresa:string,usuario:strin
   const add=await supabase.from('rateio_envios_nativos').upsert({empresa_id:empresa,usina_id:usina,usuario_id:usuario,competencia:r.competencia,registro_rateio_id:r.id,csv_hash:artefato.hash},{onConflict:'empresa_id,usina_id,competencia',ignoreDuplicates:true});
   if(add.error)throw add.error;
  }
+ }
  const jobs=await supabase.from('rateio_envios_nativos').select('id,competencia,estado,csv_hash,protocolo,atualizado_em').eq('empresa_id',empresa).eq('usuario_id',usuario).eq('usina_id',usina).order('competencia',{ascending:false}).limit(12);
  if(jobs.error)throw jobs.error;
- return {habilitado:true,modo:c.data.modo,itens:jobs.data??[]};
+ return {habilitado:c.data?.habilitado===true,modo:c.data?.modo,competenciaAutorizada:c.data?.competencia_autorizada,
+  execucaoHabilitada:podeExecutar,itens:jobs.data??[]};
 }
 export async function reivindicarEnvioNativo(usina:string,empresa:string,usuario:string,id:string){
  exigirExecucaoHabilitada();
