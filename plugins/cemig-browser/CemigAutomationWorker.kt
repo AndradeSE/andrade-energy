@@ -32,6 +32,7 @@ class CemigAutomationWorker(context:Context,params:WorkerParameters):Worker(cont
  private var savedAccess:JSONObject?=null
  private var attached=false
  private var solverRequested=false
+ private var loginVerificationPending=false
  private var detectorPending=false
  private var detectorAttempts=0
  private var processing=false
@@ -313,7 +314,7 @@ class CemigAutomationWorker(context:Context,params:WorkerParameters):Worker(cont
      val page=when {uri.path.orEmpty().contains("compensation-gd")->"SERVICO";uri.path=="/portal/home"->"HOME";uri.path.equals("/Login",true)->"LOGIN";uri.path=="/"->"RAIZ";else->"OUTRA"}
      android.util.Log.i("CemigAutomation","Preview state=$state page=$page");lastState=state
     }
-    if(state=="LOGIN"||state=="AGUARDANDO_LOGIN"){
+    if((state=="LOGIN"||state=="AGUARDANDO_LOGIN")&&!loginVerificationPending){
      if(loginWaitSince==0L)loginWaitSince=android.os.SystemClock.elapsedRealtime()
      if(android.os.SystemClock.elapsedRealtime()-loginWaitSince>=60000L){stop("AGUARDANDO_USUARIO","O login automático da Cemig não foi concluído em um minuto. Nenhum rateio foi enviado.");return@evaluateJavascript}
     }else loginWaitSince=0L
@@ -353,6 +354,7 @@ class CemigAutomationWorker(context:Context,params:WorkerParameters):Worker(cont
       stop("AGUARDANDO_USUARIO","O desafio não foi identificado com segurança. Nenhum crédito foi usado; confira no app.");return@evaluateJavascript
      }
      solverRequested=true
+     loginVerificationPending=true
      Thread{try{
       val c=config?:return@Thread
       val authorization=c.optString("solverAuthorization")
@@ -361,8 +363,11 @@ class CemigAutomationWorker(context:Context,params:WorkerParameters):Worker(cont
       val answer=CemigNativeAccess.solve(c.getString("base"),c.getString("token"),c.getString("usina"),preview,nonce,challenge){!finished.get()}?:error("Sem resposta")
       main.post{val current=Uri.parse(view.url?:"");val expected=Uri.parse(challenge.getString("websiteURL"));if(!finished.get()&&current.scheme==expected.scheme&&current.host==expected.host&&current.port==expected.port&&current.path==expected.path){
        val apply="document.querySelectorAll('textarea[name=\"g-recaptcha-response\"]').forEach(function(f){f.value=${JSONObject.quote(answer)};f.dispatchEvent(new Event('input',{bubbles:true}));f.dispatchEvent(new Event('change',{bubbles:true}));});var w=document.querySelector('[data-callback]'),n=w&&w.dataset.callback;if(n&&/^[a-zA-Z_$][\\w$]*$/.test(n)&&typeof window[n]==='function')window[n]("+JSONObject.quote(answer)+");"
-       view.evaluateJavascript(apply+script){if(it=="\"LOGIN_ENVIADO\"")savedAccess=null}
-      }}
+       view.evaluateJavascript(apply+script){
+        loginVerificationPending=false
+        if(it=="\"LOGIN_ENVIADO\"")savedAccess=null
+       }
+      }else loginVerificationPending=false}
      }catch(_:Exception){main.post{stop("AGUARDANDO_USUARIO","Não foi possível concluir a verificação. Confira no app; a tarefa não será repetida.")}}}.start()
     }
    }
