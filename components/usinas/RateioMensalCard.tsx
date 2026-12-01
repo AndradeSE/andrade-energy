@@ -19,6 +19,7 @@ export default function RateioMensalCard({usinaId,empresaId,competencia,abrirEnv
   const [detalhes,setDetalhes]=useState(false);
   const [revisaoAberta,setRevisaoAberta]=useState(false);
   const [arquivoAberto,setArquivoAberto]=useState(false);
+  const [listaFaturasAberta, setListaFaturasAberta] = useState(false);
   const [ancora,setAncora]=useState("");
   // A conferência é estrutural no servidor; não registramos aceite humano fictício.
   const numerosAtuaisConfirmados=false;
@@ -88,9 +89,20 @@ export default function RateioMensalCard({usinaId,empresaId,competencia,abrirEnv
         <Text style={{color:"#fff"}}>{progresso.total-progresso.restantes} de {progresso.total} faturas obrigatórias processadas.</Text>
         {progresso.restantes > 0 && (
           <View style={{gap:8}}>
-            <Text style={{color:"#fff",fontWeight:"700"}}>UCs aguardando fatura</Text>
-            {progresso.ucsPendentes?.length ? <PendenciasRateio unidades={progresso.ucsPendentes} /> :
-              <Text style={{color:"#E1F4E9"}}>O servidor retornou a quantidade de pendências sem identificar as UCs. Atualize saldo e pendências para tentar novamente.</Text>}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ expanded: listaFaturasAberta }}
+              onPress={() => setListaFaturasAberta((aberta) => !aberta)}
+              style={{ minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}
+            >
+              <Text style={{ color: "#fff", fontWeight: "700" }}>UCs aguardando fatura · {progresso.restantes}</Text>
+              <Ionicons name={listaFaturasAberta ? "chevron-up" : "chevron-down"} size={20} color="#fff" />
+            </Pressable>
+            {listaFaturasAberta && (progresso.ucsPendentes?.length ? (
+              <PendenciasRateio unidades={progresso.ucsPendentes} />
+            ) : (
+              <Text style={{color:"#E1F4E9"}}>O servidor retornou a quantidade de pendências sem identificar as UCs. Atualize saldo e pendências para tentar novamente.</Text>
+            ))}
           </View>
         )}
         <Text style={{color:"#fff",fontWeight:"700"}}>Autoleituras pendentes{progresso.leiturasPendentes ? ` · ${progresso.leiturasPendentes.length}` : ""}</Text>
