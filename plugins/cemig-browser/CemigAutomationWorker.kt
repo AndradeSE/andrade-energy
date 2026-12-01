@@ -365,6 +365,8 @@ class CemigAutomationWorker(context:Context,params:WorkerParameters):Worker(cont
        val apply="document.querySelectorAll('textarea[name=\"g-recaptcha-response\"]').forEach(function(f){f.value=${JSONObject.quote(answer)};f.dispatchEvent(new Event('input',{bubbles:true}));f.dispatchEvent(new Event('change',{bubbles:true}));});var w=document.querySelector('[data-callback]'),n=w&&w.dataset.callback;if(n&&/^[a-zA-Z_$][\\w$]*$/.test(n)&&typeof window[n]==='function')window[n]("+JSONObject.quote(answer)+");"
        view.evaluateJavascript(apply+script){
         loginVerificationPending=false
+        val outcome=it.orEmpty().trim('"').takeIf { value -> value.matches(Regex("[A-Z_]{1,40}")) } ?: "SEM_RESULTADO"
+        android.util.Log.i("CemigAutomation","Rateio retorno do formulario=$outcome")
         if(it=="\"LOGIN_ENVIADO\"")savedAccess=null
        }
       }else loginVerificationPending=false}

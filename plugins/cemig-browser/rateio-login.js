@@ -23,6 +23,7 @@
  fill(password,access.senha);
  var token=modal.querySelector('textarea[name="g-recaptcha-response"]')||document.querySelector('textarea[name="g-recaptcha-response"]');
  if(!token||token.value.length<20)return 'CAPTCHA';
- if(!window.__andradeNativeLoginSent&&!submit.disabled){window.__andradeNativeLoginSent=true;submit.click();return 'LOGIN_ENVIADO';}
+ if(!window.__andradeNativeLoginSent&&submit.disabled)return 'BOTAO_LOGIN_DESABILITADO';
+ if(!window.__andradeNativeLoginSent){window.__andradeNativeLoginSent=true;submit.click();return 'LOGIN_ENVIADO';}
  return 'AGUARDANDO_LOGIN';
 })(__ANDRADE_ACCESS__);
