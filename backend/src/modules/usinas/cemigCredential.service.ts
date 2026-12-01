@@ -1,5 +1,5 @@
 import {supabase} from '../../config/supabase';
-import {exigirCemigSimulacao} from './cemigCloud.policy';
+import {CEMIG_PREVIEW_DB,exigirCemigSimulacao} from './cemigCloud.policy';
 import {cifrarAcessoCemig,abrirAcessoCemig,validarAcessoCemig} from './cemigCredential.crypto';
 async function escopo(usina:string,empresa:string){
  exigirCemigSimulacao(process.env);
@@ -7,7 +7,7 @@ async function escopo(usina:string,empresa:string){
  if(r.error||!r.data)throw new Error('Acesso indisponível.');
 }
 export async function statusAcessoCemig(usina:string,empresa:string,usuario:string){
- await escopo(usina,empresa);
+ await escopoNativo(usina,empresa);
  const r=await supabase.from('cemig_credenciais_preview').select('atualizado_em').eq('empresa_id',empresa).eq('usuario_id',usuario).maybeSingle();
  if(r.error)throw new Error('Cofre indisponível.');
  return {configurado:Boolean(r.data),atualizadoEm:r.data?.atualizado_em??null};
@@ -37,10 +37,13 @@ export async function lerAcessoCemig(empresa:string,usuario:string){
 }
 /** Native pilot shares the vault without enabling the cloud browser executor. */
 export async function lerAcessoCemigNativo(usina:string,empresa:string,usuario:string){
- if(String(process.env.SUPABASE_URL).replace(/\/$/,'')!=='https://qqhcjieymypowunkixmk.supabase.co')throw new Error('Acesso nativo ainda não habilitado neste ambiente.');
+ await escopoNativo(usina,empresa);
+ return abrirRegistro(empresa,usuario);
+}
+async function escopoNativo(usina:string,empresa:string){
+ if(String(process.env.SUPABASE_URL).replace(/\/$/,'')!==CEMIG_PREVIEW_DB)throw new Error('Acesso nativo ainda não habilitado neste ambiente.');
  const plant=await supabase.from('usinas').select('id').eq('id',usina).eq('empresa_id',empresa).maybeSingle();
  if(plant.error||!plant.data)throw new Error('Acesso indisponível.');
- return abrirRegistro(empresa,usuario);
 }
 async function abrirRegistro(empresa:string,usuario:string){
  const r=await supabase.from('cemig_credenciais_preview').select('acesso_cifrado').eq('empresa_id',empresa).eq('usuario_id',usuario).maybeSingle();

@@ -19,7 +19,7 @@ import {
 } from "./usinas.controller";
 import { exigirAutenticacao, exigirGestor, exigirSuperAdministradorAndrade } from "../../middlewares/auth.middleware";
 import { iniciarCemigSimulacao, consultarCemigSimulacao } from './cemigCloud.service';
-import {lerAcessoCemigNativo} from './cemigCredential.service';
+import {lerAcessoCemigNativo,statusAcessoCemig} from './cemigCredential.service';
 import {envelopeAcessoNativo} from './cemigNative.envelope';
 import {iniciarCaptchaNativo,consultarCaptchaNativo} from './cemigNative.captcha';
 import {configurarFilaNativa,listarFilaNativa,reivindicarEnvioNativo,atualizarEnvioNativo,prepararTesteFila} from './rateioEnvioNativo.service';
@@ -83,6 +83,11 @@ router.post('/:id/cemig-fila/:job/estado',exigirGestor,exigirSuperAdministradorA
  res.setHeader('Cache-Control','private, no-store');
  try{return res.json(await atualizarEnvioNativo(req.params.id,empresaIdDaRequisicao(req),(req as any).usuario.id,req.params.job,req.body));}
  catch{return res.status(409).json({message:'Estado não confirmado. Não repetir envio.'});}
+});
+router.get('/:id/cemig-acesso',exigirGestor,exigirSuperAdministradorAndrade,async(req,res)=>{
+ res.setHeader('Cache-Control','private, no-store');
+ try{return res.json(await statusAcessoCemig(req.params.id,empresaIdDaRequisicao(req),(req as any).usuario.id));}
+ catch{return res.status(503).json({message:'Não foi possível consultar o acesso da Cemig em homologação.'});}
 });
 router.post('/:id/cemig-acesso/nativo/captcha',exigirGestor,exigirSuperAdministradorAndrade,apiRateLimit('cemig-native-captcha',{windowMs:60000,limit:2}),async(req,res)=>{
  res.setHeader('Cache-Control','private, no-store');
