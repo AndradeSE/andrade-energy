@@ -5,6 +5,16 @@ const numeroDisponivel = (valor: unknown): number | null => {
   return Number.isFinite(numero) && numero >= 0 ? numero : null;
 };
 
+export function estimarTotalCemigSemAndrade(fatura: any): number | null {
+  const dados = fatura.dados_extraidos ?? fatura;
+  const consumo = numeroDisponivel(fatura.consumo_kwh ?? fatura.consumo);
+  const tarifa = numeroDisponivel(fatura.tarifa_cheia);
+  const encargos = numeroDisponivel(dados.encargosAdicionais);
+  if (consumo === null || tarifa === null || tarifa === 0 || encargos === null) return null;
+  const franquia = numeroDisponivel(dados.franquiaDisponibilidadeKwh) ?? 0;
+  return Number((Math.max(consumo, franquia) * tarifa + encargos).toFixed(2));
+}
+
 export function excedenteDoPeriodo(injetada: unknown, compensada: unknown) {
   const injecao = numeroDisponivel(injetada), compensacao = numeroDisponivel(compensada);
   return injecao === null || compensacao === null ? null : Math.max(0, injecao - compensacao);
@@ -43,7 +53,8 @@ export function prepararHistoricoFatura(faturaAtual: any, registros: any[] = [])
       ? (andrade === null || cemig === null ? null : andrade + cemig)
       : numeroDisponivel(item.valor_total_unificado ?? item.valor_total);
     const economia = numeroDisponivel(item.economia_real ?? item.economia);
-    porMes.set(periodo.ordem, { mes: periodo.label, excedente: excedenteDoPeriodo(item.energia_injetada, item.energia_compensada), com, sem: com === null || economia === null ? null : com + economia });
+    const sem = estimarTotalCemigSemAndrade(item) ?? (com === null || economia === null ? null : com + economia);
+    porMes.set(periodo.ordem, { mes: periodo.label, excedente: excedenteDoPeriodo(item.energia_injetada, item.energia_compensada), com, sem });
   }
   return [...porMes.entries()].sort(([a], [b]) => a - b).slice(-4).map(([, valor]) => valor);
 }
