@@ -23,11 +23,13 @@ type Fila = {
 const situacoes:Record<string,string>={
  PENDENTE:'Na fila · aguardando início',
  EXECUTANDO:'Em andamento · preparando na Cemig',
+ AGUARDANDO_USUARIO:'Aguardando sua intervenção',
  ENVIANDO:'Enviando à Cemig',
  PROTOCOLADO:'Protocolado pela Cemig',
  REVISAO:'Aguardando revisão',
  FALHA:'Falha no envio',
  INCERTO:'Recebimento ainda não confirmado · confira antes de repetir',
+ CANCELADO:'Envio cancelado',
 };
 const summaries: Record<Mode, string> = {
   MANUAL: 'Salve o CSV e protocole no Cemig Atende.',
