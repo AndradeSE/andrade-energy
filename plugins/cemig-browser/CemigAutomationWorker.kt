@@ -266,6 +266,11 @@ class CemigAutomationWorker(context:Context,params:WorkerParameters):Worker(cont
       if(blocked)stop("AGUARDANDO_USUARIO","O retorno do login saiu dos destinos autorizados. Confira a sessão no app.")
       return blocked
      }
+     override fun onReceivedHttpError(view:WebView, request:WebResourceRequest, response:WebResourceResponse){
+      if(request.isForMainFrame&&CemigBrowserService.allowed(request.url.toString())){
+       android.util.Log.w("CemigAutomation","Documento principal Cemig HTTP=${response.statusCode}")
+      }
+     }
      override fun onReceivedSslError(v:WebView,h:SslErrorHandler,e:android.net.http.SslError){h.cancel();stop("AGUARDANDO_USUARIO","A conexão segura da Cemig não foi confirmada. Confira no app.")}
      override fun onRenderProcessGone(v:WebView,d:RenderProcessGoneDetail):Boolean{stop("AGUARDANDO_USUARIO","O navegador foi interrompido. Confira o rateio no app.");return true}
      override fun onPageFinished(v:WebView,url:String){if(!CemigBrowserService.allowed(url))return
