@@ -86,8 +86,13 @@ export default function RateioMensalCard({usinaId,empresaId,competencia,abrirEnv
         <Text style={{color:"#fff",fontWeight:"700"}}>Faturas restantes para o rateio automático</Text>
         <Text style={{color:"#fff",fontSize:32,fontWeight:"800"}} accessibilityLabel={`${progresso.restantes} faturas restantes`}>{progresso.restantes}</Text>
         <Text style={{color:"#fff"}}>{progresso.total-progresso.restantes} de {progresso.total} faturas obrigatórias processadas.</Text>
-        {progresso.ucsPendentes?.length ? <PendenciasRateio unidades={progresso.ucsPendentes} /> : null}
-        {progresso.restantes > 0 && !progresso.ucsPendentes ? <Text style={{color:"#E1F4E9"}}>A lista de UCs ainda não está disponível neste servidor.</Text> : null}
+        {progresso.restantes > 0 && (
+          <View style={{gap:8}}>
+            <Text style={{color:"#fff",fontWeight:"700"}}>UCs aguardando fatura</Text>
+            {progresso.ucsPendentes?.length ? <PendenciasRateio unidades={progresso.ucsPendentes} /> :
+              <Text style={{color:"#E1F4E9"}}>O servidor retornou a quantidade de pendências sem identificar as UCs. Atualize saldo e pendências para tentar novamente.</Text>}
+          </View>
+        )}
         <Text style={{color:"#fff",fontWeight:"700"}}>Autoleituras pendentes{progresso.leiturasPendentes ? ` · ${progresso.leiturasPendentes.length}` : ""}</Text>
         {progresso.leiturasPendentes?.length ? <PendenciasRateio unidades={progresso.leiturasPendentes} /> :
           <Text style={{color:"#E1F4E9"}}>{progresso.leiturasPendentes ? "Nenhuma autoleitura programada está pendente neste mês." : "Lista de autoleituras temporariamente indisponível."}</Text>}
