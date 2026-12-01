@@ -7,7 +7,7 @@ import { router } from "expo-router";
 import { Pressable } from "../assistant/AssistantNativeControls";
 import { Button, Card, Metric } from "../ui";
 import UcAncoraSelector from './UcAncoraSelector';
-import { gerarPlanilhaRateio,obterConfiguracaoRateio,salvarConfiguracaoRateio,buscarRateioAutomatico,type ConfiguracaoRateio,type UcPendenteRateio,type LeituraPendenteRateio } from "../../services/usinas.service";
+import { gerarPlanilhaRateio,obterConfiguracaoRateio,salvarConfiguracaoRateio,type ConfiguracaoRateio,type UcPendenteRateio,type LeituraPendenteRateio } from "../../services/usinas.service";
 import { Colors, Spacing } from "../../theme";
 import {obterSaldoAncora,type SaldoAncora} from "../../services/usinas.service";
 import OperationLoading from "../ui/OperationLoading";
@@ -81,7 +81,6 @@ export default function RateioMensalCard({usinaId,empresaId,competencia,abrirEnv
       .catch(()=>{if(ativo)setProgresso(undefined);});
     return()=>{ativo=false;};
   },[usinaId,empresaId,competencia,revisaoSaldo]);
-  async function baixarAuto(){if(!competencia||ocupado)return;const pedido=escopo.current;setOcupado(true);try{const plano=await buscarRateioAutomatico(usinaId,competencia);if(pedido!==escopo.current)return;setResultado(plano);setVisualizando(true);}catch(e:any){Alert.alert("Rateio automático",e?.response?.data?.message??e.message??"Tente novamente.");}finally{setOcupado(false);}}
   async function gerar() {
     if(!competencia||ocupado)return;
     const pedido=escopo.current;
@@ -149,7 +148,6 @@ export default function RateioMensalCard({usinaId,empresaId,competencia,abrirEnv
     <Text style={{color:Colors.subtitle,lineHeight:22}}>Escolha a UC âncora e confirme. Ela fica como padrão desta usina para os próximos meses; essa escolha não envia o rateio.</Text>
     </View>
     <Text style={{color:Colors.subtitle}}>{erroConfig?"Não foi possível consultar a automação. Tente consultar a configuração novamente.":config?.habilitado?"O rateio automático aguarda a produção e as faturas das UCs elegíveis cadastradas há mais de 30 dias. O cálculo usa o consumo da fatura do mês, da última fatura válida ou a média do cadastro, nessa ordem. Ao gerar a planilha, avisa o gerador.":config?"Geração automática não habilitada. Confira a configuração com a gestão.":"Consultando configuração automática…"}</Text>
-    {config?.registros?.find(r=>r.competencia.slice(0,7)===competencia)?.status==="GERADO"?<Button title="Abrir planilha gerada automaticamente" disabled={ocupado} onPress={()=>void baixarAuto()} />:null}
     {config?.registros?.find(r=>r.competencia.slice(0,7)===competencia)?.status==="ERRO"?<Text style={{color:Colors.subtitle}}>Não foi possível concluir a geração automática. {config.registros.find(r=>r.competencia.slice(0,7)===competencia)?.erro}</Text>:null}
     {resultado?<><Text style={{color:Colors.primary,fontWeight:"700"}}>{resultado.rascunho?"Rascunho para conferência":"CSV no padrão Cemig"}</Text><SecaoRateio titulo="Conferência dos dados" resumo={`${resultado.pendencias?.length??0} pendência(s) · base ${resultado.producaoMedia.toLocaleString("pt-BR",{maximumFractionDigits:2})} kWh/mês`} aberto={revisaoAberta} onPress={()=>setRevisaoAberta(v=>!v)}/></>:null}
     {resultado&&revisaoAberta?<View style={{gap:8}}>
@@ -165,7 +163,7 @@ export default function RateioMensalCard({usinaId,empresaId,competencia,abrirEnv
       <Button title={ocupado?"Preparando…":resultado?"Abrir planilha":"Gerar e abrir planilha"} disabled={ocupado||!competencia} onPress={()=>resultado?setVisualizando(true):void gerar()} />
       {resultado?<Button title="Atualizar planilha" disabled={ocupado} onPress={()=>Alert.alert("Atualizar planilha","Recalcular esta competência e enviar a nova cópia ao gerador?",[{text:"Cancelar",style:"cancel"},{text:"Atualizar",onPress:()=>void gerar()}])}/>:null}
     </View>:null}
-    <View style={{marginTop:8}}><SecaoRateio titulo="2. Enviar à Cemig" resumo="Manual, autorizado ou automático" aberto={envioAberto} onPress={()=>setEnvioAberto(v=>!v)}/>{envioAberto?<RateioSendOptions usinaId={usinaId} competencia={competencia} disabled={ocupado}/>:null}</View>
+    <View style={{marginTop:8}}><SecaoRateio titulo="2. Enviar à Cemig" resumo="Manual, autorizado ou automático" aberto={envioAberto} onPress={()=>setEnvioAberto(v=>!v)}/>{envioAberto?<RateioSendOptions usinaId={usinaId} competencia={competencia} ancora={ancora} disabled={ocupado}/>:null}</View>
   </View></Card></>;
 }
 

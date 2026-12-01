@@ -13,6 +13,7 @@ import {Pressable} from '../assistant/AssistantNativeControls';
 import {Colors} from '../../theme';
 import CemigCredentialVault from './CemigCredentialVault';
 import {isPreviewEnvironment} from '../../config/environment';
+import RateioFileViewer from './RateioFileViewer';
 
 type Mode='MANUAL'|'AUTORIZADO'|'AUTOMATICO';
 type Fila = {
@@ -34,25 +35,26 @@ const situacoes:Record<string,string>={
  CANCELADO:'Envio cancelado',
 };
 const summaries: Record<Mode, string> = {
-  MANUAL: 'Salve o CSV e protocole no Cemig Atende.',
+  MANUAL: 'Gera o CSV para você salvar e anexar no Cemig Atende.',
   AUTORIZADO: 'Envia apenas esta competência em segundo plano. Acompanhe abaixo a falha ou o protocolo.',
   AUTOMATICO: 'Aguarda a produção da usina e as faturas das UCs elegíveis cadastradas há mais de 30 dias.',
 };
 const options:Record<Mode,{title:string;description:string;accept:string}>={
- MANUAL:{title:'Envio manual',description:'Você abre o CSV da competência, confere os dados e salva o arquivo. Ao aceitar, abrimos o Cemig Atende. Você entra na conta, anexa o CSV e conclui a solicitação no portal. Abrir o portal não envia o arquivo nem comprova protocolo.',accept:'Aceitar e abrir portal'},
+ MANUAL:{title:'Envio manual',description:'Gere e salve o CSV desta competência. Depois abra o Cemig Atende, entre na sua conta e anexe o arquivo para concluir.',accept:'Gerar CSV'},
  AUTORIZADO:{title:'Autorizar e enviar',description:'O app prepara a planilha e solicita o cadastro à Cemig em segundo plano. O resultado aparece no acompanhamento desta competência.',accept:'Enviar em segundo plano'},
  AUTOMATICO:{title:'Envio automático',description:'O Android consultará os rateios prontos após a produção da usina e as faturas das UCs elegíveis cadastradas há mais de 30 dias. Para as demais, usa a última fatura válida ou o consumo médio cadastrado. O protocolo aparece após a confirmação da Cemig. Em resultado incerto, o envio não será repetido. Sem rede, desligado ou após forçar parada, a execução aguarda. Sair da conta cancela o agendamento.',accept:'Aceitar e ativar envio automático'},
 };
-export default function RateioSendOptions({usinaId,competencia,disabled=false}:{usinaId:string;competencia?:string;disabled?:boolean}){
+export default function RateioSendOptions({usinaId,competencia,ancora,disabled=false}:{usinaId:string;competencia?:string;ancora:string;disabled?:boolean}){
  const [mode,setMode]=useState<Mode>(),[opening,setOpening]=useState(false);
  const [queue,setQueue]=useState<Fila>();
  const [statusIndisponivel,setStatusIndisponivel]=useState(false);
  const [acessoAberto,setAcessoAberto]=useState(false);
  const [,setAcessoConfigurado]=useState(false);
+ const [arquivoManual,setArquivoManual]=useState<{arquivo:string;csv:string}>();
  const nativeAvailable=Boolean(Constants.expoConfig?.android?.package)&&Platform.OS==='android'&&Constants.expoConfig?.extra?.nativeCemigAutomation===true;
  const queueUrl=`/usinas/${encodeURIComponent(usinaId)}/cemig-fila`;
  const insets=useSafeAreaInsets();
- useEffect(()=>{setMode(undefined);},[usinaId,competencia]);
+ useEffect(()=>{setMode(undefined);setArquivoManual(undefined);},[usinaId,competencia]);
  const option=mode?options[mode]:undefined;
  const automaticoAtivo=queue?.habilitado===true&&queue.modo==='AUTOMATICO';
  const autorizado=queue?.habilitado===true&&queue.modo==='AUTORIZADO';
@@ -107,7 +109,13 @@ export default function RateioSendOptions({usinaId,competencia,disabled=false}:{
   if(!available||opening)return;
   setOpening(true);
   try{
-   if(mode==='MANUAL')await Linking.openURL('https://atende.cemig.com.br/Login');
+   if(mode==='MANUAL'){
+    if(!competencia)throw Error('Selecione a competência.');
+    if(!ancora)throw Error('Selecione a UC âncora antes de gerar o CSV.');
+    const {data:plano}=await api.post<Awaited<ReturnType<typeof buscarRateioAutomatico>>>(`/usinas/${encodeURIComponent(usinaId)}/rateio-simulacao`,{competencia,ucAncora:ancora,formatoCemig:true},{timeout:60000});
+    if(plano.rascunho||!plano.formatoCemig||!plano.csv||plano.pendencias?.length)throw Error('Não foi possível preparar o CSV no formato Cemig.');
+    setArquivoManual(plano);
+   }
    else if(mode==='AUTOMATICO'&&automaticoAtivo)await configure(false);
    else{
     const vault=(await api.get(`/usinas/${encodeURIComponent(usinaId)}/cemig-acesso`,{timeout:15000})).data;
@@ -145,6 +153,9 @@ export default function RateioSendOptions({usinaId,competencia,disabled=false}:{
    </Pressable>
    {acessoAberto?<CemigCredentialVault usinaId={usinaId} onConfigured={setAcessoConfigurado}/>:null}
   </View>:null}
+  <RateioFileViewer arquivo={arquivoManual} onClose={()=>setArquivoManual(undefined)} onOpenPortal={()=>{
+   void Linking.openURL('https://atende.cemig.com.br/Login').catch(()=>Alert.alert('Portal indisponível','Não foi possível abrir o Cemig Atende.'));
+  }}/>
   <Modal visible={!!mode} transparent animationType="slide" onRequestClose={close}>
    <View style={styles.overlay}><View accessibilityViewIsModal style={[styles.sheet,{paddingBottom:Math.max(20,insets.bottom),marginTop:insets.top+24}]}>
     <ScrollView style={{flexShrink:1}} contentContainerStyle={{gap:18,paddingBottom:8}}>

@@ -25,8 +25,8 @@ export function parseRateioCsv(csv: string): string[][] {
   return rows;
 }
 
-export default function RateioFileViewer({ arquivo, onClose }: {
-  arquivo?: { arquivo: string; csv: string }; onClose: () => void;
+export default function RateioFileViewer({ arquivo, onClose, onOpenPortal }: {
+  arquivo?: { arquivo: string; csv: string }; onClose: () => void; onOpenPortal?: () => void;
 }) {
   const [busy, setBusy] = useState(false);
   if (!arquivo) return null;
@@ -74,6 +74,7 @@ export default function RateioFileViewer({ arquivo, onClose }: {
       <View style={{ padding: 16, gap: 8 }}>
         <Button title="Salvar arquivo" disabled={busy} onPress={() => void action(false)} />
         <Button title="Compartilhar arquivo" disabled={busy} onPress={() => void action(true)} />
+        {onOpenPortal ? <Button title="Abrir Cemig Atende" disabled={busy} onPress={onOpenPortal} /> : null}
       </View>
     </SafeAreaView>
   </Modal>;
