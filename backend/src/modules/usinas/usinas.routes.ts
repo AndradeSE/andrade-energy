@@ -33,7 +33,7 @@ import { obterSaldoAncora } from "./saldoAncora.service";
 import { apiRateLimit } from "../../config/distributedRateLimit";
 import { prepararPlanilhaRateio, enviarPlanilhaAoGerador } from "./rateioMensal.service";
 import { permissaoComercial } from "../comercial/permissoesComerciais";
-import {notificarRateioGerado,obterConfiguracaoRateio,salvarConfiguracaoRateio,buscarRateioAutomatico} from "./rateioAutomatico.service";
+import {notificarRateioGerado,obterConfiguracaoRateio,salvarConfiguracaoRateio,buscarRateioAutomatico,prepararRateioAutorizado} from "./rateioAutomatico.service";
 
 const router = Router();
 import { consultarTributosCemig } from './tributosCemig.service';
@@ -165,6 +165,11 @@ router.put("/:id/rateio-configuracao",exigirGestor,async(req,res)=>{
 router.get("/:id/rateios-mensais/:competencia",exigirGestor,async(req,res)=>{
   if(!acessoOperacao((req as any).usuario))return res.status(403).json({message:"Acesso à operação não autorizado."});
   try{return res.json(await buscarRateioAutomatico(req.params.id,empresaIdDaRequisicao(req),req.params.competencia));}catch(error:any){return res.status(400).json({message:error.message});}
+});
+router.post("/:id/rateios-mensais/:competencia/preparar-envio", exigirGestor, exigirSuperAdministradorAndrade, apiRateLimit("rateio-preparar-envio", {windowMs:60_000, limit:5}), async (req, res) => {
+  res.setHeader("Cache-Control", "private, no-store");
+  try { return res.json(await prepararRateioAutorizado(req.params.id, empresaIdDaRequisicao(req), req.params.competencia)); }
+  catch (error: any) { return res.status(400).json({message:error.message ?? "Não foi possível preparar a planilha."}); }
 });
 router.post("/:id/rateio-simulacao", exigirGestor, apiRateLimit("rateio-simulacao", { windowMs: 60_000, limit: 5 }), async (req, res) => {
   if (!acessoOperacao((req as any).usuario)) return res.status(403).json({ message: "Acesso à operação não autorizado." });

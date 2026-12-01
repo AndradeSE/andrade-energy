@@ -64,6 +64,40 @@ export async function buscarRateioAutomatico(usinaId:string,empresaId:string,com
   return result.data.resultado;
 }
 
+export async function prepararRateioAutorizado(usina: string, empresa: string, competencia: string) {
+  if (!/^20\d{2}-(0[1-9]|1[0-2])$/.test(competencia)) throw new Error("Competência inválida.");
+  const atual = new Intl.DateTimeFormat("sv-SE", {timeZone:"America/Sao_Paulo", year:"numeric", month:"2-digit"}).format(new Date());
+  if (competencia > atual) throw new Error("Selecione uma competência que já começou.");
+  const fechamento = await consultarFechamentoRateio(usina, empresa, competencia);
+  if (!fechamento.prontoComConsumoAnterior) throw new Error("A competência precisa de produção validada e de UCs vinculadas para gerar o rateio.");
+  const dataCompetencia = `${competencia}-01`;
+  const existente = await supabase.from("rateios_mensais_automaticos").select("status,resultado")
+    .eq("empresa_id", empresa).eq("usina_id", usina).eq("competencia", dataCompetencia).maybeSingle();
+  if (existente.error) throw existente.error;
+  if (existente.data?.status === "GERADO" && existente.data.resultado) return existente.data.resultado;
+
+  const config = await supabase.from("rateio_configuracoes").select("uc_ancora,numeros_confirmados,ucs_confirmadas")
+    .eq("empresa_id", empresa).eq("usina_id", usina).maybeSingle();
+  if (config.error) throw config.error;
+  if (!config.data?.uc_ancora) throw new Error("Selecione a UC âncora antes de enviar o rateio.");
+  const {uc_ancora, numeros_confirmados, ucs_confirmadas} = config.data;
+  const numerosConfirmados = numeros_confirmados === true &&
+    fechamento.esperadas.every(uc => (ucs_confirmadas ?? []).includes(String(uc.numero)));
+  const plano = await prepararPlanilhaRateio(usina, empresa, competencia, uc_ancora, "", numerosConfirmados, true);
+  const claim = await supabase.rpc("reivindicar_rateio_mensal", {
+    p_empresa: empresa, p_usina: usina, p_competencia: dataCompetencia, p_ucs: fechamento.esperadas,
+  });
+  if (claim.error) throw claim.error;
+  const registro = claim.data?.[0];
+  if (!registro) return buscarRateioAutomatico(usina, empresa, competencia);
+  const salvo = await supabase.from("rateios_mensais_automaticos")
+    .update({status:"GERADO", resultado:plano, gerado_em:new Date().toISOString(), email_status:"NAO_ENVIADO", erro:null, lease_ate:null})
+    .eq("id", registro.id).eq("lease_id", registro.lease_id).eq("status", "GERANDO").select("id");
+  if (salvo.error) throw salvo.error;
+  if (salvo.data?.length !== 1) throw new Error("A planilha mudou durante o preparo. Abra o Rateio e tente novamente.");
+  return plano;
+}
+
 async function entregarGerado(registro:any) {
   // Revalida antes do aviso/e-mail: uma UC ativa pode ter sido incluída após a geração.
   if(!await fechamentoRateioAtualCompleto(registro.usina_id,registro.empresa_id,chaveCompetencia(registro.competencia)))return;
@@ -78,9 +112,10 @@ async function entregarGerado(registro:any) {
   if(final.error)throw final.error;
 }
 
-export async function fechamentoRateioAtualCompleto(usina:string,empresa:string,competencia:string) {
+export async function fechamentoRateioAtualCompleto(usina:string,empresa:string,competencia:string,autorizado=false) {
   if(!/^20\d{2}-(0[1-9]|1[0-2])$/.test(competencia))return false;
-  return (await consultarFechamentoRateio(usina,empresa,competencia)).completo;
+  const fechamento = await consultarFechamentoRateio(usina,empresa,competencia);
+  return autorizado ? fechamento.prontoComConsumoAnterior : fechamento.completo;
 }
 
 async function consultarFechamentoRateio(usina:string,empresa:string,competencia:string,incluirLeituras=false) {
@@ -103,6 +138,8 @@ async function consultarFechamentoRateio(usina:string,empresa:string,competencia
     : undefined;
   return {
     completo: competenciaRateioCompleta(competencia,esperadas,recebidas,producoes,permiteConsumoAnterior(competencia)),
+    prontoComConsumoAnterior: competenciaRateioCompleta(competencia,esperadas,recebidas,producoes,true),
+    esperadas,
     progresso: {competencia,total:obrigatorias.length,restantes:pendentes.length,
       proximaLeitura:proximaLeituraPendente(competencia,pendentes,faturas),ucsPendentes,leiturasPendentes},
   };
