@@ -31,6 +31,8 @@ export default function RateioSendOptions({usinaId,competencia,disabled=false}:{
  const insets=useSafeAreaInsets();
  useEffect(()=>{setMode(undefined);},[usinaId,competencia]);
  const option=mode?options[mode]:undefined;
+ const automaticoAtivo=queue?.habilitado===true&&queue.modo==='AUTOMATICO';
+ const tituloAutomatico=queue?(automaticoAtivo?'Envio automático ativado':'Envio automático desativado'):options.AUTOMATICO.title;
  const available=mode==='MANUAL'||nativeAvailable;
  useEffect(()=>{setQueue(undefined);if(nativeAvailable)void api.get(queueUrl,{timeout:15000}).then(r=>setQueue(r.data)).catch(()=>{});},[nativeAvailable,queueUrl]);
  async function configure(enabled:boolean,authorizedHash?:string){
@@ -56,6 +58,7 @@ export default function RateioSendOptions({usinaId,competencia,disabled=false}:{
   setOpening(true);
   try{
    if(mode==='MANUAL')await Linking.openURL('https://atende.cemig.com.br/Login');
+   else if(mode==='AUTOMATICO'&&automaticoAtivo)await configure(false);
    else{
     const vault=(await api.get(`/usinas/${encodeURIComponent(usinaId)}/cemig-acesso`,{timeout:15000})).data;
     if(vault.configurado!==true)throw Error('Cadastre o acesso da Cemig no aplicativo antes de ativar o envio.');
@@ -74,17 +77,17 @@ export default function RateioSendOptions({usinaId,competencia,disabled=false}:{
   finally{setOpening(false);}
  }
  return <View style={{gap:12}}><Text style={styles.title}>Envio à Cemig</Text><Text style={styles.text}>Escolha uma opção para ler como funciona antes de confirmar.</Text>
-  {(Object.keys(options) as Mode[]).filter(value=>value!=='AUTOMATICO'||!queue?.habilitado||queue.modo!=='AUTOMATICO').map(value=><View key={value} style={{gap:6}}><Button title={options[value].title} disabled={disabled} onPress={()=>setMode(value)}/><Text style={styles.text}>{summaries[value]}</Text></View>)}
-  {nativeAvailable&&queue?<><Text style={styles.text}>{queue.habilitado?`Envio ${queue.modo==='AUTORIZADO'?'autorizado desta competência':'automático'} habilitado neste cadastro.`:'Envio automático desativado.'}</Text>{queue.habilitado?<Button title={queue.modo==='AUTORIZADO'?'Cancelar envio autorizado':'Desativar envio automático'} disabled={opening} onPress={()=>{setOpening(true);void configure(false).catch(e=>Alert.alert('Não foi possível desativar',e?.message??'Confira a conexão.')).finally(()=>setOpening(false));}}/>:null}{queue.itens?.map(item=><Text key={item.id} style={styles.text}>{item.competencia.slice(0,7)} · {item.estado}{item.protocolo?` · protocolo ${item.protocolo}`:''}</Text>)}</>:null}
+  {(Object.keys(options) as Mode[]).map(value=><View key={value} style={{gap:6}}><Button title={value==='AUTOMATICO'?tituloAutomatico:options[value].title} disabled={disabled} onPress={()=>setMode(value)}/><Text style={styles.text}>{summaries[value]}</Text></View>)}
+  {nativeAvailable&&queue?<>{queue.habilitado&&queue.modo==='AUTORIZADO'?<Button title="Cancelar envio autorizado" disabled={opening} onPress={()=>{setOpening(true);void configure(false).catch(e=>Alert.alert('Não foi possível cancelar',e?.message??'Confira a conexão.')).finally(()=>setOpening(false));}}/>:null}{queue.itens?.map(item=><Text key={item.id} style={styles.text}>{item.competencia.slice(0,7)} · {item.estado}{item.protocolo?` · protocolo ${item.protocolo}`:''}</Text>)}</>:null}
   <Modal visible={!!mode} transparent animationType="slide" onRequestClose={close}>
    <View style={styles.overlay}><View accessibilityViewIsModal style={[styles.sheet,{paddingBottom:Math.max(20,insets.bottom),marginTop:insets.top+24}]}>
     <ScrollView style={{flexShrink:1}} contentContainerStyle={{gap:18,paddingBottom:8}}>
-     <Text accessibilityRole="header" style={styles.title}>{mode==='AUTORIZADO'?'Deseja enviar o rateio agora?':option?.title}</Text>
-     <Text style={styles.text}>Competência {competencia?.replace(/^(\d{4})-(\d{2})$/,'$2/$1')??'não selecionada'}</Text>
+     <Text accessibilityRole="header" style={styles.title}>{mode==='AUTORIZADO'?'Deseja enviar o rateio agora?':mode==='AUTOMATICO'?tituloAutomatico:option?.title}</Text>
+     {mode!=='AUTOMATICO'?<Text style={styles.text}>Competência {competencia?.replace(/^(\d{4})-(\d{2})$/,'$2/$1')??'não selecionada'}</Text>:null}
      <Text style={styles.text}>{option?.description}</Text>
-     {mode&&mode!=='MANUAL'&&nativeAvailable?<Text style={styles.text}>Autoriza usar o acesso salvo somente na Cemig e uma resolução CapMonster por execução, se necessária, descontada do saldo existente? O CapMonster recebe apenas URL e dados técnicos do desafio. Sem compra ou recarga. Se não houver saldo/configuração ou a Cemig exigir outra verificação, o app avisa e pausa para sua intervenção.</Text>:null}
+     {mode&&mode!=='MANUAL'&&!(mode==='AUTOMATICO'&&automaticoAtivo)&&nativeAvailable?<Text style={styles.text}>Autoriza usar o acesso salvo somente na Cemig e uma resolução CapMonster por execução, se necessária, descontada do saldo existente? O CapMonster recebe apenas URL e dados técnicos do desafio. Sem compra ou recarga. Se não houver saldo/configuração ou a Cemig exigir outra verificação, o app avisa e pausa para sua intervenção.</Text>:null}
      {!available?<Text accessibilityRole="alert" style={styles.notice}>Ainda em validação: o envio definitivo e o registro de protocolo pelo robô não estão disponíveis. Nenhuma autorização será salva ou ativada por esta tela.</Text>:null}
-     <Button title={opening?'Abrindo portal…':option?.accept??'Aceitar'} disabled={!available||opening} onPress={()=>void accept()}/>
+     <Button title={opening?'Processando…':mode==='AUTOMATICO'&&automaticoAtivo?'Desativar envio automático':option?.accept??'Aceitar'} disabled={!available||opening||(mode==='AUTOMATICO'&&!queue)} onPress={()=>void accept()}/>
      <Pressable accessibilityRole="button" accessibilityLabel="Cancelar" disabled={opening} onPress={close} style={styles.cancel}><Text style={{color:Colors.primary,fontWeight:'700'}}>Cancelar</Text></Pressable>
     </ScrollView>
    </View></View>
