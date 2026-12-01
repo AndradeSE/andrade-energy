@@ -1,4 +1,4 @@
-import { prepararHistoricoFatura } from "./historicoFatura.policy";
+import { estimarTotalCemigSemAndrade, prepararHistoricoFatura } from "./historicoFatura.policy";
 import { chaveDemonstrativoConcessionaria, gerarDemonstrativoConcessionaria, deveGerarDemonstrativoConcessionaria } from "./demonstrativoConcessionaria";
 import { demonstrativoCompensacao } from "./descontoCompensacao.policy";
 import PDFDocument from "pdfkit";
@@ -156,7 +156,7 @@ async function incluirDadosDaUCNaFatura(fatura: any) {
   if (fatura.unidade_consumidora_id || (fatura.cliente_id && fatura.numero_instalacao)) {
     let consultaHistorico = supabase
       .from("faturas")
-      .select("id,empresa_id,unidade_consumidora_id,numero_instalacao,status,referencia,energia_injetada,energia_compensada,valor_total_unificado,valor_total,valor_usina,valor_andrade,valor_cemig,fatura_somente_andrade,economia_real,economia")
+      .select("id,empresa_id,unidade_consumidora_id,numero_instalacao,status,referencia,energia_injetada,energia_compensada,consumo_kwh,consumo,tarifa_cheia,encargosAdicionais:dados_extraidos->encargosAdicionais,franquiaDisponibilidadeKwh:dados_extraidos->franquiaDisponibilidadeKwh,valor_total_unificado,valor_total,valor_usina,valor_andrade,valor_cemig,fatura_somente_andrade,economia_real,economia")
       .neq("status", "RASCUNHO").neq("status", "CANCELADA").neq("status", "CANCELADO")
       .order("created_at", { ascending: false })
       .limit(24);
@@ -285,12 +285,8 @@ export async function gerarPdfFatura(fatura: any, tipo: "USINA" | "UNIFICADA") {
     const valorTotal = documentoUnificado ? numero(fatura.valor_total_unificado ?? fatura.valor_total) : valorUsina;
     const economiaReal = numero(fatura.economia_real ?? fatura.economia);
     const valorTotalDoMes = documentoUnificado ? valorTotal : valorCemigOriginal + valorUsina;
-    // O valor de referência energética é usado internamente para calcular o
-    // desconto real, sem cobranças extraordinárias. Já o comparativo exibido
-    // como "com impostos" precisa reconstruir a conta final do consumidor:
-    // total unificado + economia obtida. Não reutilize aqui a base energética
-    // antiga, pois ela omite os componentes tributados da conta final.
-    const valorSemAndrade = Math.max(0, valorTotalDoMes + economiaReal);
+    const totalCemigSemAndrade = estimarTotalCemigSemAndrade(fatura);
+    const valorSemAndrade = totalCemigSemAndrade ?? Math.max(0, valorTotalDoMes + economiaReal);
     const descontoReal = numero(fatura.desconto_real_percentual);
     const consumoKwh = numero(fatura.consumo_kwh ?? fatura.consumo);
     const energiaInjetada = numero(fatura.energia_injetada);
@@ -403,7 +399,7 @@ export async function gerarPdfFatura(fatura: any, tipo: "USINA" | "UNIFICADA") {
     pdf.fillColor("#F6CC32").font("Helvetica-Bold").fontSize(6.1).text(`kWh cheio: ${tarifaKwh(tarifaCheia)}`, 67, y.total + 82);
     pdf.fillColor("#D8EEE6").font("Helvetica-Bold").fontSize(6.1).text(`kWh Andrade: ${tarifaKwh(tarifaAndrade)}`, 172, y.total + 82);
     pdf.fillOpacity(0.09).roundedRect(310, y.total + 12, 221, 88, 7).fill("#FFFFFF").fillOpacity(1);
-    pdf.fillColor("#D8EEE6").font("Helvetica-Bold").fontSize(8).text("SEM ANDRADE ENERGY · COM IMPOSTOS", 326, y.total + 19);
+    pdf.fillColor("#D8EEE6").font("Helvetica-Bold").fontSize(8).text(totalCemigSemAndrade === null ? "SEM ANDRADE ENERGY · COM IMPOSTOS" : "CONTA CEMIG SEM ANDRADE · ESTIMATIVA", 326, y.total + 19);
     pdf.fillColor("#FFFFFF").font("Helvetica-Bold").fontSize(18).text(moeda(valorSemAndrade), 326, y.total + 33);
     pdf.fillColor("#F6CC32").font("Helvetica-Bold").fontSize(7).text(`Economia: ${moeda(economiaReal)}`, 326, y.total + 58);
     pdf.fillColor("#D8EEE6").font("Helvetica").fontSize(6.2).text(`Desconto real do mês: ${fatura.desconto_real_percentual == null ? "Não informado" : percentual(descontoReal)}`, 326, y.total + 69);
@@ -605,16 +601,13 @@ export async function gerarPdfRelatorioCalculo(fatura: any) {
     const totalUnificado = numero(fatura.valor_total_unificado ?? fatura.valor_total);
     const economia = numero(fatura.economia_real ?? fatura.economia);
     const totalDoMes = somenteAndrade ? valorCemigOriginal + valorAndrade : totalUnificado;
-    // Na fatura unificada, a referência exibida deve conter todos os tributos
-    // efetivamente considerados no fechamento: total pago + economia obtida.
-    // O campo legado valor_referencia_sem_andrade guarda apenas a energia em
-    // algumas faturas antigas e, por isso, não serve para este demonstrativo.
-    const referenciaSemAndrade = totalDoMes + economia;
+    const totalCemigSemAndrade = estimarTotalCemigSemAndrade(fatura);
+    const referenciaSemAndrade = totalCemigSemAndrade ?? totalDoMes + economia;
     const descontoReal = numero(fatura.desconto_real_percentual);
     const descontoContratado = numero(fatura.desconto_contratado_percentual ?? fatura.desconto_percentual);
     const referenciaDoDesconto = String(fatura.modalidade_faturamento).toUpperCase() === "INJECAO"
       ? numero(fatura.energia_compensada) * numero(fatura.tarifa_cheia)
-      : referenciaSemAndrade;
+      : numero(fatura.valor_referencia_sem_andrade) || totalDoMes + economia;
     const impostos = numero(fatura.valor_impostos);
 
     const cartao = (x: number, y: number, largura: number, altura: number, fundo = "#FFFFFF") => {
@@ -647,7 +640,7 @@ export async function gerarPdfRelatorioCalculo(fatura: any) {
     pdf.fillColor(VERDE_ESCURO).font("Helvetica-Bold").fontSize(25).text(moeda(totalUnificado), 62, 250);
     pdf.fillColor(TEXTO_SECUNDARIO).font("Helvetica").fontSize(7.5).text(somenteAndrade ? "Cobrança Andrade Energy; a concessionária permanece separada." : "Total da fatura unificada Andrade Energy.", 62, 281, { width: 235, height: 22, ellipsis: true });
     pdf.strokeColor("#A9CFC0").moveTo(318, 234).lineTo(318, 310).stroke();
-    pdf.fillColor(TEXTO_SECUNDARIO).font("Helvetica-Bold").fontSize(7).text("SEM ANDRADE ENERGY", 340, 238);
+    pdf.fillColor(TEXTO_SECUNDARIO).font("Helvetica-Bold").fontSize(7).text(totalCemigSemAndrade === null ? "SEM ANDRADE ENERGY" : "CONTA CEMIG SEM ANDRADE · ESTIMATIVA", 340, 238);
     pdf.fillColor(TEXTO).font("Helvetica-Bold").fontSize(16).text(moeda(referenciaSemAndrade), 340, 252);
     pdf.fillColor(VERDE).font("Helvetica-Bold").fontSize(9).text(`Economia ${moeda(economia)}`, 340, 278);
     pdf.fillColor(TEXTO_SECUNDARIO).font("Helvetica").fontSize(7.5).text(fatura.meta_desconto_real_percentual != null

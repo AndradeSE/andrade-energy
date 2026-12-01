@@ -74,3 +74,35 @@ test("PDF real de injeção exibe GD II e preserva os valores registrados", asyn
   assert.match(texto, /120,00/);
   assert.equal(JSON.stringify(fatura), original);
 });
+
+test("PDFs com créditos pré-pagos estimam a conta completa da Cemig sem Andrade", async () => {
+  process.env.SUPABASE_URL ||= "https://test.invalid";
+  process.env.SUPABASE_SERVICE_KEY ||= "test-placeholder";
+  const { gerarPdfFatura, gerarPdfRelatorioCalculo } = await import("./documentosFatura.service.js");
+  const { extrairTextoDoBuffer } = await import("../../services/ocr/ocr.service.js");
+  const fatura = {
+    referencia: "NOV/2026",
+    modalidade_faturamento: "COMPENSACAO",
+    consumo_kwh: 292,
+    energia_compensada: 292,
+    base_calculo_kwh: 77.04,
+    tarifa_cheia: 1.16297843,
+    valor_referencia_sem_andrade: 339.59,
+    valor_total_unificado: 154.9,
+    valor_usina: 40.77,
+    valor_cemig: 114.13,
+    economia_real: 88.88,
+    dados_extraidos: {
+      creditos_pre_pagos: { utilizado_kwh: 214.96 },
+      encargosAdicionais: 54.1942808,
+      franquiaDisponibilidadeKwh: 50,
+    },
+    clientes: { nome: "TESTE TÉCNICO" },
+  };
+  for (const pdf of [await gerarPdfFatura(fatura, "UNIFICADA"), await gerarPdfRelatorioCalculo(fatura)]) {
+    const texto = await extrairTextoDoBuffer(pdf);
+    assert.match(texto, /393,78/);
+    assert.match(texto, /154,90/);
+    assert.doesNotMatch(texto, /243,78/);
+  }
+});
