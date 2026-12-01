@@ -36,12 +36,12 @@ const situacoes:Record<string,string>={
 };
 const summaries: Record<Mode, string> = {
   MANUAL: 'Gera o CSV para você salvar e anexar no Cemig Atende.',
-  AUTORIZADO: 'Envia apenas esta competência em segundo plano. Acompanhe abaixo a falha ou o protocolo.',
+  AUTORIZADO: 'Calcula com os dados disponíveis e envia em segundo plano. Acompanhe abaixo a falha ou o protocolo.',
   AUTOMATICO: 'Aguarda a produção da usina e as faturas das UCs elegíveis cadastradas há mais de 30 dias.',
 };
 const options:Record<Mode,{title:string;description:string;accept:string}>={
  MANUAL:{title:'Envio manual',description:'Gere e salve o CSV desta competência. Depois abra o Cemig Atende, entre na sua conta e anexe o arquivo para concluir.',accept:'Gerar CSV'},
- AUTORIZADO:{title:'Autorizar e enviar',description:'O app prepara a planilha e solicita o cadastro à Cemig em segundo plano. O resultado aparece no acompanhamento desta competência.',accept:'Enviar em segundo plano'},
+ AUTORIZADO:{title:'Autorizar e enviar',description:'O app usa a produção validada mais recente e os consumos disponíveis para calcular o rateio. O andamento e o protocolo aparecem aqui.',accept:'Enviar em segundo plano'},
  AUTOMATICO:{title:'Envio automático',description:'O Android consultará os rateios prontos após a produção da usina e as faturas das UCs elegíveis cadastradas há mais de 30 dias. Para as demais, usa a última fatura válida ou o consumo médio cadastrado. O protocolo aparece após a confirmação da Cemig. Em resultado incerto, o envio não será repetido. Sem rede, desligado ou após forçar parada, a execução aguarda. Sair da conta cancela o agendamento.',accept:'Aceitar e ativar envio automático'},
 };
 export default function RateioSendOptions({usinaId,competencia,ancora,disabled=false}:{usinaId:string;competencia?:string;ancora:string;disabled?:boolean}){
@@ -82,12 +82,12 @@ export default function RateioSendOptions({usinaId,competencia,ancora,disabled=f
   void atualizar();
   return ()=>{ativo=false;clearTimeout(timer);};
  },[nativeAvailable,queueUrl]);
- async function configure(enabled:boolean,authorizedHash?:string){
+ async function configure(enabled:boolean,authorizedHash?:string,referencia?:string){
   const session=await obterSessao();if(!session?.token)throw Error('Entre novamente no Gerador.');
   if(enabled&&queue?.execucaoHabilitada===false)throw Error('O servidor está com o executor de rateio desativado.');
-  const response=await api.put<Fila>(queueUrl,{habilitado:enabled,autorizaEnvioAutomatico:enabled,modo:mode==='AUTORIZADO'?'AUTORIZADO':'AUTOMATICO',...(authorizedHash?{competencia,hash:authorizedHash}:{})},{timeout:15000});
+  const response=await api.put<Fila>(queueUrl,{habilitado:enabled,autorizaEnvioAutomatico:enabled,modo:mode==='AUTORIZADO'?'AUTORIZADO':'AUTOMATICO',...(authorizedHash?{competencia:referencia,hash:authorizedHash}:{})},{timeout:15000});
   if(enabled&&response.data.execucaoHabilitada===false){
-   setQueue({...response.data,modo:mode,competenciaAutorizada:competencia});
+   setQueue({...response.data,modo:mode,competenciaAutorizada:referencia});
    return;
   }
   try{
@@ -121,13 +121,14 @@ export default function RateioSendOptions({usinaId,competencia,ancora,disabled=f
     const vault=(await api.get(`/usinas/${encodeURIComponent(usinaId)}/cemig-acesso`,{timeout:15000})).data;
     if(vault.configurado!==true)throw Error('Cadastre o acesso da Cemig no aplicativo antes de ativar o envio.');
     let hash:string|undefined;
+    let referencia:string|undefined;
     if(mode==='AUTORIZADO'){
-     if(!competencia)throw Error('Selecione a competência.');
-     const {data:plano}=await api.post<Awaited<ReturnType<typeof buscarRateioAutomatico>>>(`/usinas/${encodeURIComponent(usinaId)}/rateios-mensais/${encodeURIComponent(competencia)}/preparar-envio`, {}, {timeout:60000});
+     const {data:plano}=await api.post<Awaited<ReturnType<typeof buscarRateioAutomatico>> & {competencia:string}>(`/usinas/${encodeURIComponent(usinaId)}/rateios-mensais/atual/preparar-envio`, {}, {timeout:60000});
      if(plano.rascunho||!plano.formatoCemig||!plano.csv||plano.pendencias?.length)throw Error('Aguarde o fechamento completo da competência e confira a planilha.');
      hash=bytesToHex(sha256(utf8ToBytes(plano.csv)));
+     referencia=plano.competencia;
     }
-    await configure(true,hash);
+    await configure(true,hash,referencia);
    }
    setMode(undefined);
   }
@@ -160,7 +161,7 @@ export default function RateioSendOptions({usinaId,competencia,ancora,disabled=f
    <View style={styles.overlay}><View accessibilityViewIsModal style={[styles.sheet,{paddingBottom:Math.max(20,insets.bottom),marginTop:insets.top+24}]}>
     <ScrollView style={{flexShrink:1}} contentContainerStyle={{gap:18,paddingBottom:8}}>
      <Text accessibilityRole="header" style={styles.title}>{mode==='AUTORIZADO'?'Deseja enviar o rateio agora?':mode==='AUTOMATICO'?tituloAutomatico:option?.title}</Text>
-     {mode!=='AUTOMATICO'?<Text style={styles.text}>Competência {competencia?.replace(/^(\d{4})-(\d{2})$/,'$2/$1')??'não selecionada'}</Text>:null}
+     {mode==='MANUAL'?<Text style={styles.text}>Competência {competencia?.replace(/^(\d{4})-(\d{2})$/,'$2/$1')??'não selecionada'}</Text>:null}
      <Text style={styles.text}>{option?.description}</Text>
      {mode&&mode!=='MANUAL'&&!(mode==='AUTOMATICO'&&automaticoAtivo)&&nativeAvailable?<Text style={styles.text}>Autoriza usar o acesso salvo somente na Cemig e uma resolução CapMonster por execução, se necessária, descontada do saldo existente? O CapMonster recebe apenas URL e dados técnicos do desafio. Sem compra ou recarga. Se não houver saldo/configuração ou a Cemig exigir outra verificação, o app avisa e pausa para sua intervenção.</Text>:null}
      {!available?<Text accessibilityRole="alert" style={styles.notice}>Ainda em validação: o envio definitivo e o registro de protocolo pelo robô não estão disponíveis. Nenhuma autorização será salva ou ativada por esta tela.</Text>:null}
