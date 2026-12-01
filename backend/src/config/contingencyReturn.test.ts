@@ -3,15 +3,17 @@ import test from 'node:test';
 import {observePrimaryReturn,primaryEnvironment,primaryReadyForReturn} from './contingencyReturn';
 const commit='a'.repeat(40);
 const env={SUPABASE_URL:'https://qqhcjieymypowunkixmk.supabase.co',CONTINGENCY_ROUTING_ENABLED:'true',DURABLE_SCHEDULER_ENABLED:'true',BACKGROUND_JOBS_ENABLED:'true',RENDER_GIT_COMMIT:commit};
-const control={render_reserva_commit_validado:commit,render_reserva_validado_em:'2026-11-01T00:00:00Z'};
+const control={render_principal_commit_validado:commit,render_principal_validado_em:'2026-11-01T00:00:00Z'};
 test('return requires the approved full release, correct database and durable execution fences',()=>{
   assert.equal(primaryReadyForReturn(env,control),true);
+  assert.equal(primaryReadyForReturn(env,{...control,render_reserva_commit_validado:"b".repeat(40)}),true);
+  assert.equal(primaryReadyForReturn(env,{render_reserva_commit_validado:commit,render_reserva_validado_em:control.render_principal_validado_em}),false);
   for(const change of [{CONTINGENCY_ROUTING_ENABLED:'false'},{DURABLE_SCHEDULER_ENABLED:'false'},
     {BACKGROUND_JOBS_ENABLED:'false'},{CONTINGENCY_EXECUTOR:'RENDER_RESERVA'},
     {API_RUNTIME:'serverless'},{SUPABASE_URL:'https://other.supabase.co'},{RENDER_GIT_COMMIT:'a'.repeat(7)}])
     assert.equal(primaryReadyForReturn({...env,...change},control),false);
-  assert.equal(primaryReadyForReturn(env,{...control,render_reserva_commit_validado:'b'.repeat(40)}),false);
-  assert.equal(primaryReadyForReturn(env,{...control,render_reserva_validado_em:null}),false);
+  assert.equal(primaryReadyForReturn(env,{...control,render_principal_commit_validado:'b'.repeat(40)}),false);
+  assert.equal(primaryReadyForReturn(env,{...control,render_principal_validado_em:null}),false);
   assert.equal(primaryEnvironment({...env,SUPABASE_URL:'https://ehnkyrsseisvvtbkwrvu.supabase.co'}),'production');
 });
 test('self-monitor validates exact primary health and resets unhealthy observations without replaying work',async()=>{

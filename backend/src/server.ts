@@ -225,7 +225,7 @@ app.get("/health", async (_, res) => {
   if(primaryEnv) {
     try {
       const {data,error}=await supabase.from('contingencia_controle')
-        .select('render_reserva_commit_validado,render_reserva_validado_em').eq('id',true).single();
+        .select('render_principal_commit_validado,render_principal_validado_em').eq('id',true).single();
       primaryReady=!error && primaryReadyForReturn(process.env,data);
     } catch { primaryReady=false; }
   }
