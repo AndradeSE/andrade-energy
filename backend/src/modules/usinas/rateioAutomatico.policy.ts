@@ -91,9 +91,9 @@ export function proximaLeituraPendente(competencia: string, unidades: UcEsperada
     .flatMap(uc => uc.proximaLeitura ? [uc.proximaLeitura] : []).sort()[0] ?? null;
 }
 
-export function competenciaRateioCompleta(competencia:string,unidades:(UcEsperada & {created_at?:string|null})[],faturas:any[],producoes:any[]) {
+export function competenciaRateioCompleta(competencia:string,unidades:(UcEsperada & {created_at?:string|null})[],faturas:any[],producoes:any[],usarConsumoAnterior = false) {
   if(!unidades.length || unidades.some(u=>!u.cliente_id) || !producoes.some(p=>chaveCompetencia(p.competencia)===competencia && Number(p.energia_gerada)>0 && !!p.fatura_usina_validada_em && Number(p.energia_gerada_fatura)===Number(p.energia_gerada)))return false;
-  return faturasPendentesParaRateio(competencia,unidadesQueAguardamFatura(unidades),faturas).length===0;
+  return usarConsumoAnterior || faturasPendentesParaRateio(competencia,unidadesQueAguardamFatura(unidades),faturas).length===0;
 }
 
 
