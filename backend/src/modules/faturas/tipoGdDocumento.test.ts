@@ -48,13 +48,13 @@ test("meta GD II de 20% acompanha contrato, fatura e memória de cálculo", asyn
   };
   for (const tipo of ["UNIFICADA", "USINA"] as const) {
     const pdf = await extrairTextoDoBuffer(await gerarPdfFatura(fatura, tipo));
-    assert.match(pdf, /Desconto real do mês:\s*20(?:,00)?%/);
+    assert.match(pdf, /Desconto na energia compensável:\s*20(?:,00)?%/);
     assert.doesNotMatch(pdf, /desconto aplicado|absorvid|repassad/i);
   }
   const legado = await extrairTextoDoBuffer(await gerarPdfFatura({
     ...fatura, meta_desconto_real_percentual: null, valor_total_absorvido: 15, valor_absorvido_fio_b: 15,
   }, "UNIFICADA"));
-  assert.match(legado, /Desconto real do mês:\s*20(?:,00)?%/);
+  assert.match(legado, /Desconto na energia compensável:\s*20(?:,00)?%/);
   assert.doesNotMatch(legado, /desconto aplicado/i);
   assert.doesNotMatch(legado, /absorvid|devolução.*fio b/i);
   const memoria = await extrairTextoDoBuffer(await gerarPdfRelatorioCalculo(fatura));

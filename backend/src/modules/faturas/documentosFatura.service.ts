@@ -15,7 +15,7 @@ import { interpretarFatura } from "../../services/ocr/parser.service";
 import { identificarTipoGdDocumento, rotuloTipoGdDocumento } from "./tipoGdDocumento";
 
 const BUCKET = "faturas";
-export const VERSAO_LAYOUT_FATURA = "layout-20261016-v19";
+export const VERSAO_LAYOUT_FATURA = "layout-20261016-v20";
 export const VERSAO_RELATORIO_CALCULO = "relatorio-calculo-20261118-v10";
 const VERDE = "#107C5C";
 const VERDE_ESCURO = "#07533D";
@@ -402,7 +402,7 @@ export async function gerarPdfFatura(fatura: any, tipo: "USINA" | "UNIFICADA") {
     pdf.fillColor("#D8EEE6").font("Helvetica-Bold").fontSize(8).text(totalCemigSemAndrade === null ? "SEM ANDRADE ENERGY · COM IMPOSTOS" : "CONTA CEMIG SEM ANDRADE · ESTIMATIVA", 326, y.total + 19);
     pdf.fillColor("#FFFFFF").font("Helvetica-Bold").fontSize(18).text(moeda(valorSemAndrade), 326, y.total + 33);
     pdf.fillColor("#F6CC32").font("Helvetica-Bold").fontSize(7).text(`Economia: ${moeda(economiaReal)}`, 326, y.total + 58);
-    pdf.fillColor("#D8EEE6").font("Helvetica").fontSize(6.2).text(`Desconto real do mês: ${fatura.desconto_real_percentual == null ? "Não informado" : percentual(descontoReal)}`, 326, y.total + 69);
+    pdf.fillColor("#D8EEE6").font("Helvetica").fontSize(6.2).text(`Desconto na energia compensável: ${fatura.desconto_real_percentual == null ? "Não informado" : percentual(descontoReal)}`, 326, y.total + 69);
 
     pdf.roundedRect(48, y.aviso, LARGURA, 40, 6).fill(faturaSomenteAndrade ? "#FFF0D8" : "#FFF7E7");
     pdf.roundedRect(48, y.aviso, LARGURA, 40, 6).strokeColor(faturaSomenteAndrade ? "#DC8A00" : "#F0C36C").lineWidth(faturaSomenteAndrade ? 1.1 : 0.7).stroke();
