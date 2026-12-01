@@ -16,12 +16,12 @@ type Mode='MANUAL'|'AUTORIZADO'|'AUTOMATICO';
 const summaries: Record<Mode, string> = {
   MANUAL: 'Salve o CSV e protocole no Cemig Atende.',
   AUTORIZADO: 'Confira a planilha e autorize o app a enviar só esta competência.',
-  AUTOMATICO: 'O app envia em segundo plano quando chegar a fatura da usina e de todas as UCs ativas.',
+  AUTOMATICO: 'Aguarda a produção da usina e as faturas das UCs elegíveis cadastradas há mais de 30 dias.',
 };
 const options:Record<Mode,{title:string;description:string;accept:string}>={
  MANUAL:{title:'Envio manual',description:'Você abre o CSV da competência, confere os dados e salva o arquivo. Ao aceitar, abrimos o Cemig Atende. Você entra na conta, anexa o CSV e conclui a solicitação no portal. Abrir o portal não envia o arquivo nem comprova protocolo.',accept:'Aceitar e abrir portal'},
  AUTORIZADO:{title:'Autorizar e enviar',description:'Quando a planilha estiver pronta, você confere a usina, a competência, as UCs, os percentuais e a âncora. Depois autoriza o robô a executar aquele envio. O resultado deve registrar o protocolo ou informar a falha; resultado incerto não permite repetir o envio automaticamente.',accept:'Aceitar e autorizar envio'},
- AUTOMATICO:{title:'Envio automático',description:'O Android consultará os rateios prontos após a produção da usina e todas as faturas das UCs vigentes. Usará o acesso salvo da Cemig, anexará o CSV e solicitará o cadastro. O protocolo só aparece após confirmação da Cemig. Em resultado incerto, o envio não será repetido. O Android decide o horário; sem rede, desligado ou após forçar parada, a execução aguarda. Sair da conta cancela o agendamento.',accept:'Aceitar e ativar envio automático'},
+ AUTOMATICO:{title:'Envio automático',description:'O Android consultará os rateios prontos após a produção da usina e as faturas das UCs elegíveis cadastradas há mais de 30 dias. Para as demais, usa a última fatura válida ou o consumo médio cadastrado. O protocolo aparece após a confirmação da Cemig. Em resultado incerto, o envio não será repetido. Sem rede, desligado ou após forçar parada, a execução aguarda. Sair da conta cancela o agendamento.',accept:'Aceitar e ativar envio automático'},
 };
 export default function RateioSendOptions({usinaId,competencia,disabled=false}:{usinaId:string;competencia?:string;disabled?:boolean}){
  const [mode,setMode]=useState<Mode>(),[opening,setOpening]=useState(false);
@@ -55,6 +55,11 @@ export default function RateioSendOptions({usinaId,competencia,disabled=false}:{
   if(!available||opening)return;
   setOpening(true);
   try{
+   if(mode==='AUTORIZADO'){
+    if(!competencia)throw Error('Selecione a competência.');
+    const confirmed=await new Promise<boolean>(resolve=>Alert.alert('Deseja enviar o rateio agora?',`O app vai solicitar à Cemig o rateio da competência ${competencia.replace(/^(\d{4})-(\d{2})$/,'$2/$1')}.`,[{text:'Cancelar',style:'cancel',onPress:()=>resolve(false)},{text:'Enviar agora',onPress:()=>resolve(true)}],{cancelable:true,onDismiss:()=>resolve(false)}));
+    if(!confirmed)return;
+   }
    if(mode==='MANUAL')await Linking.openURL('https://atende.cemig.com.br/Login');
    else{
     const vault=(await api.get(`/usinas/${encodeURIComponent(usinaId)}/cemig-acesso`,{timeout:15000})).data;
@@ -64,9 +69,6 @@ export default function RateioSendOptions({usinaId,competencia,disabled=false}:{
      if(!competencia)throw Error('Selecione a competência.');
      const plano=await buscarRateioAutomatico(usinaId,competencia);
      if(plano.rascunho||!plano.formatoCemig||!plano.csv||plano.pendencias?.length)throw Error('Aguarde o fechamento completo da competência e confira a planilha.');
-     const rows=plano.csv.trim().split(/\r?\n/).map(row=>row.split(';'));
-     const confirmed=await new Promise<boolean>(resolve=>Alert.alert('Autorizar este rateio',`Competência ${competencia}\n${rows.map(row=>`${row[0]} — ${row[2]}%${row[3]==='X'?' · âncora':''}`).join('\n')}\n\nO robô solicitará o cadastro deste arquivo na Cemig.`,[{text:'Cancelar',style:'cancel',onPress:()=>resolve(false)},{text:'Autorizar envio',onPress:()=>resolve(true)}],{cancelable:true,onDismiss:()=>resolve(false)}));
-     if(!confirmed)return;
      hash=bytesToHex(sha256(utf8ToBytes(plano.csv)));
     }
     await configure(true,hash);
