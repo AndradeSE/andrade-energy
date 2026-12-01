@@ -9,6 +9,7 @@ import {
   armazenarDocumentosDaFatura,
   prepararDownloadDaConcessionaria,
   incluirLinksTemporarios,
+  incluirLinksTemporariosDaLista,
   obterRelatorioCalculoDaFatura,
   regenerarDocumentosGeradosDaFatura,
   VERSAO_LAYOUT_FATURA,
@@ -65,7 +66,8 @@ async function extrairTextoDaFatura(req: Request) {
 
 export async function listarFaturas(filtro?: { clienteId?: string; uc?: string; empresaId?: string; usinaId?: string; consumidor?: boolean }) {
   const faturas = await listarFaturasRepository(filtro);
-  return Promise.all(faturas.map((fatura) => incluirLinksTemporarios(fatura, filtro?.consumidor)));
+  if (filtro?.consumidor) return Promise.all(faturas.map((fatura) => incluirLinksTemporarios(fatura, true)));
+  return incluirLinksTemporariosDaLista(faturas);
 }
 
 export async function detalharFatura(id: string, empresaId?: string, consumidor = false) {

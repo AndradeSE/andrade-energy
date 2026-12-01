@@ -913,3 +913,25 @@ export async function incluirLinksTemporarios(fatura: any, consumidor = false) {
     pdf_boleto_url: boleto,
   };
 }
+
+export async function incluirLinksTemporariosDaLista(faturas: any[]) {
+  const campos = ["pdf_cemig_url", "pdf_usina_url", "pdf_unificada_url", "pdf_boleto_url"] as const;
+  const caminhos = [...new Set<string>(faturas.flatMap(fatura =>
+    campos.map(campo => fatura[campo]).filter(caminho =>
+      typeof caminho === "string" && caminho.length > 0 && !/^https?:\/\//i.test(caminho))))];
+  if (caminhos.length === 0) return faturas;
+  const bucket = supabase.storage.from(BUCKET);
+  if (typeof bucket.createSignedUrls !== "function") {
+    return Promise.all(faturas.map(fatura => incluirLinksTemporarios(fatura)));
+  }
+  const { data, error } = await bucket.createSignedUrls(caminhos, 300);
+  if (error) throw error;
+  const links = new Map(data?.map(item => [item.path, item.signedUrl]));
+  return faturas.map(fatura => ({
+    ...fatura,
+    ...Object.fromEntries(campos.map(campo => {
+      const caminho = fatura[campo];
+      return [campo, /^https?:\/\//i.test(caminho ?? "") ? caminho : links.get(caminho) ?? null];
+    })),
+  }));
+}
