@@ -13,8 +13,19 @@
       !/^\d{2}\/\d{2}\/\d{4}$/.test(config.dataLocal)) return "DADOS_INVALIDOS";
 
   var body = document.body && document.body.innerText || "";
-  var unidades = Array.from(body.matchAll(/voc[eê] est[aá] na unidade consumidora\s*n[º°o.:]*\s*([\d.-]+)/gi));
-  if (unidades.length !== 1 || digits(unidades[0][1]) !== config.uc) return "UC_NAO_CONFIRMADA";
+  var unidades = Array.from(body.matchAll(/voc[eê] est[aá] na unidade consumidora\s*(?:n[º°o.:]*)?\s*([\d.-]+)/gi));
+  if (unidades.length !== 1 || digits(unidades[0][1]) !== config.uc) {
+    var controles = Array.from(document.querySelectorAll("button,a,[role=button]")).filter(function (el) {
+      var match = (el.innerText || "").trim().match(/N[º°] da unidade consumidora:\s*([\d.-]+)/i);
+      return visible(el) && !el.disabled && match && digits(match[1]) === config.uc;
+    });
+    if (controles.length === 1 && window.__andradeUcLeituraSelecionada !== config.uc) {
+      window.__andradeUcLeituraSelecionada = config.uc;
+      controles[0].click();
+      return "SELECIONANDO_UC";
+    }
+    return "UC_NAO_CONFIRMADA";
+  }
 
   var botoes = Array.from(document.querySelectorAll("button")).filter(function (botao) {
     return visible(botao) && !botao.disabled &&
