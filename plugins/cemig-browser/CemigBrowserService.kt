@@ -240,6 +240,11 @@ class CemigBrowserService : Service() {
         }
         evaluating=true
         val config=JSONObject().put("geradora",geradora).put("iniciado",navigationStarted).put("anexado",attachmentConfirmed).put("arquivo",prepared?.name?:"").put("anexoAutomatico",!packageName.endsWith(".preview"))
+        if(!packageName.endsWith(".preview")&&!attachmentConfirmed){
+            prepared?.takeIf{it.isFile&&it.length() in 1L..180000L}?.let { file ->
+                runCatching { file.readText(Charsets.UTF_8) }.getOrNull()?.let { config.put("conteudoCsv",it) }
+            }
+        }
         val script=assets.open("cemig-rateio-navigation.js").bufferedReader().use{it.readText()}.replace("__ANDRADE_CONFIG__",config.toString())
         browser.evaluateJavascript(script){raw->
             evaluating=false
