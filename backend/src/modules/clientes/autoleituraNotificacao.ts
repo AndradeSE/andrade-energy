@@ -45,7 +45,7 @@ export async function notificarAutoleitura(
         usuario_id, empresa_id: empresaId, usina_id,
         tipo: "AUTOLEITURA", titulo: "Leitura entregue à Cemig",
         detalhe: `UC ${numero ?? "selecionada"} · ${aviso.detalhe}`,
-        rota, chave_dedupe: `autoleitura:${leituraId}:${estado}:${usuario_id}`,
+        rota: rota.replace("/unidades/leituras?", "/historico-autoleituras?"), chave_dedupe: `autoleitura:${leituraId}:${estado}:${usuario_id}`,
       }))));
     }
     if (entregas.some(entrega => entrega.status === "rejected")) {
