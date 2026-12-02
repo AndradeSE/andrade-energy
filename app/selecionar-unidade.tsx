@@ -299,7 +299,7 @@ export default function SelecionarUnidade() {
    */
 
   if (loading) {
-    return <Loading showRevision animateBrand={false} />;
+    return <Loading label={gestor ? "Carregando usinas" : "Carregando unidades consumidoras"} />;
   }
 
   /*

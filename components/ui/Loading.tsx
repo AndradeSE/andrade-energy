@@ -9,7 +9,7 @@ import { useAssistantLoading } from "../../hooks/useAssistantLoading";
 
 import { Colors, Radius, Spacing } from "../../theme";
 
-export default function Loading({ showRevision = false, animateBrand = true, onBrandReady }: { showRevision?: boolean; animateBrand?: boolean; onBrandReady?: () => void }) {
+export default function Loading({ showRevision = false, animateBrand = true, label = "Carregando sua energia", onBrandReady }: { showRevision?: boolean; animateBrand?: boolean; label?: string; onBrandReady?: () => void }) {
   useAssistantLoading();
   const version = Constants.expoConfig?.version ?? Updates.runtimeVersion ?? "1.0.0";
   const revision = Updates.updateId?.slice(-8) ?? "APK";
@@ -48,7 +48,7 @@ export default function Loading({ showRevision = false, animateBrand = true, onB
         </View>
         <Text style={styles.title}>Andrade Energy</Text>
       </>}
-      {!showRevision && <Text style={styles.subtitle}>Carregando sua energia</Text>}
+      {!showRevision && <Text style={styles.subtitle}>{label}</Text>}
       {!showRevision && <View style={styles.track}>
         <Animated.View style={[styles.flow, { transform: [{ translateX: fluxo.interpolate({ inputRange: [0, 1], outputRange: [-82, 82] }) }] }]} />
       </View>}
