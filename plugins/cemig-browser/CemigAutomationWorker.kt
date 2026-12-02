@@ -40,6 +40,7 @@ class CemigAutomationWorker(context:Context,params:WorkerParameters):Worker(cont
  private var loginWaitSince=0L
  private var loginSubmittedAt=0L
  private var loginPageReloaded=false
+ private var credentialRetryStarted=false
  private var lastLoginResult=""
  private val preview get()=applicationContext.packageName.endsWith(".preview")
  private var submissionReserved=false
@@ -325,6 +326,7 @@ class CemigAutomationWorker(context:Context,params:WorkerParameters):Worker(cont
      if(loginWaitSince==0L)loginWaitSince=android.os.SystemClock.elapsedRealtime()
      if(android.os.SystemClock.elapsedRealtime()-loginWaitSince>=60000L){stop("AGUARDANDO_USUARIO","O login automático da Cemig não foi concluído em um minuto. Nenhum rateio foi enviado.");return@evaluateJavascript}
     }else loginWaitSince=0L
+    if(state=="NAVEGANDO"||state=="REVISAO")savedAccess=null
     if(state=="LOGIN"&&loginSubmittedAt!=0L&&!loginPageReloaded&&
      android.os.SystemClock.elapsedRealtime()-loginSubmittedAt>=5000L){
      val page=Uri.parse(view.url.orEmpty())
@@ -336,6 +338,16 @@ class CemigAutomationWorker(context:Context,params:WorkerParameters):Worker(cont
      }
     }
     when(state){
+     "CREDENCIAIS_RECUSADAS"->{
+      if(!credentialRetryStarted&&loginSubmittedAt!=0L&&savedAccess!=null){
+       credentialRetryStarted=true
+       loginPageReloaded=true
+       loginSubmittedAt=0L
+       view.loadUrl("https://atende.cemig.com.br/Login")
+      }else{
+       stop("AGUARDANDO_USUARIO","A Cemig recusou o acesso salvo. Confira o usuário e a senha no Gerador.")
+      }
+     }
      "REVISAO"->reserveSubmission(view)
      "VERIFICACAO"->stop("AGUARDANDO_USUARIO","A Cemig pediu verificação de segurança. Confira o rateio no app.")
      "ARQUIVO_RECUSADO"->stop("FALHA","A Cemig recusou o arquivo. Confira os dados do rateio.")
@@ -345,10 +357,10 @@ class CemigAutomationWorker(context:Context,params:WorkerParameters):Worker(cont
   }
  }
  private fun markLoginSubmitted(){
-  savedAccess=null
   if(loginSubmittedAt==0L)loginSubmittedAt=android.os.SystemClock.elapsedRealtime()
  }
  private fun login(view:WebView){
+  if(loginSubmittedAt!=0L)return
   val access=savedAccess?:return
   val script=applicationContext.assets.open("cemig-rateio-login.js").bufferedReader().use{it.readText()}.replace("__ANDRADE_ACCESS__",access.toString())
   view.evaluateJavascript(script){raw->
@@ -359,6 +371,10 @@ class CemigAutomationWorker(context:Context,params:WorkerParameters):Worker(cont
     lastLoginResult=result
    }
    if(raw=="\"LOGIN_ENVIADO\"")markLoginSubmitted()
+   if(raw=="\"CAPTCHA\""&&credentialRetryStarted&&solverRequested){
+    stop("AGUARDANDO_USUARIO","A Cemig solicitou nova verificação após a recusa do acesso. Confira as credenciais no Gerador.")
+    return@evaluateJavascript
+   }
    if(raw=="\"CAPTCHA\""&&!solverRequested&&!detectorPending){
     if(config?.optBoolean("solver")!=true){stop("AGUARDANDO_USUARIO","O teste pediu CAPTCHA. Nenhum crédito foi usado; confira no app.");return@evaluateJavascript}
     detectorPending=true

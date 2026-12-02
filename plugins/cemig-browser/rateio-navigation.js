@@ -7,6 +7,7 @@
   if (!document.body) return result('CARREGANDO','Aguardando a página da Cemig.');
   var body=text(document.body);
   if (/verify you are human|verifique se voce e humano|performing security verification/i.test(body)) return result('VERIFICACAO','Conclua a verificação de segurança nesta mesma sessão.');
+  if (/\/Login\/?$/i.test(location.pathname) && /(?:usu[aá]rio(?:\s+e\/ou|\s+ou|\s+e)\s+senha|senha)\s+(?:inv[aá]lid[ao]s?|incorret[ao]s?)/i.test(body)) return result('CREDENCIAIS_RECUSADAS','A Cemig recusou o acesso salvo.');
   if (/\/Login\/?$/i.test(location.pathname) || document.querySelector('input[type=password]') || /entrar com senha/i.test(body)) return result('LOGIN','Entre na Cemig. A continuação ocorrerá nesta mesma sessão.');
   if (!config.geradora || !/^\d{6,20}$/.test(config.geradora)) return result('PAUSADO','Confira a UC geradora no cadastro da usina.');
   if (!location.pathname.includes('compensation-gd')) {
