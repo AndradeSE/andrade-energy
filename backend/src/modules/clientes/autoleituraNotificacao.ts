@@ -13,6 +13,7 @@ export async function notificarAutoleitura(
   unidadeId: string,
   leituraId: string,
   estado: keyof typeof avisos,
+  comprovante?: { protocolo: string; estimativa: number | null },
 ) {
   try {
     const [unidades, acessos] = await Promise.all([
@@ -36,6 +37,16 @@ export async function notificarAutoleitura(
       rota, chave_dedupe: `autoleitura:${leituraId}:${estado}:${usuario_id}`,
     })));
     if (estado === "ENVIADA" && unidades.data.cliente_id) {
+      const detalheCliente = [`UC ${numero ?? "selecionada"}`];
+      if (comprovante) {
+        detalheCliente.push(`Protocolo Cemig ${comprovante.protocolo}`);
+        if (comprovante.estimativa !== null) {
+          const valor = comprovante.estimativa.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+          detalheCliente.push(`Valor estimado da fatura Cemig ${valor}`);
+        }
+      } else {
+        detalheCliente.push(aviso.detalhe);
+      }
       const consumidores = await supabase.from("empresa_usuarios").select("usuario_id")
         .eq("empresa_id", empresaId).eq("cliente_id", unidades.data.cliente_id)
         .eq("ativo", true).eq("papel", "LEITURA");
@@ -44,7 +55,7 @@ export async function notificarAutoleitura(
       entregas.push(...await Promise.allSettled([...destinatarios].map(usuario_id => criarNotificacaoApp({
         usuario_id, empresa_id: empresaId, usina_id,
         tipo: "AUTOLEITURA", titulo: "Leitura entregue à Cemig",
-        detalhe: `UC ${numero ?? "selecionada"} · ${aviso.detalhe}`,
+        detalhe: detalheCliente.join(" · "),
         rota: rota.replace("/unidades/leituras?", "/historico-autoleituras?"), chave_dedupe: `autoleitura:${leituraId}:${estado}:${usuario_id}`,
       }))));
     }
