@@ -56,9 +56,27 @@ export default function CemigNativeBrowserPreview({usinaId,competencia}:{usinaId
    });
   }catch(e:any){setError(e?.message??'Não foi possível abrir o CSV de referência.');}finally{setBusy(false);}
  }
+ async function executarTesteDaFila(){
+  if(busy)return;setBusy(true);setError('');
+  try{
+   const session=await obterSessao();
+   if(!session?.token)throw Error('Entre novamente no Gerador Preview.');
+   const {data,config}=await api.get('/usinas/'+encodeURIComponent(usinaId)+'/cemig-fila',{timeout:15000});
+   const pendentes=(data?.itens??[]).filter((item:{estado:string})=>item.estado==='PENDENTE');
+   if(data?.execucaoHabilitada!==true||!data?.habilitado||data.modo!=='AUTORIZADO'||pendentes.length!==1||pendentes[0].competencia!==data.competenciaAutorizada)throw Error('Nenhum rateio de homologação está autorizado para esta usina.');
+   const base=String(config.baseURL??'').replace(/\/$/,'');
+   const outcome=await IntentLauncher.startActivityAsync('android.intent.action.VIEW',{
+    packageName:'com.andradese.energy.gerador.preview',className:'br.com.andradeenergy.cemig.CemigBrowserActivity',
+    extra:{rateioAutomationEnabled:true,rateioUsina:usinaId,rateioApi:base,rateioToken:session.token,rateioAutomationSolver:true},
+   });
+   if(outcome.resultCode!==-1)throw Error('O Android não agendou o teste.');
+   Alert.alert('Teste agendado','Consulte Acompanhar envio na tela de Rateio. O Preview encerra na revisão.');
+  }catch(e:unknown){setError(e instanceof Error?e.message:'Não foi possível agendar o teste.');}finally{setBusy(false);}
+ }
  return <Card><Text style={{fontSize:20,fontWeight:'700',color:Colors.text}}>Navegador integrado · Preview</Text>
   <Text style={{color:Colors.subtitle,lineHeight:22,marginVertical:12}}>Prepara o CSV e abre a Cemig no aplicativo usando o acesso salvo. Você pode autorizar uma verificação pelo CapMonster com o saldo disponível ou resolver manualmente. Após o login, o robô continua até a revisão do arquivo. Se o portal mudar ou os dados não forem inequívocos, o fluxo pausa e explica a etapa. O anexo exige sua conferência; o Preview bloqueia o protocolo definitivo.</Text>
   <View style={{gap:14,marginTop:4}}>
+  {Constants.expoConfig?.extra?.nativeCemigAutomation===true?<Button title="Executar teste da fila" disabled={busy} onPress={()=>Alert.alert("Testar fila do Preview","Autoriza uma tentativa de verificação com o saldo existente, se a Cemig solicitar? A execução termina na revisão.",[{text:"Cancelar",style:"cancel"},{text:"Agendar teste",onPress:()=>void executarTesteDaFila()}])}/>:null}
   <Button style={{height:undefined,minHeight:56,paddingVertical:14}} title={busy?'Preparando…':'Preparar CSV e abrir navegador'} disabled={busy||!competencia} onPress={()=>void open()}/>
   {competencia==='2026-10'?<Button style={{height:undefined,minHeight:56,paddingVertical:14}} title="Abrir cópia de teste sem UC fictícia" disabled={busy} onPress={()=>void open(true)}/>:null}
   <Text style={{color:Colors.subtitle,lineHeight:20,marginTop:8}}>A cópia técnica retira a UC fictícia e transfere sua cota à âncora, usando o número atual 607081301889 informado pelo titular. Não altera os cadastros nem a planilha original; protocolo bloqueado.</Text>
