@@ -51,6 +51,7 @@ class CemigAutomationWorker(context:Context,params:WorkerParameters):Worker(cont
  private var readingConfig:JSONObject?=null
  private var readingReturn:JSONObject?=null
  private var readingStep="preencher"
+ @Volatile private var lastReadingStatus="AGUARDANDO_LOGIN"
  private val readingMode get()=inputData.getBoolean("autoleitura",false)
  private var endState="AGUARDANDO_USUARIO"
  private var endMessage="Abra o app para conferir a sessão do rateio."
@@ -166,7 +167,15 @@ class CemigAutomationWorker(context:Context,params:WorkerParameters):Worker(cont
   savedAccess=CemigNativeAccess.load(base,cfg.getString("token"),usina,preview)
   endMessage="A leitura aguarda conferência no aplicativo."
   main.post{openBrowser()}
-  done.await(3,TimeUnit.MINUTES)
+  if(!done.await(3,TimeUnit.MINUTES)){
+   endMessage=when(lastReadingStatus){
+    "AGUARDANDO_LOGIN" -> "A Cemig não confirmou o login da autoleitura."
+    "ABRINDO_SERVICO" -> "A Cemig não abriu o serviço Informar leitura."
+    "CONFIRMACAO_NAO_IDENTIFICADA" -> "A confirmação do formulário de leitura não foi identificada."
+    else -> "A autoleitura parou na etapa ${lastReadingStatus}. Confira o histórico."
+   }
+   android.util.Log.w("CemigAutomation","Autoleitura timeout etapa=$lastReadingStatus")
+  }
   finished.set(true)
   if(submissionReserved){
    val result=readingReturn?:JSONObject().put("estado","EM_REVISAO")
@@ -190,6 +199,7 @@ class CemigAutomationWorker(context:Context,params:WorkerParameters):Worker(cont
    return
   }
   if(url.path?.startsWith("/portal/home")==true && url.host in setOf("www.atendimento.cemig.com.br","atendimento.cemig.com.br")){
+   lastReadingStatus="ABRINDO_SERVICO"
    view.loadUrl("https://${url.host}/portal/services/inform-reading")
    return
   }
@@ -206,7 +216,15 @@ class CemigAutomationWorker(context:Context,params:WorkerParameters):Worker(cont
   view.evaluateJavascript(script){raw->
    processing=false
    if(finished.get())return@evaluateJavascript
-   when(raw?.trim('"')){
+   val status=raw?.trim('"')
+   if(status!=null&&status.matches(Regex("[A-Z_]{1,50}"))&&status!=lastReadingStatus){
+    lastReadingStatus=status
+    android.util.Log.i("CemigAutomation","Autoleitura etapa=$status")
+   }
+   when(status){
+    "REFERENCIA_DIVERGENTE"->stop("AGUARDANDO_USUARIO","A competência da leitura na Cemig difere da registrada no app.")
+    "FORA_DO_PERIODO"->stop("AGUARDANDO_USUARIO","A Cemig informa que a leitura está fora do período.")
+    "LEITURA_REQUER_REVISAO","CAMPO_JA_PREENCHIDO"->stop("AGUARDANDO_USUARIO","A leitura diverge dos dados do formulário da Cemig.")
     "UC_NAO_CONFIRMADA"->stop("AGUARDANDO_USUARIO","Selecione a UC da leitura na Cemig pelo aplicativo.")
     "LEITURA_PREENCHIDA"->stop("REVISAO","Leitura preenchida no Preview para conferência.")
     "AGUARDANDO_CONFIRMACAO"->readingStep="confirmar"
