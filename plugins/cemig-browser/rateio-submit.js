@@ -6,7 +6,7 @@
  if(config.preview!==false||!/^https:\/\/(?:www\.)?atendimento\.cemig\.com\.br(?::443)?\/portal\/services\/compensation-gd(?:[/?#]|$)/i.test(location.href)||!document.body)return result('BLOQUEADO');
  var body=text(document.body);
  // A draft protocol displayed before submission is not a receipt.
- if(/(?:solicita[çc][aã]o|cadastro) (?:realizad[ao]|enviad[ao]|registrad[ao]) com sucesso/i.test(body)){
+ if(/(?:solicita[çc][aã]o|cadastro)(?: de compensa[çc][aã]o de gera[çc][aã]o distribu[íi]da foi)? (?:realizad[ao]|enviad[ao]|registrad[ao]) com sucesso/i.test(body)){
   var matches=Array.from(body.matchAll(/(?:n[úu]mero\s+(?:do\s+)?protocolo|n[º°]\s*(?:do\s+)?protocolo|protocolo)\s*[:#-]?\s*(\d{6,30})\b/gi));
   var ids=Array.from(new Set(matches.map(function(m){return m[1];})));
   return ids.length===1?result('PROTOCOLADO',ids[0]):result('INCERTO');
