@@ -14,7 +14,38 @@
 
   var body = document.body && document.body.innerText || "";
   var unidades = Array.from(body.matchAll(/voc[eê] est[aá] na unidade consumidora\s*(?:n[º°o.:]*)?\s*([\d.-]+)/gi));
-  if (unidades.length !== 1 || digits(unidades[0][1]) !== config.uc) {
+  var unidadesConfirmadas = new Set(unidades.map(function (item) { return digits(item[1]); }));
+  if (unidadesConfirmadas.size !== 1 || !unidadesConfirmadas.has(config.uc)) {
+    var rotuloUc = /N[º°] da unidade consumidora:\s*([\d.-]+)/i;
+    var radios = Array.from(document.querySelectorAll('input[type="radio"],[role="radio"]')).filter(function (radio) {
+      if (radio.disabled || radio.getAttribute("aria-disabled") === "true") return false;
+      var node = radio;
+      for (var depth = 0; node && depth < 5; depth++, node = node.parentElement) {
+        var text = node.innerText || "";
+        var matches = Array.from(text.matchAll(/N[º°] da unidade consumidora:\s*([\d.-]+)/gi));
+        if (matches.length > 1) return false;
+        if (matches.length === 1) return visible(node) && digits(matches[0][1]) === config.uc;
+      }
+      return false;
+    });
+    if (radios.length === 1 && !radios[0].checked && radios[0].getAttribute("aria-checked") !== "true") {
+      radios[0].click();
+      return "SELECIONANDO_UC";
+    }
+    var selects = Array.from(document.querySelectorAll("select")).filter(visible).flatMap(function (select) {
+      return Array.from(select.options).filter(function (option) {
+        var text = option.textContent.trim();
+        var match = text.match(rotuloUc);
+        return !select.disabled && !option.disabled && (/^[\d.\s-]+$/.test(text) || match) && digits(match ? match[1] : text) === config.uc;
+      }).map(function (option) { return { select: select, option: option }; });
+    });
+    if (selects.length === 1 && selects[0].select.value !== selects[0].option.value) {
+      var select = selects[0].select;
+      select.value = selects[0].option.value;
+      select.dispatchEvent(new Event("input", { bubbles: true }));
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+      return "SELECIONANDO_UC";
+    }
     var controles = Array.from(document.querySelectorAll("button,a,[role=button]")).filter(function (el) {
       var match = (el.innerText || "").trim().match(/N[º°] da unidade consumidora:\s*([\d.-]+)/i);
       return visible(el) && !el.disabled && match && digits(match[1]) === config.uc;

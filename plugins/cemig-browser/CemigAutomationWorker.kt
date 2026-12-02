@@ -52,6 +52,7 @@ class CemigAutomationWorker(context:Context,params:WorkerParameters):Worker(cont
  private var readingReturn:JSONObject?=null
  private var readingStep="preencher"
  @Volatile private var lastReadingStatus="AGUARDANDO_LOGIN"
+ private var readingServiceOpenedAt=0L
  private val readingMode get()=inputData.getBoolean("autoleitura",false)
  private var endState="AGUARDANDO_USUARIO"
  private var endMessage="Abra o app para conferir a sessão do rateio."
@@ -204,6 +205,7 @@ class CemigAutomationWorker(context:Context,params:WorkerParameters):Worker(cont
    return
   }
   if(url.path!="/portal/services/inform-reading")return
+  if(readingServiceOpenedAt==0L)readingServiceOpenedAt=android.os.SystemClock.elapsedRealtime()
   val cfg=readingConfig?:return
   if(readingStep=="retorno"&&android.os.SystemClock.elapsedRealtime()-submissionWaitSince>45000){
    stop("EM_REVISAO","A Cemig não confirmou o protocolo. Confira no aplicativo.")
@@ -225,7 +227,7 @@ class CemigAutomationWorker(context:Context,params:WorkerParameters):Worker(cont
     "REFERENCIA_DIVERGENTE"->stop("AGUARDANDO_USUARIO","A competência da leitura na Cemig difere da registrada no app.")
     "FORA_DO_PERIODO"->stop("AGUARDANDO_USUARIO","A Cemig informa que a leitura está fora do período.")
     "LEITURA_REQUER_REVISAO","CAMPO_JA_PREENCHIDO"->stop("AGUARDANDO_USUARIO","A leitura diverge dos dados do formulário da Cemig.")
-    "UC_NAO_CONFIRMADA"->stop("AGUARDANDO_USUARIO","Selecione a UC da leitura na Cemig pelo aplicativo.")
+    "UC_NAO_CONFIRMADA"->if(android.os.SystemClock.elapsedRealtime()-readingServiceOpenedAt>=12000L)stop("AGUARDANDO_USUARIO","A Cemig não confirmou a UC selecionada para esta leitura.")
     "LEITURA_PREENCHIDA"->stop("REVISAO","Leitura preenchida no Preview para conferência.")
     "AGUARDANDO_CONFIRMACAO"->readingStep="confirmar"
     "DADOS_ALTERADOS"->stop("EM_REVISAO","Os dados da Cemig mudaram. Confira a leitura no aplicativo.")
