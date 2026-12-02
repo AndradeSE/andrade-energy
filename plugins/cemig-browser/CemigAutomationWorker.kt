@@ -118,7 +118,9 @@ class CemigAutomationWorker(context:Context,params:WorkerParameters):Worker(cont
   }catch(error:Exception){
    if(job!=null&&config!=null&&!isStopped){try{saveState(if(submissionReserved)"INCERTO" else "AGUARDANDO_USUARIO")}catch(_:Exception){}}
    if(error.message=="HTTP_401"&&inputData.getString("leituraId")==null)inputData.getString("usina")?.let{CemigAutomationStore.configure(applicationContext,it,"","",false,reading=readingMode)}
-   if(readingMode && config!=null && !isStopped){
+   val indisponibilidadeNaConsultaAutomatica =
+    error.message=="HTTP_503" && reading==null && inputData.getString("leituraId")==null
+   if(readingMode && config!=null && !isStopped && !indisponibilidadeNaConsultaAutomatica){
     val detail=when{
      reading!=null -> "Confira a leitura no app. Um envio reservado não será repetido."
      error.message=="HTTP_401" -> "A sessão expirou. Entre novamente e reative o envio automático de leituras."

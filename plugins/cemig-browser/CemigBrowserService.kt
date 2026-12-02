@@ -333,11 +333,11 @@ class CemigBrowserService : Service() {
     override fun onCreate() {
         super.onCreate()
         val manager = getSystemService(NotificationManager::class.java)
-        manager.createNotificationChannel(NotificationChannel(CHANNEL,"Sessão Cemig Preview",NotificationManager.IMPORTANCE_LOW))
+        manager.createNotificationChannel(NotificationChannel(CHANNEL,"Sessão Cemig",NotificationManager.IMPORTANCE_LOW))
         val open = PendingIntent.getActivity(this,0,Intent(this,CemigBrowserActivity::class.java),PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val stop = PendingIntent.getService(this,1,Intent(this,CemigBrowserService::class.java).setAction(STOP),PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val notification = Notification.Builder(this,CHANNEL)
-            .setSmallIcon(android.R.drawable.ic_menu_view).setContentTitle("Cemig · navegador Preview")
+            .setSmallIcon(android.R.drawable.ic_menu_view).setContentTitle("Cemig · navegador integrado")
             .setContentText("Sessão em andamento por até 10 minutos. Toque para acompanhar ou encerrar.")
             .setContentIntent(open).setOngoing(true)
             .addAction(Notification.Action.Builder(null,"Encerrar",stop).build()).build()
