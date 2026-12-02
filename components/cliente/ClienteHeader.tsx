@@ -107,6 +107,7 @@ export default function ClienteHeader({
   }, [unidadeSelecionada?.id, unidadeSelecionada?.numero, uc]);
 
   const numeroUnidade = String(unidadeAtual?.numero || unidadeSelecionada?.numero || uc || "").trim();
+  const numeroMedidor = unidadeAtual?.numero_medidor ?? unidadeSelecionada?.numero_medidor;
   const nomeUnidade = String(unidadeAtual?.apelido || unidadeSelecionada?.apelido || "").trim();
   const mostrarApelido = Boolean(nomeUnidade && nomeUnidade !== numeroUnidade);
   const concessionariaUnidade = String(
@@ -377,6 +378,7 @@ export default function ClienteHeader({
           <View style={styles.unitContent}>
             {mostrarApelido ? <Text numberOfLines={1} style={styles.unitCode}>{nomeUnidade}</Text> : null}
             <Text numberOfLines={1} style={styles.unitDetail}>{concessionariaUnidade} · {numeroUnidade ? `UC ${numeroUnidade}` : "Unidade consumidora"}</Text>
+            {numeroMedidor ? <Text numberOfLines={1} style={styles.unitDetail}>Medidor {numeroMedidor}</Text> : null}
           </View>
           <TouchableOpacity
             accessibilityRole="button"

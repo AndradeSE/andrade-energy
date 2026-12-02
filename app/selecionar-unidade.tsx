@@ -730,6 +730,7 @@ export default function SelecionarUnidade() {
                     >
                       {unidade!.numero}
                     </Text>
+                    {unidade!.numero_medidor ? <Text style={styles.unitNumber}>Medidor {unidade!.numero_medidor}</Text> : null}
                   </View>
 
                   <View

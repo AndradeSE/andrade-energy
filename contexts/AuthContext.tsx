@@ -90,6 +90,7 @@ export type AuthUsuario = {
 };
 
 export type UnidadeConsumidora = {
+  numero_medidor?: string | null;
   id: string;
 
   numero: string;
