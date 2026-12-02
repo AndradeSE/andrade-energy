@@ -33,7 +33,7 @@ export async function listarFilaNativa(usina:string,empresa:string,usuario:strin
  await scope(usina,empresa);
  const c=await supabase.from('rateio_envio_nativo_config').select('*').eq('empresa_id',empresa).eq('usina_id',usina).eq('usuario_id',usuario).maybeSingle();
  if(c.error)throw c.error;
- if(!c.data?.habilitado)return {habilitado:false,itens:[]};
+ if(!c.data?.habilitado)return {habilitado:false,execucaoHabilitada:true,itens:[]};
  const now=new Date().toISOString();
  const uncertain=await supabase.from('rateio_envios_nativos').update({estado:'INCERTO',atualizado_em:now}).eq('empresa_id',empresa).eq('usuario_id',usuario).eq('usina_id',usina).eq('estado','ENVIANDO').lt('lease_ate',now);
  if(uncertain.error)throw uncertain.error;
@@ -52,7 +52,7 @@ export async function listarFilaNativa(usina:string,empresa:string,usuario:strin
  }
  const jobs=await supabase.from('rateio_envios_nativos').select('id,competencia,estado,csv_hash,protocolo,atualizado_em').eq('empresa_id',empresa).eq('usuario_id',usuario).eq('usina_id',usina).order('competencia',{ascending:false}).limit(12);
  if(jobs.error)throw jobs.error;
- return {habilitado:true,modo:c.data.modo,itens:jobs.data??[]};
+ return {habilitado:true,modo:c.data.modo,competenciaAutorizada:c.data.competencia_autorizada,execucaoHabilitada:true,itens:jobs.data??[]};
 }
 export async function reivindicarEnvioNativo(usina:string,empresa:string,usuario:string,id:string){
  await scope(usina,empresa);
