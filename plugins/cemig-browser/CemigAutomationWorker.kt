@@ -116,7 +116,15 @@ class CemigAutomationWorker(context:Context,params:WorkerParameters):Worker(cont
   }catch(error:Exception){
    if(job!=null&&config!=null&&!isStopped){try{saveState(if(submissionReserved)"INCERTO" else "AGUARDANDO_USUARIO")}catch(_:Exception){}}
    if(error.message=="HTTP_401")inputData.getString("usina")?.let{CemigAutomationStore.configure(applicationContext,it,"","",false,reading=readingMode)}
-   if(reading!=null)notify("Confira a leitura no app. Um envio reservado não será repetido.")
+   if(readingMode && config!=null && !isStopped){
+    val detail=when{
+     reading!=null -> "Confira a leitura no app. Um envio reservado não será repetido."
+     error.message=="HTTP_401" -> "A sessão expirou. Entre novamente e reative o envio automático de leituras."
+     error.message=="HTTP_503" -> "O servidor está indisponível para envio de leituras. Confira a configuração no app."
+     else -> "Não foi possível consultar a fila de leituras. O app verificará novamente no próximo agendamento."
+    }
+    notify(detail)
+   }
    // Consultar a fila não é iniciar um rateio. Falhas antes do claim não
    // podem produzir um aviso de falha de envio sem existir tarefa reservada.
    if(job!=null)notify("O rateio não foi confirmado. Confira a automação no app; nenhum protocolo será repetido automaticamente.")
