@@ -60,6 +60,16 @@ export default function AutomaticReadingControl({ usinaId }: { usinaId: string }
   }, [usinaId, user?.id]));
   const envioAtivo = estadoEnvio?.owner === user?.id && estadoEnvio?.id === usinaId ? estadoEnvio.ativo : undefined;
   const resumo = summarizeReadingAutomation(unidades.data, usinaId, envioAtivo);
+  function abrirAcompanhamento() {
+    void IntentLauncher.startActivityAsync("android.intent.action.VIEW", {
+        packageName: isPreviewEnvironment ? "com.andradese.energy.gerador.preview" : "com.andradese.energy.gerador",
+        className: "br.com.andradeenergy.cemig.CemigBrowserActivity",
+        extra: { cemigReadingBrowser: true },
+      }).catch(() => Alert.alert(
+        "Envio autorizado",
+        "A leitura foi agendada, mas o navegador integrado não abriu. Confira os indicadores de envio.",
+      ));
+  }
   async function enviarLeitura(leitura: LeituraRecebida) {
     if (enviando) return;
     setEnviando(true);
@@ -83,14 +93,7 @@ export default function AutomaticReadingControl({ usinaId }: { usinaId: string }
       });
       if (resultado.resultCode !== IntentLauncher.ResultCode.Success) throw new Error("O Android não confirmou o agendamento.");
       setEscolhendo(false);
-      void IntentLauncher.startActivityAsync("android.intent.action.VIEW", {
-        packageName: isPreviewEnvironment ? "com.andradese.energy.gerador.preview" : "com.andradese.energy.gerador",
-        className: "br.com.andradeenergy.cemig.CemigBrowserActivity",
-        extra: { cemigReadingBrowser: true },
-      }).catch(() => Alert.alert(
-        "Envio autorizado",
-        "A leitura foi agendada, mas o navegador integrado não abriu. Confira os indicadores de envio.",
-      ));
+      Alert.alert("Envio autorizado", "A leitura foi agendada.", [{ text: "Fechar", style: "cancel" }, { text: "Acompanhar", onPress: () => { abrirAcompanhamento(); } }]);
     } catch (error: any) {
       Alert.alert("Não foi possível autorizar o envio", error?.response?.data?.message ?? error?.message);
     } finally {

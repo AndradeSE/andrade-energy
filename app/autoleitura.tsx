@@ -90,7 +90,7 @@ export default function Autoleitura() {
     setSalvando(true);
     try {
       await registrarAutoleitura(id, valor, fotoBase64);
-      Alert.alert("Leitura recebida", "A leitura foi registrada na Andrade Energy. O envio à Cemig e o protocolo serão informados no histórico; este registro ainda não confirma o envio à concessionária.", [
+      Alert.alert("Leitura enviada à Andrade Energy", "A leitura foi registrada na Andrade Energy. O envio à Cemig e o protocolo serão informados no histórico; este registro ainda não confirma o envio à concessionária.", [
         { text: "Concluir", onPress: () => router.back() },
       ]);
     } catch (erro: any) {

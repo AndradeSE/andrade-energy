@@ -38,13 +38,13 @@ export default function NotificationInbox({ items, readIds, ready, onMark, onOpe
     </View>
     {ready && unread.length > 0 ? <Pressable accessibilityRole="button" accessibilityState={{ disabled: saving, busy: saving }} disabled={saving} onPress={() => void mark(unread.map((item) => String(item.id)))} style={[styles.markAll, saving && styles.disabled]}><Text style={styles.buttonText}>{saving ? "Salvando…" : "Marcar todas como lidas"}</Text></Pressable> : null}
     <ScrollView contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
-      {items.map((item) => {
+      {[...items].sort((a, b) => (Date.parse(b.criado_em ?? "") || 0) - (Date.parse(a.criado_em ?? "") || 0)).map((item) => {
         const isRead = ready && read.has(String(item.id));
         const date = item.criado_em ? new Date(item.criado_em) : null;
         return <View key={String(item.id)} style={[styles.item, isRead && styles.itemRead]}>
           <View style={[styles.indicator, isRead && styles.indicatorRead]}><Ionicons name={isRead ? "checkmark" : "alert"} size={17} color={isRead ? Colors.subtitle : Colors.primary} /></View>
           <View style={styles.copy}>
-            <Pressable accessibilityRole="button" accessibilityLabel={`Abrir ${item.titulo}`} disabled={saving} onPress={() => onOpen(item)}><Text style={styles.itemTitle}>{item.titulo}</Text>{item.detalhe ? <Text style={styles.detail}>{item.detalhe}</Text> : null}{date && !Number.isNaN(date.getTime()) ? <Text style={styles.date}>{date.toLocaleString("pt-BR")}</Text> : null}</Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel={`Abrir ${item.titulo}`} disabled={saving} onPress={() => onOpen(item)}><Text style={styles.itemTitle}>{item.titulo}</Text>{item.detalhe ? <Text style={styles.detail}>{item.detalhe}</Text> : null}{date && !Number.isNaN(date.getTime()) ? <Text style={styles.date}>{date.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" })}</Text> : null}</Pressable>
             {ready && !isRead ? <Pressable accessibilityRole="button" accessibilityLabel={`Marcar como lida: ${item.titulo}`} accessibilityState={{ disabled: saving, busy: saving }} disabled={saving} onPress={() => void mark([String(item.id)])} style={[styles.markOne, saving && styles.disabled]}><Text style={styles.buttonText}>Marcar como lida</Text></Pressable> : null}
           </View>
         </View>;
