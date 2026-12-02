@@ -1,4 +1,3 @@
-import AutomaticReadingControl from "../../components/usinas/AutomaticReadingControl";
 import { useQuery } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -47,7 +46,6 @@ export default function RateioOperacao({simulationOnly=false}:{simulationOnly?:b
         </ScrollView>
         {resumo.isError?<Card><Text>Não foi possível consultar as competências.</Text><Button title="Tentar novamente" onPress={()=>void resumo.refetch()}/></Card>:competencia?simulationOnly?<Card><Text>Teste técnico restrito ao ADM de homologação. Não é uma simulação de economia do cliente.</Text></Card>:<RateioMensalCard abrirEnvio={params.secao==="envio"} key={id} usinaId={id} empresaId={String(user?.empresa_id??'')} competencia={competencia}/>:<TabDataPending />}
         {!simulationOnly&&testesTecnicos&&competencia?<Pressable accessibilityRole="button" onPress={()=>router.push({pathname:'/operacao/simulacao-rateio' as any,params:{usinaId:id,competencia}})} style={{paddingVertical:20}}><Text style={{color:Colors.primary,fontWeight:'700'}}>Teste técnico da Cemig · ADM</Text><Text style={{color:Colors.subtitle,marginTop:6}}>Homologação do navegador e anexo. Não faz parte do fluxo mensal.</Text></Pressable>:null}
-        {!simulationOnly ? <AutomaticReadingControl key={`reading-${id}`} usinaId={id} /> : null}
       </>}
     </ScrollView>
   </Screen>;

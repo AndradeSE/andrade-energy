@@ -57,7 +57,7 @@ export default function LeiturasDaUc() {
     <AppHeader variant="subpage" title="Leitura do medidor" subtitle={`UC ${numero ?? ""}`} contextTitle="Unidade consumidora" contextSubtitle="Envio e histórico" />
     <ScrollView contentContainerStyle={styles.content}>
       <Text style={styles.title}>Informar leitura</Text>
-      <Text>O cliente informa a leitura no aplicativo. Você pode enviá-la manualmente. O envio automático geral da usina fica na tela de Rateio.</Text>
+      <Text>O cliente informa a leitura no aplicativo. Você pode enviá-la manualmente. O envio automático geral da usina fica em Operação → Envio de leituras.</Text>
       {pendente ? <Card><Text style={styles.title}>{pendente.leitura_kwh} kWh</Text><Text>Leitura recebida · prazo {pendente.data_programada.split("-").reverse().join("/")}</Text></Card> : null}
       <View style={styles.actions}>
         <Button title="Envio manual" onPress={() => Alert.alert("Envio manual", "O portal da Cemig será aberto. Selecione esta UC, informe a leitura e guarde o protocolo. O app não marcará um envio manual como protocolado sem confirmação.", [{ text: "Cancelar", style: "cancel" }, { text: "Abrir Cemig", onPress: () => { void Linking.openURL("https://atende.cemig.com.br/Login").catch(() => Alert.alert("Não foi possível abrir a Cemig")); } }])} />

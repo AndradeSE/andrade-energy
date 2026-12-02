@@ -32,7 +32,7 @@ export default function UnitReadingSwitch({ id }: { id: string }) {
     <Text style={styles.title}>Envio automático desta UC</Text>
     {unit.isPending ? <Text style={styles.caption}>Consultando configuração…</Text> : unit.isError ? <><Text style={styles.caption}>Não foi possível confirmar o estado desta UC.</Text><Button title="Tentar novamente" onPress={() => void unit.refetch()} /></> : !rural ? <Text style={styles.caption}>A autoleitura está disponível somente para UCs rurais.</Text> : <>
       <View style={styles.row}><Text accessibilityLiveRegion="polite" style={styles.state}>{saving ? "Salvando…" : active ? "Ativado" : "Desativado"}</Text><Switch accessibilityLabel="Autoleitura e envio automático desta UC" value={active} disabled={saving || unit.isFetching} onValueChange={value => { void change(value); }} trackColor={{ false: "#89968F", true: Colors.primary }} thumbColor="#FFFFFF" /></View>
-      <Text style={styles.caption}>Desative para retirar somente esta UC da autoleitura, sem alterar as demais. Ativar permite receber a leitura; o envio automático também depende do controle geral em Rateio, do prazo e da situação da unidade.</Text>
+      <Text style={styles.caption}>Desative para retirar somente esta UC da autoleitura, sem alterar as demais. Ativar permite receber a leitura; o envio automático também depende do controle em Operação → Envio de leituras, do prazo e da situação da unidade.</Text>
     </>}
   </Card>;
 }
