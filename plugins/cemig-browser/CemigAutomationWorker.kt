@@ -38,6 +38,8 @@ class CemigAutomationWorker(context:Context,params:WorkerParameters):Worker(cont
  private var processing=false
  private var lastState=""
  private var loginWaitSince=0L
+ private var loginSubmittedAt=0L
+ private var loginPageReloaded=false
  private var lastLoginResult=""
  private val preview get()=applicationContext.packageName.endsWith(".preview")
  private var submissionReserved=false
@@ -323,6 +325,16 @@ class CemigAutomationWorker(context:Context,params:WorkerParameters):Worker(cont
      if(loginWaitSince==0L)loginWaitSince=android.os.SystemClock.elapsedRealtime()
      if(android.os.SystemClock.elapsedRealtime()-loginWaitSince>=60000L){stop("AGUARDANDO_USUARIO","O login automático da Cemig não foi concluído em um minuto. Nenhum rateio foi enviado.");return@evaluateJavascript}
     }else loginWaitSince=0L
+    if(state=="LOGIN"&&loginSubmittedAt!=0L&&!loginPageReloaded&&
+     android.os.SystemClock.elapsedRealtime()-loginSubmittedAt>=5000L){
+     val page=Uri.parse(view.url.orEmpty())
+     if(page.host in setOf("atende.cemig.com.br","www.atende.cemig.com.br")&&page.path.equals("/Login",true)){
+      loginPageReloaded=true
+      android.util.Log.i("CemigAutomation","Recarregando login Cemig para conferir a sessão")
+      view.loadUrl("https://atende.cemig.com.br/Login")
+      return@evaluateJavascript
+     }
+    }
     when(state){
      "REVISAO"->reserveSubmission(view)
      "VERIFICACAO"->stop("AGUARDANDO_USUARIO","A Cemig pediu verificação de segurança. Confira o rateio no app.")
@@ -331,6 +343,10 @@ class CemigAutomationWorker(context:Context,params:WorkerParameters):Worker(cont
     }
    }catch(_:Exception){}
   }
+ }
+ private fun markLoginSubmitted(){
+  savedAccess=null
+  if(loginSubmittedAt==0L)loginSubmittedAt=android.os.SystemClock.elapsedRealtime()
  }
  private fun login(view:WebView){
   val access=savedAccess?:return
@@ -342,7 +358,7 @@ class CemigAutomationWorker(context:Context,params:WorkerParameters):Worker(cont
     android.util.Log.i("CemigAutomation","Rateio login=$result")
     lastLoginResult=result
    }
-   if(raw=="\"LOGIN_ENVIADO\"")savedAccess=null
+   if(raw=="\"LOGIN_ENVIADO\"")markLoginSubmitted()
    if(raw=="\"CAPTCHA\""&&!solverRequested&&!detectorPending){
     if(config?.optBoolean("solver")!=true){stop("AGUARDANDO_USUARIO","O teste pediu CAPTCHA. Nenhum crédito foi usado; confira no app.");return@evaluateJavascript}
     detectorPending=true
@@ -372,7 +388,7 @@ class CemigAutomationWorker(context:Context,params:WorkerParameters):Worker(cont
         loginVerificationPending=false
         val outcome=it.orEmpty().trim('"').takeIf { value -> value.matches(Regex("[A-Z_]{1,40}")) } ?: "SEM_RESULTADO"
         android.util.Log.i("CemigAutomation","Rateio retorno do formulario=$outcome")
-        if(it=="\"LOGIN_ENVIADO\"")savedAccess=null
+        if(it=="\"LOGIN_ENVIADO\"")markLoginSubmitted()
        }
       }else loginVerificationPending=false}
      }catch(_:Exception){main.post{stop("AGUARDANDO_USUARIO","Não foi possível concluir a verificação. Confira no app; a tarefa não será repetida.")}}}.start()
