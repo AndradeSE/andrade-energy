@@ -16,7 +16,7 @@ export async function notificarAutoleitura(
 ) {
   try {
     const [unidades, acessos] = await Promise.all([
-      supabase.from("unidades_consumidoras").select("numero,usina_id").eq("empresa_id", empresaId).eq("id", unidadeId).maybeSingle(),
+      supabase.from("unidades_consumidoras").select("numero,usina_id,cliente_id").eq("empresa_id", empresaId).eq("id", unidadeId).maybeSingle(),
       supabase.from("empresa_usuarios").select("usuario_id,papel,permissoes").eq("empresa_id", empresaId).eq("ativo", true)
         .in("papel", ["SUPERADMIN", "ADMIN_EMPRESA", "GESTOR", "COLABORADOR_GERADOR"]),
     ]);
@@ -35,6 +35,19 @@ export async function notificarAutoleitura(
       detalhe: `UC ${numero ?? "selecionada"} · ${aviso.detalhe}`,
       rota, chave_dedupe: `autoleitura:${leituraId}:${estado}:${usuario_id}`,
     })));
+    if (estado === "ENVIADA" && unidades.data.cliente_id) {
+      const consumidores = await supabase.from("empresa_usuarios").select("usuario_id")
+        .eq("empresa_id", empresaId).eq("cliente_id", unidades.data.cliente_id)
+        .eq("ativo", true).eq("papel", "LEITURA");
+      if (consumidores.error) throw consumidores.error;
+      const destinatarios = new Set((consumidores.data ?? []).map(acesso => acesso.usuario_id));
+      entregas.push(...await Promise.allSettled([...destinatarios].map(usuario_id => criarNotificacaoApp({
+        usuario_id, empresa_id: empresaId, usina_id,
+        tipo: "AUTOLEITURA", titulo: "Leitura entregue à Cemig",
+        detalhe: `UC ${numero ?? "selecionada"} · ${aviso.detalhe}`,
+        rota, chave_dedupe: `autoleitura:${leituraId}:${estado}:${usuario_id}`,
+      }))));
+    }
     if (entregas.some(entrega => entrega.status === "rejected")) {
       console.warn("Não foi possível registrar todos os avisos de autoleitura.", { estado });
     }
