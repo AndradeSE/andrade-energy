@@ -25,9 +25,13 @@ async function incluirTitularDaFatura(unidades: any[], empresaId: string) {
   if (error) throw error;
 
   const titularPorUc = new Map<string, string>();
+  const medidorPorUc = new Map<string, string>();
   for (const anexo of anexos ?? []) {
     const dados = (anexo?.dados_fatura ?? {}) as Record<string, any>;
     const numero = somenteDigitos(dados.uc ?? dados.numero_instalacao);
+    const chaveMedidor = String(anexo.cliente_id) + ":" + numero;
+    const medidor = String(dados.medidor ?? (Array.isArray(dados.medicoes) ? dados.medicoes.find((m: any) => m.tipo === "CONSUMO")?.medidor : "") ?? "").trim();
+    if (numero && /^[A-Z0-9-]{4,24}$/i.test(medidor) && !medidorPorUc.has(chaveMedidor)) medidorPorUc.set(chaveMedidor, medidor);
     let titular = String(dados.titular ?? dados.cliente ?? "").trim();
     if (numero && !titular && anexo.caminho_pdf) {
       try {
@@ -52,7 +56,7 @@ async function incluirTitularDaFatura(unidades: any[], empresaId: string) {
     // Não confundir o nome cadastral do cliente com o titular efetivamente
     // lido na conta. Registros antigos sem PDF ficam explicitamente sem essa
     // identificação até uma fatura da UC ser anexada.
-    return { ...unidade, titular_fatura: titularFatura };
+    return { ...unidade, titular_fatura: titularFatura, numero_medidor: medidorPorUc.get(String(unidade.cliente_id) + ":" + somenteDigitos(unidade.numero)) ?? null };
   });
 }
 
