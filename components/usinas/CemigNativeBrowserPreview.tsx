@@ -45,9 +45,14 @@ export default function CemigNativeBrowserPreview({usinaId,competencia}:{usinaId
    if(!match||match[1]!==competencia||file.size===undefined||file.size>100000)throw new Error('Selecione o CSV de referência desta competência, com UC geradora identificada no nome.');
    const csv=await FileSystem.readAsStringAsync(file.uri,{encoding:FileSystem.EncodingType.UTF8});
    if(!csv||csv.split(/\r?\n/).some(row=>row.split(';').length!==4))throw new Error('Arquivo de referência fora do padrão.');
+   const session=await obterSessao();
+   if(!session?.token)throw new Error('Entre novamente no Gerador Preview.');
+   const response=await api.get(`/usinas/${encodeURIComponent(usinaId)}/rateio-configuracao`,{timeout:15000});
+   const base=String(response.config.baseURL??'').replace(/\/$/,'');
+   if(!base)throw new Error('API de homologação indisponível.');
    await IntentLauncher.startActivityAsync('android.intent.action.VIEW',{
     packageName:'com.andradese.energy.gerador.preview',className:'br.com.andradeenergy.cemig.CemigBrowserActivity',
-    extra:{rateioCsv:csv,rateioCompetencia:match[1],rateioUsina:usinaId,rateioGeradora:match[2]},
+    extra:{rateioCsv:csv,rateioCompetencia:match[1],rateioUsina:usinaId,rateioGeradora:match[2],rateioApi:base,rateioToken:session.token},
    });
   }catch(e:any){setError(e?.message??'Não foi possível abrir o CSV de referência.');}finally{setBusy(false);}
  }
@@ -58,7 +63,7 @@ export default function CemigNativeBrowserPreview({usinaId,competencia}:{usinaId
   {competencia==='2026-10'?<Button style={{height:undefined,minHeight:56,paddingVertical:14}} title="Abrir cópia de teste sem UC fictícia" disabled={busy} onPress={()=>void open(true)}/>:null}
   <Text style={{color:Colors.subtitle,lineHeight:20,marginTop:8}}>A cópia técnica retira a UC fictícia e transfere sua cota à âncora, usando o número atual 607081301889 informado pelo titular. Não altera os cadastros nem a planilha original; protocolo bloqueado.</Text>
   <Button style={{height:undefined,minHeight:56,paddingVertical:14}} title="Testar arquivo CSV já validado" disabled={busy} onPress={()=>void openReference()}/>
-  <Text style={{color:Colors.subtitle}}>Somente diagnóstico: usa a UC geradora indicada no arquivo, sem alterar a configuração desta usina.</Text>
+  <Text style={{color:Colors.subtitle}}>Usa o acesso salvo no Preview e a UC geradora indicada no CSV para conferir o anexo.</Text>
   </View>
   {error?<Text accessibilityRole="alert" style={{color:Colors.text,marginTop:12}}>{error}</Text>:null}
  </Card>;
