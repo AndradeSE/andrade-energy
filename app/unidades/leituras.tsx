@@ -1,9 +1,14 @@
 import UnitReadingSwitch from "../../components/usinas/UnitReadingSwitch";
 import { useEffect, useState } from "react";
 import { useLocalSearchParams } from "expo-router";
-import { Alert, Linking, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert, Linking, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
 import { AppHeader, Button, Card, Loading, Screen } from "../../components/ui";
-import { listarAutoleituras } from "../../services/clientes.service";
+import * as Application from "expo-application";
+import * as IntentLauncher from "expo-intent-launcher";
+import api from "../../config/api";
+import { isPreviewEnvironment } from "../../config/environment";
+import { obterSessao } from "../../storage/session";
+import { buscarUnidade, listarAutoleituras } from "../../services/clientes.service";
 import { Colors, Spacing } from "../../theme";
 
 type Leitura = Awaited<ReturnType<typeof listarAutoleituras>>[number];
@@ -13,6 +18,7 @@ export default function LeiturasDaUc() {
   const [leituras, setLeituras] = useState<Leitura[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState(false);
+  const [autorizando, setAutorizando] = useState(false);
   async function carregar() {
     setCarregando(true); setErro(false);
     try { setLeituras(await listarAutoleituras(id)); }
@@ -21,6 +27,30 @@ export default function LeiturasDaUc() {
   }
   useEffect(() => { void carregar(); }, [id]);
   const pendente = leituras.find(item => item.estado === "RECEBIDA");
+  const envioAvulsoDisponivel = Platform.OS === "android" && Number(Application.nativeBuildVersion ?? 0) >= (isPreviewEnvironment ? 8 : 18);
+  async function autorizarEnvio(leitura: Leitura) {
+    setAutorizando(true);
+    try {
+      const [sessao, unidade] = await Promise.all([obterSessao(), buscarUnidade(id)]);
+      if (!sessao?.token || !unidade?.usina_id) throw new Error("Confira a sessão e a usina desta UC.");
+      const fila = await api.get(`/clientes/autoleitura/fila/${encodeURIComponent(unidade.usina_id)}`);
+      if (!fila.data?.itens?.some((item: { id: string; unidade_id: string }) => item.id === leitura.id && item.unidade_id === id)) {
+        throw new Error("Esta leitura não está elegível para envio. Atualize o histórico e confira o prazo e a configuração da UC.");
+      }
+      const resultado = await IntentLauncher.startActivityAsync("android.intent.action.VIEW", {
+        packageName: isPreviewEnvironment ? "com.andradese.energy.gerador.preview" : "com.andradese.energy.gerador",
+        className: "br.com.andradeenergy.cemig.CemigBrowserActivity",
+        extra: { autoleituraAutomationEnabled: true, autoleituraId: leitura.id, rateioUsina: unidade.usina_id,
+          rateioApi: String(fila.config.baseURL ?? "").replace(/\/$/, ""), rateioToken: sessao.token },
+      });
+      if (resultado.resultCode !== IntentLauncher.ResultCode.Success) throw new Error("O Android não confirmou o agendamento.");
+      Alert.alert("Envio autorizado", "Acompanhe o resultado no histórico da UC. O protocolo aparece após a confirmação da Cemig.");
+    } catch (error: any) {
+      Alert.alert("Não foi possível autorizar o envio", error?.response?.data?.message ?? error?.message);
+    } finally {
+      setAutorizando(false);
+    }
+  }
   if (carregando) return <Screen><Loading /></Screen>;
 
   return <Screen>
@@ -33,6 +63,11 @@ export default function LeiturasDaUc() {
         <Button title="Envio manual" onPress={() => Alert.alert("Envio manual", "O portal da Cemig será aberto. Selecione esta UC, informe a leitura e guarde o protocolo. O app não marcará um envio manual como protocolado sem confirmação.", [{ text: "Cancelar", style: "cancel" }, { text: "Abrir Cemig", onPress: () => { void Linking.openURL("https://atende.cemig.com.br/Login").catch(() => Alert.alert("Não foi possível abrir a Cemig")); } }])} />
 
       </View>
+      {pendente && envioAvulsoDisponivel ? <Button title={autorizando ? "Autorizando…" : "Autorizar e enviar"} disabled={autorizando} onPress={() => Alert.alert(
+        "Enviar esta leitura?", "O app tentará enviar somente esta leitura, em segundo plano.", [
+          { text: "Cancelar", style: "cancel" }, { text: "Autorizar e enviar", onPress: () => { void autorizarEnvio(pendente); } },
+        ],
+      )} /> : null}
       <UnitReadingSwitch key={id} id={id} />
       <Text style={styles.title}>Histórico de envio</Text>
       {erro ? <><Text>Não foi possível consultar o histórico.</Text><Button title="Tentar novamente" onPress={carregar} /></> : !leituras.length ? <Text>Nenhuma leitura recebida para esta UC.</Text> : leituras.map(item => <Card key={item.id}>

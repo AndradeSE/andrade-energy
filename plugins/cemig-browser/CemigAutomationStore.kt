@@ -23,13 +23,17 @@ object CemigAutomationStore {
    init(KeyGenParameterSpec.Builder(ALIAS,KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT).setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).build())
   }.generateKey()
  }
- private fun id(usina:String,reading:Boolean=false):String {
+ private fun id(usina:String,reading:Boolean=false,readingId:String?=null):String {
   require(usina.matches(Regex("[a-zA-Z0-9_-]{1,128}")))
+  if(readingId!=null){
+   require(reading&&readingId.matches(Regex("[0-9a-fA-F-]{36}")))
+   return "cemig-leitura-avulsa-$usina-$readingId"
+  }
   return if(reading)"cemig-autoleitura-$usina" else "cemig-rateio-$usina"
  }
  fun clearAll(context:Context){
   val prefs=context.getSharedPreferences("cemig_automation",Context.MODE_PRIVATE)
-  for(name in prefs.all.keys)if(name.startsWith("cemig-rateio-")||name.startsWith("cemig-autoleitura-"))WorkManager.getInstance(context).cancelUniqueWork(name)
+  for(name in prefs.all.keys)if(name.startsWith("cemig-rateio-")||name.startsWith("cemig-autoleitura-")||name.startsWith("cemig-leitura-avulsa-"))WorkManager.getInstance(context).cancelUniqueWork(name)
   check(prefs.edit().clear().commit())
  }
  fun refreshToken(context:Context,token:String){
@@ -41,8 +45,8 @@ object CemigAutomationStore {
    configure(context,usina,previous.getString("base"),token,true,previous.optBoolean("solver"),previous.optString("solverAuthorization"),reading)
   }
  }
- fun configure(context:Context,usina:String,base:String,token:String,enabled:Boolean,solver:Boolean=false,solverAuthorization:String?=null,reading:Boolean=false){
-  val name=id(usina,reading);val prefs=context.getSharedPreferences("cemig_automation",Context.MODE_PRIVATE)
+ fun configure(context:Context,usina:String,base:String,token:String,enabled:Boolean,solver:Boolean=false,solverAuthorization:String?=null,reading:Boolean=false,readingId:String?=null){
+  val name=id(usina,reading,readingId);val prefs=context.getSharedPreferences("cemig_automation",Context.MODE_PRIVATE)
   if(!enabled){WorkManager.getInstance(context).cancelUniqueWork(name);prefs.edit().remove(name).commit();return}
   CemigNativeAccess.validateBase(base,context.packageName.endsWith(".preview"))
   require(token.isNotBlank()&&!token.contains('\n')&&!token.contains('\r'))
@@ -52,12 +56,23 @@ object CemigAutomationStore {
   val value=JSONObject().put("base",base).put("token",token).put("usina",usina).put("solver",solver).put("solverAuthorization",authorization).toString()
   val payload=Base64.encodeToString(cipher.iv,Base64.NO_WRAP)+"."+Base64.encodeToString(cipher.doFinal(value.toByteArray()),Base64.NO_WRAP)
   check(prefs.edit().putString(name,payload).commit())
+  if(readingId!=null){
+   val work=OneTimeWorkRequestBuilder<CemigAutomationWorker>()
+    .setInputData(workDataOf("usina" to usina,"autoleitura" to true,"leituraId" to readingId))
+    .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()).build()
+   WorkManager.getInstance(context).enqueueUniqueWork(name,ExistingWorkPolicy.KEEP,work)
+   return
+  }
   val work=PeriodicWorkRequestBuilder<CemigAutomationWorker>(15,TimeUnit.MINUTES)
    .setInputData(workDataOf("usina" to usina,"autoleitura" to reading)).setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()).build()
   WorkManager.getInstance(context).enqueueUniquePeriodicWork(name,ExistingPeriodicWorkPolicy.UPDATE,work)
  }
- fun read(context:Context,usina:String,reading:Boolean=false):JSONObject? {
-  val name=id(usina,reading);val raw=context.getSharedPreferences("cemig_automation",Context.MODE_PRIVATE).getString(name,null)?:return null
+ fun clearReadingOnce(context:Context,usina:String,readingId:String){
+  context.getSharedPreferences("cemig_automation",Context.MODE_PRIVATE)
+   .edit().remove(id(usina,true,readingId)).apply()
+ }
+ fun read(context:Context,usina:String,reading:Boolean=false,readingId:String?=null):JSONObject? {
+  val name=id(usina,reading,readingId);val raw=context.getSharedPreferences("cemig_automation",Context.MODE_PRIVATE).getString(name,null)?:return null
   val parts=raw.split('.');require(parts.size==2)
   val cipher=Cipher.getInstance("AES/GCM/NoPadding").apply{init(Cipher.DECRYPT_MODE,key(),GCMParameterSpec(128,Base64.decode(parts[0],Base64.DEFAULT)));updateAAD(name.toByteArray())}
   return JSONObject(String(cipher.doFinal(Base64.decode(parts[1],Base64.DEFAULT)),Charsets.UTF_8))

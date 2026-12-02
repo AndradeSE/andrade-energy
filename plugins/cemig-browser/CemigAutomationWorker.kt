@@ -90,7 +90,7 @@ class CemigAutomationWorker(context:Context,params:WorkerParameters):Worker(cont
   if(applicationContext.packageName !in setOf("com.andradese.energy.gerador.preview","com.andradese.energy.gerador"))return Result.failure()
   try{
    val usina=inputData.getString("usina")?:return Result.failure()
-   config=CemigAutomationStore.read(applicationContext,usina,readingMode)?:return Result.success()
+   config=CemigAutomationStore.read(applicationContext,usina,readingMode,inputData.getString("leituraId"))?:return Result.success()
    if(readingMode)return processReading(usina)
    val list=api("")
    if(!list.optBoolean("habilitado"))return Result.success()
@@ -115,7 +115,7 @@ class CemigAutomationWorker(context:Context,params:WorkerParameters):Worker(cont
    return Result.success()
   }catch(error:Exception){
    if(job!=null&&config!=null&&!isStopped){try{saveState(if(submissionReserved)"INCERTO" else "AGUARDANDO_USUARIO")}catch(_:Exception){}}
-   if(error.message=="HTTP_401")inputData.getString("usina")?.let{CemigAutomationStore.configure(applicationContext,it,"","",false,reading=readingMode)}
+   if(error.message=="HTTP_401"&&inputData.getString("leituraId")==null)inputData.getString("usina")?.let{CemigAutomationStore.configure(applicationContext,it,"","",false,reading=readingMode)}
    if(readingMode && config!=null && !isStopped){
     val detail=when{
      reading!=null -> "Confira a leitura no app. Um envio reservado não será repetido."
@@ -130,6 +130,9 @@ class CemigAutomationWorker(context:Context,params:WorkerParameters):Worker(cont
    if(job!=null)notify("O rateio não foi confirmado. Confira a automação no app; nenhum protocolo será repetido automaticamente.")
    return Result.success()
   }finally{
+   val scopedReading=inputData.getString("leituraId")
+   val usina=inputData.getString("usina")
+   if(scopedReading!=null&&usina!=null)CemigAutomationStore.clearReadingOnce(applicationContext,usina,scopedReading)
    finished.set(true);savedAccess=null;config=null
    main.post{main.removeCallbacks(tick);web?.stopLoading();web?.destroy();web=null;csvFile?.delete()}
   }
@@ -141,8 +144,13 @@ class CemigAutomationWorker(context:Context,params:WorkerParameters):Worker(cont
   CemigNativeAccess.validateBase(base,preview)
   require(usina.matches(Regex("[a-zA-Z0-9_-]{1,128}")))
   val items=request("$base/clientes/autoleitura/fila/$usina").getJSONArray("itens")
-  if(items.length()==0)return Result.success()
-  val item=items.getJSONObject(0)
+  val readingId=inputData.getString("leituraId")
+  val item=(0 until items.length()).asSequence().map{items.getJSONObject(it)}
+   .firstOrNull{readingId==null||it.optString("id")==readingId}
+  if(item==null){
+   if(readingId!=null)notify("A leitura autorizada já saiu da fila ou não está disponível para envio.")
+   return Result.success()
+  }
   val uc=item.getJSONObject("unidades_consumidoras").getString("numero").filter{it in '0'..'9'}
   val date=java.time.LocalDate.parse(item.getString("data_programada"))
   val locale=java.util.Locale.forLanguageTag("pt-BR")

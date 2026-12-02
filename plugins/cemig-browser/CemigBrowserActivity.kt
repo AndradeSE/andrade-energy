@@ -67,7 +67,7 @@ class CemigBrowserActivity : Activity() {
                 val enabled=intent.getBooleanExtra("autoleituraAutomationEnabled",false)
                 CemigAutomationStore.configure(this,intent.getStringExtra("rateioUsina").orEmpty(),
                     intent.getStringExtra("rateioApi").orEmpty(),intent.getStringExtra("rateioToken").orEmpty(),
-                    enabled,reading=true)
+                    enabled,reading=true,readingId=intent.getStringExtra("autoleituraId"))
                 setResult(RESULT_OK)
             } catch(_:Exception){setResult(RESULT_CANCELED)}
             finally{intent.removeExtra("rateioToken")}
