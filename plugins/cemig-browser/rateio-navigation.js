@@ -29,7 +29,7 @@
     if(window.__andradeLastStep===key)return false;
     window.__andradeLastStep=key;found[0].click();return true;
   }
-  if (controls.some(function(el){return /^Solicitar cadastro$/i.test(text(el));})) return result('REVISAO','Revise a UC geradora e o CSV. Protocolo bloqueado no Preview.');
+  if (controls.some(function(el){return /^Solicitar cadastro$/i.test(text(el));})) return result('REVISAO','A Cemig abriu a revisão da UC geradora e do CSV.');
   if (!config.iniciado) return result('PRONTO','Toque em Continuar rateio para avançar até a revisão.');
   // The mobile portal renders UC choices as radio labels, not buttons.
   var radios=Array.from(document.querySelectorAll('input[type=radio],[role=radio]'));
@@ -71,7 +71,7 @@
   }
   var tabs=Array.from(document.querySelectorAll('[role=tab]')).filter(visible).filter(function(el){return text(el)==='Inserir por anexo';});
   if(tabs.length===1&&tabs[0].getAttribute('aria-selected')!=='true'){tabs[0].click();return result('ANEXO','Abrindo envio por anexo.');}
-  if((config.anexado||window.__andradeAttachmentDelivered===config.geradora+'|'+config.arquivo)&&body.includes(config.arquivo)&&clickUnique('Avançar'))return result('REVISAO','Abrindo revisão do CSV anexado. Nenhum protocolo será enviado.');
+  if((config.anexado||window.__andradeAttachmentDelivered===config.geradora+'|'+config.arquivo)&&body.includes(config.arquivo)&&clickUnique('Avançar'))return result('ANEXO','CSV aceito. Abrindo a revisão da Cemig.');
   var files=Array.from(document.querySelectorAll('input[type=file]')).filter(function(el){return !el.disabled;});
   if(files.length===1){
     if(config.anexoAutomatico&&config.arquivo&&!config.anexado){
