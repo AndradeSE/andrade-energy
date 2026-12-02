@@ -114,7 +114,7 @@ export default function Unidades() {
           >
             <Text style={[styles.inviteText, acaoContrato.status === "Minuta ainda não gerada" && styles.inviteTextPrimary]}>{acaoContrato.label}</Text>
           </TouchableOpacity>
-          <Text style={styles.accessHint}>{acaoContrato.status === "Cancelado" ? "Contrato encerrado. Esta UC não está liberada para faturamento." : acaoContrato.liberada ? "Contrato assinado. Abra a UC e acesse Financeiro para escolher a forma de faturamento." : "Próximos passos: configure o contrato, gere e revise a minuta e só depois envie para assinatura."}</Text>
+          {acaoContrato.status === "Cancelado" ? <Text style={styles.accessHint}>Contrato encerrado. Esta UC não está liberada para faturamento.</Text> : !acaoContrato.liberada ? <Text style={styles.accessHint}>Próximos passos: configure o contrato, gere e revise a minuta e só depois envie para assinatura.</Text> : null}
         </Card></Pressable>; }}
         ListEmptyComponent={<View><EmptyState title={erro ? "Não foi possível carregar as unidades" : busca ? "Nenhuma unidade encontrada" : "Nenhuma unidade cadastrada"} subtitle={erro || (busca ? "Altere os termos da busca." : "Use uma fatura da concessionária ou faça o cadastro manual.")} /></View>}
       />}
