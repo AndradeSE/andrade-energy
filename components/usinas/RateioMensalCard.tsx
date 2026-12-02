@@ -1,3 +1,4 @@
+import CemigNativeBrowserProduction from "./CemigNativeBrowserProduction";
 import RateioSendOptions from "./RateioSendOptions";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useEffect, useRef, useState } from "react";
@@ -163,7 +164,7 @@ export default function RateioMensalCard({usinaId,empresaId,competencia,abrirEnv
       <Button title={ocupado?"Preparando…":resultado?"Abrir planilha":"Gerar e abrir planilha"} disabled={ocupado||!competencia} onPress={()=>resultado?setVisualizando(true):void gerar()} />
       {resultado?<Button title="Atualizar planilha" disabled={ocupado} onPress={()=>Alert.alert("Atualizar planilha","Recalcular esta competência e enviar a nova cópia ao gerador?",[{text:"Cancelar",style:"cancel"},{text:"Atualizar",onPress:()=>void gerar()}])}/>:null}
     </View>:null}
-    <View style={{marginTop:8}}><SecaoRateio titulo="2. Enviar à Cemig" resumo="Manual, autorizado ou automático" aberto={envioAberto} onPress={()=>setEnvioAberto(v=>!v)}/>{envioAberto?<RateioSendOptions usinaId={usinaId} competencia={competencia} ancora={ancora} disabled={ocupado}/>:null}</View>
+    <View style={{marginTop:8}}><SecaoRateio titulo="2. Enviar à Cemig" resumo="Manual, autorizado ou automático" aberto={envioAberto} onPress={()=>setEnvioAberto(v=>!v)}/>{envioAberto?<><RateioSendOptions usinaId={usinaId} competencia={competencia} ancora={ancora} disabled={ocupado}/>{competencia?<CemigNativeBrowserProduction usinaId={usinaId} competencia={competencia}/>:null}</>:null}</View>
   </View></Card></>;
 }
 

@@ -28,7 +28,7 @@ export default function CemigNativeBrowserProduction({usinaId,competencia}:{usin
    const rows=String(plano.csv).trim().split(/\r?\n/).map(row=>row.split(';'));
    if(!rows.length||rows.some(row=>row.length!==4))throw new Error('O arquivo está fora do padrão Cemig.');
    const confirmed=await new Promise<boolean>(resolve=>Alert.alert('Conferir e preparar o rateio',
-    `Competência: ${competencia}\nGeradora: ${geradora}\n\n${rows.map(row=>`${row[0]} — ${row[2]}%`).join('\n')}\n\nO aplicativo usará o acesso salvo e anexará este arquivo na Cemig. Se houver reCAPTCHA, autoriza uma resolução com desconto no saldo já disponível do CapMonster? O provedor recebe somente URL e dados técnicos do desafio. Não há compra nem recarga. A confirmação definitiva não é feita por esta autorização.`,
+    `Competência: ${competencia}\nGeradora: ${geradora}\n\n${rows.map(row=>`${row[0]} — ${row[2]}%`).join('\n')}\n\nO aplicativo usará o acesso salvo e anexará este arquivo na Cemig. Se a Cemig pedir verificação, conclua na tela do portal. A confirmação definitiva fica para a revisão.`,
     [{text:'Cancelar',style:'cancel',onPress:()=>resolve(false)},{text:'Autorizar navegação e anexo',onPress:()=>resolve(true)}],
     {cancelable:true,onDismiss:()=>resolve(false)}));
    if(!confirmed)return;
@@ -36,14 +36,14 @@ export default function CemigNativeBrowserProduction({usinaId,competencia}:{usin
    if(!session?.token)throw new Error('Entre novamente no Gerador antes de iniciar o envio.');
    await IntentLauncher.startActivityAsync('android.intent.action.VIEW',{
     packageName:'com.andradese.energy.gerador',className:'br.com.andradeenergy.cemig.CemigBrowserActivity',
-    extra:{rateioCsv:plano.csv,rateioCompetencia:competencia,rateioUsina:usinaId,rateioGeradora:geradora,rateioApi:String(configResponse.config.baseURL??'').replace(/\/$/,''),rateioToken:session.token,rateioSolver:true},
+    extra:{rateioCsv:plano.csv,rateioCompetencia:competencia,rateioUsina:usinaId,rateioGeradora:geradora,rateioApi:String(configResponse.config.baseURL??'').replace(/\/$/,''),rateioToken:session.token},
    });
   }catch(e:any){setError(e?.response?.data?.message??e?.message??'Não foi possível preparar o envio.');}
   finally{setBusy(false);}
  }
  return <Card><Text style={{fontSize:20,fontWeight:'700',color:Colors.text}}>Conferir anexo no navegador integrado</Text>
   <Text style={{color:Colors.subtitle,lineHeight:22,marginVertical:12}}>Confira as UCs e os percentuais no aplicativo e autorize a preparação. Após o login, o navegador integrado avança e anexa o arquivo automaticamente, parando na revisão. Abrir ou anexar o arquivo não confirma protocolo.</Text>
-  <View style={{gap:14}}><CemigCredentialVault usinaId={usinaId} onConfigured={setVaultConfigured}/><Button style={{height:undefined,minHeight:56,paddingVertical:14}} title={busy?'Preparando arquivo real…':'Preparar arquivo real e abrir Cemig'} disabled={busy||!vaultConfigured} onPress={()=>void open()}/></View>
+  <View style={{gap:14}}><CemigCredentialVault usinaId={usinaId} onConfigured={setVaultConfigured}/><Button style={{height:undefined,minHeight:56,paddingVertical:14}} title={busy?'Preparando arquivo real…':'Acompanhar no navegador integrado'} disabled={busy||!vaultConfigured} onPress={()=>void open()}/></View>
   {error?<Text accessibilityRole="alert" style={{color:Colors.text,marginTop:12}}>{error}</Text>:null}
  </Card>;
 }

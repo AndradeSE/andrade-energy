@@ -104,7 +104,7 @@ class CemigBrowserActivity : Activity() {
         toolbar.addView(menu,LinearLayout.LayoutParams(dp(96),dp(48)))
         content.addView(toolbar)
         progressText=TextView(this).apply{setPadding(dp(12),dp(6),dp(12),dp(6));setTextColor(Color.rgb(0,80,55));textSize=12f}
-        options.addView(progressText)
+        content.addView(progressText)
         options.addView(Button(this).apply{text="Continuar até a revisão";setOnClickListener{session?.continueNavigation();options.visibility=View.GONE}})
         options.addView(Button(this).apply{
             text="Resolver verificação nesta sessão"
