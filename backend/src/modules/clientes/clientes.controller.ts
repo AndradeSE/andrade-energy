@@ -328,7 +328,7 @@ export async function executarAutoleituraController(req: Request, res: Response)
   });
   if (error) return res.status(500).json({ message: "Não foi possível registrar o retorno." });
   if (!data) return res.status(409).json({ message: "A leitura não está em envio." });
-  await notificarAutoleitura(empresa, unidadeId, leituraId, estado);
+  await notificarAutoleitura(empresa, unidadeId, leituraId, estado, estado === "ENVIADA" ? { protocolo, estimativa } : undefined);
   return res.json({ estado });
 }
 
