@@ -47,6 +47,7 @@ const options:Record<Mode,{title:string;description:string;accept:string}>={
 export default function RateioSendOptions({usinaId,competencia,ancora,disabled=false}:{usinaId:string;competencia?:string;ancora:string;disabled?:boolean}){
  const [mode,setMode]=useState<Mode>(),[opening,setOpening]=useState(false);
  const [queue,setQueue]=useState<Fila>();
+ const [acompanhando,setAcompanhando]=useState(false);
  const [statusIndisponivel,setStatusIndisponivel]=useState(false);
  const [acessoAberto,setAcessoAberto]=useState(false);
  const [,setAcessoConfigurado]=useState(false);
@@ -138,7 +139,12 @@ export default function RateioSendOptions({usinaId,competencia,ancora,disabled=f
  return <View style={{gap:12}}><Text style={styles.title}>Envio à Cemig</Text><Text style={styles.text}>Escolha uma opção para ler como funciona antes de confirmar.</Text>
  {(Object.keys(options) as Mode[]).map(value=><View key={value} style={{gap:6}}><Button title={value==='AUTOMATICO'?tituloAutomatico:options[value].title} disabled={disabled||(value==='AUTORIZADO'&&autorizacaoEmCurso)} onPress={()=>setMode(value)}/><Text style={styles.text}>{summaries[value]}</Text></View>)}
   {nativeAvailable&&statusIndisponivel?<Text accessibilityLiveRegion="polite" style={styles.notice}>Não foi possível atualizar o andamento. Confira o protocolo antes de repetir o envio.</Text>:null}
-  {nativeAvailable&&queue?<View accessibilityLiveRegion="polite" style={{gap:8}}>
+  {nativeAvailable&&queue?<View style={{gap:8}}>
+   <Pressable accessibilityRole="button" accessibilityState={{expanded:acompanhando}} onPress={()=>setAcompanhando(aberto=>!aberto)} style={styles.cancel}>
+    <Text style={{color:Colors.primary,fontWeight:"700"}}>{acompanhando?"Fechar acompanhamento":"Acompanhar envio"}</Text>
+   </Pressable>
+   {acompanhando?<View accessibilityLiveRegion="polite" style={{gap:8}}>
+    {!queue.itens?.length&&!autorizado?<Text style={styles.text}>Nenhum envio registrado.</Text>:null}
    {queue.execucaoHabilitada===false?<Text style={styles.notice}>Executor de rateio indisponível. Novos envios ainda não podem iniciar.</Text>:null}
    {autorizado?<>
     <Text accessibilityRole="header" style={styles.title}>Acompanhamento do envio autorizado</Text>
@@ -147,6 +153,7 @@ export default function RateioSendOptions({usinaId,competencia,ancora,disabled=f
     <Button title="Cancelar envio autorizado" disabled={opening} onPress={()=>{setOpening(true);void configure(false).catch(e=>Alert.alert('Não foi possível cancelar',e?.message??'Confira a conexão.')).finally(()=>setOpening(false));}}/>
    </>:null}
    {queue.itens?.map(item=><Text key={item.id} style={styles.text}>{item.competencia.slice(0,7)} · {item.estado==='PROTOCOLADO'&&!item.protocolo?'Protocolo não informado':situacoes[item.estado]??item.estado}{item.protocolo?` · Protocolo ${item.protocolo}`:''}</Text>)}
+   </View>:null}
   </View>:null}
   {nativeAvailable&&!isPreviewEnvironment?<View style={{gap:8}}>
    <Pressable accessibilityRole="button" accessibilityState={{expanded:acessoAberto}} onPress={()=>setAcessoAberto(aberto=>!aberto)} style={styles.cancel}>
