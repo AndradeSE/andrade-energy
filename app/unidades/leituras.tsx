@@ -14,7 +14,7 @@ import { Colors, Spacing } from "../../theme";
 type Leitura = Awaited<ReturnType<typeof listarAutoleituras>>[number];
 const estados: Record<string, string> = { RECEBIDA: "Aguardando envio", EM_ENVIO: "Envio em andamento", ENVIADA: "Protocolada na Cemig", RECUSADA: "Recusada pela Cemig", EM_REVISAO: "Aguardando conferência" };
 export default function LeiturasDaUc() {
-  const { id, numero } = useLocalSearchParams<{ id: string; numero: string }>();
+  const { id, numero, leituraId } = useLocalSearchParams<{ id: string; numero: string; leituraId?: string }>();
   const [leituras, setLeituras] = useState<Leitura[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState(false);
@@ -26,7 +26,7 @@ export default function LeiturasDaUc() {
     finally { setCarregando(false); }
   }
   useEffect(() => { void carregar(); }, [id]);
-  const pendente = leituras.find(item => item.estado === "RECEBIDA");
+  const pendente = leituras.find(item => item.estado === "RECEBIDA" && (!leituraId || item.id === leituraId));
   const envioAvulsoDisponivel = Platform.OS === "android" && Number(Application.nativeBuildVersion ?? 0) >= (isPreviewEnvironment ? 8 : 18);
   async function autorizarEnvio(leitura: Leitura) {
     setAutorizando(true);

@@ -1,9 +1,9 @@
 import { readingAutomationKey, sessionUserId } from "../../storage/session-identity";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useCallback, useRef, useState } from "react";
-import { useFocusEffect } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
-import { Alert, Platform, StyleSheet, Text, View } from "react-native";
+import { Alert, Linking, Platform, StyleSheet, Text, View } from "react-native";
 import Constants from "expo-constants";
 import * as IntentLauncher from "expo-intent-launcher";
 import { Ionicons } from "@expo/vector-icons";
@@ -17,12 +17,20 @@ import { isPreviewEnvironment } from "../../config/environment";
 import { CHAVE_ESTADO_AUTOLEITURA, obterSessao } from "../../storage/session";
 import { Colors, Spacing } from "../../theme";
 
+type LeituraRecebida = { id: string; unidade_id: string; leitura_kwh: number; data_programada: string; unidades_consumidoras: { numero: string } };
+
 export default function AutomaticReadingControl({ usinaId }: { usinaId: string }) {
   const { user } = useAuth();
   const nativeAvailable = Platform.OS === "android" && Constants.expoConfig?.extra?.nativeCemigAutoleitura === true;
   const unidades = useQuery({ queryKey: ["reading-automation-units", user?.id, user?.empresa_id, usinaId], enabled: nativeAvailable && Boolean(user?.id && usinaId), queryFn: async () => { const data = await listarUnidadesGestor(usinaId); if (!Array.isArray(data)) throw new Error("Lista de UCs indisponível."); return data; } });
   useFocusEffect(useCallback(() => { if (nativeAvailable) void unidades.refetch(); }, [usinaId, nativeAvailable]));
   const [listaVisivel, setListaVisivel] = useState<"ativadas" | "desativadas" | null>(null);
+  const [escolhendo, setEscolhendo] = useState(false);
+  const filaAutorizada = useQuery({
+    queryKey: ["leituras-para-autorizar", user?.id, user?.empresa_id, usinaId],
+    enabled: escolhendo && !!user?.id,
+    queryFn: async () => (await api.get<{ itens: LeituraRecebida[] }>(`/clientes/autoleitura/fila/${encodeURIComponent(usinaId)}`)).data.itens,
+  });
   const [configurando, setConfigurando] = useState(false);
   const [estadoEnvio, setEstadoEnvio] = useState<{ owner: string; id: string; ativo: boolean }>();
   const estadoRevision = useRef(0);
@@ -89,11 +97,31 @@ export default function AutomaticReadingControl({ usinaId }: { usinaId: string }
   return <Card>
           <View style={styles.automationHeader}>
             <Ionicons name="sync-outline" size={24} color={Colors.primary} />
-            <Text style={styles.title}>Envio automático geral de leituras</Text>
+            <Text style={styles.title}>Envio de leituras</Text>
           </View>
           <Text style={styles.scope}>Todas as UCs rurais habilitadas desta usina · neste aparelho</Text>
           <View style={styles.actionArea}>
-            <Button title={configurando ? "Salvando…" : envioAtivo === true ? "Desativar envio geral" : "Ativar envio geral"} disabled={configurando} onPress={() => { void configurarEnvioAutomatico(envioAtivo !== true); }} />
+            <Button title={configurando ? "Salvando…" : envioAtivo === true ? "Desativar envio automático" : "Ativar envio automático"} disabled={configurando} onPress={() => { void configurarEnvioAutomatico(envioAtivo !== true); }} />
+          </View>
+          <View style={styles.actions}>
+            <Button title="Autorizar e enviar" onPress={() => setEscolhendo(!escolhendo)} />
+            {escolhendo ? <>
+              <Text style={styles.status}>Qual leitura deseja enviar?</Text>
+              {filaAutorizada.isFetching ? <Text style={styles.explanation}>Consultando leituras recebidas…</Text>
+                : filaAutorizada.isError ? <><Text style={styles.explanation}>Não foi possível consultar as leituras recebidas.</Text><Button title="Tentar novamente" onPress={() => void filaAutorizada.refetch()} /></>
+                : filaAutorizada.data?.length ? filaAutorizada.data.map(leitura => {
+                  const numero = leitura.unidades_consumidoras.numero;
+                  const apelido = resumo.itens.find(item => item.id === leitura.unidade_id)?.apelido;
+                  return <TouchableOpacity key={leitura.id} accessibilityRole="button" style={styles.unitRow} onPress={() => {
+                    setEscolhendo(false);
+                    router.push({ pathname: "/unidades/leituras", params: { id: leitura.unidade_id, numero, leituraId: leitura.id } });
+                  }}><View style={styles.unitIdentity}><Text style={styles.unitName}>{apelido ? `${apelido} · ` : ""}UC {numero}</Text><Text style={styles.explanation}>{leitura.leitura_kwh} kWh · prazo {leitura.data_programada.split("-").reverse().join("/")}</Text></View><Ionicons name="chevron-forward" size={20} color={Colors.primaryDark} /></TouchableOpacity>;
+                }) : <Text style={styles.explanation}>Nenhuma leitura disponível para envio.</Text>}
+            </> : null}
+            <Button title="Envio manual" onPress={() => Alert.alert("Envio manual", "Abra a Cemig para selecionar a UC e informar a leitura.", [
+              { text: "Cancelar", style: "cancel" },
+              { text: "Abrir Cemig", onPress: () => { void Linking.openURL("https://atende.cemig.com.br/Login").catch(() => Alert.alert("Não foi possível abrir a Cemig")); } },
+            ])} />
           </View>
           <Text accessibilityLiveRegion="polite" style={[styles.status, styles.generalState]}>{configurando ? "Salvando configuração…" : envioAtivo === undefined ? "Estado geral ainda não confirmado neste aparelho." : envioAtivo ? "Envio geral ativado neste aparelho" : "Envio geral desativado neste aparelho"}</Text>
           <Text style={styles.explanation}>{envioAtivo === false ? "As leituras recebidas continuam no histórico, mas este aparelho não fará novos envios automáticos. Você pode usar o envio manual." : isPreviewEnvironment ? "Quando ativado, o Preview verifica a fila desta usina em segundo plano e prepara as leituras elegíveis para conferência." : "Quando ativado, o app verifica a fila desta usina em segundo plano e envia as leituras elegíveis à Cemig. A configuração vale para as UCs desta usina, não apenas para esta unidade."}</Text>
