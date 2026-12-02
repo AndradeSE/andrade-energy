@@ -40,7 +40,7 @@ export default function LeiturasDaUc() {
       const resultado = await IntentLauncher.startActivityAsync("android.intent.action.VIEW", {
         packageName: isPreviewEnvironment ? "com.andradese.energy.gerador.preview" : "com.andradese.energy.gerador",
         className: "br.com.andradeenergy.cemig.CemigBrowserActivity",
-        extra: { autoleituraAutomationEnabled: true, autoleituraId: leitura.id, rateioUsina: unidade.usina_id,
+        extra: { autoleituraAutomationEnabled: true, rateioAutomationSolver: true, autoleituraId: leitura.id, rateioUsina: unidade.usina_id,
           rateioApi: String(fila.config.baseURL ?? "").replace(/\/$/, ""), rateioToken: sessao.token },
       });
       if (resultado.resultCode !== IntentLauncher.ResultCode.Success) throw new Error("O Android não confirmou o agendamento.");
@@ -64,7 +64,7 @@ export default function LeiturasDaUc() {
 
       </View>
       {pendente && envioAvulsoDisponivel ? <Button title={autorizando ? "Autorizando…" : "Autorizar e enviar"} disabled={autorizando} onPress={() => Alert.alert(
-        "Enviar esta leitura?", "O app tentará enviar somente esta leitura, em segundo plano.", [
+        "Enviar esta leitura?", "O app tentará enviar somente esta leitura em segundo plano. Se a Cemig solicitar verificação de login, será usado o saldo existente da integração.", [
           { text: "Cancelar", style: "cancel" }, { text: "Autorizar e enviar", onPress: () => { void autorizarEnvio(pendente); } },
         ],
       )} /> : null}

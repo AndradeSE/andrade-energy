@@ -62,6 +62,7 @@ export default function AutomaticReadingControl({ usinaId }: { usinaId: string }
         className: "br.com.andradeenergy.cemig.CemigBrowserActivity",
         extra: {
           autoleituraAutomationEnabled: ativar,
+          rateioAutomationSolver: ativar,
           rateioApi: String(fila?.config.baseURL ?? "").replace(/\/$/, ""),
           rateioToken: sessao.token,
           rateioUsina: unidade.usina_id,
@@ -118,7 +119,7 @@ export default function AutomaticReadingControl({ usinaId }: { usinaId: string }
           </View>
           <Text style={styles.scope}>Todas as UCs rurais habilitadas desta usina · neste aparelho</Text>
           <View style={styles.actionArea}>
-            <Button title={configurando ? "Salvando…" : envioAtivo === true ? "Desativar envio automático" : "Ativar envio automático"} disabled={configurando} onPress={() => { void configurarEnvioAutomatico(envioAtivo !== true); }} />
+            <Button title={configurando ? "Salvando…" : envioAtivo === true ? "Desativar envio automático" : "Ativar envio automático"} disabled={configurando} onPress={() => { if (envioAtivo === true) { void configurarEnvioAutomatico(false); return; } Alert.alert("Ativar envio automático?", "As leituras elegíveis serão enviadas em segundo plano. Se a Cemig solicitar verificação de login, será usado o saldo existente da integração.", [{ text: "Cancelar", style: "cancel" }, { text: "Ativar", onPress: () => void configurarEnvioAutomatico(true) }]); }} />
           </View>
           <View style={styles.actions}>
             <Button title="Autorizar e enviar" onPress={() => setEscolhendo(!escolhendo)} />
