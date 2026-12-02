@@ -8,6 +8,7 @@ import Constants from "expo-constants";
 import * as IntentLauncher from "expo-intent-launcher";
 import { Ionicons } from "@expo/vector-icons";
 import { TouchableOpacity } from "../../components/assistant/AssistantNativeControls";
+import { IndicatorGradient } from "../ui/IndicatorGradient";
 import { Button, Card } from "../../components/ui";
 import { useAuth } from "../../contexts/AuthContext";
 import { listarUnidadesGestor } from "../../services/clientes.service";
@@ -15,7 +16,7 @@ import { summarizeReadingAutomation } from "../../services/reading-automation-su
 import api from "../../config/api";
 import { isPreviewEnvironment } from "../../config/environment";
 import { CHAVE_ESTADO_AUTOLEITURA, obterSessao } from "../../storage/session";
-import { Colors, Spacing } from "../../theme";
+import { Colors, Radius, Spacing } from "../../theme";
 
 type LeituraRecebida = { id: string; unidade_id: string; leitura_kwh: number; data_programada: string; unidades_consumidoras: { numero: string } };
 
@@ -28,7 +29,7 @@ export default function AutomaticReadingControl({ usinaId }: { usinaId: string }
   const [escolhendo, setEscolhendo] = useState(false);
   const filaAutorizada = useQuery({
     queryKey: ["leituras-para-autorizar", user?.id, user?.empresa_id, usinaId],
-    enabled: escolhendo && !!user?.id,
+    enabled: nativeAvailable && !!user?.id && !!usinaId,
     queryFn: async () => (await api.get<{ itens: LeituraRecebida[] }>(`/clientes/autoleitura/fila/${encodeURIComponent(usinaId)}`)).data.itens,
   });
   const [configurando, setConfigurando] = useState(false);
@@ -94,7 +95,23 @@ export default function AutomaticReadingControl({ usinaId }: { usinaId: string }
   }
 
   if (!nativeAvailable) return <Card><Text style={styles.title}>Leituras automáticas</Text><Text style={styles.explanation}>O envio em segundo plano está disponível no Gerador Android atualizado.</Text></Card>;
-  return <Card>
+  return <>
+    <Card style={styles.summary}>
+      <IndicatorGradient radius={Radius.xl} />
+      <View style={styles.summaryHeading}>
+        <View style={styles.summaryIcon}><Ionicons name="speedometer-outline" size={23} color="#FFFFFF" /></View>
+        <View style={styles.unitIdentity}><Text style={styles.summaryTitle}>Leituras da usina</Text><Text style={styles.summaryCaption}>Acompanhe o que está pronto para envio à Cemig.</Text></View>
+      </View>
+      <View style={styles.summaryMetrics}>
+        <View style={styles.summaryMetric}><Text style={styles.summaryValue}>{filaAutorizada.isError ? "—" : filaAutorizada.data?.length ?? "…"}</Text><Text style={styles.summaryCaption}>Prontas para envio</Text></View>
+        <View style={styles.summaryMetric}><Text style={styles.summaryValue}>{unidades.isError ? "—" : unidades.data ? resumo.ativadas : "…"}</Text><Text style={styles.summaryCaption}>UCs habilitadas</Text></View>
+      </View>
+      <View style={styles.summaryStatus}>
+        <Ionicons name={envioAtivo ? "checkmark-circle-outline" : "time-outline"} size={19} color="#FFFFFF" />
+        <Text style={styles.summaryStatusText}>{envioAtivo === undefined ? "Envio automático a confirmar" : envioAtivo ? "Envio automático ativado" : "Envio automático desativado"}</Text>
+      </View>
+    </Card>
+    <Card>
           <View style={styles.automationHeader}>
             <Ionicons name="sync-outline" size={24} color={Colors.primary} />
             <Text style={styles.title}>Envio de leituras</Text>
@@ -143,7 +160,18 @@ export default function AutomaticReadingControl({ usinaId }: { usinaId: string }
             {envioAtivo === undefined ? <Text style={styles.explanation}>Os estados acima mostram a habilitação individual. O envio geral ainda precisa ser confirmado neste aparelho.</Text> : null}
           </>}
           <Text style={styles.explanation}>O Android define o momento da verificação. É necessário ter internet e acesso válido à Cemig. O protocolo só aparece após a confirmação do envio.</Text>
-        </Card>;
+        </Card></>;
 }
-const styles = StyleSheet.create({ actionArea: { marginTop: 24, marginBottom: 24 }, generalState: { marginTop: 0 }, notice: { flexDirection: "row", alignItems: "center", gap: 10, padding: 14, marginTop: 14, borderRadius: 12, backgroundColor: "#FFF4D6" }, unitRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: Colors.primaryLight }, unitIdentity: { flex: 1 }, unitState: { flex: 1, alignItems: "flex-end" }, unitName: { color: Colors.primaryDark, fontWeight: "700" }, unitStatus: { color: Colors.primary, fontWeight: "800" }, unitInactive: { color: Colors.subtitle }, reason: { color: Colors.subtitle, fontSize: 12, textAlign: "right", marginTop: 4 }, content: { padding: Spacing.lg, gap: Spacing.lg }, title: { flexShrink: 1, fontSize: 18, fontWeight: "700", color: Colors.primary }, actions: { gap: Spacing.md }, automationHeader: { flexDirection: "row", alignItems: "center", gap: Spacing.sm }, scope: { color: Colors.subtitle, fontSize: 13, marginTop: Spacing.sm }, toggle: { flexDirection: "row", gap: Spacing.sm, marginTop: Spacing.md }, toggleOption: { flex: 1, minHeight: 52, borderRadius: 12, borderWidth: 1, borderColor: Colors.primaryLight, backgroundColor: Colors.surface, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, padding: Spacing.sm }, toggleOn: { backgroundColor: Colors.primary, borderColor: Colors.primary }, toggleOff: { backgroundColor: Colors.primaryDark, borderColor: Colors.primaryDark }, toggleText: { fontSize: 15, fontWeight: "700", color: Colors.primaryDark }, toggleSelectedText: { color: "#FFFFFF" }, busy: { opacity: 0.6 }, status: { color: Colors.primaryDark, fontWeight: "700", marginTop: Spacing.md }, explanation: { color: Colors.subtitle, fontSize: 13, lineHeight: 20, marginTop: Spacing.sm } });
+const styles = StyleSheet.create({
+  summary: { borderRadius: Radius.xl, overflow: "hidden", gap: Spacing.md },
+  summaryHeading: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
+  summaryIcon: { backgroundColor: "rgba(255,255,255,0.16)", borderRadius: 14, padding: 10 },
+  summaryTitle: { color: "#FFFFFF", fontSize: 20, fontWeight: "800" },
+  summaryCaption: { color: "#E2F5EC", fontSize: 13, lineHeight: 19 },
+  summaryMetrics: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.sm },
+  summaryMetric: { flex: 1, minWidth: 110, backgroundColor: "rgba(255,255,255,0.13)", borderRadius: 12, padding: Spacing.sm },
+  summaryValue: { color: "#FFFFFF", fontSize: 25, fontWeight: "800" },
+  summaryStatus: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
+  summaryStatusText: { color: "#FFFFFF", fontSize: 13, fontWeight: "700" },
+  actionArea: { marginTop: 24, marginBottom: 24 }, generalState: { marginTop: 0 }, notice: { flexDirection: "row", alignItems: "center", gap: 10, padding: 14, marginTop: 14, borderRadius: 12, backgroundColor: "#FFF4D6" }, unitRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: Colors.primaryLight }, unitIdentity: { flex: 1 }, unitState: { flex: 1, alignItems: "flex-end" }, unitName: { color: Colors.primaryDark, fontWeight: "700" }, unitStatus: { color: Colors.primary, fontWeight: "800" }, unitInactive: { color: Colors.subtitle }, reason: { color: Colors.subtitle, fontSize: 12, textAlign: "right", marginTop: 4 }, content: { padding: Spacing.lg, gap: Spacing.lg }, title: { flexShrink: 1, fontSize: 18, fontWeight: "700", color: Colors.primary }, actions: { gap: Spacing.md }, automationHeader: { flexDirection: "row", alignItems: "center", gap: Spacing.sm }, scope: { color: Colors.subtitle, fontSize: 13, marginTop: Spacing.sm }, toggle: { flexDirection: "row", gap: Spacing.sm, marginTop: Spacing.md }, toggleOption: { flex: 1, minHeight: 52, borderRadius: 12, borderWidth: 1, borderColor: Colors.primaryLight, backgroundColor: Colors.surface, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, padding: Spacing.sm }, toggleOn: { backgroundColor: Colors.primary, borderColor: Colors.primary }, toggleOff: { backgroundColor: Colors.primaryDark, borderColor: Colors.primaryDark }, toggleText: { fontSize: 15, fontWeight: "700", color: Colors.primaryDark }, toggleSelectedText: { color: "#FFFFFF" }, busy: { opacity: 0.6 }, status: { color: Colors.primaryDark, fontWeight: "700", marginTop: Spacing.md }, explanation: { color: Colors.subtitle, fontSize: 13, lineHeight: 20, marginTop: Spacing.sm } });
 
