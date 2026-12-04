@@ -135,7 +135,7 @@ export async function listServiceQuotas(includeBrevo = false, includeAzure = fal
   // The ADM catalogue always exposes Azure when requested. An unavailable
   // reader is reported as configuration state rather than silently hiding a
   // service the platform uses for conversations.
-  const catalog = [...QUOTA_CATALOG.filter(item => includeBrevo || item.servico !== "BREVO"), ...(includeAzure ? [...AZURE_QUOTA_CATALOG, SUPABASE_QUOTA, ...RENDER_QUOTA_CATALOG] : [])];
+  const catalog = [...QUOTA_CATALOG.filter(item => includeBrevo || item.servico !== "BREVO"), ...(includeAzure ? [...AZURE_QUOTA_CATALOG, SUPABASE_QUOTA, ...RENDER_QUOTA_CATALOG, { servico: "NETLIFY", metrica: "creditos", rotulo: "Netlify · créditos da equipe", unidade: "créditos", automatico: true, observacao: "Consumo do ciclo informado pelo provedor. Sem leitura válida, o saldo fica indisponível; dados de ciclos anteriores não representam a cota atual." }] : [])];
   const servicos = catalog.map(item => {
     const reading = readings.data?.find(row => row.servico === item.servico && row.metrica === item.metrica);
     const check = checks.data?.find(row => row.servico === (item.servico === "RENDER" ? "RENDER_" + item.metrica.split("_").pop()!.toUpperCase() : item.servico))
