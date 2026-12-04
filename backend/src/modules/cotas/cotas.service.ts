@@ -159,7 +159,7 @@ export async function listServiceQuotas(includeBrevo = false, includeAzure = fal
     supabase.from("cotas_consultas").select("servico,status,consultado_em").eq("ambiente", env),
   ]);
   if (readings.error || checks.error) throw new Error("Não foi possível consultar as cotas.");
-  const catalog = [...QUOTA_CATALOG.filter(item => includeBrevo || item.servico !== "BREVO"), ...(includeAzure ? [...AZURE_QUOTA_CATALOG, SUPABASE_QUOTA, ...RENDER_QUOTA_CATALOG] : [])];
+  const catalog = [...QUOTA_CATALOG.filter(item => includeBrevo || item.servico !== "BREVO"), ...(includeAzure ? [...AZURE_QUOTA_CATALOG, SUPABASE_QUOTA, ...RENDER_QUOTA_CATALOG, { servico: "NETLIFY", metrica: "creditos", rotulo: "Netlify · créditos da equipe", unidade: "créditos", automatico: true, observacao: "Consumo do ciclo informado pelo provedor. Sem leitura válida, o saldo fica indisponível; dados de ciclos anteriores não representam a cota atual." }] : [])];
   const capmonster = await capmonsterQuota();
   return { ambiente: env, alertas: [80, 90, 100], servicos: [...catalog.map(item => {
 
@@ -173,5 +173,5 @@ export async function listServiceQuotas(includeBrevo = false, includeAzure = fal
       faixa: quotaBand(Number(reading.usado), reading.limite === null ? null : Number(reading.limite)),
       desatualizada: Date.now()-Date.parse(reading.verificado_em)>6*3600_000 } : null,
       consulta: check };
-  }),capmonster,...(includeAzure && env === "production" ? [...geminiQuotaSnapshot, ...reserveProviderReadings] : [])], reservaDados: await neonRecoveryReadiness(process.env) };
+  }),capmonster,...(includeAzure && env === "production" ? [...geminiQuotaSnapshot, ...reserveProviderReadings.filter(item => item.servico !== "NETLIFY")] : [])], reservaDados: await neonRecoveryReadiness(process.env) };
 }
