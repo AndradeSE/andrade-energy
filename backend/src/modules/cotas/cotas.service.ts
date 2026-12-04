@@ -1,3 +1,4 @@
+import { RENDER_QUOTA_CATALOG, renderQuotaRows } from "./renderQuotas";
 import { neonRecoveryReadiness } from "../../config/neonRecoveryReadiness";
 import { supabase } from "../../config/supabase";
 import {capmonsterQuota} from './capmonsterQuota';
@@ -77,6 +78,23 @@ async function monitorSupabaseQuota() {
   if (result.error) throw new Error("Não foi possível registrar a consulta Supabase.");
 }
 
+async function monitorRenderQuota() {
+  const rows = await renderQuotaRows();
+  for (const row of rows) {
+    if (row.leitura) {
+      // Keep the last confirmed plan allowance when metrics do not return one.
+      const previous = await supabase.from('cotas_servicos').select('limite').eq('ambiente', quotaEnvironment())
+        .eq('servico', 'RENDER').eq('metrica', row.metrica).eq('renova_em', row.leitura.renova_em).maybeSingle();
+      if (previous.error) throw new Error('Não foi possível consultar o limite confirmado do Render.');
+      await saveReading({ servico: 'RENDER', metrica: row.metrica, rotulo: row.rotulo, usado: row.leitura.usado,
+        limite: row.leitura.limite ?? (previous.data?.limite == null ? null : Number(previous.data.limite)), renovaEm: row.leitura.renova_em, origem: 'API_OFICIAL' });
+    }
+    const result = await supabase.from('cotas_consultas').upsert({ ambiente: quotaEnvironment(),
+      servico: 'RENDER_' + row.metrica.split('_').pop()!.toUpperCase(), ...row.consulta },
+      { onConflict: 'ambiente,servico', ignoreDuplicates: row.consulta.status === 'SEM_CHAVE' });
+    if (result.error) throw new Error('Não foi possível registrar a consulta Render.');
+  }
+}
 let refreshInFlight: Promise<void> | null = null;
 let refreshedAt = 0;
 export async function refreshServiceQuotasIfStale() {
@@ -85,7 +103,7 @@ export async function refreshServiceQuotasIfStale() {
   await refreshInFlight;
 }
 export async function monitorServiceQuotas() {
-  const results = await Promise.allSettled([monitorResendQuota(), monitorBrevoQuota(), monitorAzureQuota(), monitorSupabaseQuota()]);
+  const results = await Promise.allSettled([monitorResendQuota(), monitorBrevoQuota(), monitorAzureQuota(), monitorSupabaseQuota(), monitorRenderQuota()]);
   if (results.some(result => result.status === "rejected")) throw new Error("Uma das consultas de cotas não pôde ser registrada.");
 }
 async function monitorAzureQuota() {
@@ -141,12 +159,12 @@ export async function listServiceQuotas(includeBrevo = false, includeAzure = fal
     supabase.from("cotas_consultas").select("servico,status,consultado_em").eq("ambiente", env),
   ]);
   if (readings.error || checks.error) throw new Error("Não foi possível consultar as cotas.");
-  const catalog = [...QUOTA_CATALOG.filter(item => includeBrevo || item.servico !== "BREVO"), ...(includeAzure ? [...AZURE_QUOTA_CATALOG, SUPABASE_QUOTA] : [])];
+  const catalog = [...QUOTA_CATALOG.filter(item => includeBrevo || item.servico !== "BREVO"), ...(includeAzure ? [...AZURE_QUOTA_CATALOG, SUPABASE_QUOTA, ...RENDER_QUOTA_CATALOG] : [])];
   const capmonster = await capmonsterQuota();
   return { ambiente: env, alertas: [80, 90, 100], servicos: [...catalog.map(item => {
 
     const reading = readings.data?.find(row => row.servico === item.servico && row.metrica === item.metrica);
-    const check = checks.data?.find(row => row.servico === item.servico)
+    const check = checks.data?.find(row => row.servico === (item.servico === "RENDER" ? "RENDER_" + item.metrica.split("_").pop()!.toUpperCase() : item.servico))
       ?? (item.servico === "AZURE" && !azureQuotaConfig(process.env)
         ? { servico: "AZURE", status: "SEM_CONFIGURACAO", consultado_em: new Date().toISOString() }
         : null);
