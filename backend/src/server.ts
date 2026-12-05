@@ -45,7 +45,7 @@ import { trackRequestTask } from "./config/requestTasks";
 import { assistenteVoiceRouter } from "./modules/assistente/voice.routes";
 import uploadsRoutes from "./modules/uploads/uploads.routes";
 import cotasRoutes from "./modules/cotas/cotas.routes";
-import { monitorServiceQuotas } from "./modules/cotas/cotas.service";
+import { monitorRenderQuota, monitorServiceQuotas } from "./modules/cotas/cotas.service";
 import { processarPushPendente } from "./modules/notificacoes/push.service";
 import { enfileirarLembretesAutoleitura, executeScheduledJob, scheduledJobs } from "./config/scheduledJobs";
 import type { ScheduledJob } from "./config/durableScheduledJob";
@@ -326,6 +326,11 @@ async function iniciarServidor() {
       void observe();
       setInterval(()=>void observe(),60_000).unref();
     }
+    // Quota telemetry must run on standby too: each workspace owns its scoped
+    // credential, while business jobs remain gated by the active executor.
+    const conferirCotasRender = () => void monitorRenderQuota().catch(() => console.error("Falha ao consultar cotas Render."));
+    conferirCotasRender();
+    setInterval(conferirCotasRender, 5 * 60_000).unref();
     if (!executarAgendadores) {
       console.log("Instância HTTP reserva: agendadores desativados.");
       return;

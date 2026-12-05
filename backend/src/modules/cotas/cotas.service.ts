@@ -78,7 +78,7 @@ async function monitorSupabaseQuota() {
   if (result.error) throw new Error("Não foi possível registrar a consulta Supabase.");
 }
 
-async function monitorRenderQuota() {
+export async function monitorRenderQuota() {
   const rows = await renderQuotaRows();
   for (const row of rows) {
     if (row.leitura) {
