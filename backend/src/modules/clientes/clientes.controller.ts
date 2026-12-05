@@ -316,16 +316,18 @@ export async function executarAutoleituraController(req: Request, res: Response)
     return res.json(data[0]);
   }
 
-  const { estado, protocolo = null, estimativa = null } = req.body ?? {};
+  const { estado, protocolo = null, estimativa = null, leituraAnterior = null } = req.body ?? {};
   if (!["ENVIADA", "RECUSADA", "EM_REVISAO"].includes(estado)
     || (estado === "ENVIADA" ? typeof protocolo !== "string" || !/^\d{6,30}$/.test(protocolo)
-      : protocolo !== null || estimativa !== null)
+      : protocolo !== null || estimativa !== null || leituraAnterior !== null)
+    || (leituraAnterior !== null && (!Number.isInteger(leituraAnterior) || leituraAnterior < 0 || leituraAnterior > 999999999))
     || (estimativa !== null && (typeof estimativa !== "number" || !Number.isFinite(estimativa) || estimativa < 0 || estimativa >= 1e10))) {
     return res.status(400).json({ message: "Retorno da Cemig inválido." });
   }
-  const { data, error } = await supabase.rpc("registrar_retorno_autoleitura", {
-    p_empresa: empresa, p_leitura: leituraId, p_estado: estado, p_protocolo: protocolo, p_estimativa: estimativa,
-  });
+  const retorno = { p_empresa: empresa, p_leitura: leituraId, p_estado: estado, p_protocolo: protocolo, p_estimativa: estimativa };
+  const { data, error } = leituraAnterior === null
+    ? await supabase.rpc("registrar_retorno_autoleitura", retorno)
+    : await supabase.rpc("registrar_retorno_autoleitura_com_consumo", { ...retorno, p_leitura_anterior: leituraAnterior });
   if (error) return res.status(500).json({ message: "Não foi possível registrar o retorno." });
   if (!data) return res.status(409).json({ message: "A leitura não está em envio." });
   await notificarAutoleitura(empresa, unidadeId, leituraId, estado, estado === "ENVIADA" ? { protocolo, estimativa } : undefined);
@@ -338,7 +340,7 @@ export async function listarMinhasAutoleiturasController(req: Request, res: Resp
   if (!idAutoleituraValido(req.params.unidadeId)) return res.status(400).json({ message: "Unidade inválida." });
 
   const { data, error } = await supabase.from("autoleituras_medidor")
-    .select("id,data_programada,leitura_kwh,recebida_em,estado,protocolo_cemig,estimativa_cemig,unidades_consumidoras!inner(empresa_id,cliente_id)")
+    .select("id,data_programada,leitura_kwh,recebida_em,estado,protocolo_cemig,estimativa_cemig,consumo_kwh,unidades_consumidoras!inner(empresa_id,cliente_id)")
     .eq("unidade_id", req.params.unidadeId)
     .eq("unidades_consumidoras.empresa_id", empresaIdDaRequisicao(req))
     .eq("unidades_consumidoras.cliente_id", clienteId)
@@ -350,7 +352,7 @@ export async function listarMinhasAutoleiturasController(req: Request, res: Resp
 
 export async function listarAutoleiturasController(req: Request, res: Response) {
   const { data, error } = await supabase.from("autoleituras_medidor")
-    .select("id,data_programada,leitura_kwh,recebida_em,estado,protocolo_cemig,estimativa_cemig")
+    .select("id,data_programada,leitura_kwh,recebida_em,estado,protocolo_cemig,estimativa_cemig,consumo_kwh")
     .eq("unidade_id", req.params.unidadeId)
     .order("data_programada", { ascending: false })
     .limit(12);
