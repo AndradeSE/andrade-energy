@@ -274,7 +274,8 @@ export async function listarFilaAutoleituraController(req: Request, res: Respons
   }
   const hoje = hojeNoBrasil();
   const inicio = new Date(hoje + "T12:00:00Z");
-  inicio.setUTCDate(inicio.getUTCDate() + 3);
+  // A janela fecha 1 dia antes da próxima leitura: a fila vai até a data programada menos 1.
+  inicio.setUTCDate(inicio.getUTCDate() + 1);
   const limite = new Date(hoje + "T12:00:00Z");
   limite.setUTCDate(limite.getUTCDate() + 5);
   const { data, error } = await supabase.from("autoleituras_medidor")
