@@ -5,6 +5,16 @@ import type { ContingencyExecutor } from './contingencyExecutor';
 export async function enfileirarLembretesAutoleitura() {
   const { error } = await supabase.rpc("enfileirar_lembretes_autoleitura");
   if (error) throw error;
+  await marcarAutoleiturasNaoEnviadas();
+}
+
+// Readings still RECEBIDA after the Cemig deadline become NAO_ENVIADA; the Gerador team is notified once.
+export async function marcarAutoleiturasNaoEnviadas() {
+  const { data, error } = await supabase.rpc("marcar_autoleituras_nao_enviadas");
+  if (error) throw error;
+  const { notificarAutoleitura } = await import("../modules/clientes/autoleituraNotificacao.js");
+  for (const leitura of (data ?? []) as Array<{ id: string; unidade_id: string; empresa_id: string }>)
+    await notificarAutoleitura(leitura.empresa_id, leitura.unidade_id, leitura.id, "NAO_ENVIADA");
 }
 
 export const scheduledJobs: Record<ScheduledJob, { interval: number; run: () => Promise<unknown> }> = {
