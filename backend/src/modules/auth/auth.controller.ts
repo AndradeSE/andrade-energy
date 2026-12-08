@@ -49,7 +49,7 @@ export async function loginController(
 }
 
 export async function solicitarRecuperacaoSenhaController(req: Request, res: Response) {
-  try { return res.json(await solicitarRecuperacaoSenha(req.body?.email, req.body?.tipo)); }
+  try { return res.json(await solicitarRecuperacaoSenha(req.body?.email, req.body?.tipo, req.body?.origem)); }
   catch (err: any) { return res.status(400).json({ message: err.message ?? "Não foi possível solicitar a recuperação." }); }
 }
 
