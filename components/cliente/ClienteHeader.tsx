@@ -376,9 +376,9 @@ export default function ClienteHeader({
         <View style={styles.unitSummary}>
           <View style={styles.unitIcon}><Ionicons name="flash" size={18} color="#FFFFFF" /></View>
           <View style={styles.unitContent}>
-            {mostrarApelido ? <Text numberOfLines={1} style={styles.unitCode}>{nomeUnidade}</Text> : null}
-            <Text numberOfLines={1} style={styles.unitDetail}>{concessionariaUnidade} · {numeroUnidade ? `UC ${numeroUnidade}` : "Unidade consumidora"}</Text>
-            {numeroMedidor ? <Text numberOfLines={1} style={styles.unitDetail}>Medidor {numeroMedidor}</Text> : null}
+            {mostrarApelido ? <Text style={styles.unitCode}>{nomeUnidade}</Text> : null}
+            <Text style={styles.unitDetail}>{concessionariaUnidade} · {numeroUnidade ? `UC ${numeroUnidade}` : "Unidade consumidora"}</Text>
+            {numeroMedidor ? <Text style={styles.unitDetail}>Medidor {numeroMedidor}</Text> : null}
           </View>
           <TouchableOpacity
             accessibilityRole="button"
@@ -703,14 +703,17 @@ const styles =
         Colors.primary,
     },
     unitContent: {
-      flex: 1,
+      flexGrow: 1,
+      flexShrink: 1,
+      flexBasis: 0,
+      minWidth: 0,
+      gap: 3,
 
       marginLeft:
         Spacing.sm,
     },
 
     unitCode: {
-      flex: 1,
       color:
         Colors.surface,
 
