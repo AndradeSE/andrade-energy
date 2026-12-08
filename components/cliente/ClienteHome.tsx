@@ -7,6 +7,7 @@ import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useDashboard } from "../../hooks/useDashboard";
+import { useFaturas } from "../../hooks/useFaturas";
 import { useJanelaAutoleitura } from "../../hooks/useJanelaAutoleitura";
 import { Colors, Radius, Shadows, Spacing, Typography } from "../../theme";
 
@@ -28,11 +29,14 @@ import { floatingHidden, loadFloatingPreference, setFloatingHidden, subscribeFlo
 import { isAssistantEnabled as isPreviewEnvironment } from "../../config/environment";
 import { buscarCliente, listarMinhasUnidades } from "../../services/clientes.service";
 import { obterRecebimentoFaturas } from "../../services/recebimento-faturas.service";
+import { invoiceDisplayStatus } from "../../services/invoice-display-status";
+import { invoiceReferencePeriod } from "../../utils/uc-energy-balance";
 
 export default function ClienteHome() {
   const { logout, user, unidadeSelecionada } = useAuth();
   const { empresa } = useEmpresa();
   const { data, isLoading, error, refetch } = useDashboard();
+  const faturas = useFaturas();
   const { textoLeitura, janela, consultandoPrazo, enviadaNestaJanela, consultandoLeituras } = useJanelaAutoleitura(unidadeSelecionada?.id, unidadeSelecionada?.numero);
   const [atualizando, setAtualizando] = useState(false);
   const [recebimentoObrigatorio, setRecebimentoObrigatorio] = useState(false);
@@ -92,7 +96,7 @@ export default function ClienteHome() {
   async function atualizarPagina() {
     setAtualizando(true);
     try {
-      await refetch();
+      await Promise.all([refetch(), faturas.refetch()]);
     } finally {
       setAtualizando(false);
     }
@@ -139,6 +143,20 @@ export default function ClienteHome() {
     : 0;
   const moeda = (valor: number) =>
     valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  const competenciaAtual = new Intl.DateTimeFormat("pt-BR", {
+    timeZone: "America/Sao_Paulo",
+    month: "2-digit",
+    year: "numeric",
+  }).format(new Date());
+  const periodoAtual = invoiceReferencePeriod(competenciaAtual);
+  const resumoDoMesDisponivel = invoiceReferencePeriod(data.ultimaFatura?.competencia) === periodoAtual;
+  const faturasDoMes = unidadeSelecionada?.numero ? (faturas.data ?? [])
+    .filter(fatura => invoiceReferencePeriod(fatura.referencia) === periodoAtual)
+    .map(fatura => ({ fatura, status: invoiceDisplayStatus(fatura) }))
+    .filter(({ status }) => status.variant !== "info") : [];
+  const faturaDoMes = faturasDoMes.find(({ status }) => !status.paga) ?? faturasDoMes[0];
+  const valorFatura = faturaDoMes?.fatura.valor_total_unificado ?? faturaDoMes?.fatura.valor_total;
+  const valorFaturaDisponivel = valorFatura != null && valorFatura !== "" && Number.isFinite(Number(valorFatura));
   const energia = (valor: number) =>
     `${valor.toLocaleString("pt-BR", { maximumFractionDigits: 0 })} kWh`;
   const concessionariaVigente = String(
@@ -181,22 +199,39 @@ export default function ClienteHome() {
       >
         <View style={styles.overviewHero}>
           <IndicatorGradient radius={Radius.xl} />
-          <View style={styles.overviewCopy}>
-            <Text style={styles.overviewEyebrow}>ECONOMIA ACUMULADA</Text>
-            <Text style={styles.overviewValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}>{moeda(economiaAcumulada)}</Text>
-            <Text style={styles.overviewCaption}>
-              Sua energia gerando valor desde o início do contrato
-            </Text>
-            <View style={styles.monthSaving}>
-              <Ionicons name="trending-up-outline" size={17} color="#A7F3D0" />
-              <Text style={styles.monthSavingText}>
-                {moeda(economiaMes)} nesta competência
+          <Text style={styles.overviewEyebrow}>FATURA DO MÊS · {competenciaAtual}</Text>
+          {faturaDoMes ? (
+            <TouchableOpacity
+              accessibilityRole="button"
+              onPress={() => router.push(`/faturas/${faturaDoMes.fatura.id}`)}
+              activeOpacity={0.82}
+              style={styles.invoiceSummaryRow}
+            >
+              <Text style={[styles.overviewValue, styles.invoiceSummaryValue]} numberOfLines={1} adjustsFontSizeToFit>
+                {valorFaturaDisponivel ? moeda(Number(valorFatura)) : "Valor indisponível"}
               </Text>
-            </View>
+              <Text style={[styles.invoiceSummaryStatus, faturaDoMes.status.paga ? styles.invoiceSummaryPaid : styles.invoiceSummaryOpen]}>
+                {faturaDoMes.status.label}
+              </Text>
+              <Ionicons name="chevron-forward" size={17} color="#CDEBDE" />
+            </TouchableOpacity>
+          ) : (
+            <Text style={styles.overviewCaption}>
+              {faturas.isLoading ? "Consultando fatura…" : faturas.isError
+                ? "Não foi possível consultar a fatura."
+                : "Nenhuma fatura emitida nesta competência."}
+            </Text>
+          )}
+          <View style={styles.monthSummary}>
+            <Text style={styles.overviewEyebrow}>RESUMO DO MÊS</Text>
+            {resumoDoMesDisponivel ? <View style={styles.monthSummaryRow}>
+              <Text style={styles.monthSavingText}>{moeda(economiaMes)} de economia</Text>
+              <Text style={styles.monthSavingText}>{compensacao}% compensado</Text>
+            </View> : <Text style={styles.overviewCaption}>Indicadores da competência ainda indisponíveis.</Text>}
           </View>
-          <View style={styles.compensationOrbit}>
-            <Text style={styles.compensationValue}>{compensacao}%</Text>
-            <Text style={styles.compensationLabel}>compensado</Text>
+          <View style={styles.accumulatedSaving}>
+            <Text style={styles.overviewEyebrow}>ECONOMIA ACUMULADA</Text>
+            <Text style={styles.monthSavingText}>{moeda(economiaAcumulada)}</Text>
           </View>
         </View>
 
@@ -385,15 +420,20 @@ const styles = StyleSheet.create({
   },
   overviewHero: {
     minHeight: 188,
-    flexDirection: "row",
-    alignItems: "center",
     marginBottom: Spacing.lg,
     padding: Spacing.lg,
     borderRadius: Radius.xl,
     backgroundColor: "#063E31",
     ...Shadows.card,
   },
-  overviewCopy: { flex: 1, paddingRight: Spacing.sm },
+  invoiceSummaryRow: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
+  invoiceSummaryValue: { flex: 1, minWidth: 0 },
+  invoiceSummaryStatus: { borderRadius: Radius.round, paddingHorizontal: Spacing.sm, paddingVertical: 4, fontWeight: "800" },
+  invoiceSummaryPaid: { color: "#065F46", backgroundColor: "#A7F3D0" },
+  invoiceSummaryOpen: { color: "#78350F", backgroundColor: "#FDE68A" },
+  monthSummary: { marginTop: Spacing.md, paddingTop: Spacing.sm, borderTopWidth: 1, borderTopColor: "#FFFFFF40", gap: 6 },
+  monthSummaryRow: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: Spacing.xs },
+  accumulatedSaving: { marginTop: Spacing.sm, flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: Spacing.xs },
   overviewEyebrow: {
     color: "#86EFAC",
     fontSize: 10,
@@ -413,31 +453,8 @@ const styles = StyleSheet.create({
     fontSize: Typography.small,
     lineHeight: 18,
   },
-  monthSaving: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    marginTop: Spacing.md,
-  },
   monthSavingText: { color: "#A7F3D0", fontSize: 11, fontWeight: "800" },
   requiredEmailCard: { minHeight: 78, flexDirection: "row", alignItems: "center", marginBottom: Spacing.md, padding: Spacing.md, borderWidth: 1, borderColor: "#F3C66B", borderRadius: Radius.lg, backgroundColor: "#FFF8E8" }, requiredEmailIcon: { width: 42, height: 42, alignItems: "center", justifyContent: "center", borderRadius: Radius.md, backgroundColor: "#FFE8B2" }, requiredEmailCopy: { flex: 1, marginHorizontal: Spacing.sm }, requiredEmailTitle: { color: "#704000", fontSize: Typography.small, fontWeight: "900" }, requiredEmailText: { marginTop: 3, color: "#825B1E", fontSize: 11, lineHeight: 16 },
-  compensationOrbit: {
-    width: 92,
-    height: 92,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 8,
-    borderColor: "#22C979",
-    borderRadius: 46,
-    backgroundColor: "rgba(255,255,255,.07)",
-  },
-  compensationValue: { color: "#FFFFFF", fontSize: 23, fontWeight: "900" },
-  compensationLabel: {
-    marginTop: 1,
-    color: "#BDEBD5",
-    fontSize: 9,
-    fontWeight: "700",
-  },
   overviewHeader: {
     flexDirection: "row",
     alignItems: "center",
