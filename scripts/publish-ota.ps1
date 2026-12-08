@@ -30,6 +30,11 @@ if ($Variant -eq 'gerador') {
     if ([string]::IsNullOrEmpty([Environment]::GetEnvironmentVariable($key, 'Process'))) { $values[$key] = $nativeDefaults[$key] }
   }
 }
+# Production Consumidor builds run 1.0.14-production-consumidor-camera; without this flag
+# the export falls back to the legacy 1.0.0 runtime. Set ANDRADE_CONSUMER_CAMERA_BUILD=0 to target legacy.
+if ($Variant -eq 'consumidor' -and $Audience -eq 'clients' -and [string]::IsNullOrEmpty($env:ANDRADE_CONSUMER_CAMERA_BUILD)) {
+  $values['ANDRADE_CONSUMER_CAMERA_BUILD'] = '1'
+}
 foreach ($key in $values.Keys) {
   $previous[$key] = [Environment]::GetEnvironmentVariable($key, 'Process')
   [Environment]::SetEnvironmentVariable($key, $values[$key], 'Process')

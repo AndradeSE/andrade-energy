@@ -1,5 +1,50 @@
 [
   {
+    "numero": "OTA 20261208-082837",
+    "data": "08/12/2026",
+    "variant": "consumidor",
+    "audience": "clients",
+    "melhorias": [
+      "Leitura nao enviada no prazo da Cemig"
+    ]
+  },
+  {
+    "numero": "OTA 20261208-082425",
+    "data": "08/12/2026",
+    "variant": "gerador",
+    "audience": "clients",
+    "melhorias": [
+      "Leitura nao enviada no prazo da Cemig"
+    ]
+  },
+  {
+    "numero": "OTA 20261208-081932",
+    "data": "08/12/2026",
+    "variant": "gerador",
+    "audience": "internal",
+    "melhorias": [
+      "Indicador de leitura nao enviada no card"
+    ]
+  },
+  {
+    "numero": "OTA 20261208-081454",
+    "data": "08/12/2026",
+    "variant": "consumidor",
+    "audience": "internal",
+    "melhorias": [
+      "Leitura nao enviada no prazo"
+    ]
+  },
+  {
+    "numero": "OTA 20261208-081304",
+    "data": "08/12/2026",
+    "variant": "gerador",
+    "audience": "internal",
+    "melhorias": [
+      "Leitura nao enviada no prazo"
+    ]
+  },
+  {
     "numero": "OTA 20261208-060341",
     "data": "08/12/2026",
     "variant": "gerador",
