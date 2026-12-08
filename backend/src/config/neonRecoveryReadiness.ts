@@ -1,5 +1,6 @@
 import { automaticRecoveryEnabled } from "./neonFailoverMonitor";
 import { Client } from 'pg';
+import { criarClienteNeon } from "./neonClient";
 import { neonProductionConnection } from './neonSnapshotRuntime';
 import { recoveryStatus } from './neonRecoveryState';
 import { validateRecoverySnapshot } from './neonRecoveryPolicy';
@@ -10,7 +11,7 @@ export async function neonRecoveryReadiness(env: NodeJS.ProcessEnv) {
   let client: Client | undefined;
   try {
     const config=neonProductionConnection(env);
-    client=new Client({...config,connectionTimeoutMillis:2000,statement_timeout:2000});
+    client=criarClienteNeon({...config,connectionTimeoutMillis:2000,statement_timeout:2000});
     await client.connect();
     const {rows:[state]}=await client.query('SELECT mode,captured_at,completed_at,storage_ready,storage_manifest FROM reserve_control.snapshot_state WHERE id=1');
     const usage=await client.query("SELECT pg_database_size(current_database())::text AS bytes").catch(()=>null);
