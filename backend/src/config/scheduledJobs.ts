@@ -21,6 +21,8 @@ export const scheduledJobs: Record<ScheduledJob, { interval: number; run: () => 
   PUSH: { interval: 60, run: async () => {
     const { processarPushPendente } = await import("../modules/notificacoes/push.service.js");
     for (let n=0;n<10;n++) if (!(await processarPushPendente()).processed) break;
+    const { verificarRecibosPush } = await import("../modules/notificacoes/pushRecibos.js");
+    await verificarRecibosPush().catch(error => console.warn("Recibos de push não verificados.", { tipo: error?.name ?? "Error" }));
   } },
   COTAS: { interval: 3600, run: async () => (await import("../modules/cotas/cotas.service.js")).monitorServiceQuotas() },
   AVISOS_CONTRATOS: { interval: 3600, run: async () => (await import("../modules/contratos/vencimentoContrato.service.js")).avisarContratosProximosDoVencimento() },
