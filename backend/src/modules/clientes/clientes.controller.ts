@@ -273,6 +273,9 @@ export async function listarFilaAutoleituraController(req: Request, res: Respons
     return res.status(503).json({ message: "Executor de autoleitura desabilitado." });
   }
   const hoje = hojeNoBrasil();
+  // A janela fecha 1 dia antes da próxima leitura: a fila começa na data de amanhã.
+  const inicio = new Date(hoje + "T12:00:00Z");
+  inicio.setUTCDate(inicio.getUTCDate() + 1);
   const limite = new Date(hoje + "T12:00:00Z");
   limite.setUTCDate(limite.getUTCDate() + 5);
   const { data, error } = await supabase.from("autoleituras_medidor")
@@ -284,7 +287,7 @@ export async function listarFilaAutoleituraController(req: Request, res: Respons
     .eq("unidades_consumidoras.zona_localizacao", "RURAL")
     .eq("unidades_consumidoras.autoleitura_rural_ativa", true)
     .neq("unidades_consumidoras.tipo", "GERADORA")
-    .gte("data_programada", hoje)
+    .gte("data_programada", inicio.toISOString().slice(0, 10))
     .lte("data_programada", limite.toISOString().slice(0, 10))
     .order("data_programada").order("id").limit(25);
   if (error) return res.status(500).json({ message: "Não foi possível consultar a fila de autoleitura." });
