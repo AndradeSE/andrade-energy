@@ -70,15 +70,30 @@ export async function listarFilaNativa(usina:string,empresa:string,usuario:strin
 export async function reivindicarEnvioNativo(usina:string,empresa:string,usuario:string,id:string){
  exigirExecucaoHabilitada();
  await scope(usina,empresa);
- const job=await supabase.from('rateio_envios_nativos').select('id,competencia,csv_hash,artefato_teste').eq('id',id).eq('empresa_id',empresa).eq('usuario_id',usuario).eq('usina_id',usina).maybeSingle();
+ const job=await supabase.from('rateio_envios_nativos').select('id,competencia,csv_hash,artefato_teste,registro_rateio_id').eq('id',id).eq('empresa_id',empresa).eq('usuario_id',usuario).eq('usina_id',usina).maybeSingle();
  if(job.error||!job.data)throw new Error('Envio indisponível.');
  const authorization=await supabase.from('rateio_envio_nativo_config').select('*').eq('empresa_id',empresa).eq('usuario_id',usuario).eq('usina_id',usina).maybeSingle();
  if(authorization.error)throw authorization.error;
  conferirAutorizacaoEnvio(authorization.data,job.data);
  if(!(preview()&&job.data.artefato_teste)&&!await fechamentoRateioAtualCompleto(usina,empresa,String(job.data.competencia).slice(0,7),authorization.data?.modo==='AUTORIZADO'))throw new Error('A competência ainda não está pronta. Nenhum envio iniciado.');
+ // Check the plan and its UCs before reserving: a refusal here leaves the send PENDENTE with a clear reason.
+ if(!(preview()&&job.data.artefato_teste)){
+  const plano=await supabase.from('rateios_mensais_automaticos').select('resultado').eq('id',job.data.registro_rateio_id).eq('empresa_id',empresa).eq('usina_id',usina).single();
+  if(plano.error||conferirArtefatoEnvio(plano.data?.resultado).hash!==job.data.csv_hash)throw new Error('A planilha mudou. Confira o rateio antes de enviar.');
+  await conferirUcsAntesDoEnvio(empresa,plano.data.resultado);
+ }
  const claim=await supabase.rpc('reivindicar_envio_nativo',{p_empresa:empresa,p_usuario:usuario,p_id:id});
  if(claim.error||!claim.data?.[0])throw new Error('Envio já reservado ou encerrado. Não repetir.');
  const row=claim.data[0];
+ try{
+  return await prepararEnvioReservado(usina,empresa,usuario,row);
+ }catch(error){
+  // Never leave a reserved send stuck in EXECUTANDO: hand it back to the user with the reason.
+  const released=await supabase.from('rateio_envios_nativos').update({estado:'AGUARDANDO_USUARIO',lease_id:null,lease_ate:null,atualizado_em:new Date().toISOString()}).eq('id',row.id).eq('lease_id',row.lease_id).eq('estado','EXECUTANDO');
+  throw error;
+ }
+}
+async function prepararEnvioReservado(usina:string,empresa:string,usuario:string,row:any){
  await avisarEnvio(usina,empresa,usuario,row.id,row.competencia,'EXECUTANDO');
  if(row.artefato_teste&&!preview())throw new Error('Cópia de teste bloqueada em produção.');
  if(row.artefato_teste&&preview()){
