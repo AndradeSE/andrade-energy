@@ -19,10 +19,6 @@ import {
 } from "./usinas.controller";
 import { exigirAutenticacao, exigirGestor, exigirSuperAdministradorAndrade } from "../../middlewares/auth.middleware";
 import { iniciarCemigSimulacao, consultarCemigSimulacao } from './cemigCloud.service';
-import {lerAcessoCemigNativo,statusAcessoCemig} from './cemigCredential.service';
-import {envelopeAcessoNativo} from './cemigNative.envelope';
-import {iniciarCaptchaNativo,consultarCaptchaNativo} from './cemigNative.captcha';
-import {configurarFilaNativa,listarFilaNativa,reivindicarEnvioNativo,atualizarEnvioNativo,prepararTesteFila} from './rateioEnvioNativo.service';
 import { exigirUsinaDaSessaoOuGestor } from "../../utils/empresaScope";
 import { exigirCapacidadeDoPlano } from "../../middlewares/limitesPlano.middleware";
 import { empresaIdDaRequisicao } from "../../utils/empresaScope";
@@ -34,6 +30,9 @@ import { apiRateLimit } from "../../config/distributedRateLimit";
 import { prepararPlanilhaRateio, enviarPlanilhaAoGerador } from "./rateioMensal.service";
 import { permissaoComercial } from "../comercial/permissoesComerciais";
 import {notificarRateioGerado,obterConfiguracaoRateio,salvarConfiguracaoRateio,buscarRateioAutomatico,prepararRateioAutorizado} from "./rateioAutomatico.service";
+import {cadastroAncoras,FalhaCadastroAncora} from './ucsAncoras.service';
+import cemigNativeRouter from './cemigNative.routes';
+import {podeUsarCofreNativo} from './cemigNative.policy';
 
 const router = Router();
 import { consultarTributosCemig } from './tributosCemig.service';
@@ -59,54 +58,8 @@ router.get('/tarifas-cemig',async(_req,res)=>{
   return res.json({html,fonte:'https://www.cemig.com.br/valores-e-tarifas/tarifas-vigentes/',consultadoEm:new Date().toISOString()});
  }catch{return res.status(502).json({message:'A Cemig não respondeu à consulta de tarifas. Tente novamente ou informe manualmente.'});}
 });
-router.post('/:id/cemig-fila/diagnostico',exigirGestor,exigirSuperAdministradorAndrade,async(req,res)=>{
- res.setHeader('Cache-Control','private, no-store');
- try{return res.json(await prepararTesteFila(req.params.id,empresaIdDaRequisicao(req),(req as any).usuario.id,req.body));}
- catch{return res.status(400).json({message:'A cópia técnica não corresponde aos dados autorizados.'});}
-});
-router.put('/:id/cemig-fila',exigirGestor,exigirSuperAdministradorAndrade,async(req,res)=>{
- res.setHeader('Cache-Control','private, no-store');
- try{return res.json(await configurarFilaNativa(req.params.id,empresaIdDaRequisicao(req),(req as any).usuario.id,req.body));}
- catch{return res.status(400).json({message:'Não foi possível alterar a fila de teste.'});}
-});
-router.get('/:id/cemig-fila',exigirGestor,exigirSuperAdministradorAndrade,async(req,res)=>{
- res.setHeader('Cache-Control','private, no-store');
- try{return res.json(await listarFilaNativa(req.params.id,empresaIdDaRequisicao(req),(req as any).usuario.id));}
- catch{return res.status(503).json({message:'Fila de teste indisponível.'});}
-});
-router.post('/:id/cemig-fila/:job/iniciar',exigirGestor,exigirSuperAdministradorAndrade,apiRateLimit('cemig-native-queue',{windowMs:60000,limit:3}),async(req,res)=>{
- res.setHeader('Cache-Control','private, no-store');
- try{return res.json(await reivindicarEnvioNativo(req.params.id,empresaIdDaRequisicao(req),(req as any).usuario.id,req.params.job));}
- catch{return res.status(409).json({message:'Envio reservado ou indisponível. Não repetir.'});}
-});
-router.post('/:id/cemig-fila/:job/estado',exigirGestor,exigirSuperAdministradorAndrade,async(req,res)=>{
- res.setHeader('Cache-Control','private, no-store');
- try{return res.json(await atualizarEnvioNativo(req.params.id,empresaIdDaRequisicao(req),(req as any).usuario.id,req.params.job,req.body));}
- catch{return res.status(409).json({message:'Estado não confirmado. Não repetir envio.'});}
-});
-router.get('/:id/cemig-acesso',exigirGestor,exigirSuperAdministradorAndrade,async(req,res)=>{
- res.setHeader('Cache-Control','private, no-store');
- try{return res.json(await statusAcessoCemig(req.params.id,empresaIdDaRequisicao(req),(req as any).usuario.id));}
- catch{return res.status(503).json({message:'Não foi possível consultar o acesso da Cemig em homologação.'});}
-});
-router.post('/:id/cemig-acesso/nativo/captcha',exigirGestor,exigirSuperAdministradorAndrade,apiRateLimit('cemig-native-captcha',{windowMs:60000,limit:2}),async(req,res)=>{
- res.setHeader('Cache-Control','private, no-store');
- try{return res.json(await iniciarCaptchaNativo(req.params.id,empresaIdDaRequisicao(req),(req as any).usuario.id,req.body));}
- catch(error){const message=error instanceof Error?error.message:'';const known=['Piloto nativo indisponível neste ambiente.','Acesso indisponível.','Autorize a verificação desta sessão.','Desafio fora do login oficial.','Desafio inválido.','Controle da verificação indisponível.','CapMonster não configurado.','Falha no provedor de verificação.'];const code=/^CAPMONSTER_[A-Z0-9_]{1,80}$/.test(message)?message:'ETAPA_'+known.indexOf(message);console.warn('CEMIG_NATIVE_CAPTCHA',code);return res.status(400).json({message:'A verificação automática não pôde continuar. Nenhuma tarefa será repetida automaticamente.'});}
-});
-router.get('/:id/cemig-acesso/nativo/captcha/:captcha',exigirGestor,exigirSuperAdministradorAndrade,async(req,res)=>{
- res.setHeader('Cache-Control','private, no-store');
- try{return res.json(await consultarCaptchaNativo(req.params.id,empresaIdDaRequisicao(req),(req as any).usuario.id,req.params.captcha));}
- catch{return res.status(400).json({message:'Verificação indisponível ou encerrada. Continue na mesma sessão.'});}
-});
-router.post('/:id/cemig-acesso/nativo',exigirGestor,exigirSuperAdministradorAndrade,apiRateLimit('cemig-native-vault',{windowMs:60000,limit:3}),async(req,res)=>{
- res.setHeader('Cache-Control','private, no-store');
- try{
-  if(req.body?.autorizaLoginNativo!==true)throw new Error();
-  const empresa=empresaIdDaRequisicao(req),usuario=(req as any).usuario.id;
-  return res.json(envelopeAcessoNativo(await lerAcessoCemigNativo(req.params.id,empresa,usuario),{publicKey:req.body.publicKey,nonce:req.body.nonce,usina:req.params.id}));
- }catch{return res.status(400).json({message:'Não foi possível usar o acesso salvo nesta sessão nativa. Confira o cadastro no aplicativo.'});}
-});
+router.use(cemigNativeRouter);
+// Preview-only cloud simulation kept for the homologation screen.
 router.post('/:id/cemig-simulacoes',exigirGestor,exigirSuperAdministradorAndrade,apiRateLimit('cemig-cloud-start',{windowMs:60_000,limit:2}),async(req,res)=>{
  res.setHeader('Cache-Control','private, no-store');
  try{return res.status(202).json(await iniciarCemigSimulacao(req.params.id,empresaIdDaRequisicao(req),(req as any).usuario.id,req.body));}
@@ -123,6 +76,19 @@ router.post('/:id/cemig-simulacoes/:simulacao/:acao',exigirGestor,exigirSuperAdm
  try{return res.json(await consultarCemigSimulacao(req.params.simulacao,req.params.id,empresaIdDaRequisicao(req),(req as any).usuario.id,req.params.acao as 'continuar'|'cancelar'|'captcha',req.body?.autorizaCapmonster===true));}
  catch{return res.status(400).json({message:'Não foi possível atualizar esta simulação.'});}
 });
+for(const metodo of ['get','post','put','delete'] as const){
+ const rota=metodo==='put'||metodo==='delete'?'/:id/ucs-ancoras/:ancoraId':'/:id/ucs-ancoras';
+ router[metodo](rota,exigirGestor,async(req,res)=>{
+  if(!acessoOperacao((req as any).usuario))return res.status(403).json({message:'Acesso à operação não autorizado.'});
+  res.setHeader('Cache-Control','private, no-store');
+  try{
+   const empresa=empresaIdDaRequisicao(req);
+   if(metodo==='get')return res.json(await cadastroAncoras.listar(req.params.id,empresa));
+   if(metodo==='delete')return res.json(await cadastroAncoras.excluir(req.params.id,empresa,req.params.ancoraId));
+   return res.status(metodo==='post'?201:200).json(await cadastroAncoras.salvar(req.params.id,empresa,req.body,metodo==='put'?req.params.ancoraId:undefined));
+  }catch(error){return res.status(error instanceof FalhaCadastroAncora?400:503).json({message:error instanceof FalhaCadastroAncora?error.message:'Não foi possível acessar a lista de UCs âncora. Tente novamente.'});}
+ });
+}
 router.post("/:id/unidades", exigirGestor, async (req, res) => {
   if (String((req as any).usuario?.papel_empresa ?? "").startsWith("COLABORADOR_") && (req as any).usuario?.permissoes?.unidades === false) {
     return res.status(403).json({ message: "Seu acesso às unidades não foi liberado pelo titular." });
@@ -166,8 +132,9 @@ router.get("/:id/rateios-mensais/:competencia",exigirGestor,async(req,res)=>{
   if(!acessoOperacao((req as any).usuario))return res.status(403).json({message:"Acesso à operação não autorizado."});
   try{return res.json(await buscarRateioAutomatico(req.params.id,empresaIdDaRequisicao(req),req.params.competencia));}catch(error:any){return res.status(400).json({message:error.message});}
 });
-router.post("/:id/rateios-mensais/:competencia/preparar-envio", exigirGestor, exigirSuperAdministradorAndrade, apiRateLimit("rateio-preparar-envio", {windowMs:60_000, limit:5}), async (req, res) => {
+router.post("/:id/rateios-mensais/:competencia/preparar-envio", exigirGestor, apiRateLimit("rateio-preparar-envio", {windowMs:60_000, limit:5}), async (req, res) => {
   res.setHeader("Cache-Control", "private, no-store");
+  if (!podeUsarCofreNativo((req as any).usuario)) return res.status(403).json({message:"A automação é exclusiva do titular ou ADM."});
   try { return res.json(await prepararRateioAutorizado(req.params.id, empresaIdDaRequisicao(req), req.params.competencia)); }
   catch (error: any) { return res.status(400).json({message:error.message ?? "Não foi possível preparar a planilha."}); }
 });
@@ -175,7 +142,7 @@ router.post("/:id/rateio-simulacao", exigirGestor, apiRateLimit("rateio-simulaca
   if (!acessoOperacao((req as any).usuario)) return res.status(403).json({ message: "Acesso à operação não autorizado." });
   res.setHeader("Cache-Control", "private, no-store");
   try {
-    // Preview preparation does not create a monthly job, send email or notify users.
+    // Deliberately read-only: no notification, email, configuration or monthly job writes.
     const plano = await prepararPlanilhaRateio(req.params.id, empresaIdDaRequisicao(req), String(req.body?.competencia ?? ""), String(req.body?.ucAncora ?? ""), "", req.body?.numerosAtuaisConfirmados === true, req.body?.formatoCemig === true);
     return res.json({ ...plano, simulacao: true, emailEnviado: false, protocolado: false });
   } catch (error: any) { return res.status(400).json({ message: error.message }); }
@@ -193,7 +160,7 @@ router.post("/:id/rateio-mensal", exigirGestor, apiRateLimit("usinas-routes-11",
     const plano = await prepararPlanilhaRateio(req.params.id,empresaId,String(req.body?.competencia ?? ""),String(req.body?.ucAncora ?? ""),String(req.body?.documentoAncora ?? ""),req.body?.numerosAtuaisConfirmados === true,req.body?.formatoCemig === true);
     await notificarRateioGerado(req.params.id,empresaId,plano).catch(()=>console.error("Não foi possível notificar o rateio manual."));
     res.setHeader("Cache-Control","private, no-store");
-    const email = req.body?.enviarEmail === true ? await enviarPlanilhaAoGerador(req.params.id,empresaId,plano,usuario) : {enviado:false};
+    const email = req.body?.enviarEmail === true ? await enviarPlanilhaAoGerador(req.params.id,empresaId,plano,usuario).catch(()=>({enviado:false})) : {enviado:false};
     return res.json({...plano,emailEnviado:email.enviado});
   } catch (error: any) { return res.status(400).json({message:error.message}); }
 });

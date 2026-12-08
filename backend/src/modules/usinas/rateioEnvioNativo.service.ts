@@ -1,20 +1,25 @@
 import {fechamentoRateioAtualCompleto} from './rateioAutomatico.service';
 import {supabase} from '../../config/supabase';
-import {conferirArtefatoEnvio,conferirTransicaoEnvio,conferirAutorizacaoEnvio,EstadoEnvioNativo,copiaDiagnosticaAutorizada} from './rateioEnvioNativo.policy';
+import {conferirArtefatoEnvio,conferirTransicaoEnvio,conferirAutorizacaoEnvio,EstadoEnvioNativo} from './rateioEnvioNativo.policy';
 import {prepararPlanilhaRateio} from './rateioMensal.service';
 import {randomUUID} from 'node:crypto';
 import {criarNotificacaoApp} from '../notificacoes/push.service';
 import {conferirFaturamentoDaUc} from '../faturas/inadimplenciaUc.service';
 import {contratoElegivelParaRateio} from './rateioAutomatico.policy';
 const preview=()=>String(process.env.SUPABASE_URL).replace(/\/$/,'')==='https://qqhcjieymypowunkixmk.supabase.co';
+const execucaoHabilitada=()=>preview()||process.env.CEMIG_NATIVE_BACKGROUND_ENABLED==='true';
+function exigirExecucaoHabilitada(){
+ if(!execucaoHabilitada())throw new Error('Fila nativa ainda não habilitada neste ambiente.');
+}
 async function scope(usina:string,empresa:string){
- if(!preview()&&process.env.CEMIG_NATIVE_BACKGROUND_ENABLED!=='true')throw new Error('Fila nativa ainda não habilitada neste ambiente.');
  const r=await supabase.from('usinas').select('id').eq('empresa_id',empresa).eq('id',usina).maybeSingle();
  if(r.error||!r.data)throw new Error('Acesso indisponível.');
 }
 export async function configurarFilaNativa(usina:string,empresa:string,usuario:string,body:any){
  await scope(usina,empresa);
  if(typeof body?.habilitado!=='boolean'||body.habilitado&&body.autorizaEnvioAutomatico!==true)throw new Error('Confirme o modo de envio.');
+ const anterior=await supabase.from('rateio_envio_nativo_config').select('habilitado,modo').eq('empresa_id',empresa).eq('usina_id',usina).eq('usuario_id',usuario).maybeSingle();
+ if(anterior.error)throw anterior.error;
  const modo=body?.modo??'AUTOMATICO';
  if(!['AUTOMATICO','AUTORIZADO'].includes(modo))throw new Error('Modo inválido.');
  let competenciaAutorizada:string|null=null,hashAutorizado:string|null=null;
@@ -27,13 +32,19 @@ export async function configurarFilaNativa(usina:string,empresa:string,usuario:s
  const competenciaInicio=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()).slice(0,7)+'-01';
  const r=await supabase.from('rateio_envio_nativo_config').upsert({empresa_id:empresa,usina_id:usina,usuario_id:usuario,habilitado:body.habilitado,competencia_inicio:competenciaInicio,modo,competencia_autorizada:competenciaAutorizada,hash_autorizado:hashAutorizado,atualizado_em:new Date().toISOString()});
  if(r.error)throw new Error('Não foi possível salvar a automação.');
- return {habilitado:body.habilitado,competenciaInicio,simulacao:preview()};
+ if(anterior.data?.habilitado===true&&body.habilitado===false&&anterior.data.modo==='AUTOMATICO'){
+  try{await criarNotificacaoApp({usuario_id:usuario,empresa_id:empresa,usina_id:usina,tipo:'RATEIO_AUTOMATICO_DESATIVADO',titulo:'Envio automático do rateio desativado',detalhe:'O envio à Cemig desta usina foi desativado. A geração da planilha permanece independente. Toque para revisar e reativar o envio.',rota:`/operacao/rateio?usinaId=${encodeURIComponent(usina)}`,chave_dedupe:`rateio-auto-desativado:${usina}:${usuario}:${Date.now()}`});}
+  catch{console.error('Falha ao registrar aviso de desativação do rateio',{usina});}
+ }
+ return {habilitado:body.habilitado,competenciaInicio,simulacao:preview(),execucaoHabilitada:execucaoHabilitada()};
 }
 export async function listarFilaNativa(usina:string,empresa:string,usuario:string){
  await scope(usina,empresa);
  const c=await supabase.from('rateio_envio_nativo_config').select('*').eq('empresa_id',empresa).eq('usina_id',usina).eq('usuario_id',usuario).maybeSingle();
  if(c.error)throw c.error;
- if(!c.data?.habilitado)return {habilitado:false,execucaoHabilitada:true,itens:[]};
+ const podeExecutar=execucaoHabilitada();
+ const enfileirar=c.data?.habilitado===true&&podeExecutar;
+ if(enfileirar){
  const now=new Date().toISOString();
  const uncertain=await supabase.from('rateio_envios_nativos').update({estado:'INCERTO',atualizado_em:now}).eq('empresa_id',empresa).eq('usuario_id',usuario).eq('usina_id',usina).eq('estado','ENVIANDO').lt('lease_ate',now);
  if(uncertain.error)throw uncertain.error;
@@ -50,11 +61,14 @@ export async function listarFilaNativa(usina:string,empresa:string,usuario:strin
   const add=await supabase.from('rateio_envios_nativos').upsert({empresa_id:empresa,usina_id:usina,usuario_id:usuario,competencia:r.competencia,registro_rateio_id:r.id,csv_hash:artefato.hash},{onConflict:'empresa_id,usina_id,competencia',ignoreDuplicates:true});
   if(add.error)throw add.error;
  }
+ }
  const jobs=await supabase.from('rateio_envios_nativos').select('id,competencia,estado,csv_hash,protocolo,atualizado_em').eq('empresa_id',empresa).eq('usuario_id',usuario).eq('usina_id',usina).order('competencia',{ascending:false}).limit(12);
  if(jobs.error)throw jobs.error;
- return {habilitado:true,modo:c.data.modo,competenciaAutorizada:c.data.competencia_autorizada,execucaoHabilitada:true,itens:jobs.data??[]};
+ return {habilitado:c.data?.habilitado===true,modo:c.data?.modo,competenciaAutorizada:c.data?.competencia_autorizada,
+  execucaoHabilitada:podeExecutar,itens:jobs.data??[]};
 }
 export async function reivindicarEnvioNativo(usina:string,empresa:string,usuario:string,id:string){
+ exigirExecucaoHabilitada();
  await scope(usina,empresa);
  const job=await supabase.from('rateio_envios_nativos').select('id,competencia,csv_hash,artefato_teste').eq('id',id).eq('empresa_id',empresa).eq('usuario_id',usuario).eq('usina_id',usina).maybeSingle();
  if(job.error||!job.data)throw new Error('Envio indisponível.');
@@ -77,6 +91,7 @@ export async function reivindicarEnvioNativo(usina:string,empresa:string,usuario
  return {id:row.id,leaseId:row.lease_id,hash:row.csv_hash,plano:r.data.resultado,simulacao:preview(),permiteProtocolo:!preview()};
 }
 export async function atualizarEnvioNativo(usina:string,empresa:string,usuario:string,id:string,body:any){
+ exigirExecucaoHabilitada();
  await scope(usina,empresa);
  if(!/^[a-f0-9-]{36}$/i.test(body?.leaseId??''))throw new Error('Sessão inválida.');
  const before=await supabase.from('rateio_envios_nativos').select('estado,csv_hash,competencia').eq('id',id).eq('empresa_id',empresa).eq('usina_id',usina).eq('usuario_id',usuario).eq('lease_id',body.leaseId).gt('lease_ate',new Date().toISOString()).single();
@@ -126,20 +141,4 @@ async function avisarEnvio(usina:string,empresa:string,usuario:string,id:string,
  const mensagem=mensagens[estado];if(!mensagem)return;
  try{await criarNotificacaoApp({usuario_id:usuario,empresa_id:empresa,usina_id:usina,tipo:`RATEIO_${estado}`,titulo:preview()?`Teste: ${mensagem[0]}`:mensagem[0],detalhe:`Competência ${String(competencia).slice(0,7)}. ${mensagem[1]}`,rota:`/operacao/rateio?competencia=${String(competencia).slice(0,7)}&usinaId=${usina}`,chave_dedupe:`envio-nativo:${id}:${estado}`});}
  catch{console.error('Falha ao registrar aviso do envio nativo',{id,estado});}
-}
-
-export async function prepararTesteFila(usina:string,empresa:string,usuario:string,body:any){
- await scope(usina,empresa);
- if(body?.autorizaCopiaDiagnostica!==true)throw new Error('Confirme a cópia técnica.');
- const original=await prepararPlanilhaRateio(usina,empresa,'2026-10','3006605532','',false,true);
- const copy=copiaDiagnosticaAutorizada(original),artifact=conferirArtefatoEnvio(copy);
- const r=await supabase.from('rateio_envios_nativos').upsert({empresa_id:empresa,usina_id:usina,usuario_id:usuario,competencia:'2026-10-01',registro_rateio_id:randomUUID(),csv_hash:artifact.hash,artefato_teste:copy},{onConflict:'empresa_id,usina_id,competencia',ignoreDuplicates:true});
- if(r.error)throw r.error;
- const saved=await supabase.from('rateio_envios_nativos').select('usuario_id,csv_hash,artefato_teste,estado').eq('empresa_id',empresa).eq('usina_id',usina).eq('competencia','2026-10-01').single();
- if(saved.error||saved.data.usuario_id!==usuario||saved.data.csv_hash!==artifact.hash||!saved.data.artefato_teste)throw new Error('Já existe outro envio nesta competência. Nenhum arquivo foi substituído.');
- if(['AGUARDANDO_USUARIO','FALHA'].includes(saved.data.estado)){
-  const retry=await supabase.from('rateio_envios_nativos').update({estado:'PENDENTE',lease_id:null,lease_ate:null,atualizado_em:new Date().toISOString()}).eq('empresa_id',empresa).eq('usina_id',usina).eq('usuario_id',usuario).eq('competencia','2026-10-01').eq('csv_hash',artifact.hash).eq('estado',saved.data.estado).select('id');
-  if(retry.error||retry.data?.length!==1)throw new Error('O teste mudou de estado. Atualize a conferência.');
- }
- return {preparado:true,simulacao:true,geradora:artifact.geradora,hash:artifact.hash};
 }

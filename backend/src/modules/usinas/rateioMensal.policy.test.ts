@@ -64,6 +64,11 @@ test('CSV bloqueia instalação antiga inclusive na âncora',()=>{
  assert.throws(()=>csvCemigRateio(novo,'3006605532','52998224725',true),/geradora/);
 });
 
+test('CSV conserva o número atual de uma UC de 11 dígitos',()=>{
+ const plano=proporRateioMensal(10000,[{numero:'12345678901',documento:'52998224725',consumo_medio_kwh:1000}],'607081301889');
+ assert.match(csvCemigRateio(plano,'1121361801894','52998224725',true),/^12345678901;/);
+});
+
 
 test('produção insuficiente prioriza maior consumo e limita a soma a 100%, sem cota zero no CSV',()=>{
  const unidades=[{numero:'111111111111',consumo_medio_kwh:1000,documento:'52998224725'},{numero:'222222222222',consumo_medio_kwh:3000,documento:'52998224725'},{numero:'333333333333',consumo_medio_kwh:2000,documento:'52998224725'}];
