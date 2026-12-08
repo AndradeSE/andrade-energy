@@ -11,9 +11,10 @@ import { isPreviewEnvironment } from "../../config/environment";
 import { obterSessao } from "../../storage/session";
 import { buscarUnidade, listarAutoleituras } from "../../services/clientes.service";
 import { Colors, Spacing } from "../../theme";
+import { estadoExibido, naoEnviadaNoPrazo } from "../../utils/prazo-leitura";
 
 type Leitura = Awaited<ReturnType<typeof listarAutoleituras>>[number];
-const estados: Record<string, string> = { RECEBIDA: "Aguardando envio", EM_ENVIO: "Envio em andamento", ENVIADA: "Protocolada na Cemig", RECUSADA: "Recusada pela Cemig", EM_REVISAO: "Aguardando conferência" };
+const estados: Record<string, string> = { RECEBIDA: "Aguardando envio", EM_ENVIO: "Envio em andamento", ENVIADA: "Protocolada na Cemig", RECUSADA: "Recusada pela Cemig", EM_REVISAO: "Aguardando conferência", NAO_ENVIADA: "Não enviada · prazo da Cemig encerrado" };
 export default function LeiturasDaUc() {
   const { id, numero, leituraId } = useLocalSearchParams<{ id: string; numero: string; leituraId?: string }>();
   const [leituras, setLeituras] = useState<Leitura[]>([]);
@@ -27,7 +28,9 @@ export default function LeiturasDaUc() {
     finally { setCarregando(false); }
   }
   useEffect(() => { void carregar(); }, [id]);
-  const pendente = leituras.find(item => item.estado === "RECEBIDA" && (!leituraId || item.id === leituraId));
+  // A reading past its deadline can no longer be sent: never offer it as pending.
+  const pendente = leituras.find(item => item.estado === "RECEBIDA" && !naoEnviadaNoPrazo(item) && (!leituraId || item.id === leituraId));
+  const foraDoPrazo = leituras.filter(item => naoEnviadaNoPrazo(item));
   const envioAvulsoDisponivel = Platform.OS === "android" && Number(Application.nativeBuildVersion ?? 0) >= (isPreviewEnvironment ? 8 : 18);
   const podeAcompanhar = Number(Application.nativeBuildVersion ?? 0) >= (isPreviewEnvironment ? 15 : 29);
   async function autorizarEnvio(leitura: Leitura, acompanhar = false) {
@@ -63,6 +66,10 @@ export default function LeiturasDaUc() {
     <ScrollView contentContainerStyle={styles.content}>
       <Text style={styles.title}>Informar leitura</Text>
       <Text>O cliente informa a leitura no aplicativo. Você pode enviá-la manualmente. O envio automático geral da usina fica em Operação → Envio de leituras.</Text>
+      {foraDoPrazo.length ? <View style={styles.alerta}>
+        <Text style={styles.alertaTitulo}>{foraDoPrazo.length === 1 ? "1 leitura não enviada no prazo" : `${foraDoPrazo.length} leituras não enviadas no prazo`}</Text>
+        <Text style={styles.alertaTexto}>O prazo termina um dia antes da data da leitura. Depois dele a Cemig não recebe mais a leitura informada; ela usa a leitura feita no medidor ou uma estimativa.</Text>
+      </View> : null}
       {pendente ? <Card><Text style={styles.title}>{pendente.leitura_kwh} kWh</Text><Text>Leitura recebida · prazo {pendente.data_programada.split("-").reverse().join("/")}</Text></Card> : null}
       <View style={styles.actions}>
         <Button title="Envio manual" onPress={() => Alert.alert("Envio manual", "O portal da Cemig será aberto. Selecione esta UC, informe a leitura e guarde o protocolo. O app não marcará um envio manual como protocolado sem confirmação.", [{ text: "Cancelar", style: "cancel" }, { text: "Abrir Cemig", onPress: () => { void Linking.openURL("https://atende.cemig.com.br/Login").catch(() => Alert.alert("Não foi possível abrir a Cemig")); } }])} />
@@ -79,7 +86,7 @@ export default function LeiturasDaUc() {
       <Text style={styles.title}>Histórico de envio</Text>
       {erro ? <><Text>Não foi possível consultar o histórico.</Text><Button title="Tentar novamente" onPress={carregar} /></> : !leituras.length ? <Text>Nenhuma leitura recebida para esta UC.</Text> : leituras.map(item => <Card key={item.id}>
         <Text style={styles.title}>{item.leitura_kwh} kWh</Text>
-        <Text>{item.data_programada.split("-").reverse().join("/")} · {estados[item.estado] ?? item.estado}</Text>
+        <Text style={naoEnviadaNoPrazo(item) ? styles.naoEnviada : undefined}>{item.data_programada.split("-").reverse().join("/")} · {estados[estadoExibido(item)] ?? item.estado}</Text>
         {item.protocolo_cemig ? <Text>Protocolo {item.protocolo_cemig}</Text> : null}
         {item.estimativa_cemig != null ? <Text>Estimativa {Number(item.estimativa_cemig).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</Text> : null}
       </Card>)}
@@ -87,4 +94,7 @@ export default function LeiturasDaUc() {
     </ScrollView>
   </Screen>;
 }
-const styles = StyleSheet.create({ content: { padding: Spacing.lg, gap: Spacing.lg }, title: { fontSize: 18, fontWeight: "700", color: Colors.primary }, actions: { gap: Spacing.md } });
+const styles = StyleSheet.create({ content: { padding: Spacing.lg, gap: Spacing.lg }, title: { fontSize: 18, fontWeight: "700", color: Colors.primary }, actions: { gap: Spacing.md },
+  alerta: { borderLeftWidth: 4, borderLeftColor: Colors.danger, backgroundColor: "#FEF2F2", borderRadius: 8, padding: Spacing.md, gap: 4 },
+  alertaTitulo: { color: Colors.danger, fontSize: 15, fontWeight: "800" }, alertaTexto: { color: Colors.subtitle, fontSize: 13 },
+  naoEnviada: { color: Colors.danger, fontWeight: "700" } });

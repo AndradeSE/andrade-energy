@@ -7,6 +7,7 @@ import { useAuth } from "../contexts/AuthContext";
 import { listarMinhasAutoleituras } from "../services/clientes.service";
 import { formatarDataBrasileira } from "../services/faturas.service";
 import { Colors, Spacing } from "../theme";
+import { estadoExibido, naoEnviadaNoPrazo, ultimoDiaEnvio } from "../utils/prazo-leitura";
 
 type Leitura = Awaited<ReturnType<typeof listarMinhasAutoleituras>>[number];
 
@@ -16,6 +17,7 @@ const estados: Record<Leitura["estado"], string> = {
   ENVIADA: "Enviada à Cemig",
   RECUSADA: "Recusada pela Cemig",
   EM_REVISAO: "Aguardando conferência",
+  NAO_ENVIADA: "Não enviada · prazo da Cemig encerrado",
 };
 
 export default function HistoricoAutoleituras() {
@@ -58,7 +60,13 @@ export default function HistoricoAutoleituras() {
               <View style={styles.record}>
                 <Text style={styles.title}>{leitura.leitura_kwh.toLocaleString("pt-BR")} kWh</Text>
                 <Text style={styles.caption}>Data programada · {formatarDataBrasileira(leitura.data_programada)}</Text>
-                <Text style={styles.state}>{estados[leitura.estado] ?? leitura.estado}</Text>
+                {naoEnviadaNoPrazo(leitura) ? <View style={styles.alerta}>
+                  <Ionicons name="alert-circle" size={18} color={Colors.danger} />
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Text style={styles.alertaTitulo}>{estados.NAO_ENVIADA}</Text>
+                    <Text style={styles.caption}>A Cemig deixou de aceitar esta leitura em {formatarDataBrasileira(ultimoDiaEnvio(leitura.data_programada))}. A conta virá pela leitura da Cemig ou por estimativa.</Text>
+                  </View>
+                </View> : <Text style={styles.state}>{estados[estadoExibido(leitura) as Leitura["estado"]] ?? leitura.estado}</Text>}
                 {leitura.protocolo_cemig ? <View style={styles.protocol}>
                   <Text style={styles.caption}>Protocolo Cemig</Text>
                   <Text selectable style={styles.state}>{leitura.protocolo_cemig}</Text>
@@ -79,5 +87,7 @@ const styles = StyleSheet.create({
   title: { color: Colors.primaryDark, fontSize: 18, fontWeight: "800" },
   caption: { color: Colors.subtitle, fontSize: 13 },
   state: { color: Colors.primaryDark, fontSize: 14, fontWeight: "700" },
+  alerta: { flexDirection: "row", gap: Spacing.sm, alignItems: "flex-start", backgroundColor: "#FEF2F2", borderLeftWidth: 4, borderLeftColor: Colors.danger, borderRadius: 8, padding: Spacing.sm },
+  alertaTitulo: { color: Colors.danger, fontSize: 14, fontWeight: "800" },
   protocol: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: Colors.primaryLight, paddingTop: Spacing.sm, gap: 4 },
 });

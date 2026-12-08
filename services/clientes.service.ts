@@ -45,7 +45,7 @@ export async function registrarAutoleitura(id: string, leitura: string, fotoBase
 }
 
 export async function listarAutoleituras(id: string) {
-  const { data } = await api.get<{ id: string; data_programada: string; leitura_kwh: number; recebida_em: string; estado: "RECEBIDA" | "EM_ENVIO" | "ENVIADA" | "RECUSADA" | "EM_REVISAO"; protocolo_cemig: string | null; estimativa_cemig: number | null }[]>(
+  const { data } = await api.get<{ id: string; data_programada: string; leitura_kwh: number; recebida_em: string; estado: "RECEBIDA" | "EM_ENVIO" | "ENVIADA" | "RECUSADA" | "EM_REVISAO" | "NAO_ENVIADA"; protocolo_cemig: string | null; estimativa_cemig: number | null }[]>(
     `/clientes/unidade/${id}/autoleitura`,
   );
   return data;
@@ -137,7 +137,7 @@ export async function extrairLeituraMedidor(id: string, fotoBase64: string) {
 }
 
 export async function listarMinhasAutoleituras(id: string) {
-  const { data } = await api.get<{ id: string; data_programada: string; leitura_kwh: number; recebida_em: string; estado: "RECEBIDA" | "EM_ENVIO" | "ENVIADA" | "RECUSADA" | "EM_REVISAO"; protocolo_cemig: string | null; estimativa_cemig: number | null }[]>(
+  const { data } = await api.get<{ id: string; data_programada: string; leitura_kwh: number; recebida_em: string; estado: "RECEBIDA" | "EM_ENVIO" | "ENVIADA" | "RECUSADA" | "EM_REVISAO" | "NAO_ENVIADA"; protocolo_cemig: string | null; estimativa_cemig: number | null }[]>(
     `/clientes/minhas-unidades/${id}/autoleitura`,
   );
   return data;

@@ -9,6 +9,7 @@ import { Pressable } from "../assistant/AssistantNativeControls";
 import { Card, Metric } from "../ui";
 import UcAncoraSelector from './UcAncoraSelector';
 import { obterConfiguracaoRateio,salvarConfiguracaoRateio,type ConfiguracaoRateio,type UcPendenteRateio,type LeituraPendenteRateio } from "../../services/usinas.service";
+import { estadoExibido } from "../../utils/prazo-leitura";
 import { IndicatorGradient } from "../ui/IndicatorGradient";
 import { Colors, Spacing } from "../../theme";
 import {obterSaldoAncora,type SaldoAncora} from "../../services/usinas.service";
@@ -176,6 +177,7 @@ const estadosLeitura: Record<string,string> = {
   EM_ENVIO: "Envio em andamento",
   RECUSADA: "Recusada pela Cemig",
   EM_REVISAO: "Requer revisão",
+  NAO_ENVIADA: "Não enviada · prazo da Cemig encerrado",
 };
 
 function PendenciasRateio({ unidades, clientesPorUc, usinaId }: {
@@ -200,7 +202,7 @@ function PendenciasRateio({ unidades, clientesPorUc, usinaId }: {
         <Text style={{ color: "#fff", fontWeight: "700" }}>UC {uc.numero}</Text>
         {cliente ? <Text style={{ color: "#fff" }}>{cliente}</Text> : null}
         <Text style={{color:"#E1F4E9"}}>{uc.proximaLeitura ? `Leitura prevista em ${uc.proximaLeitura.split("-").reverse().join("/")}` : "Data da leitura não informada"}</Text>
-        {"estado" in uc ? <Text style={{color:"#E1F4E9"}}>{estadosLeitura[uc.estado] ?? "Consulte o histórico da UC"}</Text> : null}
+        {"estado" in uc ? <Text style={{color:"#E1F4E9"}}>{estadosLeitura[estadoExibido({ estado: uc.estado, data_programada: uc.proximaLeitura ?? "" })] ?? "Consulte o histórico da UC"}</Text> : null}
       </View>
       <Ionicons name="chevron-forward" size={18} color="#fff" />
     </Pressable>;

@@ -3,6 +3,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useFocusEffect } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
+import { naoEnviadaNoPrazo } from "../../utils/prazo-leitura";
 import { Alert, AppState, Linking, Platform, ScrollView, useWindowDimensions, StyleSheet, Text, View } from "react-native";
 import Constants from "expo-constants";
 import * as IntentLauncher from "expo-intent-launcher";
@@ -44,7 +45,8 @@ export default function AutomaticReadingControl({ usinaId }: { usinaId: string }
       const registros: (Awaited<ReturnType<typeof listarAutoleituras>>[number] & { ucId: string; numero: string; cliente: string; apelido: string })[] = [];
       for (const uc of resumo.itens) {
         const leituras = await listarAutoleituras(uc.id);
-        registros.push(...leituras.filter(item => item.estado === "ENVIADA" && /^\d{6,30}$/.test(item.protocolo_cemig ?? "")).map(item => ({ ...item, ucId: uc.id, numero: uc.numero, cliente: uc.cliente, apelido: uc.apelido })));
+        // Keeps protocol receipts plus readings that missed the Cemig deadline (for the warning metric).
+        registros.push(...leituras.filter(item => (item.estado === "ENVIADA" && /^\d{6,30}$/.test(item.protocolo_cemig ?? "")) || naoEnviadaNoPrazo(item)).map(item => ({ ...item, ucId: uc.id, numero: uc.numero, cliente: uc.cliente, apelido: uc.apelido })));
       }
       return registros.sort((a, b) => b.data_programada.localeCompare(a.data_programada));
     },
@@ -175,6 +177,7 @@ export default function AutomaticReadingControl({ usinaId }: { usinaId: string }
   }
 
   if (!nativeAvailable) return <Card><Text style={styles.title}>Leituras automáticas</Text><Text style={styles.explanation}>O envio em segundo plano está disponível no Gerador Android atualizado.</Text></Card>;
+  const naoEnviadas = historico.data?.filter(item => naoEnviadaNoPrazo(item)) ?? [];
   return <>
     <Card style={styles.summary}>
       <IndicatorGradient radius={Radius.xl} />
@@ -184,7 +187,8 @@ export default function AutomaticReadingControl({ usinaId }: { usinaId: string }
       </View>
       <View style={styles.summaryMetrics}>
         <View style={styles.summaryMetric}><Text style={styles.summaryValue}>{filaAutorizada.isError ? "—" : (filaAutorizada.data ? new Set(filaAutorizada.data.map(item => item.unidade_id)).size : "…")}</Text><Text style={styles.summaryCaption}>Faltam enviar</Text></View>
-        <View style={styles.summaryMetric}><Text style={styles.summaryValue}>{historico.isError ? "—" : (historico.data ? new Set(historico.data.map(item => item.ucId)).size : "…")}</Text><Text style={styles.summaryCaption}>UCs com envio registrado</Text></View>
+        <View style={styles.summaryMetric}><Text style={styles.summaryValue}>{historico.isError ? "—" : (historico.data ? new Set(historico.data.filter(item => item.estado === "ENVIADA").map(item => item.ucId)).size : "…")}</Text><Text style={styles.summaryCaption}>UCs com envio registrado</Text></View>
+        {naoEnviadas.length ? <View style={[styles.summaryMetric, styles.summaryMetricAlerta]}><Text style={styles.summaryValue}>{naoEnviadas.length}</Text><Text style={styles.summaryAlertaCaption}>{naoEnviadas.length === 1 ? "Leitura não enviada no prazo" : "Leituras não enviadas no prazo"}</Text></View> : null}
         <View style={styles.summaryMetric}><Text style={styles.summaryValue}>{unidades.isError ? "—" : unidades.data ? resumo.ativadas : "…"}</Text><Text style={styles.summaryCaption}>UCs habilitadas</Text></View>
         <View style={styles.summaryMetric}><Text style={styles.summaryValue}>{unidades.isError ? "—" : unidades.data ? resumo.desativadas : "…"}</Text><Text style={styles.summaryCaption}>UCs desabilitadas</Text></View>
       </View>
@@ -245,6 +249,8 @@ const styles = StyleSheet.create({
   summaryMetrics: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.sm },
   summaryMetric: { flex: 1, minWidth: 110, backgroundColor: "rgba(255,255,255,0.13)", borderRadius: 12, padding: Spacing.sm },
   summaryValue: { color: "#FFFFFF", fontSize: 25, fontWeight: "800" },
+  summaryMetricAlerta: { backgroundColor: "#DC2626", flexBasis: "100%" },
+  summaryAlertaCaption: { color: "#FFFFFF", fontSize: 13, lineHeight: 19, fontWeight: "700" },
   summaryStatus: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
   summaryStatusText: { color: "#FFFFFF", fontSize: 13, fontWeight: "700" },
   actionArea: { marginTop: 24, marginBottom: 24 }, unitRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: Colors.primaryLight }, unitIdentity: { flex: 1 }, unitName: { color: Colors.primaryDark, fontWeight: "700" }, title: { flexShrink: 1, fontSize: 18, fontWeight: "700", color: Colors.primary }, actions: { gap: Spacing.md }, automationHeader: { flexDirection: "row", alignItems: "center", gap: Spacing.sm }, scope: { color: Colors.subtitle, fontSize: 13, marginTop: Spacing.sm }, status: { color: Colors.primaryDark, fontWeight: "700", marginTop: Spacing.md }, explanation: { color: Colors.subtitle, fontSize: 13, lineHeight: 20, marginTop: Spacing.sm } });
