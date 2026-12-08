@@ -1,4 +1,4 @@
-import { Client } from "pg";
+import { criarClienteNeon } from "./neonClient";
 import { GetObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import type { RequestHandler } from "express";
@@ -38,7 +38,7 @@ export async function initializeNeonRecovery(env: NodeJS.ProcessEnv, scoped = fa
   }
   const config = neonPreviewConnection(env);
   const state = async () => {
-    const pg = new Client(config);
+    const pg = criarClienteNeon(config);
     try {
       await pg.connect();
       const { rows: [row] } = await pg.query("SELECT mode,captured_at,completed_at,storage_ready,storage_manifest FROM reserve_control.snapshot_state WHERE id=1");

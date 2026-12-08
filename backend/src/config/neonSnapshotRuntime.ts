@@ -1,4 +1,4 @@
-import { Client } from "pg";
+import { criarClienteNeon } from "./neonClient";
 import { previewSupabaseUrl, restoreReserveSnapshot, snapshotCatalogSql, snapshotFingerprint, type ReserveSnapshot } from "./neonSnapshot";
 import { mirrorNeonDocuments } from "./neonStorageRuntime";
 
@@ -45,7 +45,7 @@ async function loadSnapshot(env: NodeJS.ProcessEnv): Promise<ReserveSnapshot> {
 }
 
 export async function checkNeonPreviewSchema(env: NodeJS.ProcessEnv) {
-  const client = new Client(neonPreviewConnection(env));
+  const client = criarClienteNeon(neonPreviewConnection(env));
   try {
     await client.connect();
     const { rows: [state] } = await client.query(
@@ -66,7 +66,7 @@ export async function checkNeonPreviewSchema(env: NodeJS.ProcessEnv) {
 }
 
 export async function synchronizeNeonPreview(env: NodeJS.ProcessEnv) {
-  const client = new Client(neonPreviewConnection(env));
+  const client = criarClienteNeon(neonPreviewConnection(env));
   try {
     await client.connect();
     return await restoreReserveSnapshot(client, () => loadSnapshot(env),

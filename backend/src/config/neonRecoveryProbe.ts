@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID, randomBytes, createHash } from 'node:crypto';
 import type { Server } from 'node:http';
-import { Client } from 'pg';
+import { criarClienteNeon } from "./neonClient";
 import { neonPreviewConnection } from './neonSnapshotRuntime';
 import { initializeNeonRecovery } from './neonRecoveryRuntime';
 import { recoveryStatus } from './neonRecoveryState';
@@ -12,7 +12,7 @@ import { prepareRecoveryEvents, publishRecoveryTransition } from './neonRecovery
 
 /** A short-lived session exists only in the isolated replica; no login/provider or business mutation. */
 export async function verifyNeonRecovery(env: NodeJS.ProcessEnv, automatic = false) {
-  const pg=new Client(neonPreviewConnection(env));
+  const pg=criarClienteNeon(neonPreviewConnection(env));
   const sessionId=randomUUID(), token=randomBytes(32).toString('hex');
   const eventEnv={...env,RENDER_SERVICE_ID:`probe-${sessionId}`};
   const eventInstance=createHash('sha256').update(eventEnv.RENDER_SERVICE_ID).digest('hex');
