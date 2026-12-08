@@ -1,6 +1,7 @@
 import { textoPublicoPush } from "./pushPublico.policy";
 import { supabase } from "../../config/supabase";
 import { deliverQueuedPush } from "./pushQueue";
+import { registrarTicketsPush } from "./pushRecibos";
 import { EMPRESA_ANDRADE_ID } from "../../config/empresa";
 
 export type NovaNotificacaoApp = {
@@ -84,6 +85,8 @@ export async function enviarPushDaNotificacao(notificacao: NovaNotificacaoApp & 
   if (tickets.length !== mensagens.length || tickets.some((ticket: any) => !ticket || !["ok", "error"].includes(ticket.status))) {
     throw new Error("Resposta de push inválida.");
   }
+  // Accepted tickets are checked later against Expo's receipts (delivery to FCM/APNs).
+  await registrarTicketsPush(notificacao.id, tickets, tokens);
   for (const ticket of tickets) {
     if (ticket?.status === "error") {
       console.error("Expo recusou push", { motivo: ticket?.details?.error ?? "desconhecido" });
