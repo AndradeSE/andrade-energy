@@ -14,7 +14,9 @@ import { TouchableOpacity } from "../../components/assistant/AssistantNativeCont
 import { IndicatorGradient } from "../ui/IndicatorGradient";
 import { Button, Card } from "../../components/ui";
 import { useAuth } from "../../contexts/AuthContext";
-import { listarAutoleituras, listarUnidadesGestor } from "../../services/clientes.service";
+import { listarAutoleituras, listarFaturasAnexadasCliente, listarUnidadesGestor } from "../../services/clientes.service";
+import { listarFaturas } from "../../services/faturas.service";
+import { janelaLeitura, proximaLeituraDaUnidade } from "../../utils/janela-leitura";
 import { summarizeReadingAutomation } from "../../services/reading-automation-summary";
 import api from "../../config/api";
 import { isPreviewEnvironment } from "../../config/environment";
@@ -32,6 +34,7 @@ export default function AutomaticReadingControl({ usinaId }: { usinaId: string }
   useFocusEffect(useCallback(() => { if (nativeAvailable) void unidades.refetch(); }, [usinaId, nativeAvailable]));
   const [escolhendo, setEscolhendo] = useState(false);
   const [protocolosVisiveis, setProtocolosVisiveis] = useState(false);
+  const [pendenciasVisiveis, setPendenciasVisiveis] = useState(false);
   const filaAutorizada = useQuery({
     queryKey: ["leituras-para-autorizar", user?.id, user?.empresa_id, usinaId],
     enabled: nativeAvailable && !!user?.id && !!usinaId,
@@ -43,12 +46,26 @@ export default function AutomaticReadingControl({ usinaId }: { usinaId: string }
     enabled: nativeAvailable && !!unidades.data && !!user?.id,
     queryFn: async () => {
       const registros: (Awaited<ReturnType<typeof listarAutoleituras>>[number] & { ucId: string; numero: string; cliente: string; apelido: string })[] = [];
+      const semRegistro: { id: string; numero: string; cliente: string; apelido: string; fim: string }[] = [];
+      let consultaIncompleta = false;
       for (const uc of resumo.itens) {
         const leituras = await listarAutoleituras(uc.id);
         // Keeps protocol receipts plus readings that missed the Cemig deadline (for the warning metric).
         registros.push(...leituras.filter(item => (item.estado === "ENVIADA" && /^\d{6,30}$/.test(item.protocolo_cemig ?? "")) || naoEnviadaNoPrazo(item)).map(item => ({ ...item, ucId: uc.id, numero: uc.numero, cliente: uc.cliente, apelido: uc.apelido })));
+        if (!uc.habilitada) continue;
+        try {
+          const faturas = await listarFaturas(undefined, uc.numero, usinaId);
+          const dataFaturada = proximaLeituraDaUnidade(faturas, uc.id, uc.numero);
+          const anexos = !dataFaturada && uc.clienteId ? await listarFaturasAnexadasCliente(uc.clienteId) : undefined;
+          const janela = janelaLeitura(dataFaturada ?? proximaLeituraDaUnidade(undefined, uc.id, uc.numero, anexos));
+          if (janela.permitida && janela.fim && !leituras.some(item => item.data_programada === janela.programada)) {
+            semRegistro.push({ id: uc.id, numero: uc.numero, cliente: uc.cliente, apelido: uc.apelido, fim: janela.fim });
+          }
+        } catch {
+          consultaIncompleta = true;
+        }
       }
-      return registros.sort((a, b) => b.data_programada.localeCompare(a.data_programada));
+      return { registros: registros.sort((a, b) => b.data_programada.localeCompare(a.data_programada)), semRegistro, consultaIncompleta };
     },
   });
   const atualizarResultados = useCallback(() => {
@@ -177,7 +194,9 @@ export default function AutomaticReadingControl({ usinaId }: { usinaId: string }
   }
 
   if (!nativeAvailable) return <Card><Text style={styles.title}>Leituras automáticas</Text><Text style={styles.explanation}>O envio em segundo plano está disponível no Gerador Android atualizado.</Text></Card>;
-  const naoEnviadas = historico.data?.filter(item => naoEnviadaNoPrazo(item)) ?? [];
+  const registros = historico.data?.registros;
+  const semRegistro = historico.data?.semRegistro;
+  const naoEnviadas = registros?.filter(item => naoEnviadaNoPrazo(item)) ?? [];
   return <>
     <Card style={styles.summary}>
       <IndicatorGradient radius={Radius.xl} />
@@ -187,11 +206,30 @@ export default function AutomaticReadingControl({ usinaId }: { usinaId: string }
       </View>
       <View style={styles.summaryMetrics}>
         <View style={styles.summaryMetric}><Text style={styles.summaryValue}>{filaAutorizada.isError ? "—" : (filaAutorizada.data ? new Set(filaAutorizada.data.map(item => item.unidade_id)).size : "…")}</Text><Text style={styles.summaryCaption}>Faltam enviar</Text></View>
-        <View style={styles.summaryMetric}><Text style={styles.summaryValue}>{historico.isError ? "—" : (historico.data ? new Set(historico.data.filter(item => item.estado === "ENVIADA").map(item => item.ucId)).size : "…")}</Text><Text style={styles.summaryCaption}>UCs com envio registrado</Text></View>
-        {naoEnviadas.length ? <View style={[styles.summaryMetric, styles.summaryMetricAlerta]}><Text style={styles.summaryValue}>{naoEnviadas.length}</Text><Text style={styles.summaryAlertaCaption}>{naoEnviadas.length === 1 ? "Leitura não enviada no prazo" : "Leituras não enviadas no prazo"}</Text></View> : null}
+        <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded: pendenciasVisiveis }} style={styles.summaryMetric} onPress={() => {
+          setPendenciasVisiveis(!pendenciasVisiveis);
+          if (!pendenciasVisiveis) void historico.refetch();
+        }}>
+          <Text style={styles.summaryValue}>{historico.isError || historico.data?.consultaIncompleta ? "—" : semRegistro?.length ?? "…"}</Text>
+          <Text style={styles.summaryCaption}>UCs sem leitura registrada</Text>
+        </TouchableOpacity>
+        <View style={styles.summaryMetric}><Text style={styles.summaryValue}>{historico.isError ? "—" : (registros ? new Set(registros.filter(item => item.estado === "ENVIADA").map(item => item.ucId)).size : "…")}</Text><Text style={styles.summaryCaption}>UCs com envio registrado</Text></View>
         <View style={styles.summaryMetric}><Text style={styles.summaryValue}>{unidades.isError ? "—" : unidades.data ? resumo.ativadas : "…"}</Text><Text style={styles.summaryCaption}>UCs habilitadas</Text></View>
         <View style={styles.summaryMetric}><Text style={styles.summaryValue}>{unidades.isError ? "—" : unidades.data ? resumo.desativadas : "…"}</Text><Text style={styles.summaryCaption}>UCs desabilitadas</Text></View>
       </View>
+      {pendenciasVisiveis ? <View accessibilityLiveRegion="polite">
+        {historico.isFetching ? <Text style={styles.summaryCaption}>Consultando leituras…</Text> : null}
+        {historico.isError || historico.data?.consultaIncompleta ? <Text style={styles.summaryCaption}>A consulta das UCs está incompleta.</Text> : null}
+        {semRegistro?.map(uc => <View key={uc.id} style={styles.pendingUnit}>
+          <Text style={styles.summaryStatusText}>{uc.cliente} · {uc.apelido ? `${uc.apelido} · ` : ""}UC {uc.numero}</Text>
+          <Text style={styles.summaryCaption}>Aguardando leitura do cliente até {uc.fim.split("-").reverse().join("/")}</Text>
+        </View>)}
+        {semRegistro?.length === 0 && !historico.isFetching && !historico.isError && !historico.data?.consultaIncompleta ? <Text style={styles.summaryCaption}>Nenhuma UC no prazo aguardando leitura.</Text> : null}
+      </View> : null}
+      {naoEnviadas.length ? <View style={styles.summaryStatus}>
+        <Ionicons name="time-outline" size={15} color="#E2F5EC" />
+        <Text style={styles.summaryCaption}>{naoEnviadas.length} {naoEnviadas.length === 1 ? "leitura não enviada no prazo" : "leituras não enviadas no prazo"}</Text>
+      </View> : null}
       <Button title={protocolosVisiveis ? "Ocultar protocolos" : "Histórico de protocolos"} onPress={() => {
         setProtocolosVisiveis(!protocolosVisiveis);
         if (!protocolosVisiveis) void historico.refetch();
@@ -199,7 +237,7 @@ export default function AutomaticReadingControl({ usinaId }: { usinaId: string }
       {protocolosVisiveis ? <View accessibilityLiveRegion="polite">
         {historico.isFetching ? <Text style={styles.summaryCaption}>Consultando protocolos…</Text>
           : historico.isError ? <Text style={styles.summaryCaption}>Não foi possível consultar os protocolos.</Text>
-          : historico.data?.some(item => item.protocolo_cemig) ? <ScrollView nestedScrollEnabled showsVerticalScrollIndicator persistentScrollbar style={{maxHeight:Math.min(protocolRowHeight*5,screenHeight*0.6)}} contentContainerStyle={{gap:8}}>{historico.data.filter(item => item.protocolo_cemig).map(item => <View key={item.id} style={[styles.protocolRow,{height:protocolRowHeight}]}>
+          : registros?.some(item => item.protocolo_cemig) ? <ScrollView nestedScrollEnabled showsVerticalScrollIndicator persistentScrollbar style={{maxHeight:Math.min(protocolRowHeight*5,screenHeight*0.6)}} contentContainerStyle={{gap:8}}>{registros.filter(item => item.protocolo_cemig).map(item => <View key={item.id} style={[styles.protocolRow,{height:protocolRowHeight}]}>
             <Text numberOfLines={2} style={styles.summaryStatusText}>{item.cliente}</Text>
             {item.apelido ? <Text numberOfLines={1} style={styles.summaryCaption}>{item.apelido}</Text> : null}
             <Text style={styles.summaryStatusText}>UC {item.numero} · Protocolo {item.protocolo_cemig}</Text>
@@ -249,8 +287,7 @@ const styles = StyleSheet.create({
   summaryMetrics: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.sm },
   summaryMetric: { flex: 1, minWidth: 110, backgroundColor: "rgba(255,255,255,0.13)", borderRadius: 12, padding: Spacing.sm },
   summaryValue: { color: "#FFFFFF", fontSize: 25, fontWeight: "800" },
-  summaryMetricAlerta: { backgroundColor: "#DC2626", flexBasis: "100%" },
-  summaryAlertaCaption: { color: "#FFFFFF", fontSize: 13, lineHeight: 19, fontWeight: "700" },
+  pendingUnit: { paddingVertical: Spacing.xs },
   summaryStatus: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
   summaryStatusText: { color: "#FFFFFF", fontSize: 13, fontWeight: "700" },
   actionArea: { marginTop: 24, marginBottom: 24 }, unitRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: Colors.primaryLight }, unitIdentity: { flex: 1 }, unitName: { color: Colors.primaryDark, fontWeight: "700" }, title: { flexShrink: 1, fontSize: 18, fontWeight: "700", color: Colors.primary }, actions: { gap: Spacing.md }, automationHeader: { flexDirection: "row", alignItems: "center", gap: Spacing.sm }, scope: { color: Colors.subtitle, fontSize: 13, marginTop: Spacing.sm }, status: { color: Colors.primaryDark, fontWeight: "700", marginTop: Spacing.md }, explanation: { color: Colors.subtitle, fontSize: 13, lineHeight: 20, marginTop: Spacing.sm } });
