@@ -5,6 +5,7 @@ import { Alert, Linking, Platform, ScrollView, StyleSheet, Text, View } from "re
 import { AppHeader, Button, Card, Loading, Screen } from "../../components/ui";
 import * as Application from "expo-application";
 import * as IntentLauncher from "expo-intent-launcher";
+import { startReadingActivity } from "../../services/reading-activity";
 import api from "../../config/api";
 import { isPreviewEnvironment } from "../../config/environment";
 import { obterSessao } from "../../storage/session";
@@ -28,7 +29,8 @@ export default function LeiturasDaUc() {
   useEffect(() => { void carregar(); }, [id]);
   const pendente = leituras.find(item => item.estado === "RECEBIDA" && (!leituraId || item.id === leituraId));
   const envioAvulsoDisponivel = Platform.OS === "android" && Number(Application.nativeBuildVersion ?? 0) >= (isPreviewEnvironment ? 8 : 18);
-  async function autorizarEnvio(leitura: Leitura) {
+  const podeAcompanhar = Number(Application.nativeBuildVersion ?? 0) >= (isPreviewEnvironment ? 15 : 29);
+  async function autorizarEnvio(leitura: Leitura, acompanhar = false) {
     setAutorizando(true);
     try {
       const [sessao, unidade] = await Promise.all([obterSessao(), buscarUnidade(id)]);
@@ -37,14 +39,17 @@ export default function LeiturasDaUc() {
       if (!fila.data?.itens?.some((item: { id: string; unidade_id: string }) => item.id === leitura.id && item.unidade_id === id)) {
         throw new Error("Esta leitura não está elegível para envio. Atualize o histórico e confira o prazo e a configuração da UC.");
       }
-      const resultado = await IntentLauncher.startActivityAsync("android.intent.action.VIEW", {
+      const base = String(fila.config.baseURL ?? "").replace(/\/$/, "");
+      const resultado = await startReadingActivity({
         packageName: isPreviewEnvironment ? "com.andradese.energy.gerador.preview" : "com.andradese.energy.gerador",
         className: "br.com.andradeenergy.cemig.CemigBrowserActivity",
-        extra: { autoleituraAutomationEnabled: true, rateioAutomationSolver: true, autoleituraId: leitura.id, rateioUsina: unidade.usina_id,
-          rateioApi: String(fila.config.baseURL ?? "").replace(/\/$/, ""), rateioToken: sessao.token },
+        extra: { autoleituraAutomationEnabled: true, autoleituraId: leitura.id, cemigReadingWatch: acompanhar, rateioUsina: unidade.usina_id,
+          rateioApi: base, rateioToken: sessao.token },
       });
       if (resultado.resultCode !== IntentLauncher.ResultCode.Success) throw new Error("O Android não confirmou o agendamento.");
-      Alert.alert("Envio autorizado", "Acompanhe o resultado no histórico da UC. O protocolo aparece após a confirmação da Cemig.");
+      if (!(resultado.extra as { readingOutcome?: string } | undefined)?.readingOutcome) {
+        Alert.alert("Envio autorizado", "Acompanhe o resultado no histórico da UC. O protocolo aparece após a confirmação da Cemig.");
+      }
     } catch (error: any) {
       Alert.alert("Não foi possível autorizar o envio", error?.response?.data?.message ?? error?.message);
     } finally {
@@ -64,8 +69,10 @@ export default function LeiturasDaUc() {
 
       </View>
       {pendente && envioAvulsoDisponivel ? <Button title={autorizando ? "Autorizando…" : "Autorizar e enviar"} disabled={autorizando} onPress={() => Alert.alert(
-        "Enviar esta leitura?", "O app tentará enviar somente esta leitura em segundo plano. Se a Cemig solicitar verificação de login, será usado o saldo existente da integração.", [
-          { text: "Cancelar", style: "cancel" }, { text: "Autorizar e enviar", onPress: () => { void autorizarEnvio(pendente); } },
+        podeAcompanhar ? "Deseja acompanhar?" : "Enviar esta leitura?", "Se a Cemig pedir verificação, o envio continuará na mesma sessão após você entrar no portal.", [
+          { text: "Cancelar", style: "cancel" },
+          { text: podeAcompanhar ? "Em segundo plano" : "Autorizar e enviar", onPress: () => { void autorizarEnvio(pendente); } },
+          ...(podeAcompanhar ? [{ text: "Acompanhar", onPress: () => { void autorizarEnvio(pendente, true); } }] : []),
         ],
       )} /> : null}
       <UnitReadingSwitch key={id} id={id} />

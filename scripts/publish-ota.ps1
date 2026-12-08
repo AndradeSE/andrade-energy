@@ -18,6 +18,18 @@ $values = @{
   CI = '1'
   NODE_OPTIONS = (($env:NODE_OPTIONS + ' --dns-result-order=ipv4first').Trim())
 }
+# Native Gerador flags decide the runtime and the Cemig features in the exported config.
+# Defaults match the current builds (1.0.16); callers that target older runtimes set their own.
+if ($Variant -eq 'gerador') {
+  $nativeDefaults = if ($Audience -eq 'clients') {
+    @{ ANDRADE_ANDROID_UNIVERSAL='1'; EXPO_PUBLIC_DISABLE_LOCAL_MODEL='1'; EXPO_PUBLIC_ENABLE_GEMINI_LIVE='1'; ANDRADE_NATIVE_REFRESH_FIXED='1'; ANDRADE_NATIVE_CEMIG_BROWSER='1'; ANDRADE_CEMIG_AUTOMATION_PRODUCTION='1'; ANDRADE_GENERATOR_SHARE_BUILD='1'; ANDRADE_PDF_PRINT_BUILD='1'; ANDRADE_CEMIG_LOGIN_BUILD='1' }
+  } else {
+    @{ ANDRADE_NATIVE_REFRESH_FIXED='1'; ANDRADE_NATIVE_CEMIG_BROWSER='1'; ANDRADE_CEMIG_AUTOMATION_PREVIEW='1' }
+  }
+  foreach ($key in $nativeDefaults.Keys) {
+    if ([string]::IsNullOrEmpty([Environment]::GetEnvironmentVariable($key, 'Process'))) { $values[$key] = $nativeDefaults[$key] }
+  }
+}
 foreach ($key in $values.Keys) {
   $previous[$key] = [Environment]::GetEnvironmentVariable($key, 'Process')
   [Environment]::SetEnvironmentVariable($key, $values[$key], 'Process')

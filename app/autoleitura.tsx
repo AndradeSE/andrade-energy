@@ -5,8 +5,7 @@ import { requireOptionalNativeModule } from "expo-modules-core";
 import { useRef, useState } from "react";
 import { router, useLocalSearchParams } from "expo-router";
 import { Alert, Modal, Pressable, StyleSheet, Text, View } from "react-native";
-import { useFaturas } from "../hooks/useFaturas";
-import { janelaLeitura, proximaLeituraDaUnidade } from "../utils/janela-leitura";
+import { useJanelaAutoleitura } from "../hooks/useJanelaAutoleitura";
 import { Colors, Spacing } from "../theme";
 import { ElasticScrollView as ScrollView } from "../components/ui/ElasticScroll";
 import FormField from "../components/cadastro/FormField";
@@ -18,8 +17,7 @@ export default function Autoleitura() {
   const [leitura, setLeitura] = useState("");
   const [foto, setFoto] = useState<Pick<DocumentPicker.DocumentPickerAsset, "uri" | "name" | "mimeType"> | null>(null);
   const [salvando, setSalvando] = useState(false);
-  const { data: faturas, isLoading: consultandoPrazo } = useFaturas();
-  const janela = janelaLeitura(proximaLeituraDaUnidade(faturas, id, numero));
+  const { janela, consultandoPrazo, textoLeitura, enviadaNestaJanela, consultandoLeituras, atualizarLeituras } = useJanelaAutoleitura(id, numero);
 
   const camera = useRef<import("expo-camera").CameraView>(null);
   const [cameraAberta, setCameraAberta] = useState(false);
@@ -86,10 +84,12 @@ export default function Autoleitura() {
   }
 
   async function salvar(valor = leitura, fotoBase64?: string) {
-    if (!id || !valor || salvando || !janela.permitida) return;
+    if (!id || !valor || salvando || consultandoPrazo || enviadaNestaJanela || consultandoLeituras) return;
+    if (!janela.permitida) { Alert.alert("Fora do período de leitura", textoLeitura); return; }
     setSalvando(true);
     try {
       await registrarAutoleitura(id, valor, fotoBase64);
+      await atualizarLeituras();
       Alert.alert("Leitura enviada à Andrade Energy", "A leitura foi registrada na Andrade Energy. O envio à Cemig e o protocolo serão informados no histórico; este registro ainda não confirma o envio à concessionária.", [
         { text: "Concluir", onPress: () => router.back() },
       ]);
@@ -105,7 +105,7 @@ export default function Autoleitura() {
       <AppHeader contextTitle="Autoleitura" contextSubtitle="Leitura do medidor" title="Autoleitura do medidor" subtitle={numero ? `UC ${numero}` : "Unidade consumidora"} />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: Spacing.md, paddingBottom: Spacing.xxl, gap: Spacing.md }}><Card style={{ gap: Spacing.md }}>
         <Text>Informe os números inteiros exibidos no medidor, em kWh.</Text>
-        <Text style={{ color: Colors.subtitle }}>{consultandoPrazo ? "Consultando período de leitura..." : janela.texto}</Text>
+        <Text style={{ color: Colors.subtitle }}>{consultandoPrazo ? "Consultando período de leitura..." : textoLeitura}</Text>
         <FormField label="Leitura atual (kWh)" value={leitura} editable={!ocupado && !salvando} keyboardType="number-pad"
           onChangeText={(valor) => setLeitura(valor.replace(/\D/g, "").slice(0, 9))} />
         {foto ? <Text numberOfLines={1}>{foto.name}</Text> : null}
@@ -115,7 +115,7 @@ export default function Autoleitura() {
           const resultado = await DocumentPicker.getDocumentAsync({ type: ["image/jpeg", "image/png", "application/pdf"], copyToCacheDirectory: true });
           return resultado.canceled ? undefined : resultado.assets[0];
         })} />
-        <AcaoLeitura icone="send-outline" titulo={salvando ? "Registrando..." : "Registrar leitura"} disabled={!id || !leitura || ocupado || salvando || consultandoPrazo || !janela.permitida} onPress={() => void salvar()} />
+        <AcaoLeitura icone="send-outline" titulo={salvando ? "Registrando..." : "Registrar leitura"} disabled={!id || !leitura || ocupado || salvando || consultandoPrazo || consultandoLeituras || enviadaNestaJanela} onPress={() => void salvar()} />
         <Modal visible={cameraAberta} onRequestClose={() => { if (!ocupado) setCameraAberta(false); }}>
           <Screen>
             {CameraView ? <CameraView ref={camera} style={{ flex: 1 }} facing="back" enableTorch={lanterna} onCameraReady={() => setCameraPronta(true)} onMountError={() => {

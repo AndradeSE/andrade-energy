@@ -2,7 +2,7 @@
 (function (config) {
   function text(el) { return String(el.innerText || el.textContent || el.value || '').replace(/\s+/g, ' ').trim(); }
   function visible(el) { return !!el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden'; }
-  function result(state, message) { return JSON.stringify({state:state,message:message}); }
+  function result(state, message, detail) { return JSON.stringify(detail?{state:state,message:message,detail:detail}:{state:state,message:message}); }
   if (!/^https:\/\/(?:www\.)?(?:atende|atendimento)\.cemig\.com\.br(?::443)?(?:\/|$)/i.test(location.href)) return result('PAUSADO','Domínio fora do fluxo autorizado.');
   if (!document.body) return result('CARREGANDO','Aguardando a página da Cemig.');
   var body=text(document.body);
@@ -17,6 +17,9 @@
     location.assign(location.origin+'/portal/services/compensation-gd');
     return result('NAVEGANDO','Abrindo compensação de geração distribuída.');
   }
+  // The portal checks every UC of the CSV and names the first one it does not recognise.
+  var invalidUc=body.match(/A UC\s*([\d.\-]{6,})\s*[ée] inv[aá]lida/i);
+  if (invalidUc) return result('ARQUIVO_RECUSADO','A Cemig não reconheceu a UC '+invalidUc[1].replace(/\D/g,'')+' do CSV. Corrija o cadastro e gere o rateio de novo. Nenhum protocolo foi enviado.');
   if (/template inv[aá]lido|arquivo inv[aá]lido|arquivo rejeitado/i.test(body)) {
     var d=window.__andradeFileDiagnostic;
     var info=d?' Diagnóstico: '+d.bytes+' bytes; '+d.mime+'; leitura '+(d.readable?'OK':'pendente/falhou')+(d.readable?'; '+d.lines+' linhas; 4 colunas '+(d.columnsOk?'OK':'inválidas'):'')+'.':'';
@@ -27,8 +30,9 @@
     var found=controls.filter(function(el){return text(el).toLowerCase()===label.toLowerCase() && !el.disabled;});
     if(found.length!==1)return false;
     var key=location.href+'|'+label+'|'+body;
-    if(window.__andradeLastStep===key)return false;
-    window.__andradeLastStep=key;found[0].click();return true;
+    // "Avançar" may be ignored while the portal still validates the CSV; retry it only when nothing changed for 15 s.
+    if(window.__andradeLastStep===key&&!(label==='Avançar'&&Date.now()-(window.__andradeLastStepAt||0)>=15000))return false;
+    window.__andradeLastStep=key;window.__andradeLastStepAt=Date.now();found[0].click();return true;
   }
   if (controls.some(function(el){return /^Solicitar cadastro$/i.test(text(el));})) return result('REVISAO','A Cemig abriu a revisão da UC geradora e do CSV.');
   if (!config.iniciado) return result('PRONTO','Toque em Continuar rateio para avançar até a revisão.');
@@ -72,13 +76,24 @@
   }
   var tabs=Array.from(document.querySelectorAll('[role=tab]')).filter(visible).filter(function(el){return text(el)==='Inserir por anexo';});
   if(tabs.length===1&&tabs[0].getAttribute('aria-selected')!=='true'){tabs[0].click();return result('ANEXO','Abrindo envio por anexo.');}
-  if((config.anexado||window.__andradeAttachmentDelivered===config.geradora+'|'+config.arquivo)&&body.includes(config.arquivo)&&clickUnique('Avançar'))return result('ANEXO','CSV aceito. Abrindo a revisão da Cemig.');
+  if((config.anexado||window.__andradeAttachmentDelivered===config.geradora+'|'+config.arquivo)&&body.includes(config.arquivo)){if(clickUnique('Avançar'))return result('ANEXO','CSV aceito. Abrindo a revisão da Cemig.');}
   var files=Array.from(document.querySelectorAll('input[type=file]')).filter(function(el){return !el.disabled;});
+  function attachmentDetail(){
+    var next=controls.filter(function(el){return text(el).toLowerCase()==='avançar';});
+    var alerts=Array.from(document.querySelectorAll('[role=alert],.error,.erro,.mat-error,.invalid-feedback,.toast-message')).filter(visible).map(text).filter(Boolean).join(' | ').slice(0,160);
+    return {inputs:files.length,selecionados:files.length===1&&files[0].files?files[0].files.length:-1,accept:files.length===1?String(files[0].accept||'').slice(0,40):'',nomeVisivel:body.includes(config.arquivo),avancar:next.length,avancarDesabilitado:next.filter(function(el){return el.disabled||el.getAttribute('aria-disabled')==='true';}).length,tentativas:window.__andradeAttachmentTries||0,alerta:alerts,
+      marcacoes:Array.from(document.querySelectorAll('input[type=checkbox],[role=checkbox],input[type=radio]')).filter(function(el){return visible(el)||visible(el.parentElement||el);}).slice(0,6).map(function(el){var holder=el.closest('label')||el.parentElement;return (el.checked||el.getAttribute('aria-checked')==='true'?'[x] ':'[ ] ')+text(holder||el).slice(0,90);}),
+      botoes:controls.map(text).filter(Boolean).slice(0,12).map(function(t){return t.slice(0,30);}),
+      // The portal's own validation text around the field; long numbers (UC, CPF) are masked.
+      area:(function(){var node=files[0]||null,best='';for(var depth=0;node&&depth<8;depth++,node=node.parentElement){var t=text(node);if(t.length>1800)break;best=t;}return best.replace(/Aten[çc][ãa]o Ser[áa] considerado[^.]*\.[^.]*\./i,'').replace(/\d{6,}/g,'#').slice(-320);})()};
+  }
   if(files.length===1){
     if(config.anexoAutomatico&&config.arquivo&&!config.anexado){
       var attachmentKey=config.geradora+'|'+config.arquivo;
-      if(window.__andradeAttachmentRequested!==attachmentKey){
-        window.__andradeAttachmentRequested=attachmentKey;
+      // The portal may not be listening yet when the field first appears: hand over the same CSV again, at most three times, 10 s apart.
+      var retry=window.__andradeAttachmentRequested===attachmentKey&&!body.includes(config.arquivo)&&(window.__andradeAttachmentTries||0)<3&&Date.now()-(window.__andradeAttachmentAt||0)>=10000;
+      if(window.__andradeAttachmentRequested!==attachmentKey||retry){
+        window.__andradeAttachmentRequested=attachmentKey;window.__andradeAttachmentAt=Date.now();window.__andradeAttachmentTries=(window.__andradeAttachmentTries||0)+1;
         if(typeof config.conteudoCsv==='string'&&config.conteudoCsv.length>0&&config.conteudoCsv.length<=180000&&typeof File==='function'&&typeof DataTransfer==='function'){
           var prepared=new File([config.conteudoCsv],config.arquivo,{type:'text/csv'});
           var transfer=new DataTransfer();transfer.items.add(prepared);
@@ -91,7 +106,7 @@
         files[0].click();
         return result('ANEXO','Anexando o arquivo conferido no aplicativo.');
       }
-      return result('ANEXO','Aguardando o portal validar o anexo.');
+      return result('ANEXO','Aguardando o portal validar o anexo.',attachmentDetail());
     }
     return result('ANEXO','Selecione o campo de anexo: será oferecido somente o CSV preparado.');
   }

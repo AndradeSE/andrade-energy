@@ -7,3 +7,9 @@ test('general pause disables effective sending without mutating individual flags
 test('inactive or unconfirmed flags never count as activated',()=>{assert.equal(summary([unit('1',{status:'PENDENTE_CONTRATO'}),unit('2',{autoleitura_rural_ativa:undefined}),unit('3',{autoleitura_rural_ativa:'true'})],'plant',true).ativadas,0)});
 test('unknown general state is explicitly marked instead of claiming active dispatch',()=>{assert.equal(summary([unit('1')],'plant',undefined).itens[0].motivo,'Habilitada; envio geral não confirmado')});
 test('invalid input does not invent UCs',()=>{assert.deepEqual(summary(null,'plant',true),{itens:[],ativadas:0,desativadas:0})});
+
+test('protocolos preservam cliente cadastrado e apelido da UC sem usar titular da fatura',()=>{
+ const result=summary([unit('1',{clientes:{nome:'Cliente Exemplo'},apelido:'Curral',titular:'Titular diferente'})],'plant',true).itens[0];
+ assert.equal(result.cliente,'Cliente Exemplo');assert.equal(result.apelido,'Curral');
+ assert.equal(summary([unit('2')],'plant',true).itens[0].cliente,'Cliente não informado');
+});

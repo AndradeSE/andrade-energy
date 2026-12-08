@@ -7,13 +7,14 @@ import { hasSolarMutation, isSolarHelp, normalizeSolarRequest } from "../shared/
 
 export type SafeNavigationContext = {
   generator: boolean; role?: string; companyRole?: string;
-  plantId?: string; unitId?: string; unitNumber?: string; canReadMeter?: boolean; clientId?: string; permissions?: Record<string, unknown>;
+  plantId?: string; unitId?: string; unitNumber?: string; canReadMeter?: boolean; readingPeriodAllowed?: boolean; readingPeriodText?: string; clientId?: string; permissions?: Record<string, unknown>;
 };
 export type SafeNavigation = { action?: AssistantAction; text: string };
 
 // Somente comandos explícitos de navegação. Não aceita URL, ID, endpoint ou escrita.
 export function resolveSafeNavigation(question: string, ctx: SafeNavigationContext): SafeNavigation | undefined {
-  const text = normalizeSolarRequest(question);
+  const normalized = normalizeSolarRequest(question);
+  const text = /^(?:informar leitura|informar leitura do medidor)[.!?]*$/.test(normalized) ? "abra " + normalized : normalized;
   // Consumer document requests must query the selected UC before opening a PDF.
   // Explicit requests for the contract screen keep their navigation behavior.
   if (!ctx.generator && !hasSolarMutation(text) && /\bcontrato\b/.test(text) &&
@@ -45,10 +46,11 @@ export function resolveSafeNavigation(question: string, ctx: SafeNavigationConte
     return ctx.clientId ? open("Faturas anexadas", "/clientes/faturas-anexadas", { clienteId: ctx.clientId }) : ctx.generator ? open("Clientes", "/(tabs)/clientes") : contextMissing;
   }
   if (/\b(historico de leituras|leituras e protocolos|autoleitura|informar leitura)\b/.test(text)) {
-    if (ctx.generator) return !available("unidades") ? denied : selected() ? open("Unidades consumidoras", "/unidades") : contextMissing;
+    if (ctx.generator) return !available("operacao") ? denied : selected() ? open("Envio de leituras", "/operacao/leituras") : contextMissing;
     if (!ctx.unitId) return contextMissing;
     if (/\b(historico|protocolos)\b/.test(text)) return open("Histórico de leituras", "/historico-autoleituras");
     if (!ctx.canReadMeter || !ctx.unitNumber) return { text: "A unidade selecionada precisa estar ativa e habilitada para autoleitura." };
+    if (ctx.readingPeriodAllowed === false) return { text: `${ctx.readingPeriodText ?? "Aguarde o período de leitura."} O histórico continua disponível no acesso rápido.`, action: { label: "Histórico de leituras", route: "/historico-autoleituras", review: false } };
     return open("Informar leitura", "/autoleitura", { id: ctx.unitId, numero: ctx.unitNumber });
   }
   const search = text.match(/^(?:busque|buscar|procure|procurar|pesquise|pesquisar|mostre|mostra|mostrar|abra|abrir)\s+(?:o |a |os |as )?(?:clientes?|consumidor(?:es)?|ucs?|unidades?(?: consumidoras?)?)\s+(.+)$/)?.[1];

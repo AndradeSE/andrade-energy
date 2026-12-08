@@ -26,7 +26,8 @@ const competenciaNome = (valor: string) => {
 
 export default function Operacao() {
   const { solarCompetencia, usinaId: usinaAvisoId } = useLocalSearchParams<{ solarCompetencia?: string; usinaId?: string }>();
-  const competenciaSolicitada = typeof solarCompetencia === "string" && /^20\d{2}-(0[1-9]|1[0-2])$/.test(solarCompetencia) ? solarCompetencia : undefined;
+  const mesAtual = new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit"}).format(new Date());
+  const competenciaSolicitada = typeof solarCompetencia === "string" && /^20\d{2}-(0[1-9]|1[0-2])$/.test(solarCompetencia) && solarCompetencia <= mesAtual ? solarCompetencia : undefined;
   const { user, usinaSelecionada } = useAuth();
   const queryClient = useQueryClient();
   const alvo = typeof usinaAvisoId === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(usinaAvisoId) ? usinaAvisoId : undefined;
@@ -49,7 +50,12 @@ export default function Operacao() {
     const pedido = ++sequencia.current;
     if (!usinaId || !acessoConfirmado) { setResumo(undefined); setLista([]); setLoading(false); return; }
     try {
-      const [r, l] = await Promise.all([obterResumoOperacao(alvo, usinaId), listarFechamentos(usinaId)]);
+      const solicitado=alvo && alvo<=mesAtual ? alvo : undefined;
+      let [r, l] = await Promise.all([obterResumoOperacao(solicitado, usinaId), listarFechamentos(usinaId)]);
+      if(r.competencia>mesAtual){
+        const ultima=[...(r.competencias??[]),...(l??[]).map((item:any)=>String(item.competencia??'').slice(0,7))].filter((mes:string)=>/^20\d{2}-(0[1-9]|1[0-2])$/.test(mes)&&mes<=mesAtual).sort().pop()??mesAtual;
+        r=await obterResumoOperacao(ultima,usinaId);
+      }
       if (pedido !== sequencia.current) return;
       setResumo(r);
       setCompetencia(r.competencia);
@@ -72,17 +78,17 @@ export default function Operacao() {
     {loading ? <TabDataPending /> : <FlatList bounces alwaysBounceVertical overScrollMode="always" refreshControl={<RefreshControl refreshing={atualizando} onRefresh={atualizarPagina} tintColor={Colors.primary} colors={[Colors.primary]} />} contentContainerStyle={styles.content} data={historico} keyExtractor={(item) => item.id}
       ListHeaderComponent={<View>
         <Card><Text style={styles.title}>{nomeUsina}</Text><Text style={styles.subtitle}>Geração, faturamento e recebimentos somente desta usina.</Text></Card>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>{[...(resumo?.competencias ?? [])].sort().map((item: string) => <Pressable key={item} onPress={() => void selecionarCompetencia(item)} style={[styles.filter, competencia === item && styles.filterSelected]}><Text style={[styles.filterText, competencia === item && styles.filterTextSelected]}>{competenciaNome(item)}</Text></Pressable>)}</ScrollView>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>{[...(resumo?.competencias ?? [])].filter((mes:string)=>mes<=mesAtual).sort().map((item: string) => <Pressable key={item} onPress={() => void selecionarCompetencia(item)} style={[styles.filter, competencia === item && styles.filterSelected]}><Text style={[styles.filterText, competencia === item && styles.filterTextSelected]}>{competenciaNome(item)}</Text></Pressable>)}</ScrollView>
         <Card style={styles.summaryCard}>
-        <View style={styles.heading}><Text style={styles.title}>Fechamento da competência</Text><Text style={styles.subtitle}>Dados consolidados automaticamente a partir da produção e das faturas.</Text></View>
+        <View style={styles.heading}><Text style={styles.title}>Fechamento da competência</Text><Text style={styles.subtitle}>Geração registrada e demanda média cadastrada nesta competência.</Text></View>
         <View style={styles.grid}>
           <View style={styles.metric}><Metric compact title="Energia gerada" value={energia(resumo?.energiaGerada)} icon={<Ionicons name="sunny-outline" size={20} color={Colors.primary} />} /></View>
-          <View style={styles.metric}><Metric compact title="Energia alocada" value={energia(resumo?.energiaAlocada)} icon={<Ionicons name="git-merge-outline" size={20} color={Colors.primary} />} /></View>
-          <View style={styles.metric}><Metric compact title="Disponível" value={energia(resumo?.energiaDisponivel)} icon={<Ionicons name="battery-half-outline" size={20} color={Colors.primary} />} /></View>
-          <View style={styles.metric}><Metric compact title="Ocupação" value={`${Number(resumo?.ocupacao ?? 0).toFixed(1)}%`} icon={<Ionicons name="pie-chart-outline" size={20} color={Colors.primary} />} /></View>
+          <View style={styles.metric}><Metric compact title="Demanda estimada" value={energia(resumo?.energiaAlocada)} icon={<Ionicons name="git-merge-outline" size={20} color={Colors.primary} />} /></View>
+          <View style={styles.metric}><Metric compact title="Saldo estimado" value={energia(resumo?.energiaDisponivel)} icon={<Ionicons name="battery-half-outline" size={20} color={Colors.primary} />} /></View>
+          <View style={styles.metric}><Metric compact title="Uso estimado" value={`${Number(resumo?.ocupacao ?? 0).toFixed(1)}%`} icon={<Ionicons name="pie-chart-outline" size={20} color={Colors.primary} />} /></View>
         </View></Card>
-        <Card><Text style={styles.title}>Rateio mensal</Text><Text style={styles.subtitle}>Planilha, saldo da âncora e integração Cemig em uma tela própria.</Text><Button title="Abrir rateio" onPress={()=>router.push({pathname:'/operacao/rateio' as any,params:{competencia,usinaId}})} /></Card>
-        <Card><Text style={styles.title}>Envio de leituras</Text><Text style={styles.subtitle}>Consulte as leituras recebidas e escolha como enviá-las à Cemig.</Text><Button title="Abrir envio de leituras" onPress={() => router.push("/operacao/leituras" as any)} /></Card>
+        <Card><Text style={styles.title}>Rateio mensal</Text><Text style={styles.subtitle}>Planilha, saldo da âncora e integração Cemig em uma tela própria.</Text><Button style={{marginTop:16}} title="Abrir rateio" onPress={()=>router.push({pathname:'/operacao/rateio' as any,params:{competencia,usinaId}})} /></Card>
+        <Card><Text style={styles.title}>Envio de leituras</Text><Text style={styles.subtitle}>Consulte as leituras recebidas e escolha como enviá-las à Cemig.</Text><Button style={{marginTop:16}} title="Abrir envio de leituras" onPress={() => router.push("/operacao/leituras" as any)} /></Card>
         <Section title="Resultado financeiro"><Card style={styles.financialCard}><IndicatorGradient radius={Radius.xl} />
           <View style={styles.financialTop}><View style={styles.revenueCopy}><Text style={styles.cardLabel}>RECEITA PREVISTA</Text><Text style={styles.revenue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}>{moeda(resumo?.receitaPrevista)}</Text></View><Badge label={`${Number(percentualRecebido).toFixed(0)}% recebido`} variant={percentualRecebido >= 99 ? "success" : "warning"} /></View>
           <View style={styles.progressTrack}><View style={[styles.progressFill, { width: `${percentualRecebido}%` }]} /></View>

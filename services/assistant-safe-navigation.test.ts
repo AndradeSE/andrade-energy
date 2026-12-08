@@ -66,3 +66,20 @@ test("pedido natural de contrato preserva o nome sem pontuação final", () => {
 test("encaminha o final da UC para a busca do contrato", () => {
   assert.deepEqual(resolveSafeNavigation("abra o contrato da UC final 1234", generator)?.action?.params, { solarUcFinal: "1234", solarAbrirPdf: "1" });
 });
+
+test("Solar mantém histórico acessível fora do período e só abre envio no prazo", () => {
+  const ctx = { ...consumer, unitNumber: "123456", canReadMeter: true, readingPeriodAllowed: false, readingPeriodText: "Aguarde 02/12/2026." };
+  const blocked = resolveSafeNavigation("abra informar leitura", ctx);
+  assert.equal(blocked?.action?.route, "/historico-autoleituras");
+  assert.match(blocked?.text ?? "", /Aguarde 02\/12\/2026/);
+  assert.equal(resolveSafeNavigation("abra histórico de leituras", ctx)?.action?.route, "/historico-autoleituras");
+  assert.equal(resolveSafeNavigation("abra informar leitura", { ...ctx, readingPeriodAllowed: true })?.action?.route, "/autoleitura");
+});
+
+test("Gerador abre envio de leituras da usina em vez da lista de UCs", () => {
+  for (const question of ["informar leitura", "abra informar leitura", "abra histórico de leituras", "abra autoleitura"]) {
+    assert.equal(resolveSafeNavigation(question, generator)?.action?.route, "/operacao/leituras");
+  }
+  assert.equal(resolveSafeNavigation("informar leitura", {...generator, permissions:{operacao:false}})?.action, undefined);
+  assert.equal(resolveSafeNavigation("informar leitura", {...generator,plantId:undefined})?.action, undefined);
+});

@@ -7,9 +7,63 @@ import android.os.*
 import android.view.ViewGroup
 import android.view.View
 import android.view.WindowInsets
+import android.webkit.WebView
 import android.widget.*
 
 class CemigBrowserActivity : Activity() {
+    private var watchedReading: String? = null
+    private var watchedBrowser: WebView? = null
+    private val readingPreparationTimeout = Runnable {
+        if (watchedReading != null && watchedBrowser == null) {
+            readingWatcher(null, "O navegador da Cemig ainda não iniciou. A tarefa pode estar aguardando conexão ou processamento. Confira o histórico antes de autorizar outra tentativa.")
+        }
+    }
+    private val readingWatcher: (WebView?, String?) -> Unit = { view, outcome ->
+        uiHandler.removeCallbacks(readingPreparationTimeout)
+        if (view == null) {
+            detachWatchedBrowser()
+            setResult(RESULT_OK, Intent().putExtra("readingOutcome", outcome))
+            setContentView(LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                fitsSystemWindows = true
+                addView(TextView(context).apply {
+                    text = outcome ?: "Confira o resultado no histórico da leitura."
+                    setPadding(dp(16), dp(16), dp(16), dp(16))
+                })
+                addView(Button(context).apply {
+                    text = if(watchedReading?.startsWith("rateio:")==true) "Voltar ao rateio" else "Voltar ao envio de leituras"
+                    setOnClickListener { finish() }
+                })
+            })
+        } else {
+            watchedBrowser = view
+            (view.parent as? ViewGroup)?.removeView(view)
+            (view.context as MutableContextWrapper).baseContext = this
+            setContentView(LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                fitsSystemWindows = true
+                addView(TextView(context).apply {
+                    text = if(watchedReading?.startsWith("rateio:")==true) "Cemig · Acompanhar rateio" else "Cemig · Acompanhar leitura"
+                    setPadding(dp(16), dp(12), dp(16), dp(12))
+                })
+                addView(Button(context).apply {
+                    text = "Continuar em segundo plano"
+                    setOnClickListener { finish() }
+                })
+                addView(view, LinearLayout.LayoutParams(-1, 0, 1f))
+            })
+        }
+    }
+    private fun detachWatchedBrowser() {
+        watchedBrowser?.let { view ->
+            val wrapper = view.context as MutableContextWrapper
+            if (wrapper.baseContext === this) {
+                (view.parent as? ViewGroup)?.removeView(view)
+                wrapper.baseContext = applicationContext
+            }
+        }
+        watchedBrowser = null
+    }
     private fun dp(value:Int)=(value*resources.displayMetrics.density).toInt()
     private var session:CemigBrowserService? = null
     private var bound = false
@@ -48,15 +102,27 @@ class CemigBrowserActivity : Activity() {
             CemigAutomationStore.clearAll(this);setResult(RESULT_OK);finish();return
         }
         if(intent.hasExtra("rateioAutomationRefreshToken")){
-            try{CemigAutomationStore.refreshToken(this,intent.getStringExtra("rateioAutomationRefreshToken")?:"");intent.removeExtra("rateioAutomationRefreshToken");setResult(RESULT_OK)}catch(_:Exception){setResult(RESULT_CANCELED)}
+            try{CemigAutomationStore.refreshToken(this,intent.getStringExtra("rateioAutomationRefreshToken")?:"",intent.getStringExtra("leituraAutomationApi"));intent.removeExtra("rateioAutomationRefreshToken");setResult(RESULT_OK)}catch(_:Exception){setResult(RESULT_CANCELED)}
             finish();return
         }
         if(intent.hasExtra("rateioAutomationEnabled")){
             try{
                 require(packageName in setOf("com.andradese.energy.gerador.preview","com.andradese.energy.gerador")){"Aplicativo incompatível."}
                 val enabled=intent.getBooleanExtra("rateioAutomationEnabled",false)
+                if(enabled && intent.getBooleanExtra("cemigRateioWatch",false)){
+                    val key="rateio:"+intent.getStringExtra("rateioUsina").orEmpty()
+                    check(!CemigAutomationWorker.readingWatchers.containsKey(key))
+                    watchedReading=key
+                    CemigAutomationWorker.readingWatchers[key]=readingWatcher
+                    uiHandler.postDelayed(readingPreparationTimeout,60000)
+                    setContentView(LinearLayout(this).apply {
+                        orientation=LinearLayout.VERTICAL;fitsSystemWindows=true
+                        addView(TextView(context).apply {text="Preparando o envio do rateio…";setPadding(dp(16),dp(16),dp(16),dp(16))})
+                        addView(Button(context).apply {text="Continuar em segundo plano";setOnClickListener {finish()}})
+                    })
+                }
                 CemigAutomationStore.configure(this,intent.getStringExtra("rateioUsina")?:"",intent.getStringExtra("rateioApi")?:"",intent.getStringExtra("rateioToken")?:"",enabled,intent.getBooleanExtra("rateioAutomationSolver",false))
-                intent.removeExtra("rateioToken");setResult(RESULT_OK,Intent().putExtra("enabled",enabled))
+                intent.removeExtra("rateioToken");setResult(RESULT_OK,Intent().putExtra("enabled",enabled));if(watchedReading!=null)return
             }catch(_:Exception){setResult(RESULT_CANCELED)}
             finish();return
         }
@@ -65,10 +131,30 @@ class CemigBrowserActivity : Activity() {
                 require(packageName in setOf("com.andradese.energy.gerador.preview","com.andradese.energy.gerador"))
                 require(Build.VERSION.SDK_INT >= 26)
                 val enabled=intent.getBooleanExtra("autoleituraAutomationEnabled",false)
+                val readingId=intent.getStringExtra("autoleituraId")
+                if(enabled && readingId!=null && intent.getBooleanExtra(CemigAutomationWorker.READING_WATCH,false)){
+                    check(!CemigAutomationWorker.readingWatchers.containsKey(readingId))
+                    watchedReading=readingId
+                    CemigAutomationWorker.readingWatchers[readingId]=readingWatcher
+                    uiHandler.postDelayed(readingPreparationTimeout,60000)
+                    setContentView(LinearLayout(this).apply {
+                        orientation=LinearLayout.VERTICAL
+                        fitsSystemWindows=true
+                        addView(TextView(context).apply {
+                            text="Preparando o envio da leitura…"
+                            setPadding(dp(16),dp(16),dp(16),dp(16))
+                        })
+                        addView(Button(context).apply {
+                            text="Continuar em segundo plano"
+                            setOnClickListener { finish() }
+                        })
+                    })
+                }
                 CemigAutomationStore.configure(this,intent.getStringExtra("rateioUsina").orEmpty(),
                     intent.getStringExtra("rateioApi").orEmpty(),intent.getStringExtra("rateioToken").orEmpty(),
-                    enabled,solver=intent.getBooleanExtra("rateioAutomationSolver",false),reading=true,readingId=intent.getStringExtra("autoleituraId"))
+                    enabled,solver=intent.getBooleanExtra("rateioAutomationSolver",false),reading=true,readingId=readingId)
                 setResult(RESULT_OK)
+                if(watchedReading!=null)return
             } catch(_:Exception){setResult(RESULT_CANCELED)}
             finally{intent.removeExtra("rateioToken")}
             finish()
@@ -151,10 +237,91 @@ class CemigBrowserActivity : Activity() {
         }catch(error:IllegalArgumentException){Toast.makeText(this,error.message,Toast.LENGTH_LONG).show()}
     }
     override fun onDestroy() {
+        uiHandler.removeCallbacks(readingPreparationTimeout)
+        watchedReading?.let { id ->
+            if (CemigAutomationWorker.readingWatchers[id] === readingWatcher) {
+                CemigAutomationWorker.readingWatchers.remove(id)
+            }
+        }
+        detachWatchedBrowser()
         uiHandler.removeCallbacks(refreshProgress)
         session?.detach(this)
         if(bound)unbindService(connection)
         if(listening)unregisterReceiver(closeReceiver)
+        super.onDestroy()
+    }
+}
+
+/** Displays the original reading session while the operator completes Cemig's challenge. */
+class CemigReadingVerificationActivity : Activity() {
+    private val handler = Handler(Looper.getMainLooper())
+    private var browser: WebView? = null
+    private lateinit var verificationId: String
+    private val closeWhenResumed = object : Runnable {
+        override fun run() {
+            if (CemigAutomationWorker.readingVerifications[verificationId] !== browser) finish()
+            else handler.postDelayed(this, 750)
+        }
+    }
+
+    override fun onCreate(state: Bundle?) {
+        super.onCreate(state)
+        verificationId = intent.getStringExtra(CemigAutomationWorker.READING_VERIFICATION).orEmpty()
+        val session = CemigAutomationWorker.readingVerifications[verificationId]
+        if (session == null) {
+            Toast.makeText(this, "Esta sessão de verificação expirou. Confira a leitura no app.", Toast.LENGTH_LONG).show()
+            finish()
+            return
+        }
+        browser = session
+        (session.parent as? ViewGroup)?.removeView(session)
+        (session.context as MutableContextWrapper).baseContext = this
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            fitsSystemWindows = true
+            setBackgroundColor(Color.WHITE)
+            addView(TextView(context).apply {
+                text = "Cemig · Leitura do medidor\nResolva a verificação e entre na Cemig. A leitura será retomada nesta sessão."
+                setPadding(24, 16, 24, 16)
+            })
+            addView(Button(context).apply {
+                text = "Recarregar login"
+                setOnClickListener {
+                    if (CemigAutomationWorker.readingVerifications[verificationId] === session) {
+                        session.loadUrl("https://atende.cemig.com.br/Login")
+                    }
+                }
+            })
+            addView(session, LinearLayout.LayoutParams(-1, 0, 1f))
+        }
+        setContentView(content)
+        session.postDelayed({
+            val page = android.net.Uri.parse(session.url.orEmpty())
+            if (page.scheme == "https" &&
+                page.host in setOf("atende.cemig.com.br", "www.atende.cemig.com.br") &&
+                (page.path.equals("/Login", true) || page.path == "/")) {
+                session.evaluateJavascript("""
+                    (function(){
+                        var modal=document.querySelector('#modalLoginComSenha');
+                        if(!modal||!modal.getClientRects().length)return;
+                        var captcha=modal.querySelector('iframe[src*="recaptcha"],.g-recaptcha');
+                        if(captcha)captcha.scrollIntoView({block:'center',behavior:'smooth'});
+                    })();
+                """.trimIndent(), null)
+            }
+        }, 500)
+        handler.post(closeWhenResumed)
+    }
+
+    override fun onDestroy() {
+        handler.removeCallbacks(closeWhenResumed)
+        browser?.let { view ->
+            val wrapper = view.context as MutableContextWrapper
+            if (wrapper.baseContext === this) {
+                (view.parent as? ViewGroup)?.removeView(view)
+                wrapper.baseContext = applicationContext
+            }
+        }
         super.onDestroy()
     }
 }

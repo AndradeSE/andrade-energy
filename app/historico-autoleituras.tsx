@@ -62,6 +62,7 @@ export default function HistoricoAutoleituras() {
                 {leitura.protocolo_cemig ? <View style={styles.protocol}>
                   <Text style={styles.caption}>Protocolo Cemig</Text>
                   <Text selectable style={styles.state}>{leitura.protocolo_cemig}</Text>
+                  {leitura.estimativa_cemig != null && Number.isFinite(Number(leitura.estimativa_cemig)) ? <Text style={styles.caption}>Conta Cemig estimada · {Number(leitura.estimativa_cemig).toLocaleString("pt-BR", {style:"currency",currency:"BRL"})}</Text> : <Text style={styles.caption}>Estimativa não informada pela Cemig.</Text>}
                 </View> : null}
               </View>
             </Card>

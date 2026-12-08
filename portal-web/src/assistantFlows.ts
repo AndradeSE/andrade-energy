@@ -14,7 +14,7 @@ const topics: Array<[RegExp, string]> = [
   [/cliente|consumidor/, "Clientes"], [/usina|producao|geracao/, "Usinas"],
   [/\buc\b|\bucs\b|unidade/, "Unidades consumidoras"],
   [/economia|consumo|credito|injetada|compensada/, "Economia"],
-  [/operacao|fechamento/, "Operação"], [/tutoria|ajuda/, "Tutoriais da web"],
+  [/operacao|fechamento/, "Operação"],
   [/aplicativo|download/, "Aplicativos"], [/configurac/, "Configurações"],
   [/home|inicio|visao geral|painel/, "Visão geral"],
 ];

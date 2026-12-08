@@ -1,3 +1,4 @@
+import { IndicatorGradient } from "../ui/IndicatorGradient";
 import { RefreshControl, StatusBar, StyleSheet, Text, View } from "react-native";
 import { TouchableOpacity } from "../assistant/AssistantNativeControls";
 import { useEffect, useState, useSyncExternalStore } from "react";
@@ -6,8 +7,7 @@ import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useDashboard } from "../../hooks/useDashboard";
-import { useFaturas } from "../../hooks/useFaturas";
-import { janelaLeitura, proximaLeituraDaUnidade } from "../../utils/janela-leitura";
+import { useJanelaAutoleitura } from "../../hooks/useJanelaAutoleitura";
 import { Colors, Radius, Shadows, Spacing, Typography } from "../../theme";
 
 import EmptyState from "../ui/EmptyState";
@@ -33,13 +33,15 @@ export default function ClienteHome() {
   const { logout, user, unidadeSelecionada } = useAuth();
   const { empresa } = useEmpresa();
   const { data, isLoading, error, refetch } = useDashboard();
-  const { data: faturasLeitura } = useFaturas();
-  const janela = janelaLeitura(proximaLeituraDaUnidade(faturasLeitura, unidadeSelecionada?.id, unidadeSelecionada?.numero));
+  const { textoLeitura, janela, consultandoPrazo, enviadaNestaJanela, consultandoLeituras } = useJanelaAutoleitura(unidadeSelecionada?.id, unidadeSelecionada?.numero);
   const [atualizando, setAtualizando] = useState(false);
   const [recebimentoObrigatorio, setRecebimentoObrigatorio] = useState(false);
   const [recebimentoAtivo, setRecebimentoAtivo] = useState(false);
   const [unidadeRecebimentoId, setUnidadeRecebimentoId] = useState("");
   const [unidadeComAutoleitura, setUnidadeComAutoleitura] = useState("");
+  const leituraDisponivel = !!unidadeSelecionada &&
+    (unidadeComAutoleitura === unidadeSelecionada.id ||
+      (unidadeSelecionada.status === "ATIVA" && unidadeSelecionada.autoleitura_rural_ativa === true));
   const [concessionariaDaUnidade, setConcessionariaDaUnidade] = useState("");
   const assistantHidden = useSyncExternalStore(subscribeFloatingHidden, floatingHidden);
   useEffect(() => { if (user?.id) void loadFloatingPreference(String(user.id)); }, [user?.id]);
@@ -178,6 +180,7 @@ export default function ClienteHome() {
         contentContainerStyle={styles.content}
       >
         <View style={styles.overviewHero}>
+          <IndicatorGradient radius={Radius.xl} />
           <View style={styles.overviewCopy}>
             <Text style={styles.overviewEyebrow}>ECONOMIA ACUMULADA</Text>
             <Text style={styles.overviewValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}>{moeda(economiaAcumulada)}</Text>
@@ -203,10 +206,11 @@ export default function ClienteHome() {
         {unidadeSelecionada && (unidadeComAutoleitura === unidadeSelecionada.id || (unidadeSelecionada.status === "ATIVA" && unidadeSelecionada.autoleitura_rural_ativa === true)) ? (
           <View style={{ marginBottom: Spacing.md }}><Button
             title="Informar leitura do medidor"
+            disabled={consultandoPrazo || consultandoLeituras || !janela.permitida || enviadaNestaJanela}
             onPress={() => router.push({ pathname: "/autoleitura", params: { id: unidadeSelecionada.id, numero: unidadeSelecionada.numero } })}
             style={{ alignSelf: "stretch", marginBottom: Spacing.sm }}
           />
-          <Text style={{ color: Colors.subtitle, lineHeight: 20 }}>{janela.texto}</Text></View>
+          <Text style={{ color: Colors.subtitle, lineHeight: 20 }}>{textoLeitura}</Text></View>
         ) : null}
         {recebimentoObrigatorio && !recebimentoAtivo ? <TouchableOpacity activeOpacity={0.84} onPress={() => unidadeRecebimentoId ? router.push({ pathname: "/unidades/recebimento-email", params: { unidadeId: unidadeRecebimentoId } }) : router.push("/selecionar-unidade")} style={styles.requiredEmailCard}><View style={styles.requiredEmailIcon}><Ionicons name="alert-circle-outline" size={23} color="#9A5B00" /></View><View style={styles.requiredEmailCopy}><Text style={styles.requiredEmailTitle}>Ativação obrigatória</Text><Text style={styles.requiredEmailText}>Conecte seu e-mail para que as próximas faturas sejam recebidas e processadas automaticamente.</Text></View><Ionicons name="chevron-forward" size={20} color="#9A5B00" /></TouchableOpacity> : null}
         <QuickAccessCarousel

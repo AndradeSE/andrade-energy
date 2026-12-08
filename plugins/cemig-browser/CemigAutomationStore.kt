@@ -33,21 +33,22 @@ object CemigAutomationStore {
  }
  fun clearAll(context:Context){
   val prefs=context.getSharedPreferences("cemig_automation",Context.MODE_PRIVATE)
-  for(name in prefs.all.keys)if(name.startsWith("cemig-rateio-")||name.startsWith("cemig-autoleitura-")||name.startsWith("cemig-leitura-avulsa-"))WorkManager.getInstance(context).cancelUniqueWork(name)
+  for(name in prefs.all.keys)if(name.startsWith("cemig-rateio-")||name.startsWith("cemig-autoleitura-")||name.startsWith("cemig-leitura-avulsa-")){WorkManager.getInstance(context).cancelUniqueWork(name);WorkManager.getInstance(context).cancelUniqueWork("$name-agora")}
   check(prefs.edit().clear().commit())
  }
- fun refreshToken(context:Context,token:String){
+ fun refreshToken(context:Context,token:String,readingBase:String?=null){
   val prefs=context.getSharedPreferences("cemig_automation",Context.MODE_PRIVATE)
   for(name in prefs.all.keys.toList())if(name.startsWith("cemig-rateio-")||name.startsWith("cemig-autoleitura-")){
    val reading=name.startsWith("cemig-autoleitura-")
    val usina=name.removePrefix(if(reading)"cemig-autoleitura-" else "cemig-rateio-")
    val previous=read(context,usina,reading)?:continue
-   configure(context,usina,previous.getString("base"),token,true,previous.optBoolean("solver"),previous.optString("solverAuthorization"),reading)
+   val base=if(reading) readingBase ?: previous.getString("base") else previous.getString("base")
+   configure(context,usina,base,token,true,previous.optBoolean("solver"),previous.optString("solverAuthorization"),reading)
   }
  }
  fun configure(context:Context,usina:String,base:String,token:String,enabled:Boolean,solver:Boolean=false,solverAuthorization:String?=null,reading:Boolean=false,readingId:String?=null){
   val name=id(usina,reading,readingId);val prefs=context.getSharedPreferences("cemig_automation",Context.MODE_PRIVATE)
-  if(!enabled){WorkManager.getInstance(context).cancelUniqueWork(name);prefs.edit().remove(name).commit();return}
+  if(!enabled){WorkManager.getInstance(context).cancelUniqueWork(name);WorkManager.getInstance(context).cancelUniqueWork("$name-agora");prefs.edit().remove(name).commit();return}
   CemigNativeAccess.validateBase(base,context.packageName.endsWith(".preview"))
   require(token.isNotBlank()&&!token.contains('\n')&&!token.contains('\r'))
   val cipher=Cipher.getInstance("AES/GCM/NoPadding").apply{init(Cipher.ENCRYPT_MODE,key());updateAAD(name.toByteArray())}
@@ -66,6 +67,14 @@ object CemigAutomationStore {
   val work=PeriodicWorkRequestBuilder<CemigAutomationWorker>(15,TimeUnit.MINUTES)
    .setInputData(workDataOf("usina" to usina,"autoleitura" to reading)).setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()).build()
   WorkManager.getInstance(context).enqueueUniquePeriodicWork(name,ExistingPeriodicWorkPolicy.UPDATE,work)
+  // A new authorization (not a token refresh) runs once right away instead of waiting up to 15 minutes.
+  // The backend lease still lets only one run claim each send.
+  if(solverAuthorization==null&&!reading){
+   val now=OneTimeWorkRequestBuilder<CemigAutomationWorker>()
+    .setInputData(workDataOf("usina" to usina,"autoleitura" to false))
+    .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()).build()
+   WorkManager.getInstance(context).enqueueUniqueWork("$name-agora",ExistingWorkPolicy.KEEP,now)
+  }
  }
  fun clearReadingOnce(context:Context,usina:String,readingId:String){
   context.getSharedPreferences("cemig_automation",Context.MODE_PRIVATE)

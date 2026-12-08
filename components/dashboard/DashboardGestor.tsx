@@ -286,7 +286,7 @@ export default function DashboardGestor() {
         </Pressable> : overdueQuery.isError ? <Text accessibilityRole="alert" style={{ color: "#9F1239" }}>Não foi possível conferir as faturas vencidas. Atualize a página para tentar novamente.</Text> : null}
         <Section title="Acesso rápido" framed={false}>
           <QuickAccessCarousel
-            addedItemIds={["Trocar usina", ...(podeTrocarAmbiente ? ["trocar-ambiente"] : [])]}
+            addedItemIds={["envio-leituras", "Trocar usina", ...(podeTrocarAmbiente ? ["trocar-ambiente"] : [])]}
             storageKey={`gestor-home-${usuario?.id ?? "anonimo"}`}
             pinnedIds={["simular-economia", "rateio-mensal", "envio-leituras", "compartilhar-app-gerador", ...(canViewServiceQuotas(usuario) ? ["cotas-servicos"] : []), ...(isPreviewEnvironment && assistantHidden ? ["mostrar-assistente"] : [])]}
             items={[

@@ -23,7 +23,9 @@ try {
   $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
   $pending = "pending-$stamp-$name"
   $uploadUrl = ($release.upload_url -replace '\{.*$', '') + '?name=' + $pending
-  $uploaded = Invoke-RestMethod $uploadUrl -Method Post -Headers $headers -ContentType 'application/vnd.android.package-archive' -InFile $apk.FullName
+  $uploadResponse = & curl.exe -4 --fail --silent --show-error --connect-timeout 15 --max-time 180 -X POST -H ("Authorization: Bearer " + $fields['password']) -H 'Content-Type: application/vnd.android.package-archive' -H 'User-Agent: AndradeEnergy-release' --data-binary ("@" + $apk.FullName) $uploadUrl
+  if ($LASTEXITCODE -ne 0) { throw 'Upload falhou; link original preservado.' }
+  $uploaded = $uploadResponse | ConvertFrom-Json
   if ($uploaded.size -ne $apk.Length -or $uploaded.digest -ne "sha256:$hash") {
     throw 'Upload não confirmado por tamanho e SHA256. Link original preservado.'
   }
@@ -43,8 +45,9 @@ try {
   # Check the public download itself before announcing it to installed apps.
   $downloadCheck = Join-Path ([IO.Path]::GetTempPath()) ("andrade-release-check-" + [guid]::NewGuid().ToString() + '.apk')
   try {
-    $response = Invoke-WebRequest -Uri $published.browser_download_url -OutFile $downloadCheck -PassThru
-    if ($response.StatusCode -ne 200 -or (Get-Item -LiteralPath $downloadCheck).Length -ne $apk.Length -or
+    $httpStatus = & curl.exe -4 -L --fail --silent --show-error --connect-timeout 15 --max-time 180 --output $downloadCheck --write-out '%{http_code}' $published.browser_download_url
+    if ($LASTEXITCODE -ne 0) { throw 'Falha no download publico; aviso nao publicado.' }
+    if ($httpStatus -ne '200' -or (Get-Item -LiteralPath $downloadCheck).Length -ne $apk.Length -or
         (Get-FileHash -LiteralPath $downloadCheck -Algorithm SHA256).Hash.ToLowerInvariant() -ne $hash) {
       throw 'Download publico nao corresponde ao APK validado. Aviso nao publicado.'
     }

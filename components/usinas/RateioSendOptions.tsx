@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import {useEffect,useState} from 'react';
 import {Alert,Linking,Modal,Platform,ScrollView,StyleSheet,Text,View} from 'react-native';
 import Constants from 'expo-constants';
@@ -11,9 +12,10 @@ import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {Button} from '../ui';
 import {Pressable} from '../assistant/AssistantNativeControls';
 import {Colors} from '../../theme';
-import CemigCredentialVault from './CemigCredentialVault';
-import {isPreviewEnvironment} from '../../config/environment';
 import RateioFileViewer from './RateioFileViewer';
+import RateioDeliveryPanel from './RateioDeliveryPanel';
+import * as Application from 'expo-application';
+import { startReadingActivity } from '../../services/reading-activity';
 
 type Mode='MANUAL'|'AUTORIZADO'|'AUTOMATICO';
 type Fila = {
@@ -44,13 +46,11 @@ const options:Record<Mode,{title:string;description:string;accept:string}>={
  AUTORIZADO:{title:'Autorizar e enviar',description:'O app usa a produção validada mais recente e os consumos disponíveis para calcular o rateio. O andamento e o protocolo aparecem aqui.',accept:'Enviar em segundo plano'},
  AUTOMATICO:{title:'Envio automático',description:'O Android consultará os rateios prontos após a produção da usina e as faturas das UCs elegíveis cadastradas há mais de 30 dias. Para as demais, usa a última fatura válida ou o consumo médio cadastrado. O protocolo aparece após a confirmação da Cemig. Em resultado incerto, o envio não será repetido. Sem rede, desligado ou após forçar parada, a execução aguarda. Sair da conta cancela o agendamento.',accept:'Aceitar e ativar envio automático'},
 };
-export default function RateioSendOptions({usinaId,competencia,ancora,disabled=false}:{usinaId:string;competencia?:string;ancora:string;disabled?:boolean}){
+export default function RateioSendOptions({usinaId,competencia,ancora,disabled=false,manualDisabled=disabled,accessControl}:{usinaId:string;competencia?:string;ancora:string;disabled?:boolean;manualDisabled?:boolean;accessControl?:ReactNode}){
  const [mode,setMode]=useState<Mode>(),[opening,setOpening]=useState(false);
  const [queue,setQueue]=useState<Fila>();
  const [acompanhando,setAcompanhando]=useState(false);
  const [statusIndisponivel,setStatusIndisponivel]=useState(false);
- const [acessoAberto,setAcessoAberto]=useState(false);
- const [,setAcessoConfigurado]=useState(false);
  const [arquivoManual,setArquivoManual]=useState<{arquivo:string;csv:string}>();
  const nativeAvailable=Boolean(Constants.expoConfig?.android?.package)&&Platform.OS==='android'&&Constants.expoConfig?.extra?.nativeCemigAutomation===true;
  const queueUrl=`/usinas/${encodeURIComponent(usinaId)}/cemig-fila`;
@@ -83,19 +83,19 @@ export default function RateioSendOptions({usinaId,competencia,ancora,disabled=f
   void atualizar();
   return ()=>{ativo=false;clearTimeout(timer);};
  },[nativeAvailable,queueUrl]);
- async function configure(enabled:boolean,authorizedHash?:string,referencia?:string){
+ async function configure(enabled:boolean,authorizedHash?:string,referencia?:string,acompanhar=false,modoEnvio:Mode|undefined=mode){
   const session=await obterSessao();if(!session?.token)throw Error('Entre novamente no Gerador.');
   if(enabled&&queue?.execucaoHabilitada===false)throw Error('O servidor está com o executor de rateio desativado.');
-  const response=await api.put<Fila>(queueUrl,{habilitado:enabled,autorizaEnvioAutomatico:enabled,modo:mode==='AUTORIZADO'?'AUTORIZADO':'AUTOMATICO',...(authorizedHash?{competencia:referencia,hash:authorizedHash}:{})},{timeout:15000});
+  const response=await api.put<Fila>(queueUrl,{habilitado:enabled,autorizaEnvioAutomatico:enabled,modo:modoEnvio==='AUTORIZADO'?'AUTORIZADO':'AUTOMATICO',...(authorizedHash?{competencia:referencia,hash:authorizedHash}:{})},{timeout:15000});
   if(enabled&&response.data.execucaoHabilitada===false){
-   setQueue({...response.data,modo:mode,competenciaAutorizada:referencia});
+   setQueue({...response.data,modo:modoEnvio,competenciaAutorizada:referencia});
    return;
   }
   try{
-   const result=await IntentLauncher.startActivityAsync('android.intent.action.VIEW',{packageName:Constants.expoConfig?.android?.package,className:'br.com.andradeenergy.cemig.CemigBrowserActivity',extra:{rateioAutomationEnabled:enabled,rateioAutomationSolver:enabled,rateioUsina:usinaId,rateioApi:String(response.config.baseURL??'').replace(/\/$/,''),rateioToken:session.token}});
+   const result=await startReadingActivity({packageName:Constants.expoConfig?.android?.package,className:'br.com.andradeenergy.cemig.CemigBrowserActivity',extra:{cemigRateioWatch:acompanhar,rateioAutomationEnabled:enabled,rateioUsina:usinaId,rateioApi:String(response.config.baseURL??'').replace(/\/$/,''),rateioToken:session.token}});
    if(result.resultCode!==-1)throw Error('O agendamento não foi confirmado no aparelho.');
   }catch(e){
-   if(!enabled || mode==='AUTORIZADO'){
+   if(!enabled || modoEnvio==='AUTORIZADO'){
     if(enabled)await api.put(queueUrl,{habilitado:false},{timeout:15000});
     throw e;
    }
@@ -106,8 +106,20 @@ export default function RateioSendOptions({usinaId,competencia,ancora,disabled=f
   setQueue((await api.get<Fila>(queueUrl,{timeout:15000})).data);
  }
  function close(){if(!opening)setMode(undefined);}
- async function accept(){
-  if(!available||opening)return;
+ async function accept(selectedMode:Mode|undefined=mode){
+  const mode=selectedMode;
+  if(!available||opening||(mode==='MANUAL'?manualDisabled:disabled))return;
+  let acompanhar=false;
+  if(mode==='AUTORIZADO'){
+   const choice=await new Promise<boolean|null>(resolve=>Alert.alert('Deseja acompanhar?','O envio continua em segundo plano se você sair.',[
+    {text:'Cancelar',style:'cancel',onPress:()=>resolve(null)},
+    {text:'Em segundo plano',onPress:()=>resolve(false)},
+    {text:'Acompanhar',onPress:()=>resolve(true)},
+   ],{cancelable:true,onDismiss:()=>resolve(null)}));
+   if(choice===null)return;
+   acompanhar=choice;
+   if(acompanhar&&Number(Application.nativeBuildVersion??0)<44){Alert.alert('Atualização necessária','Instale a versão atualizada do Gerador para acompanhar o rateio no navegador integrado.');return;}
+  }
   setOpening(true);
   try{
    if(mode==='MANUAL'){
@@ -129,37 +141,28 @@ export default function RateioSendOptions({usinaId,competencia,ancora,disabled=f
      hash=bytesToHex(sha256(utf8ToBytes(plano.csv)));
      referencia=plano.competencia;
     }
-    await configure(true,hash,referencia);
+    await configure(true,hash,referencia,acompanhar,mode);
+
    }
    setMode(undefined);
   }
   catch(e:any){Alert.alert('Envio não ativado',e?.response?.data?.message??e?.message??'Confira a conexão e tente novamente.');}
   finally{setOpening(false);}
  }
- return <View style={{gap:12}}><Text style={styles.title}>Envio à Cemig</Text><Text style={styles.text}>Escolha uma opção para ler como funciona antes de confirmar.</Text>
- {(Object.keys(options) as Mode[]).map(value=><View key={value} style={{gap:6}}><Button title={value==='AUTOMATICO'?tituloAutomatico:options[value].title} disabled={disabled||(value==='AUTORIZADO'&&autorizacaoEmCurso)} onPress={()=>setMode(value)}/><Text style={styles.text}>{summaries[value]}</Text></View>)}
+ return <View style={{gap:16}}><RateioDeliveryPanel accessControl={accessControl} manualDisabled={manualDisabled} disabled={disabled} authorizedBusy={autorizacaoEmCurso} automaticTitle={tituloAutomatico} onChoose={choice=>{if(choice==='AUTORIZADO')void accept(choice);else setMode(choice);}}/>
   {nativeAvailable&&statusIndisponivel?<Text accessibilityLiveRegion="polite" style={styles.notice}>Não foi possível atualizar o andamento. Confira o protocolo antes de repetir o envio.</Text>:null}
   {nativeAvailable&&queue?<View style={{gap:8}}>
-   <Pressable accessibilityRole="button" accessibilityState={{expanded:acompanhando}} onPress={()=>setAcompanhando(aberto=>!aberto)} style={styles.cancel}>
-    <Text style={{color:Colors.primary,fontWeight:"700"}}>{acompanhando?"Fechar acompanhamento":"Acompanhar envio"}</Text>
-   </Pressable>
-   {acompanhando?<View accessibilityLiveRegion="polite" style={{gap:8}}>
+   {(autorizado||Boolean(queue.itens?.length))?<View accessibilityLiveRegion="polite" style={{gap:8}}>
     {!queue.itens?.length&&!autorizado?<Text style={styles.text}>Nenhum envio registrado.</Text>:null}
    {queue.execucaoHabilitada===false?<Text style={styles.notice}>Executor de rateio indisponível. Novos envios ainda não podem iniciar.</Text>:null}
    {autorizado?<>
     <Text accessibilityRole="header" style={styles.title}>Acompanhamento do envio autorizado</Text>
     {!tarefaAutorizada?
      <Text style={styles.notice}>Autorização salva. A tarefa ainda não entrou na fila e não há protocolo confirmado.</Text>:null}
-    <Button title="Cancelar envio autorizado" disabled={opening} onPress={()=>{setOpening(true);void configure(false).catch(e=>Alert.alert('Não foi possível cancelar',e?.message??'Confira a conexão.')).finally(()=>setOpening(false));}}/>
+    <Button solidDisabled title="Cancelar envio autorizado" disabled={opening} onPress={()=>{setOpening(true);void configure(false).catch(e=>Alert.alert('Não foi possível cancelar',e?.message??'Confira a conexão.')).finally(()=>setOpening(false));}}/>
    </>:null}
    {queue.itens?.map(item=><Text key={item.id} style={styles.text}>{item.competencia.slice(0,7)} · {item.estado==='PROTOCOLADO'&&!item.protocolo?'Protocolo não informado':situacoes[item.estado]??item.estado}{item.protocolo?` · Protocolo ${item.protocolo}`:''}</Text>)}
    </View>:null}
-  </View>:null}
-  {nativeAvailable&&!isPreviewEnvironment?<View style={{gap:8}}>
-   <Pressable accessibilityRole="button" accessibilityState={{expanded:acessoAberto}} onPress={()=>setAcessoAberto(aberto=>!aberto)} style={styles.cancel}>
-    <Text style={{color:Colors.primary,fontWeight:'700'}}>Configurar acesso à Cemig</Text>
-   </Pressable>
-   {acessoAberto?<CemigCredentialVault usinaId={usinaId} onConfigured={setAcessoConfigurado}/>:null}
   </View>:null}
   <RateioFileViewer arquivo={arquivoManual} onClose={()=>setArquivoManual(undefined)} onOpenPortal={()=>{
    void Linking.openURL('https://atende.cemig.com.br/Login').catch(()=>Alert.alert('Portal indisponível','Não foi possível abrir o Cemig Atende.'));
@@ -170,9 +173,8 @@ export default function RateioSendOptions({usinaId,competencia,ancora,disabled=f
      <Text accessibilityRole="header" style={styles.title}>{mode==='AUTORIZADO'?'Deseja enviar o rateio agora?':mode==='AUTOMATICO'?tituloAutomatico:option?.title}</Text>
      {mode==='MANUAL'?<Text style={styles.text}>Competência {competencia?.replace(/^(\d{4})-(\d{2})$/,'$2/$1')??'não selecionada'}</Text>:null}
      <Text style={styles.text}>{option?.description}</Text>
-     {mode&&mode!=='MANUAL'&&!(mode==='AUTOMATICO'&&automaticoAtivo)&&nativeAvailable?<Text style={styles.text}>Autoriza usar o acesso salvo somente na Cemig e uma resolução CapMonster por execução, se necessária, descontada do saldo existente? O CapMonster recebe apenas URL e dados técnicos do desafio. Sem compra ou recarga. Se não houver saldo/configuração ou a Cemig exigir outra verificação, o app avisa e pausa para sua intervenção.</Text>:null}
      {!available?<Text accessibilityRole="alert" style={styles.notice}>Ainda em validação: o envio definitivo e o registro de protocolo pelo robô não estão disponíveis. Nenhuma autorização será salva ou ativada por esta tela.</Text>:null}
-     <Button title={opening?'Processando…':mode==='AUTOMATICO'&&automaticoAtivo?'Desativar envio automático':option?.accept??'Aceitar'} disabled={!available||opening||(mode==='AUTOMATICO'&&!queue)} onPress={()=>void accept()}/>
+     <Button solidDisabled title={opening?'Processando…':mode==='AUTOMATICO'&&automaticoAtivo?'Desativar envio automático':option?.accept??'Aceitar'} disabled={disabled||!available||opening||(mode==='AUTOMATICO'&&!queue)} onPress={()=>void accept()}/>
      <Pressable accessibilityRole="button" accessibilityLabel="Cancelar" disabled={opening} onPress={close} style={styles.cancel}><Text style={{color:Colors.primary,fontWeight:'700'}}>Cancelar</Text></Pressable>
     </ScrollView>
    </View></View>

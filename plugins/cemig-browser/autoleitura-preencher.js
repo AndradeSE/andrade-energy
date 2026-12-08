@@ -8,29 +8,101 @@
   }
   if (window !== window.top ||
       !/^https:\/\/(www\.)?atendimento\.cemig\.com\.br$/.test(location.origin) ||
-      location.pathname !== "/portal/services/inform-reading") return "FORA_DO_SERVICO";
+      !location.pathname.startsWith("/portal/")) return "FORA_DO_SERVICO";
   if (!/^\d{6,20}$/.test(config.uc) || !/^\d{1,9}$/.test(config.leitura) ||
       !/^\d{2}\/\d{2}\/\d{4}$/.test(config.dataLocal)) return "DADOS_INVALIDOS";
 
+  var cookies = Array.from(document.querySelectorAll("button")).filter(function (el) {
+    return visible(el) && !el.disabled && /^(rejeitar cookies|reject all)$/i.test(el.textContent.trim());
+  });
+  if (cookies.length === 1) {
+    if (!window.__andradeCookiesLeitura) {
+      window.__andradeCookiesLeitura = true;
+      cookies[0].click();
+    }
+    return "SELECIONANDO_UC";
+  }
+
   var body = document.body && document.body.innerText || "";
-  var unidades = Array.from(body.matchAll(/voc[eê] est[aá] na unidade consumidora\s*(?:n[º°o.:]*)?\s*([\d.-]+)/gi));
+  // During Cemig's full-page loading overlay the previous list is removed.
+  // No unit can be confirmed or selected until the portal restores its controls.
+  if (!/unidade consumidora/i.test(body) && !only('input#referenceMonth')) {
+    return "AGUARDANDO_CARREGAMENTO";
+  }
+  var unidades = Array.from(body.matchAll(/voc[eê] est[aá] na unidade consumidora\s*(?:n[º°o.:]*)?\s*(\d(?:[\d.\/ \u00a0\u2010-\u2015-]*\d)?)/gi));
   var unidadesConfirmadas = new Set(unidades.map(function (item) { return digits(item[1]); }));
   if (unidadesConfirmadas.size !== 1 || !unidadesConfirmadas.has(config.uc)) {
-    var rotuloUc = /N[º°] da unidade consumidora:\s*([\d.-]+)/i;
+    var trocar = Array.from(document.querySelectorAll("button,a,[role=button]")).filter(function (el) {
+      var label = (el.getAttribute("aria-label") || el.innerText || "").trim().replace(/\s+/g, " ");
+      return visible(el) && !el.disabled && el.getAttribute("aria-disabled") !== "true" &&
+        /^(trocar|trocar (?:a )?(?:unidade consumidora|unidade|uc))$/i.test(label);
+    });
+    if (unidadesConfirmadas.size === 1 && !unidadesConfirmadas.has(config.uc) &&
+        trocar.length === 1 && window.__andradeTrocaLeitura !== config.uc) {
+      window.__andradeTrocaLeitura = config.uc;
+      trocar[0].click();
+      return "SELECIONANDO_UC";
+    }
+    var rotuloUc = /N[º°] da unidade consumidora:\s*(\d(?:[\d.\/ \u00a0\u2010-\u2015-]*\d)?)/i;
+    // Cemig also renders clickable UC rows without a native radio input.
+    var rows = Array.from(document.querySelectorAll('label,li,div,[role="radio"],mat-radio-button')).filter(function (el) {
+      if (!visible(el)) return false;
+      var matches = Array.from((el.innerText || '').matchAll(/N[º°] da unidade consumidora:\s*([\d.-]+)/gi));
+      return matches.length === 1 && digits(matches[0][1]) === config.uc;
+    });
+    var leafRows = rows.filter(function (el) {
+      return !rows.some(function (other) { return other !== el && el.contains(other); });
+    });
+    if (leafRows.length === 1 && window.__andradeLinhaUcLeitura !== config.uc) {
+      window.__andradeLinhaUcLeitura = config.uc;
+      var row = leafRows[0];
+      if (row.scrollIntoView) row.scrollIntoView({ block: 'center' });
+      if (row.getBoundingClientRect && typeof MouseEvent !== 'undefined') {
+        var rect = row.getBoundingClientRect();
+        row.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true,
+          clientX: rect.left + rect.width / 2, clientY: rect.top + rect.height / 2 }));
+      } else row.click();
+      return 'SELECIONANDO_UC';
+    }
+    var linhas = new Map();
     var radios = Array.from(document.querySelectorAll('input[type="radio"],[role="radio"]')).filter(function (radio) {
       if (radio.disabled || radio.getAttribute("aria-disabled") === "true") return false;
       var node = radio;
-      for (var depth = 0; node && depth < 5; depth++, node = node.parentElement) {
+      for (var depth = 0; node && depth < 12; depth++, node = node.parentElement) {
         var text = node.innerText || "";
-        var matches = Array.from(text.matchAll(/N[º°] da unidade consumidora:\s*([\d.-]+)/gi));
+        var matches = Array.from(text.matchAll(/N[º°] da unidade consumidora:\s*(\d(?:[\d.\/ \u00a0\u2010-\u2015-]*\d)?)/gi));
         if (matches.length > 1) return false;
-        if (matches.length === 1) return visible(node) && digits(matches[0][1]) === config.uc;
+        if (matches.length === 1) {
+          if (!visible(node) || digits(matches[0][1]) !== config.uc) return false;
+          linhas.set(radio, node);
+          return true;
+        }
       }
       return false;
     });
     if (radios.length === 1 && !radios[0].checked && radios[0].getAttribute("aria-checked") !== "true") {
-      radios[0].click();
+      var linha = linhas.get(radios[0]);
+      if (linha && typeof linha.click === "function") linha.click();
+      else radios[0].click();
       return "SELECIONANDO_UC";
+    }
+    var linhaMarcada = leafRows.length === 1 && window.__andradeLinhaUcLeitura === config.uc;
+    if ((radios.length === 1 && (radios[0].checked || radios[0].getAttribute("aria-checked") === "true")) ||
+        (radios.length === 0 && linhaMarcada)) {
+      var selecionar = Array.from(document.querySelectorAll("button,a,[role=button]")).filter(function (el) {
+        return visible(el) && !el.disabled && el.getAttribute("aria-disabled") !== "true" &&
+          /^selecionar$/i.test((el.innerText || el.textContent || "").trim());
+      });
+      if (selecionar.length === 1 && window.__andradeConfirmandoUcLeitura !== config.uc) {
+        window.__andradeConfirmandoUcLeitura = config.uc;
+        // Selecting a UC returns to Home without reloading the SPA. The service
+        // must be opened again for the new UC, even if it was opened before.
+        window.__andradeHomeLeitura = false;
+        window.__andradeAbrindoServicoLeitura = false;
+        window.__andradeAbrindoLeitura = false;
+        selecionar[0].click();
+        return "SELECIONANDO_UC";
+      }
     }
     var selects = Array.from(document.querySelectorAll("select")).filter(visible).flatMap(function (select) {
       return Array.from(select.options).filter(function (option) {
@@ -47,7 +119,7 @@
       return "SELECIONANDO_UC";
     }
     var controles = Array.from(document.querySelectorAll("button,a,[role=button]")).filter(function (el) {
-      var match = (el.innerText || "").trim().match(/N[º°] da unidade consumidora:\s*([\d.-]+)/i);
+      var match = (el.innerText || "").trim().match(/N[º°] da unidade consumidora:\s*(\d(?:[\d.\/ \u00a0\u2010-\u2015-]*\d)?)/i);
       return visible(el) && !el.disabled && match && digits(match[1]) === config.uc;
     });
     if (controles.length === 1 && window.__andradeUcLeituraSelecionada !== config.uc) {
@@ -55,9 +127,36 @@
       controles[0].click();
       return "SELECIONANDO_UC";
     }
+    var lista = Array.from(body.matchAll(/N[º°] da unidade consumidora:\s*(\d(?:[\d.\/ \u00a0\u2010-\u2015-]*\d)?)/gi))
+      .map(function (item) { return digits(item[1]); });
+    if (lista.length && !lista.includes(config.uc)) {
+      var proximos = Array.from(document.querySelectorAll("button,a,[role=button]")).filter(function (el) {
+        var label = (el.getAttribute("aria-label") || el.innerText || "").trim();
+        return visible(el) && !el.disabled && el.getAttribute("aria-disabled") !== "true" &&
+          /^(pr[oó]xim[oa]( p[aá]gina)?)$/i.test(label);
+      });
+      var pagina = lista.join(",");
+      var visitadas = window.__andradePaginasLeitura || (window.__andradePaginasLeitura = new Set());
+      if (proximos.length === 1 && visitadas.size < 10 && !visitadas.has(pagina)) {
+        visitadas.add(pagina);
+        proximos[0].click();
+        return "SELECIONANDO_UC";
+      }
+    }
     return "UC_NAO_CONFIRMADA";
   }
 
+  var servicos = Array.from(document.querySelectorAll("button,a,[role=button]")).filter(function (el) {
+    return visible(el) && !el.disabled && el.getAttribute("aria-disabled") !== "true" &&
+      /^informar leitura$/i.test((el.innerText || el.textContent || "").trim());
+  });
+  if (servicos.length === 1 && !window.__andradeAbrindoServicoLeitura) {
+    window.__andradeAbrindoServicoLeitura = true;
+    servicos[0].click();
+    return "ABRINDO_FORMULARIO";
+  }
+
+  if (location.pathname !== "/portal/services/inform-reading") return "FORA_DO_SERVICO";
   var botoes = Array.from(document.querySelectorAll("button")).filter(function (botao) {
     return visible(botao) && !botao.disabled &&
       botao.textContent.trim().replace(/\s+/g, " ") === "Informar leitura atual";

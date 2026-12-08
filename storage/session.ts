@@ -2,6 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
 import { createSecureSession } from "./secure-session";
+import { readContingencyControl, resolveContingencyTarget } from "../config/contingency-policy";
 import { environmentKeySuffix } from "../config/environment";
 import Constants from 'expo-constants';
 import * as Application from 'expo-application';
@@ -39,7 +40,15 @@ export async function salvarSessao(usuario: any) {
       await AsyncStorage.removeItem(CHAVE_ESTADO_AUTOLEITURA).catch(() => undefined);
     }
     else if(anteriorId && anteriorId === novoId && anterior?.token!==usuario?.token&&Platform.OS==='android'&&Constants.expoConfig?.extra?.nativeCemigAutomation===true){
-      await IntentLauncher.startActivityAsync('android.intent.action.VIEW',{packageName:pacoteAutomacao(),className:'br.com.andradeenergy.cemig.CemigBrowserActivity',extra:{rateioAutomationRefreshToken:usuario.token}});
+      const ambiente = pacoteAutomacao().endsWith(".preview") ? "preview" : "production";
+      const leituraApi = await readContingencyControl(ambiente)
+        .then(controle => resolveContingencyTarget(ambiente, controle))
+        .catch(() => "");
+      await IntentLauncher.startActivityAsync("android.intent.action.VIEW", {
+        packageName: pacoteAutomacao(),
+        className: "br.com.andradeenergy.cemig.CemigBrowserActivity",
+        extra: { rateioAutomationRefreshToken: usuario.token, ...(leituraApi ? { leituraAutomationApi: leituraApi } : {}) },
+      });
     }
     return secureSession.save(usuario);
   }

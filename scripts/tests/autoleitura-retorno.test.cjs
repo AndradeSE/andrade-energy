@@ -11,7 +11,7 @@ function parse(text = receipt, overrides = {}, origin = 'https://www.atendimento
   const window = {}; window.top = window;
   const result = vm.runInNewContext(script, {
     window, location: { origin, pathname: '/portal/services/inform-reading' },
-    document: { body: { innerText: text } }, __ANDRADE_CONFIG__: { ...config, ...overrides },
+    document: { body: { innerText: text }, querySelectorAll: () => [] }, __ANDRADE_CONFIG__: { ...config, ...overrides },
   });
   return JSON.parse(JSON.stringify(result));
 }

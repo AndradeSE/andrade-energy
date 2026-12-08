@@ -20,6 +20,7 @@ import { loadChatHistory, saveChatHistory } from "../services/assistant-chat-his
 import { asksEconomyCalculation, continuesEconomyCalculation, calculateEconomyConversation } from "../services/assistant-economy-calculator";
 
 import { useAuth } from "../contexts/AuthContext";
+import { useJanelaAutoleitura } from "../hooks/useJanelaAutoleitura";
 import { isAssistantEnabled as isPreviewEnvironment, supportsAssistantLive } from "../config/environment";
 import { IS_GERADOR_APP } from "../config/appVariant";
 import { answerInConversation, asksLatestInvoiceAmount, LocalReply, LocalTopic, normalizeAssistantQuery } from "../services/local-assistant";
@@ -163,6 +164,7 @@ export default function Assistente({ embeddedVoiceWake, onClose, voiceOnly = fal
   const lastAccountQuestion = useRef<{ scope: string; text: string } | undefined>(undefined);
   const topicRef = useRef<LocalTopic | undefined>(undefined);
   const scrollRef = useRef<ScrollView>(null);
+  const readingAccess = useJanelaAutoleitura(IS_GERADOR_APP ? undefined : unidadeSelecionada?.id, IS_GERADOR_APP ? undefined : unidadeSelecionada?.numero);
   const accountContextKey = JSON.stringify([usuario?.id, usuario?.empresa_id, usuario?.perfil, usuario?.papel_empresa, usuario?.permissoes, usinaSelecionada?.id, unidadeSelecionada?.id]);
   const automationScope = useRef(accountContextKey);
   automationScope.current = accountContextKey;
@@ -432,7 +434,7 @@ export default function Assistente({ embeddedVoiceWake, onClose, voiceOnly = fal
     const automationCommand = parseAutomationCommand(question);
     const safeNavigation = asksLatestConsumption(question) || asksOverdueCharges(question) ? undefined : resolveSafeNavigation(question, {
       generator: IS_GERADOR_APP, role: usuario?.perfil, companyRole: usuario?.papel_empresa,
-      plantId: usinaSelecionada?.id, unitId: unidadeSelecionada?.id, unitNumber: unidadeSelecionada?.numero, canReadMeter: unidadeSelecionada?.status === "ATIVA" && unidadeSelecionada.autoleitura_rural_ativa === true, clientId: unidadeSelecionada?.cliente_id ?? usuario?.cliente_id, permissions: usuario?.permissoes,
+      plantId: usinaSelecionada?.id, unitId: unidadeSelecionada?.id, unitNumber: unidadeSelecionada?.numero, readingPeriodAllowed: !readingAccess.consultandoPrazo && !readingAccess.consultandoLeituras && readingAccess.janela.permitida && !readingAccess.enviadaNestaJanela, readingPeriodText: readingAccess.textoLeitura, canReadMeter: unidadeSelecionada?.status === "ATIVA" && unidadeSelecionada.autoleitura_rural_ativa === true, clientId: unidadeSelecionada?.cliente_id ?? usuario?.cliente_id, permissions: usuario?.permissoes,
     });
     pendingAutomationRef.current = undefined;
     setPendingAutomation(undefined);
@@ -774,7 +776,7 @@ export default function Assistente({ embeddedVoiceWake, onClose, voiceOnly = fal
               if (perguntaSobrePdfAberto(question)) return await consultarContratoAberto(question);
               const navigation = asksLatestConsumption(question) || asksOverdueCharges(question) ? undefined : resolveSafeNavigation(question, {
                 generator: IS_GERADOR_APP, role: usuario?.perfil, companyRole: usuario?.papel_empresa,
-                plantId: usinaSelecionada?.id, unitId: unidadeSelecionada?.id, unitNumber: unidadeSelecionada?.numero, canReadMeter: unidadeSelecionada?.status === "ATIVA" && unidadeSelecionada.autoleitura_rural_ativa === true, clientId: unidadeSelecionada?.cliente_id ?? usuario?.cliente_id, permissions: usuario?.permissoes,
+                plantId: usinaSelecionada?.id, unitId: unidadeSelecionada?.id, unitNumber: unidadeSelecionada?.numero, readingPeriodAllowed: !readingAccess.consultandoPrazo && !readingAccess.consultandoLeituras && readingAccess.janela.permitida && !readingAccess.enviadaNestaJanela, readingPeriodText: readingAccess.textoLeitura, canReadMeter: unidadeSelecionada?.status === "ATIVA" && unidadeSelecionada.autoleitura_rural_ativa === true, clientId: unidadeSelecionada?.cliente_id ?? usuario?.cliente_id, permissions: usuario?.permissoes,
               });
               if (navigation) {
                 const pdf = await abrirPdfSolicitado(navigation.action?.params);

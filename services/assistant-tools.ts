@@ -38,7 +38,7 @@ function routeFor(intent: AssistantIntent, ctx: AssistantAccountContext, questio
   const unit = ctx.unitId ? { id: ctx.unitId } : undefined;
   switch (module) {
     case "cotas": return ctx.generator && ctx.role === "ADMIN" ? action("Cotas de serviços", "/cotas-servicos") : undefined;
-    case "leituras": return action("Histórico de leituras", ctx.generator ? "/unidades" : "/historico-autoleituras");
+    case "leituras": return action(ctx.generator ? "Envio de leituras" : "Histórico de leituras", ctx.generator ? "/operacao/leituras" : "/historico-autoleituras");
     case "clientes": return action(creating ? "Cadastrar cliente" : "Revisar clientes", creating ? "/clientes/novo" : "/(tabs)/clientes", undefined, review);
     case "usinas": return action(creating ? "Cadastrar usina" : "Escolher usina", creating ? "/usinas/nova" : "/selecionar-unidade", undefined, review);
     case "unidades": return action(creating ? "Cadastrar UC" : "Revisar UCs", creating ? "/unidades/nova" : "/unidades", undefined, review);

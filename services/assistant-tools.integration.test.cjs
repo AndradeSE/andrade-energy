@@ -334,3 +334,8 @@ test('habilitacao da autoleitura nao e confundida com UC ativa nem com protocolo
  assert.doesNotMatch(reply.text,/Situação da UC: ATIVA/);
  assert.equal(f.detectCapability('qual o historico de autoleitura da UC final 1898').module,'leituras');
 });
+
+test('ação de leituras no Gerador aponta para o painel de envio', async () => {
+ const f=fixture();const reply=await f.queryLiveAccount('consulte histórico de leituras da UC final 1898',f.ctx);
+ assert.equal(reply.actions?.[0]?.route,'/operacao/leituras');
+});

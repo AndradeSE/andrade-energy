@@ -1,11 +1,13 @@
 import { readingAutomationKey, sessionUserId } from "../../storage/session-identity";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useFocusEffect } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
-import { Alert, Linking, Platform, StyleSheet, Text, View } from "react-native";
+import { Alert, AppState, Linking, Platform, ScrollView, useWindowDimensions, StyleSheet, Text, View } from "react-native";
 import Constants from "expo-constants";
 import * as IntentLauncher from "expo-intent-launcher";
+import * as Application from "expo-application";
+import { startReadingActivity } from "../../services/reading-activity";
 import { Ionicons } from "@expo/vector-icons";
 import { TouchableOpacity } from "../../components/assistant/AssistantNativeControls";
 import { IndicatorGradient } from "../ui/IndicatorGradient";
@@ -22,6 +24,8 @@ type LeituraRecebida = { id: string; unidade_id: string; leitura_kwh: number; da
 
 export default function AutomaticReadingControl({ usinaId }: { usinaId: string }) {
   const { user } = useAuth();
+  const {height:screenHeight,fontScale} = useWindowDimensions();
+  const protocolRowHeight = Math.ceil(180 * fontScale);
   const nativeAvailable = Platform.OS === "android" && Constants.expoConfig?.extra?.nativeCemigAutoleitura === true;
   const unidades = useQuery({ queryKey: ["reading-automation-units", user?.id, user?.empresa_id, usinaId], enabled: nativeAvailable && Boolean(user?.id && usinaId), queryFn: async () => { const data = await listarUnidadesGestor(usinaId); if (!Array.isArray(data)) throw new Error("Lista de UCs indisponível."); return data; } });
   useFocusEffect(useCallback(() => { if (nativeAvailable) void unidades.refetch(); }, [usinaId, nativeAvailable]));
@@ -37,14 +41,26 @@ export default function AutomaticReadingControl({ usinaId }: { usinaId: string }
     queryKey: ["leituras-protocoladas", user?.id, user?.empresa_id, usinaId],
     enabled: nativeAvailable && !!unidades.data && !!user?.id,
     queryFn: async () => {
-      const registros: (Awaited<ReturnType<typeof listarAutoleituras>>[number] & { ucId: string; numero: string })[] = [];
+      const registros: (Awaited<ReturnType<typeof listarAutoleituras>>[number] & { ucId: string; numero: string; cliente: string; apelido: string })[] = [];
       for (const uc of resumo.itens) {
         const leituras = await listarAutoleituras(uc.id);
-        registros.push(...leituras.filter(item => item.estado === "ENVIADA").map(item => ({ ...item, ucId: uc.id, numero: uc.numero })));
+        registros.push(...leituras.filter(item => item.estado === "ENVIADA" && /^\d{6,30}$/.test(item.protocolo_cemig ?? "")).map(item => ({ ...item, ucId: uc.id, numero: uc.numero, cliente: uc.cliente, apelido: uc.apelido })));
       }
       return registros.sort((a, b) => b.data_programada.localeCompare(a.data_programada));
     },
   });
+  const atualizarResultados = useCallback(() => {
+    if (!nativeAvailable || !user?.id || !usinaId) return;
+    void filaAutorizada.refetch();
+    if (unidades.data) void historico.refetch();
+  }, [nativeAvailable, user?.id, usinaId, unidades.data, filaAutorizada.refetch, historico.refetch]);
+  useFocusEffect(useCallback(() => { atualizarResultados(); }, [atualizarResultados]));
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", state => {
+      if (state === "active") atualizarResultados();
+    });
+    return () => subscription.remove();
+  }, [atualizarResultados]);
   const [configurando, setConfigurando] = useState(false);
   const [estadoEnvio, setEstadoEnvio] = useState<{ owner: string; id: string; ativo: boolean }>();
   const estadoRevision = useRef(0);
@@ -60,17 +76,22 @@ export default function AutomaticReadingControl({ usinaId }: { usinaId: string }
   }, [usinaId, user?.id]));
   const envioAtivo = estadoEnvio?.owner === user?.id && estadoEnvio?.id === usinaId ? estadoEnvio.ativo : undefined;
   const resumo = summarizeReadingAutomation(unidades.data, usinaId, envioAtivo);
-  function abrirAcompanhamento() {
-    void IntentLauncher.startActivityAsync("android.intent.action.VIEW", {
-        packageName: isPreviewEnvironment ? "com.andradese.energy.gerador.preview" : "com.andradese.energy.gerador",
-        className: "br.com.andradeenergy.cemig.CemigBrowserActivity",
-        extra: { cemigReadingBrowser: true },
-      }).catch(() => Alert.alert(
-        "Envio autorizado",
-        "A leitura foi agendada, mas o navegador integrado não abriu. Confira os indicadores de envio.",
-      ));
+  // Mesmo fluxo do rateio: sempre pergunta se deseja acompanhar no navegador nativo ou seguir em segundo plano.
+  const podeAcompanhar = Number(Application.nativeBuildVersion ?? 0) >= (isPreviewEnvironment ? 15 : 29);
+  function escolherEnvio(leitura: LeituraRecebida, numero: string) {
+    Alert.alert("Deseja acompanhar?", `UC ${numero} · ${leitura.leitura_kwh} kWh\nO envio continua em segundo plano se você sair.`, [
+      { text: "Cancelar", style: "cancel" },
+      { text: "Em segundo plano", onPress: () => void enviarLeitura(leitura) },
+      { text: "Acompanhar", onPress: () => {
+        if (!podeAcompanhar) {
+          Alert.alert("Atualização necessária", "Instale a versão atualizada do Gerador para acompanhar a leitura no navegador integrado.");
+          return;
+        }
+        void enviarLeitura(leitura, true);
+      } },
+    ], { cancelable: true });
   }
-  async function enviarLeitura(leitura: LeituraRecebida) {
+  async function enviarLeitura(leitura: LeituraRecebida, acompanhar = false) {
     if (enviando) return;
     setEnviando(true);
     try {
@@ -80,25 +101,29 @@ export default function AutomaticReadingControl({ usinaId }: { usinaId: string }
       if (!fila.data.itens.some(item => item.id === leitura.id && item.unidade_id === leitura.unidade_id)) {
         throw new Error("Esta leitura não está mais disponível para envio.");
       }
-      const resultado = await IntentLauncher.startActivityAsync("android.intent.action.VIEW", {
+      const base = String(fila.config.baseURL ?? "").replace(/\/$/, "");
+      const resultado = await startReadingActivity({
         packageName: isPreviewEnvironment ? "com.andradese.energy.gerador.preview" : "com.andradese.energy.gerador",
         className: "br.com.andradeenergy.cemig.CemigBrowserActivity",
         extra: {
           autoleituraAutomationEnabled: true,
           autoleituraId: leitura.id,
+          cemigReadingWatch: acompanhar,
           rateioUsina: usinaId,
-          rateioApi: String(fila.config.baseURL ?? "").replace(/\/$/, ""),
+          rateioApi: base,
           rateioToken: sessao.token,
         },
       });
       if (resultado.resultCode !== IntentLauncher.ResultCode.Success) throw new Error("O Android não confirmou o agendamento.");
       setEscolhendo(false);
-      Alert.alert("Envio autorizado", "A leitura foi agendada.", [{ text: "Fechar", style: "cancel" }, { text: "Acompanhar", onPress: () => { abrirAcompanhamento(); } }]);
+      if (!(resultado.extra as { readingOutcome?: string } | undefined)?.readingOutcome) {
+        Alert.alert("Envio autorizado", "Se a Cemig pedir verificação, toque no aviso para continuar na mesma sessão. Confira o resultado no histórico.");
+      }
     } catch (error: any) {
       Alert.alert("Não foi possível autorizar o envio", error?.response?.data?.message ?? error?.message);
     } finally {
       setEnviando(false);
-      void filaAutorizada.refetch();
+      atualizarResultados();
     }
   }
 
@@ -112,12 +137,11 @@ export default function AutomaticReadingControl({ usinaId }: { usinaId: string }
       if (sessionUserId(sessao) !== user?.id) throw new Error("A sessão mudou. Abra esta tela novamente.");
       if (!sessao?.token || !unidade?.usina_id) throw new Error("Confirme a sessão e a usina selecionada.");
       const fila = ativar ? await api.get(`/clientes/autoleitura/fila/${encodeURIComponent(unidade.usina_id)}`) : null;
-      const result = await IntentLauncher.startActivityAsync("android.intent.action.VIEW", {
+      const result = await startReadingActivity({
         packageName: isPreviewEnvironment ? "com.andradese.energy.gerador.preview" : "com.andradese.energy.gerador",
         className: "br.com.andradeenergy.cemig.CemigBrowserActivity",
         extra: {
           autoleituraAutomationEnabled: ativar,
-          rateioAutomationSolver: ativar,
           rateioApi: String(fila?.config.baseURL ?? "").replace(/\/$/, ""),
           rateioToken: sessao.token,
           rateioUsina: unidade.usina_id,
@@ -171,10 +195,12 @@ export default function AutomaticReadingControl({ usinaId }: { usinaId: string }
       {protocolosVisiveis ? <View accessibilityLiveRegion="polite">
         {historico.isFetching ? <Text style={styles.summaryCaption}>Consultando protocolos…</Text>
           : historico.isError ? <Text style={styles.summaryCaption}>Não foi possível consultar os protocolos.</Text>
-          : historico.data?.some(item => item.protocolo_cemig) ? historico.data.filter(item => item.protocolo_cemig).map(item => <View key={item.id} style={styles.summaryMetric}>
+          : historico.data?.some(item => item.protocolo_cemig) ? <ScrollView nestedScrollEnabled showsVerticalScrollIndicator persistentScrollbar style={{maxHeight:Math.min(protocolRowHeight*5,screenHeight*0.6)}} contentContainerStyle={{gap:8}}>{historico.data.filter(item => item.protocolo_cemig).map(item => <View key={item.id} style={[styles.protocolRow,{height:protocolRowHeight}]}>
+            <Text numberOfLines={2} style={styles.summaryStatusText}>{item.cliente}</Text>
+            {item.apelido ? <Text numberOfLines={1} style={styles.summaryCaption}>{item.apelido}</Text> : null}
             <Text style={styles.summaryStatusText}>UC {item.numero} · Protocolo {item.protocolo_cemig}</Text>
             {item.estimativa_cemig != null ? <Text style={styles.summaryCaption}>Valor estimado da fatura Cemig: {Number(item.estimativa_cemig).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</Text> : null}
-          </View>) : <Text style={styles.summaryCaption}>Nenhum protocolo registrado.</Text>}
+          </View>)}</ScrollView> : <Text style={styles.summaryCaption}>Nenhum protocolo registrado.</Text>}
       </View> : null}
       <View style={styles.summaryStatus}>
         <Ionicons name={envioAtivo ? "checkmark-circle-outline" : "time-outline"} size={19} color="#FFFFFF" />
@@ -188,7 +214,7 @@ export default function AutomaticReadingControl({ usinaId }: { usinaId: string }
           </View>
           <Text style={styles.scope}>Todas as UCs rurais habilitadas desta usina · neste aparelho</Text>
           <View style={styles.actionArea}>
-            <Button title={configurando ? "Salvando…" : envioAtivo === true ? "Desativar envio automático" : "Ativar envio automático"} disabled={configurando} onPress={() => { if (envioAtivo === true) { void configurarEnvioAutomatico(false); return; } Alert.alert("Ativar envio automático?", "As leituras elegíveis serão enviadas em segundo plano. Se a Cemig solicitar verificação de login, será usado o saldo existente da integração.", [{ text: "Cancelar", style: "cancel" }, { text: "Ativar", onPress: () => void configurarEnvioAutomatico(true) }]); }} />
+            <Button title={configurando ? "Salvando…" : envioAtivo === true ? "Desativar envio automático" : "Ativar envio automático"} disabled={configurando} onPress={() => { if (envioAtivo === true) { void configurarEnvioAutomatico(false); return; } Alert.alert("Ativar envio automático?", "As leituras elegíveis serão enviadas em segundo plano. Se a Cemig pedir verificação, você receberá um aviso para resolver o CAPTCHA e entrar no portal. O app retomará o envio na mesma sessão.", [{ text: "Cancelar", style: "cancel" }, { text: "Ativar", onPress: () => void configurarEnvioAutomatico(true) }]); }} />
           </View>
           <View style={styles.actions}>
             <Button title="Autorizar e enviar" disabled={enviando} onPress={() => { setEscolhendo(!escolhendo); void filaAutorizada.refetch(); }} />
@@ -199,10 +225,7 @@ export default function AutomaticReadingControl({ usinaId }: { usinaId: string }
                 : filaAutorizada.data?.length ? filaAutorizada.data.map(leitura => {
                   const numero = leitura.unidades_consumidoras.numero;
                   const apelido = resumo.itens.find(item => item.id === leitura.unidade_id)?.apelido;
-                  return <TouchableOpacity key={leitura.id} accessibilityRole="button" style={styles.unitRow} disabled={enviando} onPress={() => Alert.alert("Enviar esta leitura?", `UC ${numero} · ${leitura.leitura_kwh} kWh`, [
-                    { text: "Cancelar", style: "cancel" },
-                    { text: "Enviar", onPress: () => void enviarLeitura(leitura) },
-                  ])}><View style={styles.unitIdentity}><Text style={styles.unitName}>{apelido ? `${apelido} · ` : ""}UC {numero}</Text><Text style={styles.explanation}>{leitura.leitura_kwh} kWh · prazo {leitura.data_programada.split("-").reverse().join("/")}</Text></View><Ionicons name="chevron-forward" size={20} color={Colors.primaryDark} /></TouchableOpacity>;
+                  return <TouchableOpacity key={leitura.id} accessibilityRole="button" style={styles.unitRow} disabled={enviando} onPress={() => escolherEnvio(leitura, numero)}><View style={styles.unitIdentity}><Text style={styles.unitName}>{apelido ? `${apelido} · ` : ""}UC {numero}</Text><Text style={styles.explanation}>{leitura.leitura_kwh} kWh · prazo {leitura.data_programada.split("-").reverse().join("/")}</Text></View><Ionicons name="chevron-forward" size={20} color={Colors.primaryDark} /></TouchableOpacity>;
                 }) : <Text style={styles.explanation}>Nenhuma leitura disponível para envio.</Text>}
             </> : null}
             <Button title="Envio manual" onPress={() => Alert.alert("Envio manual", "Abra a Cemig para selecionar a UC e informar a leitura.", [
@@ -213,6 +236,7 @@ export default function AutomaticReadingControl({ usinaId }: { usinaId: string }
         </Card></>;
 }
 const styles = StyleSheet.create({
+  protocolRow: {backgroundColor:"rgba(255,255,255,0.13)",borderRadius:12,padding:12,gap:6},
   summary: { borderRadius: Radius.xl, overflow: "hidden", gap: Spacing.md },
   summaryHeading: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
   summaryIcon: { backgroundColor: "rgba(255,255,255,0.16)", borderRadius: 14, padding: 10 },

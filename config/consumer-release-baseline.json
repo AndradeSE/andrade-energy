@@ -1,11 +1,11 @@
 {
   "description": "Base restaurada do Consumidor: Home com autoleitura rural, detalhes recolhidos, troca UC redonda, protecao da logo inicial e camera. Alterar apenas apos revisar a diferenca e homologar no Preview.",
   "files": {
-    "components/cliente/ClienteHome.tsx": "eff6401769bab23b7959a500b7eb1e6ccc0e4dd4a9899975c8d55eda5bec4777",
-    "components/cliente/ClienteHeader.tsx": "ed4eb25477b981c1b68a33fad1f6a8a2b0e8ce0fbcdae45a7b8ac5e36e00a7c8",
+    "components/cliente/ClienteHome.tsx": "cef69e66d762fbed5736b7b0ca147999839a400e48751d312ac52c1f0f81bcc6",
+    "components/cliente/ClienteHeader.tsx": "abe69e6dda4c512cf3e2705616f13b48315f04afbea8f3ee6f05f0d77bc44740",
     "components/navigation/ContractAccessGate.tsx": "db66abd7aac9f287ab428abe0963a82ef50226749efe57efc1657c713db80bf2",
     "components/cliente/EconomiaChart.tsx": "2d3cd3e162ddf252383c8a92a7bd946cda46c5d4833923f2bb32c7cde9ca06d2",
-    "app/autoleitura.tsx": "d5aa5936726a827dee70c37ecd52771105c10cc29a34a2e89173b2a52761f798",
+    "app/autoleitura.tsx": "1bafa74f568b2eb403950430b4e34662b4cefa3ee94f9443a13e0a1b8954333d",
     "app/clientes/faturas-anexadas.tsx": "f263507ec1c2d60ac4ea5b3d6630d23d42a2e500a272c6e715230ee9f72c1950"
   }
 }

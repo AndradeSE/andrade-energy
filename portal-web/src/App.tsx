@@ -3207,7 +3207,7 @@ function PortalHome({
 
   useEffect(() => {
     setActiveSection((current) => {
-      if (isCommercialWorkspace && !["Gestão comercial", "Empresas", "Geradores", "Colaboradores", "Aplicativos", "Tutoriais da web", "Perfil", "Configurações"].includes(current)) return "Gestão comercial";
+      if (isCommercialWorkspace && !["Gestão comercial", "Empresas", "Geradores", "Colaboradores", "Aplicativos", "Perfil", "Configurações"].includes(current)) return "Gestão comercial";
       if (!isCommercialWorkspace && ["Gestão comercial", "Geradores"].includes(current)) return "Visão geral";
       return current;
     });
@@ -3399,7 +3399,7 @@ function PortalHome({
         ? [
             { label: "Gestão comercial", items: ["Gestão comercial", "Empresas", "Geradores", ...(canManageTeam ? ["Colaboradores"] : []), "Aplicativos"] },
             { label: "Conta", items: ["Configurações"] },
-            { label: "Ambiente", items: ["Alternar ambiente", "Tutoriais da web"] },
+            { label: "Ambiente", items: ["Alternar ambiente"] },
           ]
       : [
           { label: "Painel", items: ["Visão geral"] },
@@ -3420,7 +3420,7 @@ function PortalHome({
             ],
           },
           ...(session.usuario?.perfil === "ADMIN"
-            ? [{ label: "Administração", items: workspace === "COMERCIAL" ? ["Gestão comercial", "Geradores", "Alternar ambiente", "Tutoriais da web"] : ["Alternar ambiente", "Tutoriais da web"] }]
+            ? [{ label: "Administração", items: workspace === "COMERCIAL" ? ["Gestão comercial", "Geradores", "Alternar ambiente"] : ["Alternar ambiente"] }]
             : []),
           { label: "Conta", items: [...(canManageTeam ? ["Colaboradores"] : []), ...(!isCollaborator ? ["Meu plano", "Minha marca"] : []), "Aplicativos", "Configurações"] },
         ]
@@ -3430,8 +3430,8 @@ function PortalHome({
             label: "Minha energia",
             items: ["Minha unidade", "Faturas", "Contas de luz", "Contratos"],
           },
-          { label: "Conta", items: ["Tutoriais da web", "Aplicativos", "Perfil", "Configurações"] },
-        ]).map((group) => ({ ...group, items: group.items.filter(item => item !== "Tutoriais da web" && hasSectionPermission(item)) }));
+          { label: "Conta", items: ["Aplicativos", "Perfil", "Configurações"] },
+        ]).map((group) => ({ ...group, items: group.items.filter(item => hasSectionPermission(item)) }));
   const globalSearchOptions = menuGroups.flatMap((group) => group.items).filter((item) => item !== "Alternar ambiente");
   const solarSections = contractOnboardingBlocked ? ["Contratos", "Perfil", "Configurações"] : [...globalSearchOptions, "Perfil", ...(type === "GERADOR" && !isCommercialWorkspace && hasSectionPermission("Usinas") ? ["Usinas"] : [])];
   async function runSolarFlow(flow: SolarFlow): Promise<string> {
@@ -3491,8 +3491,7 @@ function PortalHome({
     Faturas: "▤", "Contas de luz": "▥", Contratos: "▣", Financeiro: "R$",
     Carteira: "◈", Colaboradores: "♧", Aplicativos: "▦", Configurações: "⚙",
     Geradores: "☀", Empresas: "◇", "Gestão comercial": "⌂", "Meu plano": "◉",
-    "Minha marca": "✦", "Alternar ambiente": "⇄", "Tutoriais da web": "▶",
-    Perfil: "♙", Economia: "↯", "Minha unidade": "ϟ", Usinas: "☀",
+    "Minha marca": "✦", "Alternar ambiente": "⇄", Perfil: "♙", Economia: "↯", "Minha unidade": "ϟ", Usinas: "☀",
   };
   function submitGlobalSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -4008,8 +4007,6 @@ function PortalHome({
             <FinancialOverviewPanel token={session.token} records={visibleData} loading={sectionLoading} error={sectionError} onStartPdfBilling={() => { setActiveSection("Faturas"); setActionOpen(true); }} onStartManualBilling={() => setManualBillingOpen(true)} onConfigureAutomaticBilling={() => void openAutomaticBilling()} onOpenInvoices={() => setActiveSection("Faturas")} />
           ) : activeSection === "Operação" && session.token ? (
             <OperationPanel token={session.token} onOpen={(record) => setSelectedRecord(record)} />
-          ) : activeSection === "Tutoriais da web" ? (
-            <section className="section-workspace"><span className="section-label">CENTRAL DE AJUDA</span><h2>Tutoriais da web</h2><p>Aprenda as funções do portal no ambiente correspondente ao seu perfil.</p><TutorialCenter profile={type} defaultOpen /></section>
           ) : activeSection === "Perfil" && session.token ? (
             <>{type === "GERADOR" && session.usuario?.perfil === "ADMIN" ? <div className="profile-workspace-switch"><span><small>AMBIENTE ADMINISTRATIVO</small><strong>{workspace === "COMERCIAL" ? "Gestão Comercial" : "Gestão de Usinas"}</strong></span><button onClick={() => onChangeWorkspace(workspace === "COMERCIAL" ? "USINAS" : "COMERCIAL")}>Alternar para {workspace === "COMERCIAL" ? "Gestão de Usinas" : "Gestão Comercial"}</button><button onClick={() => onChangeWorkspace(null)}>Escolher ambiente</button></div> : null}<ProfilePanel key={refreshKey} type={type} token={session.token} fallback={session.usuario} /></>
           ) : activeSection === "Configurações" ? (
@@ -4178,38 +4175,6 @@ function OperationPanel({ token, onOpen }: { token: string; onOpen: (record: Web
     {(summary?.alertas ?? []).length ? <section className="operation-alerts"><strong>Pendências antes do fechamento</strong>{summary.alertas.map((alert: string) => <p key={alert}>• {alert}</p>)}</section> : null}
     <section className="section-workspace"><span className="section-label">USINAS NESTA COMPETÊNCIA</span><div className="operation-plants">{records.length ? records.map((item: any) => <button key={item.id} onClick={() => onOpen(item)}><span><strong>{item.usinas?.nome ?? "Usina"}</strong><small>{power(item.energia_gerada)} gerados · {power(item.energia_alocada)} alocados</small></span><b>{Number(item.ocupacao ?? 0).toFixed(1)}%</b></button>) : <div className="data-state">Nenhuma usina processada nesta competência.</div>}</div></section>
   </div>;
-}
-
-function TutorialCenter({ profile, defaultOpen = false }: { profile: AccessType; defaultOpen?: boolean }) {
-  const generator = profile === "GERADOR";
-  const [tutorialSearch, setTutorialSearch] = useState("");
-  const normalizedSearch = tutorialSearch.trim().toLocaleLowerCase("pt-BR");
-  const tutorials = generator ? [
-    { file: "web-gerador-convite-e-uc", title: "Do convite ao cadastro da UC", detail: "Convite, aceite, conta vinculada, alocação e desconto" },
-    { file: "web-gerador-recebimento-automatico", title: "Ativar recebimento automático", detail: "UC, endereço exclusivo e encaminhamento de e-mail" },
-    { file: "web-gerador-faturamento", title: "Faturar pela conta de energia", detail: "Importação, revisão, documentos e pagamento" },
-    { file: "web-gerador-multiempresa-e-marca", title: "Multiempresa e identidade própria", detail: "Novo ambiente, plano, logo e cores" },
-  ] : [
-    { file: "web-consumidor-conta-vinculada", title: "Vincular uma conta ao CPF", detail: "Envio do PDF, análise e disponibilidade para o gerador" },
-    { file: "web-consumidor-fatura-e-pagamento", title: "Entender e pagar a fatura", detail: "Composição unificada, economia, Pix e boleto" },
-  ];
-  const visibleTutorials = tutorials.filter((tutorial) => !normalizedSearch || `${tutorial.title} ${tutorial.detail}`.toLocaleLowerCase("pt-BR").includes(normalizedSearch));
-  return (
-    <details className="tutorial-center" open={defaultOpen || undefined}>
-      <summary><span>▶</span><strong>Tutoriais da web — {generator ? "Gerador" : "Consumidor"}</strong><small>Vídeos curtos separados por função</small></summary>
-      <label className="tutorial-search"><span>Buscar tutorial</span><div><Icon name="search" /><input type="search" value={tutorialSearch} onChange={(event) => setTutorialSearch(event.target.value)} placeholder="Digite uma função ou assunto" /></div></label>
-      <div className="tutorial-video-grid">
-        {visibleTutorials.map((tutorial) => <article className="tutorial-profile-video" key={tutorial.file}>
-          <div><b>{generator ? "G" : "C"}</b><span><strong>{tutorial.title}</strong><small>{tutorial.detail}</small></span></div>
-          <video controls playsInline preload="metadata" poster={`/tutorials/${tutorial.file}.png`}>
-            <source src={`/tutorials/${tutorial.file}.mp4`} type="video/mp4" />
-            Seu navegador não oferece suporte a vídeos MP4.
-          </video>
-        </article>)}
-        {!visibleTutorials.length ? <p className="tutorial-empty">Nenhum tutorial encontrado.</p> : null}
-      </div>
-    </details>
-  );
 }
 
 function PortalApp() {

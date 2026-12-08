@@ -4,8 +4,9 @@ const path=require('node:path');
 function configureManifest(m,enabled,permissions=[]){
   const app=m.application[0];app.activity??=[];app.service??=[];
   const activity='br.com.andradeenergy.cemig.CemigBrowserActivity';
+  const verification='br.com.andradeenergy.cemig.CemigReadingVerificationActivity';
   const service='br.com.andradeenergy.cemig.CemigBrowserService';
-  app.activity=app.activity.filter(a=>a.$?.['android:name']!==activity);
+  app.activity=app.activity.filter(a=>![activity,verification].includes(a.$?.['android:name']));
   app.service=app.service.filter(a=>a.$?.['android:name']!==service);
   app.provider=(app.provider??[]).filter(p=>p.$?.['android:authorities']!=='${applicationId}.cemig.preview.files');
   if(!enabled){
@@ -19,6 +20,7 @@ function configureManifest(m,enabled,permissions=[]){
    if(!m['uses-permission'].some(p=>p.$?.['android:name']===permission))m['uses-permission'].push({$:{'android:name':permission}});
   }
   app.activity.push({$:{'android:name':activity,'android:exported':'false','android:launchMode':'singleTask','android:windowSoftInputMode':'adjustResize','android:theme':'@android:style/Theme.Material.Light.NoActionBar','android:configChanges':'orientation|screenSize|keyboardHidden'}});
+  app.activity.push({$:{'android:name':verification,'android:exported':'false','android:windowSoftInputMode':'adjustResize','android:theme':'@android:style/Theme.Material.Light.NoActionBar'}});
   app.service.push({$:{'android:name':service,'android:exported':'false','android:foregroundServiceType':'dataSync','android:stopWithTask':'false'}});
   app.service=app.service.filter(s=>s.$?.['android:name']!=='androidx.work.impl.foreground.SystemForegroundService');
   app.service.push({$:{'android:name':'androidx.work.impl.foreground.SystemForegroundService','android:foregroundServiceType':'dataSync','tools:node':'merge'}});

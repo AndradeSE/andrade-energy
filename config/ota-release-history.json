@@ -1,5 +1,275 @@
 [
   {
+    "numero": "OTA 20261208-060341",
+    "data": "08/12/2026",
+    "variant": "gerador",
+    "audience": "clients",
+    "melhorias": [
+      "Autorizar e enviar passa a enviar somente a competência conferida"
+    ]
+  },
+  {
+    "numero": "OTA 20261208-002818",
+    "data": "08/12/2026",
+    "variant": "gerador",
+    "audience": "internal",
+    "melhorias": [
+      "Autorizar e enviar grava o modo AUTORIZADO (flags do navegador Cemig do Preview)"
+    ]
+  },
+  {
+    "numero": "OTA 20261208-002336",
+    "data": "08/12/2026",
+    "variant": "gerador",
+    "audience": "internal",
+    "melhorias": [
+      "Autorizar e enviar grava o modo AUTORIZADO com a competência conferida"
+    ]
+  },
+  {
+    "numero": "OTA 20261207-231752",
+    "data": "07/12/2026",
+    "variant": "consumidor",
+    "audience": "clients",
+    "melhorias": [
+      "Janela de leitura: abre 5 dias antes e fecha 1 dia antes da proxima leitura"
+    ]
+  },
+  {
+    "numero": "OTA 20261204-061329",
+    "data": "04/12/2026",
+    "variant": "gerador",
+    "audience": "clients",
+    "melhorias": [
+      "Solar: corrigido informar leitura para abrir Envio de leituras da usina"
+    ]
+  },
+  {
+    "numero": "OTA 20261204-060724",
+    "data": "04/12/2026",
+    "variant": "gerador",
+    "audience": "internal",
+    "melhorias": [
+      "Solar: informar leitura abre diretamente o painel Envio de leituras da usina"
+    ]
+  },
+  {
+    "numero": "OTA 20261203-235155",
+    "data": "03/12/2026",
+    "variant": "consumidor",
+    "audience": "clients",
+    "melhorias": [
+      "Leitura: acesso pela Home somente no período; histórico sempre disponível; Solar alinhada"
+    ]
+  },
+  {
+    "numero": "OTA 20261203-234648",
+    "data": "03/12/2026",
+    "variant": "consumidor",
+    "audience": "internal",
+    "melhorias": [
+      "Leitura: bloquear acesso na Home fora do prazo e alinhar Solar ao histórico"
+    ]
+  },
+  {
+    "numero": "OTA 20261203-222533",
+    "data": "03/12/2026",
+    "variant": "consumidor",
+    "audience": "clients",
+    "melhorias": [
+      "Home e envio de leitura compartilham texto e estado do protocolo"
+    ]
+  },
+  {
+    "numero": "OTA 20261203-215050",
+    "data": "03/12/2026",
+    "variant": "gerador",
+    "audience": "clients",
+    "melhorias": [
+      "Ancora no indicador e autorizacao direta com escolha de acompanhamento"
+    ]
+  },
+  {
+    "numero": "OTA 20261203-215027",
+    "data": "03/12/2026",
+    "variant": "gerador",
+    "audience": "internal",
+    "melhorias": [
+      "Configura ancora dentro do indicador e deixa apenas envio Cemig abaixo"
+    ]
+  },
+  {
+    "numero": "OTA 20261203-214754",
+    "data": "03/12/2026",
+    "variant": "gerador",
+    "audience": "internal",
+    "melhorias": [
+      "Autorizacao direta como leituras e fechamento sem competencia futura"
+    ]
+  },
+  {
+    "numero": "OTA 20261203-214114",
+    "data": "03/12/2026",
+    "variant": "gerador",
+    "audience": "internal",
+    "melhorias": [
+      "Valida rateio sem blocos ocultos montados e painel de envio integrado"
+    ]
+  },
+  {
+    "numero": "OTA 20261203-213933",
+    "data": "03/12/2026",
+    "variant": "consumidor",
+    "audience": "clients",
+    "melhorias": [
+      "Leitura enviada na Home, estimativa Cemig junto ao protocolo e prazo da fatura de cadastro"
+    ]
+  },
+  {
+    "numero": "OTA 20261203-213415",
+    "data": "03/12/2026",
+    "variant": "consumidor",
+    "audience": "internal",
+    "melhorias": [
+      "Corrige texto de leitura enviada e estimativa no runtime PDF do Consumidor Preview"
+    ]
+  },
+  {
+    "numero": "OTA 20261203-212536",
+    "data": "03/12/2026",
+    "variant": "consumidor",
+    "audience": "internal",
+    "melhorias": [
+      "Confere leitura enviada, estimativa Cemig no protocolo e prazo da fatura de cadastro"
+    ]
+  },
+  {
+    "numero": "OTA 20261203-212415",
+    "data": "03/12/2026",
+    "variant": "gerador",
+    "audience": "clients",
+    "melhorias": [
+      "Estabiliza rolagem do rateio sem manter blocos ocultos montados"
+    ]
+  },
+  {
+    "numero": "OTA 20261203-211949",
+    "data": "03/12/2026",
+    "variant": "gerador",
+    "audience": "clients",
+    "melhorias": [
+      "Desmonta blocos ocultos do rateio para estabilizar a rolagem Android"
+    ]
+  },
+  {
+    "numero": "OTA 20261203-211419",
+    "data": "03/12/2026",
+    "variant": "gerador",
+    "audience": "clients",
+    "melhorias": [
+      "Agrupa acesso e envio Cemig, remove sombras do painel e identifica demanda estimada"
+    ]
+  },
+  {
+    "numero": "OTA 20261203-210615",
+    "data": "03/12/2026",
+    "variant": "gerador",
+    "audience": "clients",
+    "melhorias": [
+      "Rateio igual as leituras: indicadores agrupados, explicacoes no icone e rolagem estavel"
+    ]
+  },
+  {
+    "numero": "OTA 20261203-210420",
+    "data": "03/12/2026",
+    "variant": "gerador",
+    "audience": "clients",
+    "melhorias": [
+      "Rateio no padrao das leituras com indicadores agrupados, tres acoes e rolagem sem recorte"
+    ]
+  },
+  {
+    "numero": "OTA 20261203-205628",
+    "data": "03/12/2026",
+    "variant": "gerador",
+    "audience": "clients",
+    "melhorias": [
+      "Painel compacto do rateio, espaco entre acoes e escolha de acompanhamento nativo"
+    ]
+  },
+  {
+    "numero": "OTA 20261203-204616",
+    "data": "03/12/2026",
+    "variant": "gerador",
+    "audience": "clients",
+    "melhorias": [
+      "Novo painel de envio do rateio com cards explicativos e controles estaticos"
+    ]
+  },
+  {
+    "numero": "OTA 20261203-204120",
+    "data": "03/12/2026",
+    "variant": "gerador",
+    "audience": "clients",
+    "melhorias": [
+      "Remove camada animada dos botoes de rateio durante bloqueio e rolagem"
+    ]
+  },
+  {
+    "numero": "OTA 20261203-202829",
+    "data": "03/12/2026",
+    "variant": "gerador",
+    "audience": "clients",
+    "melhorias": [
+      "Estabiliza desenho dos botoes bloqueados no rateio sem transparencia"
+    ]
+  },
+  {
+    "numero": "OTA 20261203-185257",
+    "data": "03/12/2026",
+    "variant": "gerador",
+    "audience": "clients",
+    "melhorias": [
+      "Atualiza fila e protocolos ao retornar do envio de leitura"
+    ]
+  },
+  {
+    "numero": "OTA 20261203-161358",
+    "data": "03/12/2026",
+    "variant": "gerador",
+    "audience": "clients",
+    "melhorias": [
+      "Estabiliza consulta do cofre e carregamento do rateio"
+    ]
+  },
+  {
+    "numero": "OTA 20261203-151936",
+    "data": "03/12/2026",
+    "variant": "gerador",
+    "audience": "clients",
+    "melhorias": [
+      "Corrige autorização direta de leituras e acompanhamento da sessão Cemig"
+    ]
+  },
+  {
+    "numero": "OTA 20261202-121347",
+    "data": "02/12/2026",
+    "variant": "gerador",
+    "audience": "clients",
+    "melhorias": [
+      "Envio de leituras em Operação, indicadores e atalho na Home"
+    ]
+  },
+  {
+    "numero": "OTA 20261202-120537",
+    "data": "02/12/2026",
+    "variant": "gerador",
+    "audience": "internal",
+    "melhorias": [
+      "Envio de leituras em Operação, atalho na Home e indicadores da usina"
+    ]
+  },
+  {
     "numero": "OTA 20261124-153134",
     "data": "24/11/2026",
     "variant": "gerador",
@@ -2907,16 +3177,6 @@
     ]
   },
   {
-    "numero": "APK 20261027-browser-preview",
-    "data": "27/10/2026",
-    "variant": "gerador",
-    "audience": "internal",
-    "melhorias": [
-      "Protótipo de navegador Cemig integrado com notificação, retomada da mesma sessão e limite de 10 minutos. Login manual; sem anexo ou protocolo automático.",
-      "Voz da Solar preservada no novo runtime e orientação sobre os limites do protótipo."
-    ]
-  },
-  {
     "numero": "OTA 20261027-110438",
     "data": "27/10/2026",
     "variant": "gerador",
@@ -3705,6 +3965,16 @@
       "Menu lateral padronizado pela esquerda.",
       "Mostrar Solar no acesso rápido aparece somente quando o flutuante está oculto.",
       "Avisos formais de faturas vencidas no aplicativo e por e-mail, com orientação para desconsiderar se já pago."
+    ]
+  },
+  {
+    "numero": "APK 20261027-browser-preview",
+    "data": "27/10/2026",
+    "variant": "gerador",
+    "audience": "internal",
+    "melhorias": [
+      "Protótipo de navegador Cemig integrado com notificação, retomada da mesma sessão e limite de 10 minutos. Login manual; sem anexo ou protocolo automático.",
+      "Voz da Solar preservada no novo runtime e orientação sobre os limites do protótipo."
     ]
   }
 ]

@@ -588,7 +588,6 @@ function RootNavigator() {
           }}
         />
         <Stack.Screen name="geradores/gestao" options={{ headerShown: false }} />
-        <Stack.Screen name="tutoriais" options={{ headerShown: false }} />
         <Stack.Screen name="sobre" options={{ headerShown: false }} />
         <Stack.Screen name="configuracoes-assistente" options={{ headerShown: false }} />
         <Stack.Screen name="geradores/convidar" options={{ headerShown: false }} />

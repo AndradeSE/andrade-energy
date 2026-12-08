@@ -257,7 +257,7 @@ class CemigBrowserService : Service() {
                             "\"LOGIN_ENVIADO\""->{savedAccess=null;progress="Login enviado. Aguardando confirmação do portal."}
                             "\"ABRINDO_SENHA\""->progress="Usuário conferido. Abrindo formulário de senha."
                             "\"FORMULARIO\""->progress="Acesso recuperado. Aguardando formulário oficial de login ficar disponível."
-                            "\"CAPTCHA\""->{progress=loginNotice?:if(solverBusy)"Resolvendo a verificação na mesma sessão…" else "Acesso preenchido. Aguardando a verificação nesta sessão.";if(solverAllowed&&!solverRequested)solveCaptcha()}
+                            "\"CAPTCHA\""->{progress=loginNotice?:if(solverBusy)"Resolvendo a verificação na mesma sessão…" else "Acesso preenchido. Aguardando a verificação nesta sessão.";if(!solverRequested)solveCaptcha()}
                             "\"VERIFICACAO_EXPIRADA\""->progress="A verificação expirou; nenhuma tentativa será repetida automaticamente."
                         }
                     }
