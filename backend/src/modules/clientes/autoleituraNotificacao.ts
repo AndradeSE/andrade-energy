@@ -6,6 +6,7 @@ const avisos = {
   ENVIADA: { titulo: "Leitura confirmada pela Cemig", detalhe: "O protocolo está disponível no histórico da unidade." },
   RECUSADA: { titulo: "Leitura recusada pela Cemig", detalhe: "Consulte o histórico da unidade para conferir o retorno." },
   EM_REVISAO: { titulo: "Envio da leitura precisa de revisão", detalhe: "O recebimento pela Cemig ainda não foi confirmado. Confira o histórico antes de tentar novamente." },
+  NAO_ENVIADA: { titulo: "Leitura não enviada no prazo", detalhe: "O prazo da Cemig terminou antes do envio. A fatura virá pela leitura da Cemig ou por estimativa." },
 } as const;
 
 export async function notificarAutoleitura(
