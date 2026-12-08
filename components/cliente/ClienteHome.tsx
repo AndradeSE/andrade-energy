@@ -152,9 +152,8 @@ export default function ClienteHome() {
   const resumoDoMesDisponivel = invoiceReferencePeriod(data.ultimaFatura?.competencia) === periodoAtual;
   const faturasDoMes = unidadeSelecionada?.numero ? (faturas.data ?? [])
     .filter(fatura => invoiceReferencePeriod(fatura.referencia) === periodoAtual)
-    .map(fatura => ({ fatura, status: invoiceDisplayStatus(fatura) }))
-    .filter(({ status }) => status.variant !== "info") : [];
-  const faturaDoMes = faturasDoMes.find(({ status }) => !status.paga) ?? faturasDoMes[0];
+    .map(fatura => ({ fatura, status: invoiceDisplayStatus(fatura) })) : [];
+  const faturaDoMes = faturasDoMes.find(({ status }) => status.label === "Em aberto" || status.label === "Vencida");
   const valorFatura = faturaDoMes?.fatura.valor_total_unificado ?? faturaDoMes?.fatura.valor_total;
   const valorFaturaDisponivel = valorFatura != null && valorFatura !== "" && Number.isFinite(Number(valorFatura));
   const energia = (valor: number) =>
@@ -199,30 +198,27 @@ export default function ClienteHome() {
       >
         <View style={styles.overviewHero}>
           <IndicatorGradient radius={Radius.xl} />
-          <Text style={styles.overviewEyebrow}>FATURA DO MÊS · {competenciaAtual}</Text>
           {faturaDoMes ? (
-            <TouchableOpacity
-              accessibilityRole="button"
-              onPress={() => router.push(`/faturas/${faturaDoMes.fatura.id}`)}
-              activeOpacity={0.82}
-              style={styles.invoiceSummaryRow}
-            >
-              <Text style={[styles.overviewValue, styles.invoiceSummaryValue]} numberOfLines={1} adjustsFontSizeToFit>
-                {valorFaturaDisponivel ? moeda(Number(valorFatura)) : "Valor indisponível"}
-              </Text>
-              <Text style={[styles.invoiceSummaryStatus, faturaDoMes.status.paga ? styles.invoiceSummaryPaid : styles.invoiceSummaryOpen]}>
-                {faturaDoMes.status.label}
-              </Text>
-              <Ionicons name="chevron-forward" size={17} color="#CDEBDE" />
-            </TouchableOpacity>
-          ) : (
-            <Text style={styles.overviewCaption}>
-              {faturas.isLoading ? "Consultando fatura…" : faturas.isError
-                ? "Não foi possível consultar a fatura."
-                : "Nenhuma fatura emitida nesta competência."}
-            </Text>
-          )}
-          <View style={styles.monthSummary}>
+            <>
+              <Text style={styles.overviewEyebrow}>FATURA DO MÊS · {competenciaAtual}</Text>
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityHint="Abre os detalhes desta fatura"
+                onPress={() => router.push(`/faturas/${faturaDoMes.fatura.id}`)}
+                activeOpacity={0.82}
+                style={styles.invoiceSummaryRow}
+              >
+                <Text style={[styles.overviewValue, styles.invoiceSummaryValue]} numberOfLines={1} adjustsFontSizeToFit>
+                  {valorFaturaDisponivel ? moeda(Number(valorFatura)) : "Valor indisponível"}
+                </Text>
+                <Text style={[styles.invoiceSummaryStatus, faturaDoMes.status.vencida ? styles.invoiceSummaryOverdue : styles.invoiceSummaryOpen]}>
+                  {faturaDoMes.status.label}
+                </Text>
+                <Ionicons name="chevron-forward" size={17} color="#CDEBDE" />
+              </TouchableOpacity>
+            </>
+          ) : faturas.isError ? <Text style={styles.overviewCaption}>Não foi possível consultar a fatura.</Text> : null}
+          <View style={faturaDoMes ? styles.monthSummary : styles.monthSummaryWithoutInvoice}>
             <Text style={styles.overviewEyebrow}>RESUMO DO MÊS</Text>
             {resumoDoMesDisponivel ? <View style={styles.monthSummaryRow}>
               <Text style={styles.monthSavingText}>{moeda(economiaMes)} de economia</Text>
@@ -429,9 +425,10 @@ const styles = StyleSheet.create({
   invoiceSummaryRow: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
   invoiceSummaryValue: { flex: 1, minWidth: 0 },
   invoiceSummaryStatus: { borderRadius: Radius.round, paddingHorizontal: Spacing.sm, paddingVertical: 4, fontWeight: "800" },
-  invoiceSummaryPaid: { color: "#065F46", backgroundColor: "#A7F3D0" },
+  invoiceSummaryOverdue: { color: "#7F1D1D", backgroundColor: "#FECACA" },
   invoiceSummaryOpen: { color: "#78350F", backgroundColor: "#FDE68A" },
   monthSummary: { marginTop: Spacing.md, paddingTop: Spacing.sm, borderTopWidth: 1, borderTopColor: "#FFFFFF40", gap: 6 },
+  monthSummaryWithoutInvoice: { gap: 6 },
   monthSummaryRow: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: Spacing.xs },
   accumulatedSaving: { marginTop: Spacing.sm, flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: Spacing.xs },
   overviewEyebrow: {
