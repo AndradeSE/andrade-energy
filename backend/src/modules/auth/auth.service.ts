@@ -752,7 +752,7 @@ export async function reenviarVerificacaoDeCadastro(emailInformado: unknown) {
   return { ...respostaPadrao, emailEnviado };
 }
 
-export async function solicitarRecuperacaoSenha(emailInformado: unknown, tipoInformado?: unknown) {
+export async function solicitarRecuperacaoSenha(emailInformado: unknown, tipoInformado?: unknown, origemInformada?: unknown) {
   const email = emailNormalizado(emailInformado);
   const tipo = String(tipoInformado ?? "").toUpperCase();
   const resposta = { message: "Se existir uma conta com esse e-mail, enviaremos as orientações para redefinir a senha.", emailEnviado: false };
@@ -778,7 +778,12 @@ export async function solicitarRecuperacaoSenha(emailInformado: unknown, tipoInf
   if (tokenError) throw tokenError;
 
   const scheme = appScheme(String(tipoInformado).toUpperCase() === "GERADOR" ? "gerador" : "consumidor");
-  const link = `${scheme}://redefinir-senha?token=${encodeURIComponent(token)}`;
+  // Pedido feito no portal: o link abre a página do site, que funciona em
+  // qualquer navegador. Pedido feito no app: o link abre o próprio app.
+  const portalUrl = String(process.env.PORTAL_WEB_URL ?? "https://www.andradeenergy.com.br").replace(/\/$/, "");
+  const link = String(origemInformada ?? "").toUpperCase() === "WEB"
+    ? `${portalUrl}/redefinir-senha?token=${encodeURIComponent(token)}`
+    : `${scheme}://redefinir-senha?token=${encodeURIComponent(token)}`;
   const emailEnviado = await enviarEmailTransacional({
     empresaId: usuario.empresa_id,
     destinatario: usuario.email,
