@@ -1,14 +1,14 @@
 import { createHash } from "node:crypto";
 import { GetObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
-import { Client } from "pg";
+import { criarClienteNeon } from "./neonClient";
 import { neonProductionConnection } from "./neonSnapshotRuntime";
 import { neonStorageConnection, reserveDocumentsBucket } from "./neonStorageRuntime";
 import type { MirroredObject } from "./neonStorageSnapshot";
 
 /** Exercise the private PDF URL flow without logging document paths or signed URLs. */
 export async function verifyNeonPrivateDocument(env: NodeJS.ProcessEnv) {
-  const client = new Client(neonProductionConnection(env));
+  const client = criarClienteNeon(neonProductionConnection(env));
   const storage = new S3Client(neonStorageConnection(env));
   try {
     await client.connect();
