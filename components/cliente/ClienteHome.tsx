@@ -31,6 +31,7 @@ import { buscarCliente, listarMinhasUnidades } from "../../services/clientes.ser
 import { obterRecebimentoFaturas } from "../../services/recebimento-faturas.service";
 import { invoiceDisplayStatus } from "../../services/invoice-display-status";
 import { invoiceReferencePeriod } from "../../utils/uc-energy-balance";
+import { listarChamadosDaUnidade } from "../../services/falta-energia.service";
 
 export default function ClienteHome() {
   const { logout, user, unidadeSelecionada } = useAuth();
@@ -43,6 +44,19 @@ export default function ClienteHome() {
   const [recebimentoAtivo, setRecebimentoAtivo] = useState(false);
   const [unidadeRecebimentoId, setUnidadeRecebimentoId] = useState("");
   const [unidadeComAutoleitura, setUnidadeComAutoleitura] = useState("");
+  const [unidadeComChamados, setUnidadeComChamados] = useState("");
+  const unidadeAtualId = unidadeSelecionada?.id;
+  useEffect(() => {
+    setUnidadeComChamados("");
+    if (!unidadeAtualId) return;
+    const controller = new AbortController();
+    void listarChamadosDaUnidade(unidadeAtualId, controller.signal)
+      .then(data => {
+        if (!controller.signal.aborted && data.habilitado) setUnidadeComChamados(unidadeAtualId);
+      })
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, [unidadeAtualId, user?.id]);
   const leituraDisponivel = !!unidadeSelecionada &&
     (unidadeComAutoleitura === unidadeSelecionada.id ||
       (unidadeSelecionada.status === "ATIVA" && unidadeSelecionada.autoleitura_rural_ativa === true));
@@ -234,6 +248,9 @@ export default function ClienteHome() {
         <View style={styles.quickHeader}>
           <Text style={styles.quickTitle}>Acesso rápido</Text>
         </View>
+        {unidadeAtualId && unidadeComChamados === unidadeAtualId ? (
+          <Button title="Estou sem luz" onPress={() => router.push("/estou-sem-luz")} />
+        ) : null}
         {unidadeSelecionada && (unidadeComAutoleitura === unidadeSelecionada.id || (unidadeSelecionada.status === "ATIVA" && unidadeSelecionada.autoleitura_rural_ativa === true)) ? (
           <View style={{ marginBottom: Spacing.md }}><Button
             title="Informar leitura do medidor"
