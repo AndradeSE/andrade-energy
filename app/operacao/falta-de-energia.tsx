@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { useFocusEffect } from "expo-router";
-import { Platform, Text } from "react-native";
+import { Platform, Text, View } from "react-native";
 import Constants from "expo-constants";
 import * as Application from "expo-application";
 import { startActivityAsync } from "expo-intent-launcher";
@@ -48,9 +48,11 @@ export default function FaltaDeEnergiaGerador() {
       {!usinaId || !permitido ? <Text style={{ color: Colors.text }}>Selecione uma usina com acesso autorizado.</Text> : <>
         <Card>
           <Text accessibilityRole="header" style={{ color: Colors.text, fontWeight: "700", marginBottom: Spacing.sm }}>Acesso Cemig</Text>
-          <CemigCredentialVault key={usinaId} usinaId={usinaId} onConfigured={() => undefined} />
-          {Platform.OS === "android" && Constants.expoConfig?.extra?.testeFaltaEnergia === true ?
-            <Button title="Conferir na Cemig sem envio" onPress={() => void abrirConferencia()} /> : null}
+          <View style={{ gap: Spacing.md }}>
+            <CemigCredentialVault key={usinaId} usinaId={usinaId} onConfigured={() => undefined} />
+            {Platform.OS === "android" && Constants.expoConfig?.extra?.testeFaltaEnergia === true ?
+              <Button title="Conferir na Cemig sem envio" onPress={() => void abrirConferencia()} /> : null}
+          </View>
         </Card>
         {erro ? <Text accessibilityRole="alert" style={{ color: Colors.danger }}>{erro}</Text> : null}
         {!erro && !chamados ? <Text style={{ color: Colors.text }}>Consultando chamados…</Text> : null}
