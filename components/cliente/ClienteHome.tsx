@@ -4,7 +4,6 @@ import { TouchableOpacity } from "../assistant/AssistantNativeControls";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import Constants from "expo-constants";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useDashboard } from "../../hooks/useDashboard";
@@ -211,7 +210,7 @@ export default function ClienteHome() {
         }
         contentContainerStyle={styles.content}
       >
-        {unidadeAtualId && (unidadeComChamados === unidadeAtualId || Constants.expoConfig?.extra?.testeFaltaEnergia === true) ? (
+        {unidadeAtualId && unidadeComChamados === unidadeAtualId ? (
           <TouchableOpacity
             accessibilityRole="button"
             accessibilityLabel="Está sem luz? Acione a Cemig por aqui"
