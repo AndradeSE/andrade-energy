@@ -10,6 +10,21 @@
       typeof descricao !== "string" || !descricao.trim() || descricao.length > 1000) return "DADOS_INVALIDOS";
 
   const body = document.body?.innerText ?? "";
+  const dialogos = Array.from(document.querySelectorAll('[role="dialog"],dialog,mat-dialog-container'))
+    .filter(dialogo => dialogo.getClientRects().length &&
+      /uma equipe da cemig ser[aá] enviada/i.test(dialogo.innerText ?? "") &&
+      /voc[eê] deseja continuar/i.test(dialogo.innerText ?? ""));
+  if (dialogos.length > 0) {
+    const dialogo = dialogos[0];
+    const unidade = (dialogo.innerText ?? "").match(/n[º°o.]\s*da unidade consumidora\s*:\s*([\d.-]+)/i);
+    const solicitar = Array.from(dialogo.querySelectorAll("button")).filter(botao =>
+      botao.getClientRects().length && (botao.innerText ?? "").trim().toLowerCase() === "solicitar",
+    );
+    return dialogos.length === 1 && unidade?.[1].replace(/\D/g, "") === uc && solicitar.length === 1
+      ? "REVISAO_SEM_ENVIO"
+      : "REVISAO_NAO_CONFIRMADA";
+  }
+  if (!/informar falta de luz/i.test(body)) return "FORA_DO_FORMULARIO";
   const unidades = new Set(Array.from(body.matchAll(
     /voc[eê] est[aá] na unidade consumidora\s*(?:n[º°o.:]*)?\s*(\d(?:[\d.-]*\d)?)/gi,
   ), match => match[1].replace(/\D/g, "")));
