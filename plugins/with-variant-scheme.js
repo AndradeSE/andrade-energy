@@ -27,7 +27,11 @@ function isolateVariantSchemes(node, scheme) {
 
 module.exports = (config) => withAndroidManifest(config, (mod) => {
   const scheme = config.android?.scheme ?? config.scheme;
-  if (typeof scheme !== "string" || !/^andradeenergy(consumidor|gerador)(preview)?$/.test(scheme)) throw new Error("Invalid Andrade app scheme");
+  const testScheme = config.extra?.testeFaltaEnergia === true &&
+    /^andradeenergy(consumidor|gerador)faltaluzpreview$/.test(scheme ?? "");
+  if (typeof scheme !== "string" || (!testScheme && !/^andradeenergy(consumidor|gerador)(preview)?$/.test(scheme))) {
+    throw new Error("Invalid Andrade app scheme");
+  }
   mod.modResults = isolateVariantSchemes(mod.modResults, scheme);
   return mod;
 });

@@ -30,7 +30,10 @@ class CemigFaltaDeLuzConferenciaWorker(
     private var browser: WebView? = null
 
     override fun doWork(): Result {
-        if (applicationContext.packageName != "com.andradese.energy.gerador.preview") return Result.failure()
+        if (applicationContext.packageName !in setOf(
+                "com.andradese.energy.gerador.preview",
+                "com.andradese.energy.gerador.faltaluz.preview",
+            )) return Result.failure()
         val inicio = inputData.getString("inicio")?.let(Uri::parse) ?: return Result.failure()
         val uc = inputData.getString("uc") ?: return Result.failure()
         if (!portalCemig(inicio) || !uc.matches(Regex("[0-9]{6,20}"))) return Result.failure()

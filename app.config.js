@@ -9,12 +9,13 @@ const nativeRefreshFixed = process.env.ANDRADE_NATIVE_REFRESH_FIXED === "1";
 const compatibility32 = process.env.ANDRADE_ANDROID_32BIT === "1" || universalBuild;
 const nativeCemigBrowser = gerador && process.env.ANDRADE_NATIVE_CEMIG_BROWSER === "1";
 const testeFaltaEnergia = preview && process.env.ANDRADE_TESTE_FALTA_ENERGIA === "1";
+const testeFaltaEnergiaLocal = testeFaltaEnergia && process.env.ANDRADE_TESTE_FALTA_ENERGIA_LOCAL === "1";
 const nativeCemigAutomation = nativeCemigBrowser && (preview ? process.env.ANDRADE_CEMIG_AUTOMATION_PREVIEW === "1" : process.env.ANDRADE_CEMIG_AUTOMATION_PRODUCTION === "1");
 // Production IA requires a new native APK; older production runtimes stay isolated.
 const assistantNative = preview || process.env.EXPO_PUBLIC_ENABLE_GEMINI_LIVE === "1";
 const variant = gerador ? "gerador" : "consumidor";
-const packageId = `com.andradese.energy.${variant}${preview ? ".preview" : ""}`;
-const scheme = `andradeenergy${variant}${preview ? "preview" : ""}`;
+const packageId = `com.andradese.energy.${variant}${testeFaltaEnergiaLocal ? ".faltaluz" : ""}${preview ? ".preview" : ""}`;
+const scheme = `andradeenergy${variant}${testeFaltaEnergiaLocal ? "faltaluz" : ""}${preview ? "preview" : ""}`;
 const icon = preview ? `./assets/images/android-icon-${variant}-preview.png` : `./assets/images/android-brand-${variant}.png`;
 
 const consumerProjectId =
@@ -30,7 +31,7 @@ const easProjectId =
 
 module.exports = {
   expo: {
-    name: `Andrade Energy ${gerador ? "Gerador" : "Consumidor"}${preview ? " Preview" : ""}`,
+    name: `Andrade Energy ${gerador ? "Gerador" : "Consumidor"}${testeFaltaEnergiaLocal ? " · Teste de falta de luz" : preview ? " Preview" : ""}`,
 
     slug: gerador
       ? "andrade-energy-gerador"
@@ -51,7 +52,7 @@ module.exports = {
     android: {
       userInterfaceStyle: "light",
       backgroundColor: "#DFE8E3",
-      googleServicesFile: preview ? "./firebase/google-services-preview.json" : "./firebase/google-services.json",
+      googleServicesFile: testeFaltaEnergiaLocal ? undefined : preview ? "./firebase/google-services-preview.json" : "./firebase/google-services.json",
       // Mantém o filtro de intent específico de cada APK. Sem isso, um
       // prebuild reutilizado pode acumular os dois schemes e o Android passa
       // a oferecer também o app Gerador ao abrir um convite de consumidor.
