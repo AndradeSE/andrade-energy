@@ -5,7 +5,8 @@ import { empresaIdDaRequisicao, exigirUsinaDaSessaoOuGestor } from "../../utils/
 import { podeUsarCofreNativo } from "../usinas/cemigNative.policy";
 
 const router = Router();
-const campos = "id,unidade_id,estado,protocolo,criado_em,confirmado_em";
+const campos = "id,unidade_id,estado,protocolo,criado_em,confirmado_em,situacoes";
+const situacoesPermitidas = new Set(["ARVORE_CAIDA", "TRANSFORMADOR_CHAVE_ABERTA", "NAO_SEI_INFORMAR"]);
 
 router.use("/minhas-unidades/:unidadeId/falta-energia", async (req, res, next) => {
   res.setHeader("Cache-Control", "private, no-store");
@@ -43,12 +44,17 @@ router.post("/minhas-unidades/:unidadeId/falta-energia", async (req, res) => {
   }
   const telefone = typeof req.body?.telefone === "string" ? req.body.telefone : "";
   const descricao = typeof req.body?.descricao === "string" ? req.body.descricao.trim() : "";
-  if (!/^[1-9][0-9]9[0-9]{8}$/.test(telefone) || !descricao || descricao.length > 1000) {
-    return res.status(400).json({ message: "Informe um celular com DDD e descreva o problema." });
+  const situacoes = req.body?.situacoes;
+  if (!/^[1-9][0-9]9[0-9]{8}$/.test(telefone) || !descricao || descricao.length > 1000 ||
+      !Array.isArray(situacoes) || !situacoes.length || situacoes.length > 2 ||
+      new Set(situacoes).size !== situacoes.length ||
+      situacoes.some(item => typeof item !== "string" || !situacoesPermitidas.has(item)) ||
+      (situacoes.includes("NAO_SEI_INFORMAR") && situacoes.length !== 1)) {
+    return res.status(400).json({ message: "Informe um celular com DDD, descreva o problema e selecione o que observou." });
   }
   const { id, cliente_id, empresa_id, usina_id } = res.locals.unidadeFaltaEnergia;
   const { data, error } = await supabase.from("chamados_falta_energia")
-    .insert({ unidade_id: id, cliente_id, empresa_id, usina_id, telefone, descricao })
+    .insert({ unidade_id: id, cliente_id, empresa_id, usina_id, telefone, descricao, situacoes })
     .select(campos).single();
   if (error?.code === "23505") return res.status(409).json({ message: "Já existe um chamado em aberto para esta UC." });
   if (error) return res.status(503).json({ message: "Não foi possível registrar o chamado." });
