@@ -35,7 +35,11 @@ export async function enviarPushDaNotificacao(notificacao: NovaNotificacaoApp & 
     .eq("usuario_id", notificacao.usuario_id)
     .eq("empresa_id", notificacao.empresa_id)
     .eq("ativo", true);
-  if (notificacao.tipo === "COTA_SERVICO" || notificacao.tipo === "AUTOLEITURA") query = query.eq("app_variante", "gerador");
+  if (notificacao.tipo === "COTA_SERVICO") query = query.eq("app_variante", "gerador");
+  if (notificacao.tipo === "AUTOLEITURA") {
+    const variante = notificacao.rota?.startsWith("/historico-autoleituras?") ? "consumidor" : "gerador";
+    query = query.eq("app_variante", variante);
+  }
   const { data: dispositivos, error } = await query;
   if (error) throw error;
 
@@ -52,7 +56,7 @@ export async function enviarPushDaNotificacao(notificacao: NovaNotificacaoApp & 
   ]);
   const contexto = [
     usina.data?.nome ? `Usina: ${String(usina.data.nome).slice(0, 60)}` : null,
-    cliente.data?.nome ? `Cliente: ${String(cliente.data.nome).slice(0, 60)}` : null,
+    cliente.data?.nome ? String(cliente.data.nome).slice(0, 60) : null,
   ].filter(Boolean).join(" · ");
 
   const mensagens = tokens.map((to) => ({
