@@ -2,7 +2,7 @@ import { supabase } from "../../config/supabase";
 import { criarNotificacaoApp } from "../notificacoes/push.service";
 
 const avisos = {
-  RECEBIDA: { titulo: "Cliente enviou a leitura", detalhe: "A leitura foi registrada na Andrade Energy e aguarda envio à Cemig." },
+  RECEBIDA: { titulo: "Leitura recebida", detalhe: "A leitura foi registrada na Andrade Energy e aguarda envio à Cemig." },
   ENVIADA: { titulo: "Leitura confirmada pela Cemig", detalhe: "O protocolo está disponível no histórico da unidade." },
   RECUSADA: { titulo: "Leitura recusada pela Cemig", detalhe: "Consulte o histórico da unidade para conferir o retorno." },
   EM_REVISAO: { titulo: "Envio da leitura precisa de revisão", detalhe: "O recebimento pela Cemig ainda não foi confirmado. Confira o histórico antes de tentar novamente." },
@@ -25,14 +25,15 @@ export async function notificarAutoleitura(
     if (unidades.error) throw unidades.error;
     if (acessos.error) throw acessos.error;
     if (!unidades.data) return;
-    const { numero, usina_id } = unidades.data;
-    const usuarios = new Set((acessos.data ?? [])
+    const { numero, usina_id, cliente_id } = unidades.data;
+    // A confirmação é entregue ao consumidor. O gerador já recebeu o aviso de envio.
+    const usuarios = new Set((estado === "ENVIADA" ? [] : acessos.data ?? [])
       .filter(acesso => acesso.papel !== "COLABORADOR_GERADOR" || acesso.permissoes?.unidades !== false)
       .map(acesso => acesso.usuario_id));
     const aviso = avisos[estado];
     const rota = `/unidades/leituras?id=${encodeURIComponent(unidadeId)}&numero=${encodeURIComponent(String(numero ?? ""))}`;
     const entregas = await Promise.allSettled([...usuarios].map(usuario_id => criarNotificacaoApp({
-      usuario_id, empresa_id: empresaId, usina_id,
+      usuario_id, empresa_id: empresaId, usina_id, cliente_id,
       tipo: "AUTOLEITURA", titulo: aviso.titulo,
       detalhe: `UC ${numero ?? "selecionada"} · ${aviso.detalhe}`,
       rota, chave_dedupe: `autoleitura:${leituraId}:${estado}:${usuario_id}`,
