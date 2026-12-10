@@ -117,7 +117,7 @@
       "env": {
         "EXPO_PUBLIC_APP_ENV": "preview",
         "EXPO_PUBLIC_APP_VARIANT": "consumidor",
-        "EXPO_PUBLIC_API_URL": "https://andrade-energy-api-homologacao.onrender.com/api"
+        "EXPO_PUBLIC_API_URL": "https://andrade-energy-api-hml.onrender.com/api"
       }
     },
     "preview-gerador": {
@@ -126,7 +126,7 @@
       "env": {
         "EXPO_PUBLIC_APP_ENV": "preview",
         "EXPO_PUBLIC_APP_VARIANT": "gerador",
-        "EXPO_PUBLIC_API_URL": "https://andrade-energy-api-homologacao.onrender.com/api"
+        "EXPO_PUBLIC_API_URL": "https://andrade-energy-api-hml.onrender.com/api"
       }
     },
     "client-consumidor": {

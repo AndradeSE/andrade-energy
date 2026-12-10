@@ -1,5 +1,5 @@
 export const CONTINGENCY_ENDPOINTS = {
-  preview: { primary: "https://andrade-energy-api-homologacao.onrender.com/api", standby: "https://andrade-energy-api-reserva-preview.onrender.com/api", netlify: "https://andrade-energy-fallback-probe.netlify.app/api" },
+  preview: { primary: "https://andrade-energy-api-hml.onrender.com/api", standby: "https://andrade-energy-api-reserva-preview.onrender.com/api", netlify: "https://andrade-energy-fallback-probe.netlify.app/api" },
   production: { primary: "https://andrade-energy-api-vda.onrender.com/api", standby: "https://andrade-energy-api-reserva-producao.onrender.com/api", netlify: "https://andrade-energy-api-reserva.netlify.app/api" },
 } as const;
 type Environment=keyof typeof CONTINGENCY_ENDPOINTS;
@@ -7,6 +7,7 @@ type Environment=keyof typeof CONTINGENCY_ENDPOINTS;
 /** Only metadata GETs may try another control server; never a business request. */
 export async function readContingencyControlSource(environment:Environment,request:typeof fetch=fetch) {
   const endpoints=CONTINGENCY_ENDPOINTS[environment];
+  if (environment === "preview") throw new Error("Contingência indisponível em homologação.");
   const reads=[
     {url:`${endpoints.netlify.replace(/\/api$/, '')}/contingency/runtime`,timeout:12_000},
     {url:`${endpoints.standby.replace(/\/api$/, '')}/api/contingencia/estado`,timeout:70_000},
@@ -50,6 +51,7 @@ export function createContingencyResolver(environment:Environment, read:()=>Prom
   let validUntil=0;
   let pending:Promise<string>|undefined;
   const resolve=async()=>{
+    if (environment === "preview") return CONTINGENCY_ENDPOINTS.preview.primary;
     if(now()<validUntil) return cached;
     if(!pending) pending=(async()=>{
       try {
