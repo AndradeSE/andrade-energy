@@ -176,6 +176,38 @@
         "ANDRADE_NATIVE_REFRESH_FIXED": "1",
         "ANDRADE_GENERATOR_SHARE_BUILD": "1"
       }
+    },
+    "falta-energia-teste-consumidor": {
+      "extends": "preview",
+      "distribution": "internal",
+      "channel": "falta-energia-teste-consumidor",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_APP_ENV": "preview",
+        "EXPO_PUBLIC_APP_VARIANT": "consumidor",
+        "EXPO_PUBLIC_API_URL": "https://andrade-energy-api-hml.onrender.com/api",
+        "ANDRADE_TESTE_FALTA_ENERGIA": "1",
+        "ANDRADE_NATIVE_CEMIG_BROWSER": "0",
+        "ANDRADE_CEMIG_AUTOMATION_PREVIEW": "0"
+      }
+    },
+    "falta-energia-teste-gerador": {
+      "extends": "preview-gerador",
+      "distribution": "internal",
+      "channel": "falta-energia-teste-gerador",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_APP_ENV": "preview",
+        "EXPO_PUBLIC_APP_VARIANT": "gerador",
+        "EXPO_PUBLIC_API_URL": "https://andrade-energy-api-hml.onrender.com/api",
+        "ANDRADE_TESTE_FALTA_ENERGIA": "1",
+        "ANDRADE_NATIVE_CEMIG_BROWSER": "1",
+        "ANDRADE_CEMIG_AUTOMATION_PREVIEW": "0"
+      }
     }
   },
   "submit": {

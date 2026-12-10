@@ -30,6 +30,7 @@ function configureManifest(m,enabled,permissions=[]){
 }
 module.exports=function withCemigBrowser(config){
  const enabled=config.extra?.nativeCemigBrowser===true;
+ const faltaLuzTeste=enabled&&config.extra?.testeFaltaEnergia===true;
  config=withAppBuildGradle(config,c=>{
   if(enabled&&!c.modResults.contents.includes('androidx.work:work-runtime-ktx'))c.modResults.contents+='\n// Native rateio scheduling survives normal process/device restarts.\ndependencies { implementation("androidx.work:work-runtime-ktx:2.10.1") }\n';
   if(enabled&&!c.modResults.contents.includes('com.google.guava:guava:'))c.modResults.contents+='\ndependencies { implementation("com.google.guava:guava:33.4.8-android") }\n';
@@ -37,6 +38,14 @@ module.exports=function withCemigBrowser(config){
  });
  config=withAndroidManifest(config,c=>{
   c.modResults.manifest=configureManifest(c.modResults.manifest,enabled,config.android?.permissions);
+  const activityName='br.com.andradeenergy.cemig.CemigFaltaDeLuzConferenciaActivity';
+  const app=c.modResults.manifest.application[0];
+  app.activity=(app.activity??[]).filter(activity=>activity.$?.['android:name']!==activityName);
+  if(faltaLuzTeste)app.activity.push({
+   $:{'android:name':activityName,'android:exported':'true','android:label':'Cemig · Conferência sem envio'},
+   'intent-filter':[{'action':[{$:{'android:name':'android.intent.action.MAIN'}}],
+    'category':[{$:{'android:name':'android.intent.category.LAUNCHER'}}]}],
+  });
   return c;
  });
  return withDangerousMod(config,['android',async c=>{
@@ -57,10 +66,11 @@ module.exports=function withCemigBrowser(config){
   const arquivosFaltaLuz = ['falta-de-luz-navegacao.js', 'falta-de-luz-conferencia.js'];
   const destinosFaltaLuz = [
     [workerFaltaLuz, path.join(dest, workerFaltaLuz)],
+    ['CemigFaltaDeLuzConferenciaActivity.kt', path.join(dest, 'CemigFaltaDeLuzConferenciaActivity.kt')],
     ...arquivosFaltaLuz.map(name => [name, path.join(root, 'app/src/main/assets', `cemig-${name}`)]),
   ];
   for (const [name, target] of destinosFaltaLuz) {
-    if (enabled) fs.copyFileSync(path.join(__dirname, 'cemig-browser', name), target);
+    if (faltaLuzTeste) fs.copyFileSync(path.join(__dirname, 'cemig-browser', name), target);
     else if (fs.existsSync(target)) fs.unlinkSync(target);
   }
   return c;

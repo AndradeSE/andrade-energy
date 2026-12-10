@@ -76,6 +76,7 @@ class CemigFaltaDeLuzConferenciaWorker(
                         // Telefone e observação são fixos e fictícios nesta conferência.
                         config.put("telefone", "31999999999")
                             .put("descricao", "Conferência técnica sem envio.")
+                            .put("situacoes", org.json.JSONArray().put("NAO_SEI_INFORMAR"))
                             .put("caminhoFormulario", pagina.path)
                         web.evaluateJavascript(injetar(conferencia, config)) { retorno ->
                             if (!isStopped) concluir(decodificar(retorno))
@@ -123,14 +124,17 @@ class CemigFaltaDeLuzConferenciaWorker(
             uri.scheme == "https" && uri.host in setOf("atendimento.cemig.com.br", "www.atendimento.cemig.com.br") &&
                 uri.userInfo == null && uri.port in setOf(-1, 443) && uri.path?.startsWith("/portal/") == true
 
-        fun agendar(context: Context, inicio: String, uc: String) =
+        fun agendar(context: Context, inicio: String, uc: String): java.util.UUID {
+            val request = OneTimeWorkRequestBuilder<CemigFaltaDeLuzConferenciaWorker>()
+                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                .setInputData(workDataOf("inicio" to inicio, "uc" to uc))
+                .build()
             WorkManager.getInstance(context).enqueueUniqueWork(
                 "cemig-falta-de-luz-conferencia",
-                ExistingWorkPolicy.KEEP,
-                OneTimeWorkRequestBuilder<CemigFaltaDeLuzConferenciaWorker>()
-                    .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
-                    .setInputData(workDataOf("inicio" to inicio, "uc" to uc))
-                    .build(),
+                ExistingWorkPolicy.REPLACE,
+                request,
             )
+            return request.id
+        }
     }
 }

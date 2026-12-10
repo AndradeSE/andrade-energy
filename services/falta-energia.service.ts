@@ -1,5 +1,13 @@
 import api from "../config/api";
 
+export const situacoesFaltaEnergia = [
+  { id: "ARVORE_CAIDA", label: "Árvore caída sobre a rede" },
+  { id: "TRANSFORMADOR_CHAVE_ABERTA", label: "Transformador com chave aberta" },
+  { id: "NAO_SEI_INFORMAR", label: "Não sei informar" },
+] as const;
+export type SituacaoFaltaEnergia = typeof situacoesFaltaEnergia[number]["id"];
+export type DadosChamadoFaltaEnergia = { telefone: string; descricao: string; situacoes: SituacaoFaltaEnergia[] };
+
 export type ChamadoFaltaEnergia = {
   id: string;
   unidade_id: string;
@@ -26,7 +34,7 @@ export async function listarChamadosDaUnidade(unidadeId: string, signal?: AbortS
   return data;
 }
 
-export async function registrarChamadoDaUnidade(unidadeId: string, dados: { telefone: string; descricao: string }) {
+export async function registrarChamadoDaUnidade(unidadeId: string, dados: DadosChamadoFaltaEnergia) {
   const { data } = await api.post<ChamadoFaltaEnergia>(urlUnidade(unidadeId), dados);
   return data;
 }

@@ -5,9 +5,18 @@
       !config.caminhoFormulario?.startsWith("/portal/") ||
       location.pathname !== config.caminhoFormulario) return "FORA_DO_FORMULARIO";
 
-  const { uc, telefone, descricao } = config;
+  const { uc, telefone, descricao, situacoes } = config;
+  const opcoes = {
+    ARVORE_CAIDA: "arvore caida sobre a rede",
+    TRANSFORMADOR_CHAVE_ABERTA: "transformador com chave aberta",
+    NAO_SEI_INFORMAR: "nao sei informar",
+  };
   if (!/^\d{6,20}$/.test(uc) || !/^[1-9][0-9]9[0-9]{8}$/.test(telefone) ||
-      typeof descricao !== "string" || !descricao.trim() || descricao.length > 1000) return "DADOS_INVALIDOS";
+      typeof descricao !== "string" || !descricao.trim() || descricao.length > 1000 ||
+      !Array.isArray(situacoes) || !situacoes.length || situacoes.length > 2 ||
+      new Set(situacoes).size !== situacoes.length ||
+      situacoes.some(id => !Object.hasOwn(opcoes, id)) ||
+      (situacoes.includes("NAO_SEI_INFORMAR") && situacoes.length !== 1)) return "DADOS_INVALIDOS";
 
   const body = document.body?.innerText ?? "";
   const dialogos = Array.from(document.querySelectorAll('[role="dialog"],dialog,mat-dialog-container'))
@@ -45,12 +54,25 @@
 
   const setTelefone = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
   const setDescricao = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set;
-  if (!setTelefone || !setDescricao) return "CAMPOS_NAO_CONFIRMADOS";
+  const setMarcado = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "checked")?.set;
+  const caixas = Array.from(document.querySelectorAll('input[type="checkbox"]'));
+  const opcoesConfirmadas = Object.entries(opcoes).map(([id, label]) => ({
+    id,
+    caixas: caixas.filter(caixa => caixa.form === campoTelefone.form && !caixa.disabled &&
+      Array.from(caixa.labels ?? []).some(rotulo =>
+        rotulo.getClientRects().length && (rotulo.innerText ?? "").trim().toLowerCase()
+          .normalize("NFD").replace(/[\u0300-\u036f]/g, "") === label,
+      )),
+  }));
+  if (!setTelefone || !setDescricao || !setMarcado ||
+      opcoesConfirmadas.some(opcao => opcao.caixas.length !== 1)) return "CAMPOS_NAO_CONFIRMADOS";
 
   setTelefone.call(campoTelefone, telefone);
   setDescricao.call(campoDescricao, descricao.trim());
+  for (const opcao of opcoesConfirmadas) setMarcado.call(opcao.caixas[0], situacoes.includes(opcao.id));
   // Na conferência, não dispare eventos que o portal possa interpretar como avanço.
   if (campoTelefone.value.replace(/\D/g, "") !== telefone ||
-      campoDescricao.value !== descricao.trim()) return "PREENCHIMENTO_NAO_CONFIRMADO";
+      campoDescricao.value !== descricao.trim() ||
+      opcoesConfirmadas.some(opcao => opcao.caixas[0].checked !== situacoes.includes(opcao.id))) return "PREENCHIMENTO_NAO_CONFIRMADO";
   return "PREENCHIDO_SEM_ENVIO";
 })(__ANDRADE_CONFIG__);

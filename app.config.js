@@ -8,6 +8,7 @@ const consumerCameraBuild = !gerador && !preview && process.env.ANDRADE_CONSUMER
 const nativeRefreshFixed = process.env.ANDRADE_NATIVE_REFRESH_FIXED === "1";
 const compatibility32 = process.env.ANDRADE_ANDROID_32BIT === "1" || universalBuild;
 const nativeCemigBrowser = gerador && process.env.ANDRADE_NATIVE_CEMIG_BROWSER === "1";
+const testeFaltaEnergia = preview && process.env.ANDRADE_TESTE_FALTA_ENERGIA === "1";
 const nativeCemigAutomation = nativeCemigBrowser && (preview ? process.env.ANDRADE_CEMIG_AUTOMATION_PREVIEW === "1" : process.env.ANDRADE_CEMIG_AUTOMATION_PRODUCTION === "1");
 // Production IA requires a new native APK; older production runtimes stay isolated.
 const assistantNative = preview || process.env.EXPO_PUBLIC_ENABLE_GEMINI_LIVE === "1";
@@ -151,6 +152,7 @@ module.exports = {
     extra: {
       localModelDisabled: compatibility32,
       nativeCemigBrowser,
+      testeFaltaEnergia,
       nativeCemigAutoleitura: nativeCemigBrowser,
       nativeCemigAutomation,
       appEnvironment: preview ? "preview" : "production",
@@ -165,7 +167,7 @@ module.exports = {
       },
     },
 
-    runtimeVersion: !gerador && preview && process.env.ANDRADE_CONSUMER_PREVIEW_PDF === "1" ? "1.0.12-preview-consumidor-pdf" : gerador && preview ? "1.0.16-preview-gerador-pdf-print" : generatorShareBuild && process.env.ANDRADE_PDF_PRINT_BUILD === "1" ? "1.0.16-production-gerador-pdf-print" : generatorShareBuild ? "1.0.15-production-gerador-share" : consumerCameraBuild ? "1.0.14-production-consumidor-camera" : gerador && !preview && nativeCemigBrowser ? "1.0.13-production-autoleitura" : gerador && process.env.ANDRADE_OTA_LEGACY_GENERATOR !== "1" ? `1.0.12-${preview ? "preview" : "production"}-pdf-voice` : nativeRefreshFixed ? `1.0.11-${preview ? "preview" : "production"}-refresh-fixed` : compatibility32 ? (preview ? "1.0.10-preview-arm32" : "1.0.10-production-arm32") : nativeCemigAutomation ? (preview ? "1.0.9-preview-cemig-worker" : "1.0.9-production-cemig-worker") : nativeCemigBrowser ? (preview ? "1.0.8-preview-cemig-vault" : "1.0.8-production-cemig-vault") : preview ? "1.0.4-preview-live-awake" : assistantNative ? "1.0.4-production-live-awake" : {
+    runtimeVersion: testeFaltaEnergia ? `1.0.0-falta-energia-${variant}` : !gerador && preview && process.env.ANDRADE_CONSUMER_PREVIEW_PDF === "1" ? "1.0.12-preview-consumidor-pdf" : gerador && preview ? "1.0.16-preview-gerador-pdf-print" : generatorShareBuild && process.env.ANDRADE_PDF_PRINT_BUILD === "1" ? "1.0.16-production-gerador-pdf-print" : generatorShareBuild ? "1.0.15-production-gerador-share" : consumerCameraBuild ? "1.0.14-production-consumidor-camera" : gerador && !preview && nativeCemigBrowser ? "1.0.13-production-autoleitura" : gerador && process.env.ANDRADE_OTA_LEGACY_GENERATOR !== "1" ? `1.0.12-${preview ? "preview" : "production"}-pdf-voice` : nativeRefreshFixed ? `1.0.11-${preview ? "preview" : "production"}-refresh-fixed` : compatibility32 ? (preview ? "1.0.10-preview-arm32" : "1.0.10-production-arm32") : nativeCemigAutomation ? (preview ? "1.0.9-preview-cemig-worker" : "1.0.9-production-cemig-worker") : nativeCemigBrowser ? (preview ? "1.0.8-preview-cemig-vault" : "1.0.8-production-cemig-vault") : preview ? "1.0.4-preview-live-awake" : assistantNative ? "1.0.4-production-live-awake" : {
       policy: "appVersion",
     },
 

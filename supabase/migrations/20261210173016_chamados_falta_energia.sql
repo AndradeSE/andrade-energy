@@ -6,6 +6,11 @@ create table public.chamados_falta_energia (
   usina_id uuid not null,
   telefone text not null check (telefone ~ '^[1-9][0-9]9[0-9]{8}$'),
   descricao text not null check (char_length(btrim(descricao)) between 1 and 1000),
+  situacoes text[] not null check (
+    situacoes = array['NAO_SEI_INFORMAR']::text[]
+    or situacoes <@ array['ARVORE_CAIDA', 'TRANSFORMADOR_CHAVE_ABERTA']::text[]
+      and cardinality(situacoes) between 1 and 2
+  ),
   estado text not null default 'PENDENTE'
     check (estado in ('PENDENTE', 'EM_ENVIO', 'EM_REVISAO', 'CONFIRMADO')),
   protocolo text check (char_length(btrim(protocolo)) between 1 and 120),
