@@ -31,9 +31,15 @@ class CemigFaltaDeLuzConferenciaActivity : Activity() {
             inputType = InputType.TYPE_CLASS_NUMBER
         }
         agendar = Button(this).apply { text = "Conferir em segundo plano" }
-        val usinaId = intent.getStringExtra("usina") ?: run { finish(); return }
-        val token = intent.getStringExtra("token") ?: run { finish(); return }
-        intent.removeExtra("token")
+        val usinaId = intent.getStringExtra("usina")
+        val token = intent.getStringExtra("token")
+        if (usinaId.isNullOrBlank() || token.isNullOrBlank()) {
+            setContentView(TextView(this).apply {
+                text = "Abra a conferência pela tela Falta de energia de uma usina selecionada no Gerador."
+                setPadding(32, 32, 32, 32)
+            })
+            return
+        }
         browser = WebView(this).apply {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
@@ -80,7 +86,7 @@ class CemigFaltaDeLuzConferenciaActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        consultarTrabalho()
+        if (::browser.isInitialized) consultarTrabalho()
     }
 
     private fun consultarTrabalho() {
@@ -105,12 +111,12 @@ class CemigFaltaDeLuzConferenciaActivity : Activity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        browser.saveState(outState)
+        if (::browser.isInitialized) browser.saveState(outState)
         outState.putString("trabalho", trabalho?.toString())
     }
 
     override fun onDestroy() {
-        browser.destroy()
+        if (::browser.isInitialized) browser.destroy()
         super.onDestroy()
     }
 }
