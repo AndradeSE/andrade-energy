@@ -54,6 +54,7 @@ export default function ServiceQuotasScreen() {
   const [data, setData] = useState<ServiceQuotas | null>(null);
   const [busy, setBusy] = useState(false);
   const [selectedCategory, setCategory] = useState<Category>("bancos");
+  const [expandedRenderAccount, setExpandedRenderAccount] = useState<string | null>(null);
   const [error, setError] = useState("");
   useFocusEffect(useCallback(() => {
     let active = true;
@@ -88,6 +89,7 @@ export default function ServiceQuotasScreen() {
   const renderAccounts = [
     { id: "principal", label: "Principal" },
     { id: "reserva", label: "Reserva" },
+    { id: "homologacao", label: "Homologação" },
   ] as const;
   function renderMetric(item: ServiceQuotas["servicos"][number], index: number, showLabel: boolean) {
     const reading = item.leitura;
@@ -137,7 +139,10 @@ export default function ServiceQuotasScreen() {
             key={item.id}
             accessibilityRole="tab"
             accessibilityState={{ selected: category === item.id }}
-            onPress={() => setCategory(item.id)}
+            onPress={() => {
+              setCategory(item.id);
+              if (item.id !== "servidores") setExpandedRenderAccount(null);
+            }}
             style={[styles.categoryButton, category === item.id && styles.categorySelected]}
           >
             <Ionicons name={item.icon} size={20} color={category === item.id ? Colors.surface : Colors.primary} />
@@ -166,18 +171,27 @@ export default function ServiceQuotasScreen() {
           <Text accessibilityRole="header" style={styles.title}>Render</Text>
           <View style={styles.renderAccounts}>
             {renderAccounts.map(account => {
+              const expanded = expandedRenderAccount === account.id;
               const metrics = renderQuotas.filter(item => item.metrica.endsWith("_" + account.id));
               return <View key={account.id} style={styles.renderAccount}>
-                <Text accessibilityRole="header" style={styles.title}>{account.label}</Text>
-                {metrics.length ? metrics.map((item, index) => renderMetric(item, index, true)) :
-                  <Text style={styles.note}>Nenhuma cota disponível para esta conta.</Text>}
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded }}
+                  onPress={() => setExpandedRenderAccount(current => current === account.id ? null : account.id)}
+                  style={styles.renderAccountToggle}
+                >
+                  <Text style={styles.title}>{account.label}</Text>
+                  <Ionicons name={expanded ? "chevron-up" : "chevron-down"} size={20} color={Colors.primary} />
+                </TouchableOpacity>
+                {expanded && (
+                  account.id === "homologacao" ? <>
+                    <Text style={styles.note}>Consulte as cotas da conta de homologação no Render.</Text>
+                    <Text style={styles.link} accessibilityRole="link" onPress={() => void Linking.openURL(renderHomologacaoBilling).catch(() => setError("Não foi possível abrir o painel."))}>Abrir painel de Homologação</Text>
+                  </> : metrics.length ? metrics.map((item, index) => renderMetric(item, index, true)) :
+                    <Text style={styles.note}>Nenhuma cota disponível para esta conta.</Text>
+                )}
               </View>;
             })}
-            <View style={styles.renderAccount}>
-              <Text accessibilityRole="header" style={styles.title}>Homologação</Text>
-              <Text style={styles.note}>Consulte as cotas da conta de homologação no Render.</Text>
-              <Text style={styles.link} accessibilityRole="link" onPress={() => void Linking.openURL(renderHomologacaoBilling).catch(() => setError("Não foi possível abrir o painel."))}>Abrir painel de Homologação</Text>
-            </View>
           </View>
         </Card> : null}
         {visibleGroups.filter(group => group[0].servico !== "RENDER").map(group => <Card key={group[0].servico}>
@@ -206,6 +220,7 @@ const styles = StyleSheet.create({
   period: { color: Colors.text, fontSize: 15, fontWeight: "700", marginBottom: 8 },
   renderAccounts: { gap: Spacing.md, marginTop: Spacing.sm },
   renderAccount: { backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.border, borderRadius: 12, padding: Spacing.md, gap: Spacing.xs },
+  renderAccountToggle: { minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   quotaDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: Colors.border, marginTop: Spacing.md, paddingTop: Spacing.md },
   balance: { color: Colors.primary, fontSize: 22, fontWeight: "700", marginBottom: 8, flexShrink: 1 },
   note: { color: "#64716A", fontSize: 12, lineHeight: 18 },
