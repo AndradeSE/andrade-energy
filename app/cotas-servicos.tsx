@@ -14,6 +14,7 @@ import {contingencyRoutingEnabled} from '../config/api';
 
 const number = (value: number) => Number(value).toLocaleString("pt-BR", { maximumFractionDigits: 2 });
 const date = (value: string) => new Date(value).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" });
+const renderPreviewBilling = "https://dashboard.render.com/w/tea-dcd72icipgvc73ahi0p0/billing";
 const panels: Record<string, string> = { NEON: "https://console.neon.tech/", AZURE: "https://portal.azure.com/", GEMINI: "https://aistudio.google.com/rate-limit?project=andrade-s-eletricas", RENDER: "https://dashboard.render.com/", RESEND: "https://resend.com/overview", BREVO: "https://app.brevo.com/", NETLIFY: "https://app.netlify.com/teams/andradeenergyltda/billing", SUPABASE: "https://supabase.com/dashboard" };
 const categories = [
   { id: "bancos", label: "Bancos de dados", icon: "server-outline" },
@@ -78,12 +79,12 @@ export default function ServiceQuotasScreen() {
     else quotaGroups.push([item]);
   }
   const visibleCategories = categories.filter(item =>
-    item.id === "bancos" ||
-    (item.id === "servidores" && contingencyRoutingEnabled) ||
+    item.id === "bancos" || item.id === "servidores" ||
     quotaGroups.some(group => categoryOf(group[0].servico) === item.id),
   );
   const category = visibleCategories.some(item => item.id === selectedCategory) ? selectedCategory : "bancos";
   const visibleGroups = quotaGroups.filter(group => categoryOf(group[0].servico) === category);
+  const hasRenderQuotas = visibleGroups.some(group => group[0].servico === "RENDER");
   if (category === "servidores") visibleGroups.sort((a, b) => Number(b[0].servico === "RENDER") - Number(a[0].servico === "RENDER"));
   return <Screen><AppHeader title="Cotas de serviços" subtitle="Infraestrutura da plataforma" contextTitle="Administração" contextSubtitle="Uso e limites dos serviços" icon="speedometer-outline" showPlantContext={false} showPlantSwitch={false}/>
     <ElasticScrollView contentContainerStyle={styles.content}>
@@ -123,6 +124,7 @@ export default function ServiceQuotasScreen() {
           <Text style={styles.note}>O tamanho do banco não inclui armazenamento de arquivos. Consulte o painel do Neon para os limites e o consumo do plano.</Text>
           <Text style={styles.link} accessibilityRole="link" onPress={() => void Linking.openURL(panels.NEON).catch(() => setError("Não foi possível abrir o painel."))}>Abrir painel do Neon</Text>
         </Card> : null}
+        {category === "servidores" && !hasRenderQuotas ? <Card><Text style={styles.title}>Render</Text><View style={hasRenderQuotas ? styles.quotaDivider : undefined}><Text accessibilityRole="header" style={styles.title}>Preview</Text><Text style={styles.note}>Cotas da conta de homologação disponíveis no painel do Render.</Text><Text style={styles.link} accessibilityRole="link" onPress={() => void Linking.openURL(renderPreviewBilling).catch(() => setError("Não foi possível abrir o painel."))}>Abrir painel do Render Preview</Text></View></Card> : null}
         {visibleGroups.map(group => <Card key={`${group[0].servico}:${group[0].metrica}`}>
           <Text style={styles.title}>{group[0].servico === "RENDER" ? "Render" : group[0].servico === "NETLIFY" ? "Netlify" : group[0].servico === "RESEND" ? "Resend · e-mails" : group.length > 1 ? group[0].servico : group[0].rotulo}</Text>
           {(group[0].servico === "RENDER" ? [...group].sort((a, b) => Number(a.metrica.endsWith("_reserva")) - Number(b.metrica.endsWith("_reserva"))) : group).map((item, index, items) => {
@@ -163,6 +165,7 @@ export default function ServiceQuotasScreen() {
             </> : item.servico==='CAPMONSTER' && item.saldoDisponivel!=null ? <Text style={styles.note}>API oficial · {date(item.consulta!.consultado_em)}</Text> : item.consulta?.status === "CONSULTA_MANUAL" && item.observacao ? null : <Text style={styles.text}>{item.automatico ? item.consulta?.status === "SEM_PERMISSAO" ? "A chave configurada não permite consultar o uso." : item.consulta?.status === "PLANO_NAO_SUPORTADO" ? "O plano retornado não permite confirmar a cota gratuita. Confira o saldo no painel." : item.consulta?.status === "SEM_DADOS_COMPLETOS" ? "O Azure ainda não retornou medições para este item no mês. A ausência de dados não significa consumo zero." : "Sem leitura disponível. A consulta automática precisa estar conectada." : "Leitura manual: confira o painel do provedor e informe abaixo os valores para acompanhar o saldo aqui."}</Text>}
           </View>;
           })}
+          {group[0].servico === "RENDER" ? <View style={hasRenderQuotas ? styles.quotaDivider : undefined}><Text accessibilityRole="header" style={styles.title}>Preview</Text><Text style={styles.note}>Cotas da conta de homologação disponíveis no painel do Render.</Text><Text style={styles.link} accessibilityRole="link" onPress={() => void Linking.openURL(renderPreviewBilling).catch(() => setError("Não foi possível abrir o painel."))}>Abrir painel do Render Preview</Text></View> : null}
           {(panels[group[0].servico] || group[0].servico === "CAPMONSTER") ? <Text style={styles.link} accessibilityRole="link" onPress={() => void Linking.openURL(group[0].servico==='CAPMONSTER'?'https://dash.capmonster.cloud/':panels[group[0].servico]).catch(() => setError("Não foi possível abrir o painel."))}>Abrir painel do provedor</Text> : null}
         </Card>)}
         {category === "servidores" && contingencyRoutingEnabled ? <>
