@@ -108,8 +108,8 @@ export default function ServiceQuotasScreen() {
   const quotaGroups: ServiceQuotas["servicos"][] = [];
   for (const item of data?.servicos ?? []) {
     if (item.servico === "BROWSERBASE") continue;
-    const resendGroup = item.servico === "RESEND" ? quotaGroups.find(group => group[0].servico === "RESEND") : undefined;
-    if (resendGroup) resendGroup.push(item);
+    const providerGroup = quotaGroups.find(group => group[0].servico === item.servico);
+    if (providerGroup) providerGroup.push(item);
     else quotaGroups.push([item]);
   }
   const visibleCategories = categories.filter(item =>
@@ -158,7 +158,7 @@ export default function ServiceQuotasScreen() {
           <Text style={styles.link} accessibilityRole="link" onPress={() => void Linking.openURL(panels.NEON).catch(() => setError("Não foi possível abrir o painel."))}>Abrir painel do Neon</Text>
         </Card> : null}
         {visibleGroups.map(group => <Card key={`${group[0].servico}:${group[0].metrica}`}>
-          <Text style={styles.title}>{group[0].servico === "RESEND" ? "Resend · e-mails" : group[0].rotulo}</Text>
+          <Text style={styles.title}>{group[0].servico === "RESEND" ? "Resend · e-mails" : group.length > 1 ? group[0].servico : group[0].rotulo}</Text>
           {group.map((item, index) => {
           const reading = item.leitura;
           const pct = reading?.percentual;
@@ -168,7 +168,7 @@ export default function ServiceQuotasScreen() {
           const partialReadingFresh = item.consulta?.status === "SEM_DADOS_COMPLETOS" && reading && Date.parse(reading.verificado_em) >= Date.parse(item.consulta.consultado_em) - 60_000;
           const stale = reading?.desatualizada || (item.automatico && item.consulta?.status !== "OK" && !partialReadingFresh);
           return <View key={item.metrica} style={index > 0 ? styles.quotaDivider : undefined}>
-            {item.servico === "RESEND" ? <Text style={styles.period}>{item.metrica === "emails_dia" ? "Cota diária" : "Cota mensal"}</Text> : null}
+            {item.servico === "RESEND" ? <Text style={styles.period}>{item.metrica === "emails_dia" ? "Cota diária" : "Cota mensal"}</Text> : group.length > 1 ? <Text style={styles.period}>{item.rotulo}</Text> : null}
                         {item.servico === "SUPABASE" && item.metrica === "banco_bytes" && reading?.limite == null
               ? <Text style={styles.note}>Plano Free · 500 MB por projeto. O tamanho do banco é medido pelo PostgreSQL.</Text>
               : item.observacao && !(confirmed && item.servico === "NETLIFY") ? <Text style={styles.note}>{item.observacao}</Text> : null}
