@@ -211,6 +211,23 @@ export default function ClienteHome() {
         }
         contentContainerStyle={styles.content}
       >
+        {unidadeAtualId && (unidadeComChamados === unidadeAtualId || Constants.expoConfig?.extra?.testeFaltaEnergia === true) ? (
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Está sem luz? Acione a Cemig por aqui"
+            accessibilityHint="Abre o formulário de falta de energia"
+            onPress={() => router.push("/estou-sem-luz")}
+            activeOpacity={0.84}
+            style={styles.outageNotice}
+          >
+            <Ionicons name="flash-off-outline" size={24} color={Colors.primary} />
+            <View style={styles.outageNoticeCopy}>
+              <Text style={styles.outageNoticeTitle}>Está sem luz?</Text>
+              <Text style={styles.outageNoticeLink}>Acione a Cemig por aqui</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={Colors.primary} />
+          </TouchableOpacity>
+        ) : null}
         <View style={styles.overviewHero}>
           <IndicatorGradient radius={Radius.xl} />
           {faturaDoMes ? (
@@ -249,9 +266,6 @@ export default function ClienteHome() {
         <View style={styles.quickHeader}>
           <Text style={styles.quickTitle}>Acesso rápido</Text>
         </View>
-        {unidadeAtualId && (unidadeComChamados === unidadeAtualId || Constants.expoConfig?.extra?.testeFaltaEnergia === true) ? (
-          <Button title="Estou sem luz" onPress={() => router.push("/estou-sem-luz")} />
-        ) : null}
         {unidadeSelecionada && (unidadeComAutoleitura === unidadeSelecionada.id || (unidadeSelecionada.status === "ATIVA" && unidadeSelecionada.autoleitura_rural_ativa === true)) ? (
           <View style={{ marginBottom: Spacing.md }}><Button
             title="Informar leitura do medidor"
@@ -522,6 +536,20 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: "700",
   },
+  outageNotice: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.sm,
+    marginBottom: Spacing.md,
+    padding: Spacing.md,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    borderColor: "#C3E2D1",
+    backgroundColor: "#EFF8F3",
+  },
+  outageNoticeCopy: { flex: 1 },
+  outageNoticeTitle: { color: "#173D2E", fontSize: Typography.small, fontWeight: "700" },
+  outageNoticeLink: { marginTop: 3, color: Colors.primary, fontSize: Typography.small },
   quickHeader: {
     flexDirection: "row",
     alignItems: "center",

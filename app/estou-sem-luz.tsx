@@ -30,7 +30,8 @@ export default function EstouSemLuz() {
   }, [testeLocal, unidadeId]));
 
   return <Screen>
-    <AppHeader variant="subpage" title="Estou sem luz" subtitle={unidadeSelecionada?.numero ? `UC ${unidadeSelecionada.numero}` : "Unidade consumidora"} />
+    <AppHeader variant="subpage" title="Estou sem luz" subtitle="Cemig"
+      contextTitle="Falta de energia" contextSubtitle={unidadeSelecionada?.numero ? `UC ${unidadeSelecionada.numero}` : "Unidade consumidora"} />
     <ElasticScrollView contentContainerStyle={{ padding: Spacing.md, gap: Spacing.md }}>
       {erro ? <Text accessibilityRole="alert" style={{ color: Colors.danger }}>{erro}</Text> : null}
       {!testeLocal && !resultado && !erro ? <Text style={{ color: Colors.text }}>{unidadeId ? "Consultando chamados…" : "Selecione uma unidade consumidora."}</Text> : null}

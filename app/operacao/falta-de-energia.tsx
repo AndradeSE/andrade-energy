@@ -43,7 +43,8 @@ export default function FaltaDeEnergiaGerador() {
   }, [permitido, usinaId]));
 
   return <Screen>
-    <AppHeader variant="subpage" title="Falta de energia" subtitle="Chamados e protocolos Cemig" />
+    <AppHeader variant="subpage" title="Falta de energia" subtitle="Cemig"
+      contextTitle="Chamados e protocolos" contextSubtitle="Operação da usina" />
     <ElasticScrollView contentContainerStyle={{ padding: Spacing.md, gap: Spacing.md }}>
       {!usinaId || !permitido ? <Text style={{ color: Colors.text }}>Selecione uma usina com acesso autorizado.</Text> : <>
         <Card>
