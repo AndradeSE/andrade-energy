@@ -35,10 +35,12 @@ import { exigirUsinaDaSessaoOuGestor, exigirClienteDaSessaoOuGestor, exigirUnida
 import { exigirCapacidadeDoPlano } from "../../middlewares/limitesPlano.middleware";
 import {empresaIdDaRequisicao} from '../../utils/empresaScope';
 import {obterRateioUc,salvarRateioUc} from '../usinas/rateioUc.service';
+import faltaEnergiaRouter from "./faltaEnergia.routes";
 
 const router = Router();
 
 router.use(exigirAutenticacao);
+router.use(faltaEnergiaRouter);
 
 router.get("/", exigirGestor, listarClientesController);
 
