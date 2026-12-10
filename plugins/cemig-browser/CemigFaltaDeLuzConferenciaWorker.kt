@@ -1,12 +1,17 @@
 package br.com.andradeenergy.cemig
 
 import android.content.Context
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.webkit.CookieManager
+import androidx.core.app.NotificationCompat
 import androidx.work.Constraints
 import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
@@ -19,6 +24,7 @@ import org.json.JSONObject
 import org.json.JSONTokener
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicReference
 
 /** Conferência com acesso autorizado no cofre, sem solicitar atendimento. */
@@ -38,16 +44,18 @@ class CemigFaltaDeLuzConferenciaWorker(
         val uc = inputData.getString("uc") ?: return Result.failure()
         if ((!portalCemig(inicio) && !loginCemig(inicio)) || !uc.matches(Regex("[0-9]{6,20}"))) return Result.failure()
         val usina = inputData.getString("usina") ?: return Result.failure()
-        val acesso = runCatching {
-            val tokenAtual = sessoes.remove(id)
-            if (tokenAtual != null) return@runCatching CemigFaltaDeLuzAccess.load(
+        val tokenAtual = sessoes.remove(id)
+        val buscarAcesso = {
+            if (tokenAtual != null) CemigFaltaDeLuzAccess.load(
                 "https://andrade-energy-api-hml.onrender.com/api", tokenAtual, usina, true,
-            )
-            val cfg = CemigAutomationStore.read(applicationContext, usina, reading = true)
-                ?: CemigAutomationStore.read(applicationContext, usina)
-                ?: error("Usina sem acesso autorizado")
-            CemigFaltaDeLuzAccess.load(cfg.getString("base"), cfg.getString("token"), usina, true)
-        }.getOrNull() ?: return Result.success(workDataOf("estado" to "COFRE_INDISPONIVEL"))
+            ) else {
+                val cfg = CemigAutomationStore.read(applicationContext, usina, reading = true)
+                    ?: CemigAutomationStore.read(applicationContext, usina)
+                    ?: error("Usina sem acesso autorizado")
+                CemigFaltaDeLuzAccess.load(cfg.getString("base"), cfg.getString("token"), usina, true)
+            }
+        }
+        val io = Executors.newSingleThreadExecutor()
         val login = script("falta-de-luz-login.js")
 
         val navegacao = script("falta-de-luz-navegacao.js")
@@ -69,6 +77,7 @@ class CemigFaltaDeLuzConferenciaWorker(
                 web.settings.domStorageEnabled = true
                 web.settings.allowFileAccess = false
                 web.settings.allowContentAccess = false
+                var acesso: JSONObject? = null
                 web.webViewClient = object : WebViewClient() {
                     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
                         request.isForMainFrame && !portalCemig(request.url) && !loginCemig(request.url)
@@ -77,7 +86,22 @@ class CemigFaltaDeLuzConferenciaWorker(
                     if (isStopped || finalizado.count == 0L || browser !== web) return
                     val pagina = web.url?.let(Uri::parse)
                     if (pagina != null && loginCemig(pagina)) {
-                        web.evaluateJavascript(injetar(login, acesso)) { resposta ->
+                        val credencial = acesso
+                        if (credencial == null) {
+                            io.execute {
+                                val carregado = runCatching(buscarAcesso).getOrNull()
+                                main.post atualizarAcesso@{
+                                    if (isStopped || finalizado.count == 0L || browser !== web) return@atualizarAcesso
+                                    if (carregado == null) concluir("COFRE_INDISPONIVEL")
+                                    else {
+                                        acesso = carregado
+                                        verificar()
+                                    }
+                                }
+                            }
+                            return
+                        }
+                        web.evaluateJavascript(injetar(login, credencial)) { resposta ->
                             if (decodificar(resposta) == "VERIFICACAO_HUMANA") concluir("AGUARDANDO_VERIFICACAO")
                             else main.postDelayed({ verificar() }, 750)
                         }
@@ -114,9 +138,12 @@ class CemigFaltaDeLuzConferenciaWorker(
 
         try {
             finalizado.await(90, TimeUnit.SECONDS)
-            return Result.success(workDataOf("estado" to estado.get()))
+            val resultado = estado.get()
+            if (resultado == "AGUARDANDO_VERIFICACAO") avisarVerificacao()
+            return Result.success(workDataOf("estado" to resultado))
         } finally {
             finalizado.countDown()
+            io.shutdownNow()
             main.post { fechar() }
         }
     }
@@ -127,9 +154,30 @@ class CemigFaltaDeLuzConferenciaWorker(
     }
 
     private fun fechar() {
+        if (browser != null) CookieManager.getInstance().flush()
         browser?.stopLoading()
         browser?.destroy()
         browser = null
+    }
+
+    private fun avisarVerificacao() {
+        val context = applicationContext
+        val manager = context.getSystemService(NotificationManager::class.java)
+        if (!manager.areNotificationsEnabled()) return
+        val canal = "cemig-falta-energia-intervencao"
+        manager.createNotificationChannel(NotificationChannel(
+            canal, "Verificação da Cemig", NotificationManager.IMPORTANCE_HIGH,
+        ))
+        val abrirApp = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return
+        val abrir = PendingIntent.getActivity(context, 0, abrirApp, PendingIntent.FLAG_IMMUTABLE)
+        val aviso = NotificationCompat.Builder(context, canal)
+            .setSmallIcon(android.R.drawable.ic_dialog_alert)
+            .setContentTitle("A Cemig precisa da sua verificação")
+            .setContentText("Abra Falta de energia no Gerador para continuar.")
+            .setContentIntent(abrir)
+            .setAutoCancel(true)
+            .build()
+        manager.notify(7021, aviso)
     }
 
     private fun script(nome: String): String =

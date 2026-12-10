@@ -33,6 +33,7 @@
     }
     var user=modal.querySelector('#acessoModalSenhaValor');
     if(!user)return;
+    fill(user,login);
     var normalize=function(value){
      var text=value.trim().toLowerCase();
      return /^[0-9.\/-]+$/.test(text)?text.replace(/\D/g,''):text;
