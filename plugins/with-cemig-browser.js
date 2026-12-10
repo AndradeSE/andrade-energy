@@ -63,9 +63,10 @@ module.exports=function withCemigBrowser(config){
   }
   if(enabled){const assets=path.join(root,'app/src/main/assets');fs.mkdirSync(assets,{recursive:true});for(const file of ['navigation','login','captcha','submit'])fs.copyFileSync(path.join(__dirname,`cemig-browser/rateio-${file}.js`),path.join(assets,`cemig-rateio-${file}.js`));fs.copyFileSync(path.join(__dirname,'cemig-browser/autoleitura-preencher.js'),path.join(assets,'cemig-autoleitura-preencher.js'));fs.copyFileSync(path.join(__dirname,'cemig-browser/autoleitura-retorno.js'),path.join(assets,'cemig-autoleitura-retorno.js'));fs.copyFileSync(path.join(__dirname,'cemig-browser/autoleitura-confirmar.js'),path.join(assets,'cemig-autoleitura-confirmar.js'));}
   const workerFaltaLuz = 'CemigFaltaDeLuzConferenciaWorker.kt';
-  const arquivosFaltaLuz = ['falta-de-luz-navegacao.js', 'falta-de-luz-conferencia.js'];
+  const arquivosFaltaLuz = ['falta-de-luz-navegacao.js', 'falta-de-luz-conferencia.js', 'falta-de-luz-login.js'];
   const destinosFaltaLuz = [
     [workerFaltaLuz, path.join(dest, workerFaltaLuz)],
+    ['CemigFaltaDeLuzAccess.kt', path.join(dest, 'CemigFaltaDeLuzAccess.kt')],
     ['CemigFaltaDeLuzConferenciaActivity.kt', path.join(dest, 'CemigFaltaDeLuzConferenciaActivity.kt')],
     ...arquivosFaltaLuz.map(name => [name, path.join(root, 'app/src/main/assets', `cemig-${name}`)]),
   ];

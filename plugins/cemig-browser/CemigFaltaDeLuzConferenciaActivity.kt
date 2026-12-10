@@ -31,6 +31,7 @@ class CemigFaltaDeLuzConferenciaActivity : Activity() {
             inputType = InputType.TYPE_CLASS_NUMBER
         }
         agendar = Button(this).apply { text = "Conferir em segundo plano" }
+        val usina = EditText(this).apply { hint = "ID da usina autorizada no cofre" }
         browser = WebView(this).apply {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
@@ -48,17 +49,15 @@ class CemigFaltaDeLuzConferenciaActivity : Activity() {
         }
         layout.addView(estado)
         layout.addView(unidade)
+        layout.addView(usina)
         layout.addView(agendar)
         layout.addView(browser, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         setContentView(layout)
         agendar.setOnClickListener {
             val uc = unidade.text.toString()
-            val pagina = browser.url
-            val uri = pagina?.let(Uri::parse)
-            if (!uc.matches(Regex("[0-9]{6,20}")) || pagina == null ||
-                uri?.host !in setOf("atendimento.cemig.com.br", "www.atendimento.cemig.com.br") ||
-                uri?.path?.startsWith("/portal/") != true) {
-                estado.text = "Entre no portal e informe o número da UC selecionada."
+            val usinaId = usina.text.toString().trim()
+            if (!uc.matches(Regex("[0-9]{6,20}")) || !usinaId.matches(Regex("[a-fA-F0-9-]{36}"))) {
+                estado.text = "Informe a UC e o ID da usina autorizada."
                 return@setOnClickListener
             }
             CookieManager.getInstance().flush()
@@ -68,7 +67,7 @@ class CemigFaltaDeLuzConferenciaActivity : Activity() {
              */
             browser.stopLoading()
             browser.loadUrl("about:blank")
-            trabalho = CemigFaltaDeLuzConferenciaWorker.agendar(applicationContext, pagina, uc)
+            trabalho = CemigFaltaDeLuzConferenciaWorker.agendar(applicationContext, "https://atende.cemig.com.br/", uc, usinaId)
             agendar.isEnabled = false
             estado.text = "Conferência enfileirada. Você pode sair da tela."
         }

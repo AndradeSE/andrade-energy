@@ -21,7 +21,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 
-/** Conferência com sessão existente. Não carrega credenciais nem aciona o envio. */
+/** Conferência com acesso autorizado no cofre, sem solicitar atendimento. */
 class CemigFaltaDeLuzConferenciaWorker(
     context: Context,
     params: WorkerParameters,
@@ -36,7 +36,15 @@ class CemigFaltaDeLuzConferenciaWorker(
             )) return Result.failure()
         val inicio = inputData.getString("inicio")?.let(Uri::parse) ?: return Result.failure()
         val uc = inputData.getString("uc") ?: return Result.failure()
-        if (!portalCemig(inicio) || !uc.matches(Regex("[0-9]{6,20}"))) return Result.failure()
+        if ((!portalCemig(inicio) && !loginCemig(inicio)) || !uc.matches(Regex("[0-9]{6,20}"))) return Result.failure()
+        val usina = inputData.getString("usina") ?: return Result.failure()
+        val acesso = runCatching {
+            val cfg = CemigAutomationStore.read(applicationContext, usina, reading = true)
+                ?: CemigAutomationStore.read(applicationContext, usina)
+                ?: error("Usina sem acesso autorizado")
+            CemigFaltaDeLuzAccess.load(cfg.getString("base"), cfg.getString("token"), usina, true)
+        }.getOrNull() ?: return Result.success(workDataOf("estado" to "COFRE_INDISPONIVEL"))
+        val login = script("falta-de-luz-login.js")
 
         val navegacao = script("falta-de-luz-navegacao.js")
         val conferencia = script("falta-de-luz-conferencia.js")
@@ -59,11 +67,18 @@ class CemigFaltaDeLuzConferenciaWorker(
                 web.settings.allowContentAccess = false
                 web.webViewClient = object : WebViewClient() {
                     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
-                        request.isForMainFrame && !portalCemig(request.url)
+                        request.isForMainFrame && !portalCemig(request.url) && !loginCemig(request.url)
                 }
                 fun verificar() {
                     if (isStopped || finalizado.count == 0L || browser !== web) return
                     val pagina = web.url?.let(Uri::parse)
+                    if (pagina != null && loginCemig(pagina)) {
+                        web.evaluateJavascript(injetar(login, acesso)) { resposta ->
+                            if (decodificar(resposta) == "VERIFICACAO_HUMANA") concluir("AGUARDANDO_VERIFICACAO")
+                            else main.postDelayed({ verificar() }, 750)
+                        }
+                        return
+                    }
                     if (pagina == null || !portalCemig(pagina)) {
                         main.postDelayed({ verificar() }, 750)
                         return
@@ -123,14 +138,18 @@ class CemigFaltaDeLuzConferenciaWorker(
         runCatching { JSONTokener(resposta ?: "null").nextValue() as? String }.getOrNull() ?: "SEM_RESPOSTA"
 
     companion object {
+        private fun loginCemig(uri: Uri): Boolean =
+            uri.scheme == "https" && uri.host in setOf("atende.cemig.com.br", "www.atende.cemig.com.br") &&
+                uri.userInfo == null && uri.port in setOf(-1, 443) &&
+                uri.path?.trimEnd('/')?.lowercase() in setOf("", "/login")
         private fun portalCemig(uri: Uri): Boolean =
             uri.scheme == "https" && uri.host in setOf("atendimento.cemig.com.br", "www.atendimento.cemig.com.br") &&
                 uri.userInfo == null && uri.port in setOf(-1, 443) && uri.path?.startsWith("/portal/") == true
 
-        fun agendar(context: Context, inicio: String, uc: String): java.util.UUID {
+        fun agendar(context: Context, inicio: String, uc: String, usina: String): java.util.UUID {
             val request = OneTimeWorkRequestBuilder<CemigFaltaDeLuzConferenciaWorker>()
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
-                .setInputData(workDataOf("inicio" to inicio, "uc" to uc))
+                .setInputData(workDataOf("inicio" to inicio, "uc" to uc, "usina" to usina))
                 .build()
             WorkManager.getInstance(context).enqueueUniqueWork(
                 "cemig-falta-de-luz-conferencia",
