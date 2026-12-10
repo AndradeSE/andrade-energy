@@ -180,7 +180,7 @@
     "falta-energia-teste-consumidor": {
       "extends": "preview",
       "distribution": "internal",
-      "channel": "falta-energia-teste-consumidor",
+      "channel": "preview-falta-energia-consumidor",
       "android": {
         "buildType": "apk"
       },
@@ -196,7 +196,7 @@
     "falta-energia-teste-gerador": {
       "extends": "preview-gerador",
       "distribution": "internal",
-      "channel": "falta-energia-teste-gerador",
+      "channel": "preview-falta-energia-gerador",
       "android": {
         "buildType": "apk"
       },

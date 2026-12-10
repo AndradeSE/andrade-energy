@@ -4,6 +4,7 @@ import { TouchableOpacity } from "../assistant/AssistantNativeControls";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
+import Constants from "expo-constants";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useDashboard } from "../../hooks/useDashboard";
@@ -248,7 +249,7 @@ export default function ClienteHome() {
         <View style={styles.quickHeader}>
           <Text style={styles.quickTitle}>Acesso rápido</Text>
         </View>
-        {unidadeAtualId && unidadeComChamados === unidadeAtualId ? (
+        {unidadeAtualId && (unidadeComChamados === unidadeAtualId || Constants.expoConfig?.extra?.testeFaltaEnergia === true) ? (
           <Button title="Estou sem luz" onPress={() => router.push("/estou-sem-luz")} />
         ) : null}
         {unidadeSelecionada && (unidadeComAutoleitura === unidadeSelecionada.id || (unidadeSelecionada.status === "ATIVA" && unidadeSelecionada.autoleitura_rural_ativa === true)) ? (

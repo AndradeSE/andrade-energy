@@ -59,7 +59,7 @@ module.exports = {
 
       package: packageId,
 
-      versionCode: gerador && preview ? 9 : generatorShareBuild && process.env.ANDRADE_PDF_PRINT_BUILD === "1" ? (process.env.ANDRADE_CEMIG_LOGIN_BUILD === "1" ? 19 : 16) : generatorShareBuild ? 14 : consumerCameraBuild ? 13 : gerador ? (preview ? 4 : 12) : nativeRefreshFixed ? (preview ? 3 : 10) : preview ? 2 : universalBuild ? 9 : gerador ? (nativeCemigAutomation ? 8 : nativeCemigBrowser ? 7 : 5) : 8,
+      versionCode: testeFaltaEnergia ? 53 : gerador && preview ? 9 : generatorShareBuild && process.env.ANDRADE_PDF_PRINT_BUILD === "1" ? (process.env.ANDRADE_CEMIG_LOGIN_BUILD === "1" ? 19 : 16) : generatorShareBuild ? 14 : consumerCameraBuild ? 13 : gerador ? (preview ? 4 : 12) : nativeRefreshFixed ? (preview ? 3 : 10) : preview ? 2 : universalBuild ? 9 : gerador ? (nativeCemigAutomation ? 8 : nativeCemigBrowser ? 7 : 5) : 8,
       permissions: ["android.permission.REQUEST_INSTALL_PACKAGES", "android.permission.POST_NOTIFICATIONS", ...(assistantNative ? ["android.permission.RECORD_AUDIO"] : [])],
 
       predictiveBackGestureEnabled: false,
