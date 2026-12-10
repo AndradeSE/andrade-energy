@@ -47,41 +47,6 @@ function QuotaUsageBar({ percent, label = "utilizado", exhausted = false }: { pe
   </>;
 }
 
-const renderReserveUsage = [
-  { label: "Horas de instância", used: 141.03, limit: 750, unit: "h" },
-  { label: "Tráfego incluído", used: 371, limit: 5000, unit: "MB" },
-  { label: "Minutos de build", used: 58, limit: 500, unit: "min" },
-];
-
-function RenderQuotaCards() {
-  const showLatestReadings = Date.now() < Date.parse("2026-12-01T00:00:00Z");
-  const open = (url: string) => { void Linking.openURL(url); };
-  return <>
-    <Card>
-      <Text style={styles.title}>Render Principal</Text>
-      {showLatestReadings ? <>
-        <Text style={styles.text}>Tráfego incluído · 5 GB de 5 GB</Text>
-        <QuotaUsageBar percent={100} exhausted />
-        <Text style={styles.note}>Franquia de tráfego esgotada no ciclo de novembro. Os serviços de produção e homologação estavam suspensos na conferência de 24/11/2026.</Text>
-      </> : <Text style={styles.note}>Consulte o saldo do ciclo atual no painel do Render.</Text>}
-      <Text style={styles.note}>Franquia de instância: 750 h por mês. Consumo de horas e minutos de build indisponível.</Text>
-      <Text style={styles.link} accessibilityRole="link" onPress={() => open("https://dashboard.render.com/w/tea-da0inh49v7es739fb35g/billing")}>Abrir painel do Render Principal</Text>
-    </Card>
-    <Card>
-      <Text style={styles.title}>Render Reserva</Text>
-      {showLatestReadings ? <>
-        <Text style={styles.note}>Leitura do painel em 24/11/2026 · ciclo de novembro</Text>
-        {renderReserveUsage.map((metric, index) => <View key={metric.label} style={index > 0 ? styles.quotaDivider : undefined}>
-          <Text style={styles.period}>{metric.label}</Text>
-          <Text style={styles.text}>{number(metric.used)} de {number(metric.limit)} {metric.unit} · {number(metric.limit - metric.used)} {metric.unit} restantes na leitura</Text>
-          <QuotaUsageBar percent={metric.used / metric.limit * 100} />
-        </View>)}
-      </> : <Text style={styles.note}>Consulte o saldo do ciclo atual no painel do Render.</Text>}
-      <Text style={styles.link} accessibilityRole="link" onPress={() => open("https://dashboard.render.com/w/tea-dbdrk3fb9u1s73b9oe6g/billing")}>Abrir painel do Render Reserva</Text>
-    </Card>
-  </>;
-}
-
 export default function ServiceQuotasScreen() {
   const { usuario } = useAuth();
   const allowed = IS_GERADOR_APP && canViewServiceQuotas(usuario);
@@ -119,6 +84,7 @@ export default function ServiceQuotasScreen() {
   );
   const category = visibleCategories.some(item => item.id === selectedCategory) ? selectedCategory : "bancos";
   const visibleGroups = quotaGroups.filter(group => categoryOf(group[0].servico) === category);
+  if (category === "servidores") visibleGroups.sort((a, b) => Number(b[0].servico === "RENDER") - Number(a[0].servico === "RENDER"));
   return <Screen><AppHeader title="Cotas de serviços" subtitle="Infraestrutura da plataforma" contextTitle="Administração" contextSubtitle="Uso e limites dos serviços" icon="speedometer-outline" showPlantContext={false} showPlantSwitch={false}/>
     <ElasticScrollView contentContainerStyle={styles.content}>
       {!allowed ? <Card><Text style={styles.title}>Acesso exclusivo de ADM</Text><Text style={styles.text}>Estas informações pertencem à administração da plataforma.</Text></Card> : <>
@@ -158,8 +124,10 @@ export default function ServiceQuotasScreen() {
           <Text style={styles.link} accessibilityRole="link" onPress={() => void Linking.openURL(panels.NEON).catch(() => setError("Não foi possível abrir o painel."))}>Abrir painel do Neon</Text>
         </Card> : null}
         {visibleGroups.map(group => <Card key={`${group[0].servico}:${group[0].metrica}`}>
-          <Text style={styles.title}>{group[0].servico === "RESEND" ? "Resend · e-mails" : group.length > 1 ? group[0].servico : group[0].rotulo}</Text>
-          {group.map((item, index) => {
+          <Text style={styles.title}>{group[0].servico === "RENDER" ? "Render" : group[0].servico === "NETLIFY" ? "Netlify" : group[0].servico === "RESEND" ? "Resend · e-mails" : group.length > 1 ? group[0].servico : group[0].rotulo}</Text>
+          {(group[0].servico === "RENDER" ? [...group].sort((a, b) => Number(a.metrica.endsWith("_reserva")) - Number(b.metrica.endsWith("_reserva"))) : group).map((item, index, items) => {
+          const renderAccount = item.servico === "RENDER" ? item.metrica.split("_").pop() : undefined;
+          const startsAccount = renderAccount && (index === 0 || !items[index - 1].metrica.endsWith("_" + renderAccount));
           const reading = item.leitura;
           const pct = reading?.percentual;
           const confirmed = !reading && item.consulta?.status === "CONSULTA_MANUAL" &&
@@ -168,6 +136,7 @@ export default function ServiceQuotasScreen() {
           const partialReadingFresh = item.consulta?.status === "SEM_DADOS_COMPLETOS" && reading && Date.parse(reading.verificado_em) >= Date.parse(item.consulta.consultado_em) - 60_000;
           const stale = reading?.desatualizada || (item.automatico && item.consulta?.status !== "OK" && !partialReadingFresh);
           return <View key={item.metrica} style={index > 0 ? styles.quotaDivider : undefined}>
+            {startsAccount ? <Text accessibilityRole="header" style={styles.title}>{renderAccount === "principal" ? "Principal" : renderAccount === "reserva" ? "Reserva" : renderAccount}</Text> : null}
             {item.servico === "RESEND" ? <Text style={styles.period}>{item.metrica === "emails_dia" ? "Cota diária" : "Cota mensal"}</Text> : group.length > 1 ? <Text style={styles.period}>{item.rotulo}</Text> : null}
                         {item.servico === "SUPABASE" && item.metrica === "banco_bytes" && reading?.limite == null
               ? <Text style={styles.note}>Plano Free · 500 MB por projeto. O tamanho do banco é medido pelo PostgreSQL.</Text>
@@ -196,7 +165,6 @@ export default function ServiceQuotasScreen() {
           })}
           {(panels[group[0].servico] || group[0].servico === "CAPMONSTER") ? <Text style={styles.link} accessibilityRole="link" onPress={() => void Linking.openURL(group[0].servico==='CAPMONSTER'?'https://dash.capmonster.cloud/':panels[group[0].servico]).catch(() => setError("Não foi possível abrir o painel."))}>Abrir painel do provedor</Text> : null}
         </Card>)}
-        {category === "servidores" ? <RenderQuotaCards /> : null}
         {category === "servidores" && contingencyRoutingEnabled ? <>
           <Text style={styles.note}>Confira a política de troca e o estado dos servidores no controle abaixo.</Text>
           <ContingencyControl/>
