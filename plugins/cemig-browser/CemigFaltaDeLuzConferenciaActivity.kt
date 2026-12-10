@@ -31,7 +31,9 @@ class CemigFaltaDeLuzConferenciaActivity : Activity() {
             inputType = InputType.TYPE_CLASS_NUMBER
         }
         agendar = Button(this).apply { text = "Conferir em segundo plano" }
-        val usina = EditText(this).apply { hint = "ID da usina autorizada no cofre" }
+        val usinaId = intent.getStringExtra("usina") ?: run { finish(); return }
+        val token = intent.getStringExtra("token") ?: run { finish(); return }
+        intent.removeExtra("token")
         browser = WebView(this).apply {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
@@ -49,13 +51,11 @@ class CemigFaltaDeLuzConferenciaActivity : Activity() {
         }
         layout.addView(estado)
         layout.addView(unidade)
-        layout.addView(usina)
         layout.addView(agendar)
         layout.addView(browser, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         setContentView(layout)
         agendar.setOnClickListener {
             val uc = unidade.text.toString()
-            val usinaId = usina.text.toString().trim()
             if (!uc.matches(Regex("[0-9]{6,20}")) || !usinaId.matches(Regex("[a-fA-F0-9-]{36}"))) {
                 estado.text = "Informe a UC e o ID da usina autorizada."
                 return@setOnClickListener
@@ -67,7 +67,7 @@ class CemigFaltaDeLuzConferenciaActivity : Activity() {
              */
             browser.stopLoading()
             browser.loadUrl("about:blank")
-            trabalho = CemigFaltaDeLuzConferenciaWorker.agendar(applicationContext, "https://atende.cemig.com.br/", uc, usinaId)
+            trabalho = CemigFaltaDeLuzConferenciaWorker.agendar(applicationContext, "https://atende.cemig.com.br/", uc, usinaId, token)
             agendar.isEnabled = false
             estado.text = "Conferência enfileirada. Você pode sair da tela."
         }

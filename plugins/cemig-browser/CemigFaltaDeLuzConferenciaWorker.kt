@@ -39,6 +39,10 @@ class CemigFaltaDeLuzConferenciaWorker(
         if ((!portalCemig(inicio) && !loginCemig(inicio)) || !uc.matches(Regex("[0-9]{6,20}"))) return Result.failure()
         val usina = inputData.getString("usina") ?: return Result.failure()
         val acesso = runCatching {
+            val tokenAtual = sessoes.remove(id)
+            if (tokenAtual != null) return@runCatching CemigFaltaDeLuzAccess.load(
+                "https://andrade-energy-api-hml.onrender.com/api", tokenAtual, usina, true,
+            )
             val cfg = CemigAutomationStore.read(applicationContext, usina, reading = true)
                 ?: CemigAutomationStore.read(applicationContext, usina)
                 ?: error("Usina sem acesso autorizado")
@@ -138,6 +142,7 @@ class CemigFaltaDeLuzConferenciaWorker(
         runCatching { JSONTokener(resposta ?: "null").nextValue() as? String }.getOrNull() ?: "SEM_RESPOSTA"
 
     companion object {
+        private val sessoes = java.util.concurrent.ConcurrentHashMap<java.util.UUID, String>()
         private fun loginCemig(uri: Uri): Boolean =
             uri.scheme == "https" && uri.host in setOf("atende.cemig.com.br", "www.atende.cemig.com.br") &&
                 uri.userInfo == null && uri.port in setOf(-1, 443) &&
@@ -146,11 +151,13 @@ class CemigFaltaDeLuzConferenciaWorker(
             uri.scheme == "https" && uri.host in setOf("atendimento.cemig.com.br", "www.atendimento.cemig.com.br") &&
                 uri.userInfo == null && uri.port in setOf(-1, 443) && uri.path?.startsWith("/portal/") == true
 
-        fun agendar(context: Context, inicio: String, uc: String, usina: String): java.util.UUID {
+        fun agendar(context: Context, inicio: String, uc: String, usina: String, token: String): java.util.UUID {
             val request = OneTimeWorkRequestBuilder<CemigFaltaDeLuzConferenciaWorker>()
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
                 .setInputData(workDataOf("inicio" to inicio, "uc" to uc, "usina" to usina))
                 .build()
+            sessoes.clear()
+            sessoes[request.id] = token
             WorkManager.getInstance(context).enqueueUniqueWork(
                 "cemig-falta-de-luz-conferencia",
                 ExistingWorkPolicy.REPLACE,

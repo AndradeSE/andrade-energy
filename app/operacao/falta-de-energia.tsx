@@ -1,7 +1,11 @@
 import { useCallback, useState } from "react";
 import { useFocusEffect } from "expo-router";
-import { Text } from "react-native";
-import { AppHeader, Card, ElasticScrollView, Screen } from "../../components/ui";
+import { Platform, Text } from "react-native";
+import Constants from "expo-constants";
+import * as Application from "expo-application";
+import { startActivityAsync } from "expo-intent-launcher";
+import { AppHeader, Button, Card, ElasticScrollView, Screen } from "../../components/ui";
+import { obterSessao } from "../../storage/session";
 import CemigCredentialVault from "../../components/usinas/CemigCredentialVault";
 import { useAuth } from "../../contexts/AuthContext";
 import { estadoChamado, listarChamadosDaUsina, type ChamadoFaltaEnergia } from "../../services/falta-energia.service";
@@ -14,6 +18,19 @@ export default function FaltaDeEnergiaGerador() {
     !String(usuario?.papel_empresa ?? "").startsWith("COLABORADOR_");
   const [chamados, setChamados] = useState<ChamadoFaltaEnergia[]>();
   const [erro, setErro] = useState("");
+  async function abrirConferencia() {
+    try {
+      const sessao = await obterSessao();
+      if (!permitido || !usinaId || !sessao?.token || !Application.applicationId) throw new Error();
+      await startActivityAsync("android.intent.action.VIEW", {
+        packageName: Application.applicationId,
+        className: "br.com.andradeenergy.cemig.CemigFaltaDeLuzConferenciaActivity",
+        extra: { usina: usinaId, token: sessao.token },
+      });
+    } catch {
+      setErro("Não foi possível iniciar a conferência. Verifique a sessão do Gerador.");
+    }
+  }
   useFocusEffect(useCallback(() => {
     setChamados(undefined);
     setErro("");
@@ -32,6 +49,8 @@ export default function FaltaDeEnergiaGerador() {
         <Card>
           <Text accessibilityRole="header" style={{ color: Colors.text, fontWeight: "700", marginBottom: Spacing.sm }}>Acesso Cemig</Text>
           <CemigCredentialVault key={usinaId} usinaId={usinaId} onConfigured={() => undefined} />
+          {Platform.OS === "android" && Constants.expoConfig?.extra?.testeFaltaEnergia === true ?
+            <Button title="Conferir na Cemig sem envio" onPress={() => void abrirConferencia()} /> : null}
         </Card>
         {erro ? <Text accessibilityRole="alert" style={{ color: Colors.danger }}>{erro}</Text> : null}
         {!erro && !chamados ? <Text style={{ color: Colors.text }}>Consultando chamados…</Text> : null}

@@ -42,9 +42,7 @@ module.exports=function withCemigBrowser(config){
   const app=c.modResults.manifest.application[0];
   app.activity=(app.activity??[]).filter(activity=>activity.$?.['android:name']!==activityName);
   if(faltaLuzTeste)app.activity.push({
-   $:{'android:name':activityName,'android:exported':'true','android:label':'Cemig · Conferência sem envio'},
-   'intent-filter':[{'action':[{$:{'android:name':'android.intent.action.MAIN'}}],
-    'category':[{$:{'android:name':'android.intent.category.LAUNCHER'}}]}],
+   $:{'android:name':activityName,'android:exported':'false'},
   });
   return c;
  });
