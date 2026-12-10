@@ -1,0 +1,136 @@
+package br.com.andradeenergy.cemig
+
+import android.content.Context
+import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import android.webkit.WebResourceRequest
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.work.Constraints
+import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.Worker
+import androidx.work.WorkerParameters
+import androidx.work.workDataOf
+import org.json.JSONObject
+import org.json.JSONTokener
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
+
+/** Conferência com sessão existente. Não carrega credenciais nem aciona o envio. */
+class CemigFaltaDeLuzConferenciaWorker(
+    context: Context,
+    params: WorkerParameters,
+) : Worker(context, params) {
+    private val main = Handler(Looper.getMainLooper())
+    private var browser: WebView? = null
+
+    override fun doWork(): Result {
+        if (applicationContext.packageName != "com.andradese.energy.gerador.preview") return Result.failure()
+        val inicio = inputData.getString("inicio")?.let(Uri::parse) ?: return Result.failure()
+        val uc = inputData.getString("uc") ?: return Result.failure()
+        if (!portalCemig(inicio) || !uc.matches(Regex("[0-9]{6,20}"))) return Result.failure()
+
+        val navegacao = script("falta-de-luz-navegacao.js")
+        val conferencia = script("falta-de-luz-conferencia.js")
+        val estado = AtomicReference("TEMPO_ESGOTADO")
+        val finalizado = CountDownLatch(1)
+        fun concluir(valor: String) {
+            if (finalizado.count == 0L) return
+            estado.set(valor)
+            finalizado.countDown()
+        }
+
+        main.post {
+            if (isStopped || finalizado.count == 0L) return@post
+            try {
+                val web = WebView(applicationContext)
+                browser = web
+                web.settings.javaScriptEnabled = true
+                web.settings.domStorageEnabled = true
+                web.settings.allowFileAccess = false
+                web.settings.allowContentAccess = false
+                web.webViewClient = object : WebViewClient() {
+                    override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
+                        request.isForMainFrame && !portalCemig(request.url)
+                }
+                fun verificar() {
+                    if (isStopped || finalizado.count == 0L || browser !== web) return
+                    val pagina = web.url?.let(Uri::parse)
+                    if (pagina == null || !portalCemig(pagina)) {
+                        main.postDelayed({ verificar() }, 750)
+                        return
+                    }
+                    val config = JSONObject().put("uc", uc)
+                    web.evaluateJavascript(injetar(navegacao, config)) { resposta ->
+                        if (isStopped || finalizado.count == 0L || browser !== web) return@evaluateJavascript
+                        val status = decodificar(resposta)
+                        if (status != "FORMULARIO_OU_REVISAO") {
+                            main.postDelayed({ verificar() }, 750)
+                            return@evaluateJavascript
+                        }
+                        // Telefone e observação são fixos e fictícios nesta conferência.
+                        config.put("telefone", "31999999999")
+                            .put("descricao", "Conferência técnica sem envio.")
+                            .put("caminhoFormulario", pagina.path)
+                        web.evaluateJavascript(injetar(conferencia, config)) { retorno ->
+                            if (!isStopped) concluir(decodificar(retorno))
+                        }
+                    }
+                }
+                web.loadUrl(inicio.toString())
+                main.postDelayed({ verificar() }, 750)
+            } catch (_: Exception) {
+                concluir("NAVEGADOR_INDISPONIVEL")
+            }
+        }
+
+        try {
+            finalizado.await(90, TimeUnit.SECONDS)
+            return Result.success(workDataOf("estado" to estado.get()))
+        } finally {
+            finalizado.countDown()
+            main.post { fechar() }
+        }
+    }
+
+    override fun onStopped() {
+        main.post { fechar() }
+        super.onStopped()
+    }
+
+    private fun fechar() {
+        browser?.stopLoading()
+        browser?.destroy()
+        browser = null
+    }
+
+    private fun script(nome: String): String =
+        applicationContext.assets.open("cemig-$nome").bufferedReader().use { it.readText() }
+
+    private fun injetar(codigo: String, config: JSONObject): String =
+        codigo.replace("__ANDRADE_CONFIG__", config.toString())
+
+    private fun decodificar(resposta: String?): String =
+        runCatching { JSONTokener(resposta ?: "null").nextValue() as? String }.getOrNull() ?: "SEM_RESPOSTA"
+
+    companion object {
+        private fun portalCemig(uri: Uri): Boolean =
+            uri.scheme == "https" && uri.host in setOf("atendimento.cemig.com.br", "www.atendimento.cemig.com.br") &&
+                uri.userInfo == null && uri.port in setOf(-1, 443) && uri.path?.startsWith("/portal/") == true
+
+        fun agendar(context: Context, inicio: String, uc: String) =
+            WorkManager.getInstance(context).enqueueUniqueWork(
+                "cemig-falta-de-luz-conferencia",
+                ExistingWorkPolicy.KEEP,
+                OneTimeWorkRequestBuilder<CemigFaltaDeLuzConferenciaWorker>()
+                    .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                    .setInputData(workDataOf("inicio" to inicio, "uc" to uc))
+                    .build(),
+            )
+    }
+}
