@@ -47,16 +47,17 @@
     return campos.length === 1 ? campos[0] : null;
   }
 
-  const campoTelefone = campoUnico('input[type="tel"]');
-  const campoDescricao = campoUnico("textarea");
-  if (!campoTelefone || !campoDescricao || !campoTelefone.form ||
-      campoTelefone.form !== campoDescricao.form) return "CAMPOS_NAO_CONFIRMADOS";
+  const campoDescricao = campoUnico('textarea[placeholder*="observação" i]') ?? campoUnico("textarea");
+  const campoTelefone = campoUnico('input[type="tel"], input[inputmode="tel"], input[autocomplete="tel"]') ??
+    campoUnico('input[type="text"]:not([placeholder*="buscar" i]):not([placeholder*="pesquisar" i])');
+  if (!campoTelefone || !campoDescricao || campoTelefone.form !== campoDescricao.form ||
+      !/celular para contato/i.test(body) || !/observaç(?:ão|ões)/i.test(body)) return "CAMPOS_NAO_CONFIRMADOS";
 
   const setTelefone = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
   const setDescricao = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set;
   const setMarcado = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "checked")?.set;
   const caixas = Array.from(document.querySelectorAll('input[type="checkbox"]'));
-  const opcoesConfirmadas = Object.entries(opcoes).map(([id, label]) => ({
+  const opcoesEncontradas = Object.entries(opcoes).map(([id, label]) => ({
     id,
     caixas: caixas.filter(caixa => caixa.form === campoTelefone.form && !caixa.disabled &&
       Array.from(caixa.labels ?? []).some(rotulo =>
@@ -64,6 +65,9 @@
           .normalize("NFD").replace(/[\u0300-\u036f]/g, "") === label,
       )),
   }));
+  const portalSemOpcoes = opcoesEncontradas.every(opcao => opcao.caixas.length === 0) &&
+    !/árvore caída|transformador com chave aberta|não sei informar/i.test(body);
+  const opcoesConfirmadas = portalSemOpcoes && situacoes[0] === "NAO_SEI_INFORMAR" ? [] : opcoesEncontradas;
   if (!setTelefone || !setDescricao || !setMarcado ||
       opcoesConfirmadas.some(opcao => opcao.caixas.length !== 1)) return "CAMPOS_NAO_CONFIRMADOS";
 
