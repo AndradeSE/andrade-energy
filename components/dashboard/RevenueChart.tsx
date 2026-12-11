@@ -1,18 +1,27 @@
+import { useState } from "react";
+import type { DesempenhoUsina } from "../../utils/desempenho-usina";
 import { IndicatorGradient } from "../ui/IndicatorGradient";
 import { Ionicons } from "@expo/vector-icons";
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Radius, Shadows, Spacing, Typography } from "../../theme";
 
-type Props = { previsto: number; recebido: number; competencia?:string };
+type Props = { previsto: number; recebido: number; competencia?: string; desempenho?: DesempenhoUsina };
 
 function formatarMoeda(valor: number) {
   return Number(valor).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 }
 
-export default function RevenueChart({ previsto, recebido, competencia }: Props) {
-  const previstoSeguro = Math.max(0, Number(previsto) || 0);
-  const recebidoSeguro = Math.max(0, Number(recebido) || 0);
+export default function RevenueChart({ previsto, recebido, competencia, desempenho }: Props) {
+  const [selecionada, selecionar] = useState<string>();
+  const [aberto, setAberto] = useState(false);
+  const partes = new Intl.DateTimeFormat("pt-BR", { year: "numeric", month: "2-digit", timeZone: "America/Sao_Paulo" }).formatToParts(new Date());
+  const atual = partes.find(item => item.type === "year")?.value + "-" + partes.find(item => item.type === "month")?.value;
+  const anteriores = (desempenho?.historico ?? []).filter(item => item.competencia !== atual);
+  const mes = anteriores.find(item => item.competencia === selecionada);
+  const referencia = desempenho ? (mes?.competencia ?? atual).split("-").reverse().join("/") : competencia;
+  const previstoSeguro = Math.max(0, Number(mes?.faturado ?? desempenho?.faturadoMes ?? previsto) || 0);
+  const recebidoSeguro = Math.max(0, Number(mes?.recebido ?? desempenho?.recebidoMes ?? recebido) || 0);
   const percentual = previstoSeguro > 0 ? Math.min(100, recebidoSeguro / previstoSeguro * 100) : 0;
   const pendente = Math.max(0, previstoSeguro - recebidoSeguro);
 
@@ -20,11 +29,21 @@ export default function RevenueChart({ previsto, recebido, competencia }: Props)
     <View style={styles.card}><IndicatorGradient radius={Radius.xl} />
       <View style={styles.header}>
         <View>
-          <Text style={styles.eyebrow}>RECEITA DA COMPETÊNCIA{competencia ? ` · ${competencia}` : ""}</Text>
+          <Text style={styles.eyebrow}>RECEITA DA COMPETÊNCIA{referencia ? ` · ${referencia}` : ""}</Text>
           <Text style={styles.title}>Evolução dos recebimentos</Text>
         </View>
         <View style={styles.icon}><Ionicons name="stats-chart" size={21} color="#F6CC32" /></View>
       </View>
+      {anteriores.length > 0 && <View style={styles.monthOptions}>
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded: aberto }} style={styles.monthButton} onPress={() => setAberto(value => !value)}>
+          <Text style={styles.monthLabel}>Selecionar competência</Text>
+        </Pressable>
+        {aberto && [atual, ...anteriores.map(item => item.competencia).reverse()].map(item => (
+          <Pressable key={item} accessibilityRole="button" accessibilityState={{ selected: item === (mes?.competencia ?? atual) }} style={styles.monthButton} onPress={() => { selecionar(item); setAberto(false); }}>
+            <Text style={styles.monthLabel}>{item.split("-").reverse().join("/")}</Text>
+          </Pressable>
+        ))}
+      </View>}
       <View style={styles.heroRow}>
         <View>
           <Text style={styles.heroLabel}>Recebido até agora</Text>
@@ -41,7 +60,7 @@ export default function RevenueChart({ previsto, recebido, competencia }: Props)
         <View style={styles.divider} />
         <View style={styles.legendItem}><View style={[styles.dot, styles.pendingDot]} /><View><Text style={styles.legendLabel}>A receber</Text><Text style={styles.legendValue}>{formatarMoeda(pendente)}</Text></View></View>
       </View>
-      <View style={styles.goal}><Ionicons name="flag-outline" size={15} color="#B9D8CC" /><Text style={styles.goalText}>Previsão do mês: <Text style={styles.goalStrong}>{formatarMoeda(previstoSeguro)}</Text></Text></View>
+      <View style={styles.goal}><Ionicons name="flag-outline" size={15} color="#B9D8CC" /><Text style={styles.goalText}>Faturamento da competência: <Text style={styles.goalStrong}>{formatarMoeda(previstoSeguro)}</Text></Text></View>
     </View>
   );
 }
@@ -52,6 +71,9 @@ const styles = StyleSheet.create({
   eyebrow: { color: "#86EFAC", fontSize: 9, fontWeight: "900", letterSpacing: 1.1 },
   title: { marginTop: 4, color: "#FFFFFF", fontSize: Typography.card, fontWeight: "900" },
   icon: { width: 42, height: 42, alignItems: "center", justifyContent: "center", borderRadius: Radius.round, backgroundColor: "rgba(255,255,255,.11)" },
+  monthOptions: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: Spacing.sm },
+  monthButton: { backgroundColor: "#FFFFFF24", padding: 8, borderRadius: Radius.md },
+  monthLabel: { color: "#FFF", fontWeight: "700" },
   heroRow: { marginTop: Spacing.xl, flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between" },
   heroLabel: { color: "#B9D8CC", fontSize: Typography.small },
   heroValue: { marginTop: 4, color: "#FFFFFF", fontSize: 27, fontWeight: "900" },
