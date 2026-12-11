@@ -27,13 +27,27 @@ export function ucDaFatura(fatura: any): string {
   return digitos(fatura?.numero_instalacao ?? fatura?.unidades_consumidoras?.numero);
 }
 
+const cobrancasCanceladas = new Set(["CANCELADA", "CANCELADO", "DELETED", "REFUNDED", "ESTORNADA", "EXCLUIDA"]);
+
+/** Gerada na regra antiga: tem cobrança da Andrade e o cliente paga a Andrade, que quita a Cemig. */
+export function cobradaPelaAndrade(fatura: any): boolean {
+  return (fatura?.cobrancas ?? []).some((c: any) => c?.pago_em || !cobrancasCanceladas.has(String(c?.status ?? "").toUpperCase()));
+}
+
 /** Conta a conferir: integralmente da Cemig, sem baixa, vencida ou vencendo hoje. */
 export function aguardaQuitacaoCemig(fatura: any, hoje: string): boolean {
   if (!pagamentoDiretoCemig(fatura)) return false;
   if (encerradas.has(String(fatura?.status ?? "").toUpperCase())) return false;
-  if ((fatura?.cobrancas ?? []).some((c: any) => c?.pago_em)) return false;
+  if (cobradaPelaAndrade(fatura)) return false;
   const vencimento = String(fatura?.vencimento ?? "").slice(0, 10);
   return /^\d{4}-\d{2}-\d{2}$/.test(vencimento) && vencimento <= hoje && Boolean(ucDaFatura(fatura));
+}
+
+/** Já paga pela Andrade (cobrança) ou encerrada por outro motivo: fora da conferência da Cemig. */
+export function encerradaForaDaCemig(fatura: any): boolean {
+  const status = String(fatura?.status ?? "").toUpperCase();
+  if (status === STATUS_PAGA_CEMIG) return false;
+  return encerradas.has(status) || cobradaPelaAndrade(fatura);
 }
 
 /** A conta da mesma UC e competência aparece como paga no histórico da Cemig. */

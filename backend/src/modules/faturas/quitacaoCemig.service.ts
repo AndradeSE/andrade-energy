@@ -1,5 +1,5 @@
 import { supabase } from "../../config/supabase";
-import { aguardaQuitacaoCemig, quitadaNaCemig, STATUS_PAGA_CEMIG, ucDaFatura, type ContaCemig } from "./quitacaoCemig.policy";
+import { aguardaQuitacaoCemig, encerradaForaDaCemig, quitadaNaCemig, STATUS_PAGA_CEMIG, ucDaFatura, type ContaCemig } from "./quitacaoCemig.policy";
 import { pagamentoDiretoCemig } from "./pagamentoCemig.policy";
 
 const hojeSaoPaulo = () => new Intl.DateTimeFormat("en-CA", {
@@ -64,7 +64,7 @@ export async function resumoQuitacoesCemig(usinaId: string, empresaId: string) {
     .eq("empresa_id", empresaId).eq("usina_id", usinaId).gte("vencimento", inicio)
     .order("vencimento", { ascending: false }).limit(300);
   if (error) throw error;
-  const contas = (data ?? []).filter(pagamentoDiretoCemig).map((f: any) => ({
+  const contas = (data ?? []).filter((f: any) => pagamentoDiretoCemig(f) && !encerradaForaDaCemig(f)).map((f: any) => ({
     id: f.id,
     cliente: f.clientes?.nome ?? null,
     uc: ucDaFatura(f),
