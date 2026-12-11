@@ -135,8 +135,11 @@ class CemigFaltaDeLuzConferenciaWorker(
                             .put("descricao", "Conferência técnica sem envio.")
                             .put("situacoes", org.json.JSONArray().put("NAO_SEI_INFORMAR"))
                             .put("caminhoFormulario", pagina.path)
-                        web.evaluateJavascript(injetar(conferencia, config)) { retorno ->
-                            if (!isStopped) concluir(decodificar(retorno))
+                        web.evaluateJavascript(injetar(conferencia, config)) conferirFormulario@{ retorno ->
+                            if (isStopped || finalizado.count == 0L || browser !== web) return@conferirFormulario
+                            val resultado = decodificar(retorno)
+                            if (resultado == "AGUARDANDO_REVISAO") main.postDelayed({ verificar() }, 750)
+                            else concluir(resultado)
                         }
                     }
                 }
@@ -253,7 +256,7 @@ class CemigFaltaDeLuzConferenciaWorker(
             uri.scheme == "https" && uri.host in setOf("atende.cemig.com.br", "www.atende.cemig.com.br") &&
                 uri.userInfo == null && uri.port in setOf(-1, 443) &&
                 uri.path?.trimEnd('/')?.lowercase() in setOf("", "/login")
-        private fun portalCemig(uri: Uri): Boolean =
+        internal fun portalCemig(uri: Uri): Boolean =
             uri.scheme == "https" && uri.host in setOf("atendimento.cemig.com.br", "www.atendimento.cemig.com.br") &&
                 uri.userInfo == null && uri.port in setOf(-1, 443) && uri.path?.startsWith("/portal/") == true
 

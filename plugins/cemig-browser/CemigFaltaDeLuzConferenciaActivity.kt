@@ -1,6 +1,7 @@
 package br.com.andradeenergy.cemig
 
 import android.app.Activity
+import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.text.InputType
@@ -13,14 +14,21 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.work.WorkManager
+import org.json.JSONObject
+import org.json.JSONTokener
 import java.util.UUID
 
-/** Conferência da falta de luz no portal Cemig, sem solicitar atendimento. */
+/** Conferência da falta de luz no portal Cemig; o envio fica com quem acompanha a tela. */
 class CemigFaltaDeLuzConferenciaActivity : Activity() {
     private lateinit var browser: WebView
     private lateinit var estado: TextView
     private lateinit var agendar: Button
+    private lateinit var recarregar: Button
     private var trabalho: UUID? = null
+    private val loginCemig = "https://atende.cemig.com.br/Login"
+    private val avisoCarregamento = Runnable {
+        estado.text = "Se o portal ainda estiver carregando, toque em Recarregar portal."
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -30,9 +38,24 @@ class CemigFaltaDeLuzConferenciaActivity : Activity() {
             hint = "Número da unidade consumidora"
             inputType = InputType.TYPE_CLASS_NUMBER
         }
+        val ucDoChamado = intent.getStringExtra("ucDoChamado")
+        if (ucDoChamado != null && ucDoChamado.matches(Regex("[0-9]{6,20}"))) {
+            unidade.setText(ucDoChamado)
+            unidade.isEnabled = false
+        }
         agendar = Button(this).apply { text = "Conferir em segundo plano" }
+        recarregar = Button(this).apply {
+            text = "Recarregar portal"
+            setOnClickListener {
+                val pagina = browser.url?.let(Uri::parse)
+                abrirPortal(if (pagina != null && CemigFaltaDeLuzConferenciaWorker.portalCemig(pagina)) {
+                    "https://www.atendimento.cemig.com.br/portal/home"
+                } else loginCemig)
+            }
+        }
         val usinaId = intent.getStringExtra("usina")
         val token = intent.getStringExtra("token")
+        // Servidor ativo do app (inclusive contingência): o cofre e o CapMonster ficam nele.
         val api = intent.getStringExtra("api")?.trimEnd('/')
             ?.takeIf { runCatching { CemigNativeAccess.validateBase(it, packageName.endsWith(".preview")) }.isSuccess }
         if (usinaId.isNullOrBlank() || token.isNullOrBlank() || api == null) {
@@ -60,6 +83,11 @@ class CemigFaltaDeLuzConferenciaActivity : Activity() {
         layout.addView(estado)
         layout.addView(unidade)
         layout.addView(agendar)
+        layout.addView(recarregar)
+        layout.addView(Button(this).apply {
+            text = "Ler protocolo da confirmação"
+            setOnClickListener { lerProtocolo(unidade.text.toString().trim(), ucDoChamado != null) }
+        })
         layout.addView(browser, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         setContentView(layout)
         agendar.setOnClickListener {
@@ -68,21 +96,63 @@ class CemigFaltaDeLuzConferenciaActivity : Activity() {
                 estado.text = "Informe a UC e o ID da usina autorizada."
                 return@setOnClickListener
             }
+            val pagina = browser.url?.let(Uri::parse)
+            val inicio = if (pagina != null && CemigFaltaDeLuzConferenciaWorker.portalCemig(pagina)) {
+                pagina.buildUpon().clearQuery().fragment(null).build().toString()
+            } else loginCemig
             CookieManager.getInstance().flush()
             /*
              * O navegador visível é fechado durante o ensaio, para ninguém tocar
              * na confirmação enquanto o worker usa a sessão.
              */
             browser.stopLoading()
+            browser.removeCallbacks(avisoCarregamento)
             browser.loadUrl("about:blank")
-            trabalho = CemigFaltaDeLuzConferenciaWorker.agendar(applicationContext, "https://atende.cemig.com.br/", uc, usinaId, api, token)
+            trabalho = CemigFaltaDeLuzConferenciaWorker.agendar(applicationContext, inicio, uc, usinaId, api, token)
             agendar.isEnabled = false
+            recarregar.isEnabled = false
             estado.text = "Conferência enfileirada. Você pode sair da tela."
+            consultarTrabalho()
         }
-        if (savedInstanceState == null) browser.loadUrl("https://atende.cemig.com.br/")
+        if (savedInstanceState == null) abrirPortal(loginCemig)
         else {
             browser.restoreState(savedInstanceState)
             trabalho = savedInstanceState.getString("trabalho")?.let(UUID::fromString)
+        }
+    }
+
+    private fun abrirPortal(url: String) {
+        browser.stopLoading()
+        browser.removeCallbacks(avisoCarregamento)
+        estado.text = "Carregando o portal da Cemig…"
+        browser.loadUrl(url)
+        browser.postDelayed(avisoCarregamento, 15_000)
+    }
+
+    private fun lerProtocolo(uc: String, devolverAoChamado: Boolean) {
+        val pagina = browser.url?.let(Uri::parse)
+        if (!uc.matches(Regex("[0-9]{6,20}")) || pagina == null ||
+            !CemigFaltaDeLuzConferenciaWorker.portalCemig(pagina)) {
+            estado.text = "Informe a UC e abra a confirmação do chamado no portal."
+            return
+        }
+        browser.removeCallbacks(avisoCarregamento)
+        val config = JSONObject()
+            .put("uc", uc)
+            .put("caminhoFormulario", pagina.path)
+            .put("lerProtocolo", true)
+        val script = assets.open("cemig-falta-de-luz-conferencia.js").bufferedReader().use { it.readText() }
+        browser.evaluateJavascript(script.replace("__ANDRADE_CONFIG__", config.toString())) { resposta ->
+            val resultado = runCatching { JSONTokener(resposta ?: "null").nextValue() as? String }.getOrNull()
+            val protocolo = resultado?.removePrefix("PROTOCOLO:")?.takeIf { it.matches(Regex("[0-9][0-9./-]{0,119}")) }
+            if (protocolo != null && devolverAoChamado) {
+                CookieManager.getInstance().flush()
+                setResult(RESULT_OK, Intent().putExtra("protocolo", protocolo).putExtra("uc", uc))
+                finish()
+                return@evaluateJavascript
+            }
+            estado.text = if (protocolo != null) "Protocolo Cemig: $protocolo"
+                else "Nenhum protocolo de confirmação encontrado para esta UC."
         }
     }
 
@@ -105,6 +175,10 @@ class CemigFaltaDeLuzConferenciaActivity : Activity() {
                 else -> null
             } ?: return@addListener
             agendar.isEnabled = info.state.isFinished
+            recarregar.isEnabled = info.state.isFinished
+            if (!info.state.isFinished) browser.postDelayed({
+                if (!isDestroyed && trabalho == info.id) consultarTrabalho()
+            }, 2_000)
             estado.text = if (info.state.isFinished) {
                 "Resultado: ${info.outputData.getString("estado") ?: info.state.name}"
             } else "Conferência: ${info.state.name}"
@@ -118,7 +192,10 @@ class CemigFaltaDeLuzConferenciaActivity : Activity() {
     }
 
     override fun onDestroy() {
-        if (::browser.isInitialized) browser.destroy()
+        if (::browser.isInitialized) {
+            browser.removeCallbacks(avisoCarregamento)
+            browser.destroy()
+        }
         super.onDestroy()
     }
 }
