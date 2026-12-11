@@ -63,6 +63,10 @@ object CemigAutomationStore {
   val value=JSONObject().put("base",base).put("token",token).put("usina",usina).toString()
   check(prefs.edit().putString(name,Base64.encodeToString(cipher.iv,Base64.NO_WRAP)+"."+Base64.encodeToString(cipher.doFinal(value.toByteArray()),Base64.NO_WRAP)).commit())
  }
+ /** Usinas com a conferência de contas ativa neste aparelho. */
+ fun usinasQuitacao(context:Context):List<String> =
+  context.getSharedPreferences("cemig_automation",Context.MODE_PRIVATE).all.keys
+   .mapNotNull{nome->listOf("cemig-quitacao-","cemig-rateio-").firstOrNull{nome.startsWith(it)}?.let(nome::removePrefix)}.distinct().sorted()
  fun readQuitacao(context:Context,usina:String):JSONObject?{
   require(usina.matches(Regex("[a-zA-Z0-9_-]{1,128}")))
   val name="cemig-quitacao-$usina";val raw=context.getSharedPreferences("cemig_automation",Context.MODE_PRIVATE).getString(name,null)?:return null

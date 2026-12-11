@@ -111,7 +111,7 @@
     if (!sites.length) throw new Error((estado.ultimoErroSites || "SEM_UNIDADES") +
       " [pId:" + (pId ? "sim" : "nao") + " consultas:" + Object.keys(estado.capturas).join(",") + "]");
     var porUc = ucs.map(function (uc) { return { uc: uc, site: achar(sites, uc) || null }; });
-    var resultado = { sites: sites.length, contas: [], semSite: [], falhas: [], erroSites: estado.ultimoErroSites || null };
+    var resultado = { sites: sites.length, contas: [], semSite: [], falhas: [], naoLidas: [], erroSites: estado.ultimoErroSites || null };
     var fila = porUc.filter(function (p) { if (!p.site) resultado.semSite.push(p.uc); return !!p.site; });
     return fila.reduce(function (anterior, p) {
       return anterior.then(function () {
@@ -119,7 +119,7 @@
           ((d.billsHistory && d.billsHistory.bills) || []).forEach(function (b) {
             resultado.contas.push({ uc: p.uc, status: b.status, valor: b.value, referencia: b.referenceMonth, vencimento: b.dueDate });
           });
-        }).catch(function (e) { resultado.falhas.push(String(e && e.message || e).slice(0, 80)); });
+        }).catch(function (e) { resultado.naoLidas.push(p.uc); resultado.falhas.push(String(e && e.message || e).slice(0, 80)); });
       });
     }, Promise.resolve()).then(function () {
       if (fila.length && resultado.falhas.length === fila.length) throw new Error(resultado.falhas[0]);

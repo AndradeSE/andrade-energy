@@ -35,6 +35,8 @@ class CemigQuitacaoWorker(context: Context, params: WorkerParameters) : Worker(c
     private val main = Handler(Looper.getMainLooper())
     private var browser: WebView? = null
     @Volatile private var emCurso: CountDownLatch? = null
+    private var desfecho = "A Cemig está ocupada com outra tarefa. A conferência continua em segundo plano."
+    private class Alvo(val usina: String, val token: String, val faturas: List<JSONObject>)
 
     override fun doWork(): Result {
         val pacote = applicationContext.packageName
@@ -45,12 +47,18 @@ class CemigQuitacaoWorker(context: Context, params: WorkerParameters) : Worker(c
             .getOrNull() ?: return Result.success()
         // Mesma sessão (cookies) do envio do rateio: espera ele terminar.
         // "Conferir agora" substitui a conferência anterior, que leva um instante para soltar a sessão.
-        var tentativas = 0
-        while (!CemigAutomationWorker.portalBusy.compareAndSet(false, true)) {
-            if (isStopped || ++tentativas > 20) return Result.retry()
-            Thread.sleep(500)
+        try {
+            var tentativas = 0
+            while (!CemigAutomationWorker.portalBusy.compareAndSet(false, true)) {
+                if (isStopped || ++tentativas > 20) return Result.retry()
+                Thread.sleep(500)
+            }
+            try { return conferir(usina, salvo, preview) } finally { CemigAutomationWorker.portalBusy.set(false) }
+        } finally {
+            // Sempre encerra a tela de acompanhamento, inclusive quando não há conta a conferir.
+            val texto = desfecho
+            main.post { CemigAutomationWorker.readingWatchers.remove(chaveAcompanhamento(usina))?.invoke(null, texto) }
         }
-        try { return conferir(usina, salvo, preview) } finally { CemigAutomationWorker.portalBusy.set(false) }
     }
 
     private fun conferir(usina: String, salvo: JSONObject, preview: Boolean): Result {
@@ -60,14 +68,38 @@ class CemigQuitacaoWorker(context: Context, params: WorkerParameters) : Worker(c
 
         val pendentes = runCatching { api(base, token, "/usinas/$usina/cemig-quitacao/pendentes") }
             .onFailure { Log.w(TAG, "Pendentes indisponíveis: ${it.message}") }
-            .getOrNull()?.optJSONArray("faturas") ?: return Result.retry()
-        if (pendentes.length() == 0) return Result.success(workDataOf("estado" to "SEM_PENDENTES"))
-        val ucs = JSONArray()
-        for (i in 0 until pendentes.length()) {
-            val uc = pendentes.getJSONObject(i).optString("uc").filter(Char::isDigit)
-            if (uc.length in 6..20) ucs.put(uc)
+            .getOrNull()?.optJSONArray("faturas")
+        if (pendentes == null) {
+            desfecho = "Não foi possível consultar as contas no Gerador. A conferência tenta de novo em segundo plano."
+            return Result.retry()
         }
-        Log.i(TAG, "Conferindo ${pendentes.length()} conta(s) Cemig de ${ucs.length()} UC(s)")
+        if (pendentes.length() == 0) {
+            desfecho = "Nenhuma conta da Cemig para conferir hoje."
+            return Result.success(workDataOf("estado" to "SEM_PENDENTES"))
+        }
+        val manual = inputData.getBoolean("manual", false)
+        val jaConferidas = if (manual) emptySet() else conferidasHoje()
+        val proprias = lista(pendentes)
+        if (proprias.all { it.optString("id") in jaConferidas }) return Result.success(workDataOf("estado" to "JA_CONFERIDAS"))
+        // Um só login no dia: aproveita a sessão para as contas pendentes das outras usinas deste aparelho.
+        // Só são baixadas as UCs que aparecem nesta conta da Cemig; as demais ficam para a conferência da própria usina.
+        val alvos = listOf(Alvo(usina, token, proprias)) + CemigAutomationStore.usinasQuitacao(applicationContext)
+            .filter { it != usina }.take(20).mapNotNull { outra ->
+                runCatching {
+                    val acessoOutra = CemigAutomationStore.readQuitacao(applicationContext, outra)
+                        ?: CemigAutomationStore.read(applicationContext, outra)
+                    if (acessoOutra == null || acessoOutra.getString("base") != base) null
+                    else {
+                        val tokenOutra = acessoOutra.getString("token")
+                        val faturas = lista(api(base, tokenOutra, "/usinas/$outra/cemig-quitacao/pendentes").optJSONArray("faturas") ?: JSONArray())
+                            .filter { it.optString("id") !in jaConferidas }
+                        if (faturas.isEmpty()) null else Alvo(outra, tokenOutra, faturas)
+                    }
+                }.getOrNull()
+            }
+        val ucs = JSONArray(alvos.flatMap { it.faturas }.map { ucDe(it) }.filter { it.length in 6..20 }.distinct())
+        desfecho = "Não foi possível ler as contas na Cemig. Nenhuma conta foi alterada."
+        Log.i(TAG, "Conferindo ${alvos.sumOf { it.faturas.size }} conta(s) Cemig de ${ucs.length()} UC(s) em ${alvos.size} usina(s)")
 
         // Como rateio e leituras: sem serviço em primeiro plano, o Android encerra a conferência
         // (e apaga o aviso do CAPTCHA) quando o usuário abre a barra de notificações.
@@ -236,29 +268,61 @@ class CemigQuitacaoWorker(context: Context, params: WorkerParameters) : Worker(c
             val resultado = leitura.get()
             Log.i(TAG, "Conferência: ${estado.get()} (${resultado?.optJSONArray("contas")?.length() ?: 0} conta(s) lidas)")
             if (resultado == null) return Result.success(workDataOf("estado" to estado.get()))
-            val baixa = runCatching {
-                api(base, token, "/usinas/$usina/cemig-quitacao", JSONObject()
-                    .put("contas", resultado.optJSONArray("contas") ?: JSONArray())
-                    .put("ucsSemCadastro", resultado.optJSONArray("semSite") ?: JSONArray()))
-            }.onFailure { Log.w(TAG, "Baixa não registrada: ${it.message}") }.getOrNull() ?: return Result.retry()
-            Log.i(TAG, "Contas quitadas na Cemig: ${baixa.optInt("quitadas")}")
-            return Result.success(workDataOf("estado" to "LIDO", "quitadas" to baixa.optInt("quitadas")))
+            val contas = lista(resultado.optJSONArray("contas") ?: JSONArray())
+            val semLeitura = textos(resultado.optJSONArray("semSite")) + textos(resultado.optJSONArray("naoLidas"))
+            var quitadas = 0
+            var falhou = false
+            var lidas = 0
+            for (alvo in alvos) {
+                val ucsDoAlvo = alvo.faturas.map { ucDe(it) }.toSet()
+                val conferidas = alvo.faturas.filter { ucDe(it) !in semLeitura }
+                if (conferidas.isEmpty()) continue
+                val baixa = runCatching {
+                    api(base, alvo.token, "/usinas/${alvo.usina}/cemig-quitacao", JSONObject()
+                        .put("contas", JSONArray(contas.filter { ucDe(it) in ucsDoAlvo }))
+                        .put("ucsSemCadastro", JSONArray(ucsDoAlvo.filter { it in semLeitura })))
+                }.onFailure { Log.w(TAG, "Baixa não registrada: ${it.message}") }.getOrNull()
+                if (baixa == null) { falhou = true; continue }
+                quitadas += baixa.optInt("quitadas")
+                lidas += conferidas.size
+                marcarConferidas(conferidas.map { it.optString("id") })
+            }
+            val faltaram = alvos.first().faturas.count { ucDe(it) in semLeitura }
+            Log.i(TAG, "Contas conferidas: $lidas; quitadas na Cemig: $quitadas; sem leitura nesta usina: $faltaram")
+            desfecho = if (falhou) "As contas foram lidas, mas a baixa não foi registrada. Ela tenta de novo em segundo plano."
+                else "Conferência concluída: $lidas conta(s) conferida(s), $quitadas paga(s) na Cemig." +
+                    if (faltaram > 0) " $faltaram conta(s) desta usina não puderam ser lidas." else ""
+            if (falhou) return Result.retry()
+            return Result.success(workDataOf("estado" to "LIDO", "quitadas" to quitadas))
         } finally {
             finalizado.countDown()
             io.shutdownNow()
             emCurso = null
-            val desfecho = when {
-                leitura.get() != null -> "Conferência concluída. Veja o resultado na lista de contas."
-                isStopped -> "A conferência foi interrompida. Toque em Conferir agora para tentar de novo."
-                else -> "Não foi possível ler as contas na Cemig. Nenhuma conta foi alterada."
-            }
+            if (isStopped) desfecho = "A conferência foi interrompida. Toque em Conferir agora para tentar de novo."
+            val texto = desfecho
             main.post {
-                CemigAutomationWorker.readingWatchers.remove(acompanhamento)?.invoke(null, desfecho)
+                CemigAutomationWorker.readingWatchers.remove(acompanhamento)?.invoke(null, texto)
                 CemigVerificacaoManual.encerrar(applicationContext, verificacao)
                 fechar()
             }
         }
     }
+
+    private fun lista(valores: JSONArray) = (0 until valores.length()).mapNotNull { valores.optJSONObject(it) }
+    private fun textos(valores: JSONArray?) = (0 until (valores?.length() ?: 0)).map { valores!!.optString(it) }.toSet()
+    private fun ucDe(conta: JSONObject) = conta.optString("uc").filter(Char::isDigit).trimStart('0')
+
+    // Contas já lidas hoje não provocam outro login automático; "Conferir agora" sempre confere de novo.
+    private fun conferidasHoje(): Set<String> {
+        val prefs = applicationContext.getSharedPreferences(CONFERIDAS, Context.MODE_PRIVATE)
+        return if (prefs.getString("dia", "") == hoje()) prefs.getStringSet("faturas", emptySet())!!.toSet() else emptySet()
+    }
+    private fun marcarConferidas(ids: List<String>) {
+        val todas = conferidasHoje() + ids.filter(String::isNotBlank)
+        applicationContext.getSharedPreferences(CONFERIDAS, Context.MODE_PRIVATE).edit()
+            .putString("dia", hoje()).putStringSet("faturas", todas).commit()
+    }
+    private fun hoje() = java.time.LocalDate.now(java.time.ZoneId.of("America/Sao_Paulo")).toString()
 
     private fun emPrimeiroPlano() {
         val canal = "cemig-conferencia"
@@ -324,6 +388,7 @@ class CemigQuitacaoWorker(context: Context, params: WorkerParameters) : Worker(c
 
     companion object {
         private const val TAG = "CemigQuitacao"
+        private const val CONFERIDAS = "cemig_quitacao_conferidas"
         private const val LOGIN = "https://atende.cemig.com.br/Login"
 
         private fun paginaCemig(uri: Uri): Boolean =
@@ -346,7 +411,7 @@ class CemigQuitacaoWorker(context: Context, params: WorkerParameters) : Worker(c
         /** Botão "Conferir agora": substitui uma conferência anterior que ainda esteja na fila. */
         fun conferirAgora(context: Context, usina: String) {
             val agora = androidx.work.OneTimeWorkRequestBuilder<CemigQuitacaoWorker>()
-                .setInputData(workDataOf("usina" to usina))
+                .setInputData(workDataOf("usina" to usina, "manual" to true))
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
                 .build()
             WorkManager.getInstance(context).enqueueUniqueWork("${nome(usina)}-agora", androidx.work.ExistingWorkPolicy.REPLACE, agora)
