@@ -31,6 +31,7 @@ import { buscarCliente, listarMinhasUnidades } from "../../services/clientes.ser
 import { obterRecebimentoFaturas } from "../../services/recebimento-faturas.service";
 import { invoiceDisplayStatus } from "../../services/invoice-display-status";
 import { invoiceReferencePeriod } from "../../utils/uc-energy-balance";
+import { listarChamadosDaUnidade } from "../../services/falta-energia.service";
 
 export default function ClienteHome() {
   const { logout, user, unidadeSelecionada } = useAuth();
@@ -43,6 +44,19 @@ export default function ClienteHome() {
   const [recebimentoAtivo, setRecebimentoAtivo] = useState(false);
   const [unidadeRecebimentoId, setUnidadeRecebimentoId] = useState("");
   const [unidadeComAutoleitura, setUnidadeComAutoleitura] = useState("");
+  const [unidadeComChamados, setUnidadeComChamados] = useState("");
+  const unidadeAtualId = unidadeSelecionada?.id;
+  useEffect(() => {
+    setUnidadeComChamados("");
+    if (!unidadeAtualId) return;
+    const controller = new AbortController();
+    void listarChamadosDaUnidade(unidadeAtualId, controller.signal)
+      .then(data => {
+        if (!controller.signal.aborted && data.habilitado) setUnidadeComChamados(unidadeAtualId);
+      })
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, [unidadeAtualId, user?.id]);
   const leituraDisponivel = !!unidadeSelecionada &&
     (unidadeComAutoleitura === unidadeSelecionada.id ||
       (unidadeSelecionada.status === "ATIVA" && unidadeSelecionada.autoleitura_rural_ativa === true));
@@ -196,6 +210,23 @@ export default function ClienteHome() {
         }
         contentContainerStyle={styles.content}
       >
+        {unidadeAtualId && unidadeComChamados === unidadeAtualId ? (
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Está sem luz? Acione a Cemig por aqui"
+            accessibilityHint="Abre o formulário de falta de energia"
+            onPress={() => router.push("/estou-sem-luz")}
+            activeOpacity={0.84}
+            style={styles.outageNotice}
+          >
+            <Ionicons name="flash-off-outline" size={24} color={Colors.primary} />
+            <View style={styles.outageNoticeCopy}>
+              <Text style={styles.outageNoticeTitle}>Está sem luz?</Text>
+              <Text style={styles.outageNoticeLink}>Acione a Cemig por aqui</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={Colors.primary} />
+          </TouchableOpacity>
+        ) : null}
         <View style={styles.overviewHero}>
           <IndicatorGradient radius={Radius.xl} />
           {faturaDoMes ? (
@@ -504,6 +535,20 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: "700",
   },
+  outageNotice: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.sm,
+    marginBottom: Spacing.md,
+    padding: Spacing.md,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    borderColor: "#C3E2D1",
+    backgroundColor: "#EFF8F3",
+  },
+  outageNoticeCopy: { flex: 1 },
+  outageNoticeTitle: { color: "#173D2E", fontSize: Typography.small, fontWeight: "700" },
+  outageNoticeLink: { marginTop: 3, color: Colors.primary, fontSize: Typography.small },
   quickHeader: {
     flexDirection: "row",
     alignItems: "center",
