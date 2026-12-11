@@ -74,4 +74,50 @@ router.get("/falta-energia/usinas/:id", exigirGestor, exigirUsinaDaSessaoOuGesto
   return res.json(data);
 });
 
+const rotaChamadoDaUsina = "/falta-energia/usinas/:id/chamados/:chamadoId";
+router.use(rotaChamadoDaUsina, exigirGestor, exigirUsinaDaSessaoOuGestor(), (req, res, next) => {
+  res.setHeader("Cache-Control", "private, no-store");
+  if (!podeUsarCofreNativo((req as any).usuario)) {
+    return res.status(403).json({ message: "Disponível ao titular ou administrador." });
+  }
+  if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(req.params.chamadoId)) {
+    return res.status(400).json({ message: "Identificador de chamado inválido." });
+  }
+  next();
+});
+
+router.post(`${rotaChamadoDaUsina}/reservar`, async (req, res) => {
+  if (process.env.CEMIG_FALTA_ENERGIA_HABILITADA !== "true") {
+    return res.status(503).json({ message: "Envio de falta de energia indisponível." });
+  }
+  const { data, error } = await supabase.rpc("reservar_chamado_falta_energia", {
+    p_empresa: empresaIdDaRequisicao(req),
+    p_usina: req.params.id,
+    p_chamado: req.params.chamadoId,
+  }).select(`${campos},telefone,descricao,unidades_consumidoras(numero)`).maybeSingle();
+  if (error) return res.status(503).json({ message: "Não foi possível reservar o chamado." });
+  if (!data) return res.status(409).json({ message: "Chamado indisponível para envio." });
+  return res.json(data);
+});
+
+router.put(`${rotaChamadoDaUsina}/protocolo`, async (req, res) => {
+  const protocolo = typeof req.body?.protocolo === "string" ? req.body.protocolo.trim() : "";
+  if (!/^[0-9][0-9./-]{0,119}$/.test(protocolo)) {
+    return res.status(400).json({ message: "Informe o protocolo recebido da Cemig." });
+  }
+  const empresa = empresaIdDaRequisicao(req);
+  const { data, error } = await supabase.from("chamados_falta_energia")
+    .update({ estado: "CONFIRMADO", protocolo, confirmado_em: new Date().toISOString() })
+    .eq("empresa_id", empresa).eq("usina_id", req.params.id).eq("id", req.params.chamadoId)
+    .eq("estado", "EM_ENVIO").select(campos).maybeSingle();
+  if (error) return res.status(503).json({ message: "Não foi possível gravar o protocolo." });
+  if (data) return res.json(data);
+  const repeticao = await supabase.from("chamados_falta_energia").select(campos)
+    .eq("empresa_id", empresa).eq("usina_id", req.params.id).eq("id", req.params.chamadoId)
+    .eq("estado", "CONFIRMADO").eq("protocolo", protocolo).maybeSingle();
+  if (repeticao.error) return res.status(503).json({ message: "Não foi possível conferir o protocolo." });
+  if (!repeticao.data) return res.status(409).json({ message: "Chamado indisponível para confirmar." });
+  return res.json(repeticao.data);
+});
+
 export default router;
