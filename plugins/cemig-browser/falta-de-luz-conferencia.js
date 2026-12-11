@@ -19,6 +19,24 @@
       (situacoes.includes("NAO_SEI_INFORMAR") && situacoes.length !== 1)) return "DADOS_INVALIDOS";
 
   const body = document.body?.innerText ?? "";
+  // A página também exibe um protocolo da sessão fora da confirmação.
+  // Leitura de protocolo só é válida com uma confirmação vinculada à UC.
+  if (config.lerProtocolo === true) {
+    const confirmacoes = Array.from(document.querySelectorAll('[role="dialog"],dialog,mat-dialog-container,main'))
+      .filter(elemento => elemento.getClientRects().length)
+      .map(elemento => elemento.innerText ?? "")
+      .filter(texto => /(?:solicita[cç][aã]o|chamado)\s+(?:de falta de (?:luz|energia)\s+)?(?:registrad[oa]|realizad[oa])\s+com sucesso/i.test(texto) &&
+        /falta de (?:luz|energia)/i.test(texto));
+    const protocolos = new Set();
+    for (const confirmacao of confirmacoes) {
+      const unidadesConfirmadas = [...confirmacao.matchAll(/n[º°o.]\s*da unidade consumidora\s*:\s*([\d.-]+)/gi)];
+      const numeros = [...confirmacao.matchAll(/\bprotocolo\s*:\s*([0-9][0-9./-]{0,119})/gi)];
+      if (unidadesConfirmadas.length === 1 && unidadesConfirmadas[0][1].replace(/\D/g, "") === uc && numeros.length === 1) {
+        protocolos.add(numeros[0][1]);
+      }
+    }
+    return protocolos.size === 1 ? `PROTOCOLO:${[...protocolos][0]}` : "PROTOCOLO_NAO_CONFIRMADO";
+  }
   const dialogos = Array.from(document.querySelectorAll('[role="dialog"],dialog,mat-dialog-container'))
     .filter(dialogo => dialogo.getClientRects().length &&
       /uma equipe da cemig ser[aá] enviada/i.test(dialogo.innerText ?? "") &&
