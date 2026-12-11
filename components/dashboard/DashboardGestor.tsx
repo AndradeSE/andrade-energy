@@ -458,19 +458,6 @@ export default function DashboardGestor() {
           competencia={data.competencia}
         />
 
-        {!colaborador ? (
-          <Pressable onPress={() => router.push("/colaboradores?ambiente=gerador" as any)} style={styles.teamCard}>
-            <View style={styles.teamIcon}>
-              <Ionicons name="people-circle-outline" size={24} color={Colors.primary} />
-            </View>
-            <View style={styles.teamCopy}>
-              <Text style={styles.teamTitle}>Gerencie sua equipe</Text>
-              <Text style={styles.teamText}>Convide colaboradores, escolha as permissões operacionais e bloqueie acessos. Carteira, recebíveis e transferências permanecem exclusivos do titular.</Text>
-            </View>
-            <Ionicons name="chevron-forward" size={20} color={Colors.primary} />
-          </Pressable>
-        ) : null}
-
         {!colaborador && data?.desempenho && <DesempenhoUsinaCard dados={data.desempenho} />}
       </ScrollView>
     </Screen>
@@ -481,22 +468,6 @@ const styles = StyleSheet.create({
   content: { padding: Spacing.lg, paddingBottom: Spacing.xxl * 3 },
   errorContent: { flex: 1, justifyContent: "center", padding: Spacing.lg },
   errorActions: { gap: Spacing.md, marginTop: Spacing.md },
-  teamCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: Spacing.sm,
-    marginBottom: Spacing.md,
-    padding: Spacing.md,
-    borderWidth: 1,
-    borderColor: "#C9DED1",
-    borderRadius: Radius.xl,
-    backgroundColor: "#F4FAF6",
-    ...Shadows.card,
-  },
-  teamIcon: { width: 46, height: 46, alignItems: "center", justifyContent: "center", borderRadius: Radius.round, backgroundColor: Colors.primaryLight },
-  teamCopy: { flex: 1, minWidth: 0 },
-  teamTitle: { color: Colors.text, fontSize: Typography.caption, fontWeight: "900" },
-  teamText: { marginTop: 3, color: Colors.subtitle, fontSize: 11, lineHeight: 16 },
   disabled: { opacity: 0.65 },
   generationSummary: {
     marginBottom: Spacing.md,
