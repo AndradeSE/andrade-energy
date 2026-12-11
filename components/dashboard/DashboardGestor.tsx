@@ -456,6 +456,7 @@ export default function DashboardGestor() {
           previsto={data.receitaPrevista}
           recebido={data.receitaRealizada}
           competencia={data.competencia}
+          desempenho={!colaborador ? data.desempenho : undefined}
         />
 
         {!colaborador && !!data.desempenho?.historico?.length && (
