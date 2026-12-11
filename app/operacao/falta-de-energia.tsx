@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { useFocusEffect } from "expo-router";
-import { Platform, Text, View } from "react-native";
+import { Platform, Text, TextInput, View } from "react-native";
 import Constants from "expo-constants";
 import * as Application from "expo-application";
 import { startActivityAsync } from "expo-intent-launcher";
@@ -8,7 +8,7 @@ import { AppHeader, Button, Card, ElasticScrollView, Screen } from "../../compon
 import { obterSessao } from "../../storage/session";
 import CemigCredentialVault from "../../components/usinas/CemigCredentialVault";
 import { useAuth } from "../../contexts/AuthContext";
-import { estadoChamado, listarChamadosDaUsina, type ChamadoFaltaEnergia } from "../../services/falta-energia.service";
+import { estadoChamado, gravarProtocoloDaUsina, listarChamadosDaUsina, reservarChamadoDaUsina, type ChamadoFaltaEnergia } from "../../services/falta-energia.service";
 import { Colors, Spacing } from "../../theme";
 
 export default function FaltaDeEnergiaGerador() {
@@ -18,6 +18,27 @@ export default function FaltaDeEnergiaGerador() {
     !String(usuario?.papel_empresa ?? "").startsWith("COLABORADOR_");
   const [chamados, setChamados] = useState<ChamadoFaltaEnergia[]>();
   const [erro, setErro] = useState("");
+  const [processando, setProcessando] = useState(false);
+  const [protocolos, setProtocolos] = useState<Record<string, string>>({});
+  const teste = Constants.expoConfig?.extra?.testeFaltaEnergia === true;
+
+  async function atualizarChamado(item: ChamadoFaltaEnergia) {
+    if (!usinaId || !permitido || !teste || processando) return;
+    setErro("");
+    setProcessando(true);
+    try {
+      const atualizado = item.estado === "PENDENTE"
+        ? await reservarChamadoDaUsina(usinaId, item.id)
+        : await gravarProtocoloDaUsina(usinaId, item.id, protocolos[item.id]?.trim() ?? "");
+      setChamados(lista => lista?.map(chamado => chamado.id === item.id
+        ? { ...chamado, estado: atualizado.estado, protocolo: atualizado.protocolo, confirmado_em: atualizado.confirmado_em }
+        : chamado));
+    } catch {
+      setErro("Não foi possível atualizar o chamado. Confira a fila antes de tentar novamente.");
+    } finally {
+      setProcessando(false);
+    }
+  }
   async function abrirConferencia() {
     try {
       const sessao = await obterSessao();
@@ -51,7 +72,7 @@ export default function FaltaDeEnergiaGerador() {
           <Text accessibilityRole="header" style={{ color: Colors.text, fontWeight: "700", marginBottom: Spacing.sm }}>Acesso Cemig</Text>
           <View style={{ gap: Spacing.md }}>
             <CemigCredentialVault key={usinaId} usinaId={usinaId} onConfigured={() => undefined} />
-            {Platform.OS === "android" && Constants.expoConfig?.extra?.testeFaltaEnergia === true ?
+            {Platform.OS === "android" && teste ?
               <Button title="Conferir na Cemig sem envio" onPress={() => void abrirConferencia()} /> : null}
           </View>
         </Card>
@@ -63,6 +84,26 @@ export default function FaltaDeEnergiaGerador() {
           <Text style={{ color: Colors.text }}>{estadoChamado[item.estado]}</Text>
           <Text style={{ color: Colors.subtitle }}>{new Date(item.criado_em).toLocaleString("pt-BR")}</Text>
           {item.protocolo ? <Text style={{ color: Colors.text }}>Protocolo Cemig {item.protocolo}</Text> : null}
+          {teste && item.estado === "PENDENTE" ? (
+            <Button title="Reservar para conferência" disabled={processando} onPress={() => void atualizarChamado(item)} />
+          ) : null}
+          {teste && item.estado === "EM_ENVIO" ? (
+            <View style={{ gap: Spacing.sm, marginTop: Spacing.sm }}>
+              <TextInput
+                accessibilityLabel="Protocolo de homologação"
+                placeholder="Protocolo de homologação"
+                placeholderTextColor={Colors.subtitle}
+                keyboardType="numeric"
+                maxLength={120}
+                value={protocolos[item.id] ?? ""}
+                onChangeText={texto => setProtocolos(valores => ({ ...valores, [item.id]: texto }))}
+                style={{ color: Colors.text, borderWidth: 1, borderColor: Colors.border, padding: Spacing.sm }}
+              />
+              <Button title="Gravar protocolo de homologação"
+                disabled={processando || !/^[0-9][0-9./-]{0,119}$/.test(protocolos[item.id]?.trim() ?? "")}
+                onPress={() => void atualizarChamado(item)} />
+            </View>
+          ) : null}
         </Card>)}
       </>}
     </ElasticScrollView>

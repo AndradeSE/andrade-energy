@@ -39,7 +39,25 @@ export async function registrarChamadoDaUnidade(unidadeId: string, dados: DadosC
   return data;
 }
 
+function urlUsina(usinaId: string) {
+  return `/clientes/falta-energia/usinas/${encodeURIComponent(usinaId)}`;
+}
+
 export async function listarChamadosDaUsina(usinaId: string, signal?: AbortSignal) {
-  const { data } = await api.get<ChamadoFaltaEnergia[]>(`/clientes/falta-energia/usinas/${encodeURIComponent(usinaId)}`, { signal });
+  const { data } = await api.get<ChamadoFaltaEnergia[]>(urlUsina(usinaId), { signal });
+  return data;
+}
+
+export async function reservarChamadoDaUsina(usinaId: string, chamadoId: string) {
+  const { data } = await api.post<ChamadoFaltaEnergia>(
+    `${urlUsina(usinaId)}/chamados/${encodeURIComponent(chamadoId)}/reservar`,
+  );
+  return data;
+}
+
+export async function gravarProtocoloDaUsina(usinaId: string, chamadoId: string, protocolo: string) {
+  const { data } = await api.put<ChamadoFaltaEnergia>(
+    `${urlUsina(usinaId)}/chamados/${encodeURIComponent(chamadoId)}/protocolo`, { protocolo },
+  );
   return data;
 }
