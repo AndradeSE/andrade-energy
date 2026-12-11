@@ -6,6 +6,7 @@ import {statusCofreNativo,salvarCofreNativo,removerCofreNativo,lerCofreNativo} f
 import {envelopeAcessoNativo} from './cemigNative.envelope';
 import {iniciarCaptchaNativo,consultarCaptchaNativo} from './cemigNative.captcha';
 import {podeUsarCofreNativo} from './cemigNative.policy';
+import {listarQuitacoesCemigPendentes,registrarQuitacoesCemig} from '../faturas/quitacaoCemig.service';
 import {configurarFilaNativa,listarFilaNativa,reivindicarEnvioNativo,atualizarEnvioNativo} from './rateioEnvioNativo.service';
 const router=Router();
 router.use('/:id/cemig-fila',exigirGestor,(req,res,next)=>{
@@ -28,6 +29,20 @@ router.post('/:id/cemig-fila/:job/iniciar',apiRateLimit('cemig-native-queue',{wi
 router.post('/:id/cemig-fila/:job/estado',async(req,res)=>{
  try{return res.json(await atualizarEnvioNativo(req.params.id,empresaIdDaRequisicao(req),(req as any).usuario.id,req.params.job,req.body));}
  catch{return res.status(409).json({message:'Estado não confirmado. Confira antes de repetir.'});}
+});
+// Conta paga direto à Cemig: o Gerador confere o Histórico de contas e informa o que está quitado.
+router.use('/:id/cemig-quitacao',exigirGestor,(req,res,next)=>{
+ res.setHeader('Cache-Control','private, no-store');
+ if(!podeUsarCofreNativo((req as any).usuario))return res.status(403).json({message:'A conferência é exclusiva do titular ou ADM.'});
+ next();
+});
+router.get('/:id/cemig-quitacao/pendentes',async(req,res)=>{
+ try{return res.json(await listarQuitacoesCemigPendentes(req.params.id,empresaIdDaRequisicao(req)));}
+ catch{return res.status(503).json({message:'Conferência indisponível neste servidor.'});}
+});
+router.post('/:id/cemig-quitacao',apiRateLimit('cemig-quitacao',{windowMs:60000,limit:6}),async(req,res)=>{
+ try{return res.json(await registrarQuitacoesCemig(req.params.id,empresaIdDaRequisicao(req),req.body));}
+ catch{return res.status(400).json({message:'Não foi possível registrar a conferência da Cemig.'});}
 });
 router.use('/:id/cemig-acesso',exigirGestor,(req,res,next)=>{
  res.setHeader('Cache-Control','private, no-store');

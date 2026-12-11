@@ -1,5 +1,5 @@
 import {chaveCompetencia} from '../dashboard/competencia.policy';
-const pagos=new Set(['PAGO','PAGA','QUITADA','QUITADO','RECEBIDO','RECEBIDA','RECEIVED','CONFIRMED','RECEIVED_IN_CASH']);
+const pagos=new Set(['PAGA_CEMIG','PAGO','PAGA','QUITADA','QUITADO','RECEBIDO','RECEBIDA','RECEIVED','CONFIRMED','RECEIVED_IN_CASH']);
 const abertos=new Set(['ABERTA','ABERTO','VENCIDA','VENCIDO','PENDENTE','PENDING','OVERDUE']);
 export function faturasVencidasSemPagamento(uc:{id?:string;numero:string;cliente_id:string},faturas:any[],hoje:string){
  return situacaoFinanceiraUc(uc,faturas,hoje).vencidas;

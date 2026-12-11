@@ -3,7 +3,7 @@ import { chaveDemonstrativoConcessionaria, gerarDemonstrativoConcessionaria, dev
 import { demonstrativoCompensacao } from "./descontoCompensacao.policy";
 import PDFDocument from "pdfkit";
 import { PDFDocument as PdfOriginal } from "@cantoo/pdf-lib";
-import { pagamentoDiretoCemig } from "./pagamentoCemig.policy";
+import { AVISO_CONTA_CEMIG, pagamentoDiretoCemig, somenteOriginalParaConsumidor } from "./pagamentoCemig.policy";
 import bwipjs from "bwip-js";
 import QRCode from "qrcode";
 import { existsSync } from "node:fs";
@@ -922,7 +922,21 @@ function projetarPagamentoCemig(fatura: any) {
 }
 
 export async function incluirLinksTemporarios(fatura: any, consumidor = false) {
+  const somenteOriginal = consumidor && somenteOriginalParaConsumidor(fatura);
   fatura = projetarPagamentoCemig(fatura);
+  // Apps do consumidor anteriores a este status já mostram a conta como paga.
+  if (consumidor && String(fatura.status ?? "").toUpperCase() === "PAGA_CEMIG") {
+    fatura = { ...fatura, status: "PAGA", pago_na_cemig: true };
+  }
+  if (somenteOriginal) {
+    fatura = {
+      ...fatura,
+      somente_conta_cemig: true,
+      cobranca_mensagem: AVISO_CONTA_CEMIG,
+      pdf_usina_url: null,
+      pdf_unificada_url: null,
+    };
+  }
   const demonstrativo = !pagamentoDiretoCemig(fatura) && deveGerarDemonstrativoConcessionaria(fatura, consumidor);
   let caminhoCemig = fatura.pdf_cemig_url;
   if (demonstrativo) {
