@@ -8,6 +8,12 @@ const router = Router();
 const campos = "id,unidade_id,estado,protocolo,criado_em,confirmado_em,situacoes";
 const situacoesPermitidas = new Set(["ARVORE_CAIDA", "TRANSFORMADOR_CHAVE_ABERTA", "NAO_SEI_INFORMAR"]);
 
+router.use(["/minhas-unidades/:unidadeId/falta-energia", "/falta-energia/usinas"], (_req, res, next) => {
+  if (process.env.CEMIG_FALTA_ENERGIA_HABILITADA === "true") return next();
+  res.setHeader("Cache-Control", "private, no-store");
+  return res.status(503).json({ message: "Atendimento de falta de energia indisponível." });
+});
+
 router.use("/minhas-unidades/:unidadeId/falta-energia", async (req, res, next) => {
   res.setHeader("Cache-Control", "private, no-store");
   const clienteId = (req as any).usuario?.cliente_id;
