@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { aguardaQuitacaoCemig, competenciaCemig, quitadaNaCemig } from "./quitacaoCemig.policy";
+import { aguardaQuitacaoCemig, competenciaCemig, encerradaForaDaCemig, quitadaNaCemig } from "./quitacaoCemig.policy";
 import { receitaAtualDaCompetencia } from "../usinas/receitaDashboard.policy";
 import { faturamentoDoFechamento } from "../fechamentos/faturamentoFechamento.policy";
 
@@ -38,4 +38,19 @@ test("conta paga na Cemig não vira receita da usina", () => {
   const quitada = { ...fatura, status: "PAGA_CEMIG" };
   assert.equal(receitaAtualDaCompetencia([quitada], "11/2026").receitaRealizada, 0);
   assert.equal(faturamentoDoFechamento({ empresa_id: "e", usina_id: "u", competencia: "11/2026" }, [quitada]).receita_recebida_faturas, 0);
+});
+
+test("fatura já paga pela Andrade fica fora da tela de contas pagas na Cemig", () => {
+  assert.equal(encerradaForaDaCemig({ status: "PAGO" }), true);
+  assert.equal(encerradaForaDaCemig({ status: "PENDENTE", cobrancas: [{ pago_em: "2026-12-10" }] }), true);
+  assert.equal(encerradaForaDaCemig({ status: "PAGA_CEMIG" }), false);
+  assert.equal(encerradaForaDaCemig({ status: "PENDENTE", cobrancas: [] }), false);
+});
+
+test("fatura da regra antiga, com cobrança da Andrade em aberto, não é conferida na Cemig", () => {
+  const antiga = { status: "PENDENTE", valor_cemig: 384.28, valor_total: 384.28, valor_usina: 0, vencimento: "2026-12-14",
+    numero_instalacao: "435769801849", cobrancas: [{ status: "PENDING", pago_em: null }] };
+  assert.equal(aguardaQuitacaoCemig(antiga, "2026-12-20"), false);
+  assert.equal(encerradaForaDaCemig(antiga), true);
+  assert.equal(aguardaQuitacaoCemig({ ...antiga, cobrancas: [{ status: "CANCELADA" }] }, "2026-12-20"), true);
 });
