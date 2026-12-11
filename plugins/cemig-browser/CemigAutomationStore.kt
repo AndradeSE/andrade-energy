@@ -34,6 +34,7 @@ object CemigAutomationStore {
  fun clearAll(context:Context){
   val prefs=context.getSharedPreferences("cemig_automation",Context.MODE_PRIVATE)
   for(name in prefs.all.keys)if(name.startsWith("cemig-rateio-")||name.startsWith("cemig-autoleitura-")||name.startsWith("cemig-leitura-avulsa-")){WorkManager.getInstance(context).cancelUniqueWork(name);WorkManager.getInstance(context).cancelUniqueWork("$name-agora");if(name.startsWith("cemig-rateio-"))CemigQuitacaoWorker.cancelar(context,name.removePrefix("cemig-rateio-"))}
+  for(name in prefs.all.keys)if(name.startsWith("cemig-quitacao-"))CemigQuitacaoWorker.cancelar(context,name.removePrefix("cemig-quitacao-"))
   check(prefs.edit().clear().commit())
  }
  fun refreshToken(context:Context,token:String,readingBase:String?=null){
@@ -45,6 +46,29 @@ object CemigAutomationStore {
    val base=if(reading) readingBase ?: previous.getString("base") else previous.getString("base")
    configure(context,usina,base,token,true,previous.optBoolean("solver"),previous.optString("solverAuthorization"),reading)
   }
+  for(name in prefs.all.keys.toList())if(name.startsWith("cemig-quitacao-")){
+   val usina=name.removePrefix("cemig-quitacao-")
+   val previous=runCatching{readQuitacao(context,usina)}.getOrNull()?:continue
+   configureQuitacao(context,usina,previous.getString("base"),token,true)
+  }
+ }
+ /** Conferência de contas pagas na Cemig ativada pela tela de Operação (sem depender do rateio). */
+ fun configureQuitacao(context:Context,usina:String,base:String,token:String,enabled:Boolean){
+  require(usina.matches(Regex("[a-zA-Z0-9_-]{1,128}")))
+  val name="cemig-quitacao-$usina";val prefs=context.getSharedPreferences("cemig_automation",Context.MODE_PRIVATE)
+  if(!enabled){CemigQuitacaoWorker.cancelar(context,usina);prefs.edit().remove(name).commit();return}
+  CemigNativeAccess.validateBase(base,context.packageName.endsWith(".preview"))
+  require(token.isNotBlank()&&!token.contains('\n')&&!token.contains('\r'))
+  val cipher=Cipher.getInstance("AES/GCM/NoPadding").apply{init(Cipher.ENCRYPT_MODE,key());updateAAD(name.toByteArray())}
+  val value=JSONObject().put("base",base).put("token",token).put("usina",usina).toString()
+  check(prefs.edit().putString(name,Base64.encodeToString(cipher.iv,Base64.NO_WRAP)+"."+Base64.encodeToString(cipher.doFinal(value.toByteArray()),Base64.NO_WRAP)).commit())
+ }
+ fun readQuitacao(context:Context,usina:String):JSONObject?{
+  require(usina.matches(Regex("[a-zA-Z0-9_-]{1,128}")))
+  val name="cemig-quitacao-$usina";val raw=context.getSharedPreferences("cemig_automation",Context.MODE_PRIVATE).getString(name,null)?:return null
+  val parts=raw.split('.');require(parts.size==2)
+  val cipher=Cipher.getInstance("AES/GCM/NoPadding").apply{init(Cipher.DECRYPT_MODE,key(),GCMParameterSpec(128,Base64.decode(parts[0],Base64.DEFAULT)));updateAAD(name.toByteArray())}
+  return JSONObject(String(cipher.doFinal(Base64.decode(parts[1],Base64.DEFAULT)),Charsets.UTF_8))
  }
  fun configure(context:Context,usina:String,base:String,token:String,enabled:Boolean,solver:Boolean=false,solverAuthorization:String?=null,reading:Boolean=false,readingId:String?=null){
   val name=id(usina,reading,readingId);val prefs=context.getSharedPreferences("cemig_automation",Context.MODE_PRIVATE)

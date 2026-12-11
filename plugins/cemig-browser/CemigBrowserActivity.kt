@@ -105,6 +105,21 @@ class CemigBrowserActivity : Activity() {
             try{CemigAutomationStore.refreshToken(this,intent.getStringExtra("rateioAutomationRefreshToken")?:"",intent.getStringExtra("leituraAutomationApi"));intent.removeExtra("rateioAutomationRefreshToken");setResult(RESULT_OK)}catch(_:Exception){setResult(RESULT_CANCELED)}
             finish();return
         }
+        // Tela Operação › Contas pagas na Cemig: liga/desliga a conferência e pede uma agora.
+        if(intent.hasExtra("quitacaoUsina")){
+            try{
+                require(packageName in setOf("com.andradese.energy.gerador.preview","com.andradese.energy.gerador")){"Aplicativo incompatível."}
+                val usina=intent.getStringExtra("quitacaoUsina")?:error("usina")
+                val ativo=intent.getBooleanExtra("quitacaoAtiva",true)
+                CemigAutomationStore.configureQuitacao(this,usina,intent.getStringExtra("quitacaoApi")?:"",intent.getStringExtra("quitacaoToken")?:"",ativo)
+                if(ativo){
+                    CemigQuitacaoWorker.garantirDiario(this,usina)
+                    if(intent.getBooleanExtra("quitacaoAgora",false))CemigQuitacaoWorker.conferirAgora(this,usina)
+                }
+                intent.removeExtra("quitacaoToken");setResult(RESULT_OK)
+            }catch(_:Exception){setResult(RESULT_CANCELED)}
+            finish();return
+        }
         if(intent.hasExtra("rateioAutomationEnabled")){
             try{
                 require(packageName in setOf("com.andradese.energy.gerador.preview","com.andradese.energy.gerador")){"Aplicativo incompatível."}
@@ -281,7 +296,8 @@ class CemigReadingVerificationActivity : Activity() {
             fitsSystemWindows = true
             setBackgroundColor(Color.WHITE)
             addView(TextView(context).apply {
-                text = "Cemig · Leitura do medidor\nResolva a verificação e entre na Cemig. A leitura será retomada nesta sessão."
+                text = intent.getStringExtra(CemigVerificacaoManual.TEXTO)
+                    ?: "Cemig · Leitura do medidor\nResolva a verificação e entre na Cemig. A leitura será retomada nesta sessão."
                 setPadding(24, 16, 24, 16)
             })
             addView(Button(context).apply {

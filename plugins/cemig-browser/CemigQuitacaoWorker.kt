@@ -40,7 +40,14 @@ class CemigQuitacaoWorker(context: Context, params: WorkerParameters) : Worker(c
         if (pacote !in setOf("com.andradese.energy.gerador", "com.andradese.energy.gerador.preview")) return Result.failure()
         val preview = pacote.endsWith(".preview")
         val usina = inputData.getString("usina")?.takeIf { it.matches(Regex("[a-zA-Z0-9_-]{1,128}")) } ?: return Result.failure()
-        val salvo = runCatching { CemigAutomationStore.read(applicationContext, usina) }.getOrNull() ?: return Result.success()
+        val salvo = runCatching { CemigAutomationStore.readQuitacao(applicationContext, usina) ?: CemigAutomationStore.read(applicationContext, usina) }
+            .getOrNull() ?: return Result.success()
+        // Mesma sessão (cookies) do envio do rateio: espera ele terminar.
+        if (!CemigAutomationWorker.portalBusy.compareAndSet(false, true)) return Result.retry()
+        try { return conferir(usina, salvo, preview) } finally { CemigAutomationWorker.portalBusy.set(false) }
+    }
+
+    private fun conferir(usina: String, salvo: JSONObject, preview: Boolean): Result {
         val base = salvo.getString("base")
         val token = salvo.getString("token")
         if (runCatching { CemigNativeAccess.validateBase(base, preview) }.isFailure) return Result.failure()
@@ -71,11 +78,14 @@ class CemigQuitacaoWorker(context: Context, params: WorkerParameters) : Worker(c
             finalizado.countDown()
         }
         val ativo = { !isStopped && finalizado.count > 0L }
+        val verificacao = id.toString()
+        val manualPedido = java.util.concurrent.atomic.AtomicBoolean(false)
 
         main.post {
             if (!ativo()) return@post
             try {
-                val web = WebView(applicationContext)
+                // MutableContextWrapper: a mesma sessão pode ir para a tela de verificação manual.
+                val web = WebView(android.content.MutableContextWrapper(applicationContext))
                 browser = web
                 web.settings.javaScriptEnabled = true
                 web.settings.domStorageEnabled = true
@@ -98,21 +108,28 @@ class CemigQuitacaoWorker(context: Context, params: WorkerParameters) : Worker(c
                     }
                 }
                 lateinit var verificar: () -> Unit
+                // CapMonster falhou: avisa o gerador, que resolve o CAPTCHA nesta mesma sessão; a conferência continua.
+                fun pedirAjuda() {
+                    if (manualPedido.compareAndSet(false, true)) {
+                        Log.w(TAG, "CAPTCHA sem solução automática; aguardando o gerador")
+                        CemigVerificacaoManual.pedir(applicationContext, verificacao, web,
+                            "Contas Cemig · verificação necessária",
+                            "Toque para resolver o CAPTCHA e entrar na Cemig. A conferência das contas pagas continua depois.")
+                    }
+                    main.postDelayed({ verificar() }, 1500)
+                }
                 fun resolverCaptcha(credencial: JSONObject) {
                     web.evaluateJavascript(detectorCaptcha) { bruto ->
                         if (!ativo() || browser !== web) return@evaluateJavascript
                         val desafio = runCatching { JSONObject(JSONTokener(bruto).nextValue() as String) }.getOrNull()
-                        if (desafio == null || desafio.optBoolean("manual")) {
-                            concluir("AGUARDANDO_VERIFICACAO")
-                            return@evaluateJavascript
-                        }
+                        if (desafio == null || desafio.optBoolean("manual")) return@evaluateJavascript pedirAjuda()
                         io.execute {
                             val solucao = runCatching {
                                 CemigNativeAccess.solve(base, token, usina, preview, captchaNonce, desafio, ativo)
                             }.onFailure { Log.w(TAG, "CapMonster: falha ${it.message}") }.getOrNull()
                             main.post aplicar@{
                                 if (!ativo() || browser !== web) return@aplicar
-                                if (solucao == null) return@aplicar concluir("AGUARDANDO_VERIFICACAO")
+                                if (solucao == null) return@aplicar pedirAjuda()
                                 Log.i(TAG, "CapMonster: token recebido; enviando login")
                                 web.evaluateJavascript(
                                     CemigFaltaDeLuzConferenciaWorker.aplicarToken(desafio.getString("websiteURL"), solucao) +
@@ -140,8 +157,8 @@ class CemigQuitacaoWorker(context: Context, params: WorkerParameters) : Worker(c
                         web.evaluateJavascript(CemigFaltaDeLuzConferenciaWorker.injetarAcesso(login, credencial)) { resposta ->
                             if (!ativo() || browser !== web) return@evaluateJavascript
                             when (decodificar(resposta)) {
-                                "VERIFICACAO", "VERIFICACAO_EXPIRADA" -> concluir("AGUARDANDO_VERIFICACAO")
-                                "CAPTCHA" -> if (captchaSolicitado) concluir("AGUARDANDO_VERIFICACAO") else {
+                                "VERIFICACAO", "VERIFICACAO_EXPIRADA" -> pedirAjuda()
+                                "CAPTCHA" -> if (captchaSolicitado) pedirAjuda() else {
                                     captchaSolicitado = true
                                     resolverCaptcha(credencial)
                                 }
@@ -154,6 +171,7 @@ class CemigQuitacaoWorker(context: Context, params: WorkerParameters) : Worker(c
                         main.postDelayed({ verificar() }, 1000)
                         return@verificar
                     }
+                    if (manualPedido.get()) CemigVerificacaoManual.encerrar(applicationContext, verificacao)
                     web.evaluateJavascript(consulta) { resposta ->
                         if (!ativo() || browser !== web) return@evaluateJavascript
                         val status = decodificar(resposta)
@@ -178,7 +196,9 @@ class CemigQuitacaoWorker(context: Context, params: WorkerParameters) : Worker(c
         }
 
         try {
-            finalizado.await(240, TimeUnit.SECONDS)
+            // Com verificação manual pedida, espera até 15 min pelo gerador.
+            if (!finalizado.await(240, TimeUnit.SECONDS) && manualPedido.get()) finalizado.await(900, TimeUnit.SECONDS)
+            if (manualPedido.get() && leitura.get() == null) avisarSemConferencia()
             val resultado = leitura.get()
             Log.i(TAG, "Conferência: ${estado.get()} (${resultado?.optJSONArray("contas")?.length() ?: 0} conta(s) lidas)")
             if (resultado == null) return Result.success(workDataOf("estado" to estado.get()))
@@ -192,12 +212,16 @@ class CemigQuitacaoWorker(context: Context, params: WorkerParameters) : Worker(c
         } finally {
             finalizado.countDown()
             io.shutdownNow()
-            main.post { fechar() }
+            main.post { CemigVerificacaoManual.encerrar(applicationContext, verificacao); fechar() }
         }
     }
 
+    private fun avisarSemConferencia() {
+        CemigVerificacaoManual.avisar(applicationContext, "Contas Cemig", "A conferência das contas pagas não terminou. Ela tenta de novo amanhã.")
+    }
+
     override fun onStopped() {
-        main.post { fechar() }
+        main.post { CemigVerificacaoManual.encerrar(applicationContext, id.toString()); fechar() }
         super.onStopped()
     }
 
@@ -245,12 +269,25 @@ class CemigQuitacaoWorker(context: Context, params: WorkerParameters) : Worker(c
         fun nome(usina: String) = "cemig-quitacao-$usina"
 
         /** Uma conferência por dia; o servidor só devolve contas a partir do vencimento. */
-        fun agendar(context: Context, usina: String) {
+        fun garantirDiario(context: Context, usina: String) {
             val trabalho = PeriodicWorkRequestBuilder<CemigQuitacaoWorker>(24, TimeUnit.HOURS)
                 .setInputData(workDataOf("usina" to usina))
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
                 .build()
             WorkManager.getInstance(context).enqueueUniquePeriodicWork(nome(usina), ExistingPeriodicWorkPolicy.KEEP, trabalho)
+        }
+
+        /** Botão "Conferir agora": substitui uma conferência anterior que ainda esteja na fila. */
+        fun conferirAgora(context: Context, usina: String) {
+            val agora = androidx.work.OneTimeWorkRequestBuilder<CemigQuitacaoWorker>()
+                .setInputData(workDataOf("usina" to usina))
+                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                .build()
+            WorkManager.getInstance(context).enqueueUniqueWork("${nome(usina)}-agora", androidx.work.ExistingWorkPolicy.REPLACE, agora)
+        }
+
+        fun agendar(context: Context, usina: String) {
+            garantirDiario(context, usina)
             // Também confere logo ao abrir o app (renovação do token), sem esperar o ciclo diário.
             val agora = androidx.work.OneTimeWorkRequestBuilder<CemigQuitacaoWorker>()
                 .setInputData(workDataOf("usina" to usina))
@@ -263,5 +300,47 @@ class CemigQuitacaoWorker(context: Context, params: WorkerParameters) : Worker(c
             WorkManager.getInstance(context).cancelUniqueWork(nome(usina))
             WorkManager.getInstance(context).cancelUniqueWork("${nome(usina)}-agora")
         }
+    }
+}
+
+/** Leva a sessão do worker para a tela de verificação (mesmo mecanismo da leitura/rateio). */
+object CemigVerificacaoManual {
+    private const val CANAL = "cemig-verificacao"
+    internal const val TEXTO = "andradeVerificacaoTexto"
+
+    fun pedir(context: Context, chave: String, web: WebView, titulo: String, mensagem: String) {
+        CemigAutomationWorker.readingVerifications[chave] = web
+        val manager = context.getSystemService(android.app.NotificationManager::class.java)
+        manager.createNotificationChannel(android.app.NotificationChannel(CANAL, "Verificação da Cemig",
+            android.app.NotificationManager.IMPORTANCE_HIGH))
+        val intent = android.content.Intent(context, CemigReadingVerificationActivity::class.java)
+            .setData(Uri.parse("andrade-cemig-verification://manual/$chave"))
+            .putExtra(CemigAutomationWorker.READING_VERIFICATION, chave)
+            .putExtra(TEXTO, "Cemig · $titulo\nResolva o CAPTCHA e toque em Entrar. A automação continua nesta sessão.")
+        val abrir = android.app.PendingIntent.getActivity(context, chave.hashCode(), intent,
+            android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT)
+        manager.notify("cemig-manual-$chave", 7895, android.app.Notification.Builder(context, CANAL)
+            .setSmallIcon(android.R.drawable.ic_dialog_alert).setContentTitle(titulo).setContentText(mensagem)
+            .setStyle(android.app.Notification.BigTextStyle().bigText(mensagem)).setContentIntent(abrir).setAutoCancel(true).build())
+    }
+
+    fun encerrar(context: Context, chave: String) {
+        CemigAutomationWorker.readingVerifications.remove(chave)?.let { view ->
+            (view.parent as? android.view.ViewGroup)?.removeView(view)
+            (view.context as? android.content.MutableContextWrapper)?.baseContext = context.applicationContext
+        }
+        context.getSystemService(android.app.NotificationManager::class.java).cancel("cemig-manual-$chave", 7895)
+    }
+
+    fun avisar(context: Context, titulo: String, mensagem: String) {
+        val manager = context.getSystemService(android.app.NotificationManager::class.java)
+        manager.createNotificationChannel(android.app.NotificationChannel(CANAL, "Verificação da Cemig",
+            android.app.NotificationManager.IMPORTANCE_HIGH))
+        val abrir = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return
+        manager.notify(titulo.hashCode(), android.app.Notification.Builder(context, CANAL)
+            .setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle(titulo).setContentText(mensagem)
+            .setStyle(android.app.Notification.BigTextStyle().bigText(mensagem))
+            .setContentIntent(android.app.PendingIntent.getActivity(context, 0, abrir, android.app.PendingIntent.FLAG_IMMUTABLE))
+            .setAutoCancel(true).build())
     }
 }

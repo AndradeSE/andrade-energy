@@ -24,7 +24,7 @@ import javax.net.ssl.HttpsURLConnection
 /** Preview stops at review. Production requires an explicit server-side submission grant. */
 class CemigAutomationWorker(context:Context,params:WorkerParameters):Worker(context,params){
  companion object {
-  private val portalBusy=AtomicBoolean(false)
+  internal val portalBusy=AtomicBoolean(false)
   internal const val READING_VERIFICATION = "cemigReadingVerification"
   internal const val READING_WATCH = "cemigReadingWatch"
   // Accessed only on the main thread, like the WebView itself.
@@ -142,6 +142,8 @@ class CemigAutomationWorker(context:Context,params:WorkerParameters):Worker(cont
    val usina=inputData.getString("usina")?:return Result.failure()
    config=CemigAutomationStore.read(applicationContext,usina,readingMode,inputData.getString("leituraId"))?:return Result.success()
    if(readingMode)return processReading(usina)
+   // Instalações já autorizadas antes da conferência de contas pagas na Cemig também a recebem.
+   CemigQuitacaoWorker.garantirDiario(applicationContext,usina)
    val list=api("")
    if(!list.optBoolean("habilitado"))return Result.success()
    val items=list.getJSONArray("itens")

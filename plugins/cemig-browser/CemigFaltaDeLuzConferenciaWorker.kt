@@ -64,6 +64,8 @@ class CemigFaltaDeLuzConferenciaWorker(
         val conferencia = script("falta-de-luz-conferencia.js")
         val estado = AtomicReference("TEMPO_ESGOTADO")
         val finalizado = CountDownLatch(1)
+        val verificacao = id.toString()
+        val manualPedido = java.util.concurrent.atomic.AtomicBoolean(false)
         fun concluir(valor: String) {
             if (finalizado.count == 0L) return
             estado.set(valor)
@@ -73,7 +75,8 @@ class CemigFaltaDeLuzConferenciaWorker(
         main.post {
             if (isStopped || finalizado.count == 0L) return@post
             try {
-                val web = WebView(applicationContext)
+                // MutableContextWrapper: a mesma sessão pode ir para a tela de verificação manual.
+                val web = WebView(android.content.MutableContextWrapper(applicationContext))
                 browser = web
                 web.settings.javaScriptEnabled = true
                 web.settings.domStorageEnabled = true
@@ -81,6 +84,17 @@ class CemigFaltaDeLuzConferenciaWorker(
                 web.settings.allowContentAccess = false
                 var acesso: JSONObject? = null
                 lateinit var resolverCaptcha: (JSONObject) -> Unit
+                lateinit var continuar: () -> Unit
+                // CapMonster falhou: avisa o gerador, que resolve o CAPTCHA nesta mesma sessão; a conferência continua.
+                fun pedirAjuda() {
+                    if (manualPedido.compareAndSet(false, true)) {
+                        android.util.Log.w("CemigFaltaDeLuz", "CAPTCHA sem solução automática; aguardando o gerador")
+                        CemigVerificacaoManual.pedir(applicationContext, verificacao, web,
+                            "Falta de energia · verificação necessária",
+                            "Toque para resolver o CAPTCHA e entrar na Cemig. A conferência continua depois.")
+                    }
+                    main.postDelayed({ continuar() }, 1500)
+                }
                 web.webViewClient = object : WebViewClient() {
                     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
                         request.isForMainFrame && !portalCemig(request.url) && !loginCemig(request.url)
@@ -124,9 +138,9 @@ class CemigFaltaDeLuzConferenciaWorker(
                         web.evaluateJavascript(injetarAcesso(login, credencial)) { resposta ->
                             if (isStopped || finalizado.count == 0L || browser !== web) return@evaluateJavascript
                             when (decodificar(resposta)) {
-                                "VERIFICACAO", "VERIFICACAO_EXPIRADA" -> concluir("AGUARDANDO_VERIFICACAO")
+                                "VERIFICACAO", "VERIFICACAO_EXPIRADA" -> pedirAjuda()
                                 // Usuário e senha já preenchidos: chama o CapMonster nesta sessão (uma tentativa).
-                                "CAPTCHA" -> if (captchaSolicitado) concluir("AGUARDANDO_VERIFICACAO") else {
+                                "CAPTCHA" -> if (captchaSolicitado) pedirAjuda() else {
                                     captchaSolicitado = true
                                     resolverCaptcha(credencial)
                                 }
@@ -139,6 +153,7 @@ class CemigFaltaDeLuzConferenciaWorker(
                         main.postDelayed({ verificar() }, 750)
                         return
                     }
+                    if (manualPedido.get()) CemigVerificacaoManual.encerrar(applicationContext, verificacao)
                     val config = JSONObject().put("uc", uc)
                     web.evaluateJavascript(injetar(navegacao, config)) { resposta ->
                         if (isStopped || finalizado.count == 0L || browser !== web) return@evaluateJavascript
@@ -160,15 +175,16 @@ class CemigFaltaDeLuzConferenciaWorker(
                         }
                     }
                 }
+                continuar = { verificar() }
                 resolverCaptcha = resolver@{ credencial ->
-                    val (base, token) = api ?: return@resolver concluir("AGUARDANDO_VERIFICACAO")
+                    val (base, token) = api ?: return@resolver pedirAjuda()
                     web.evaluateJavascript(detectorCaptcha) { bruto ->
                         if (isStopped || finalizado.count == 0L || browser !== web) return@evaluateJavascript
                         val desafio = runCatching { JSONObject(JSONTokener(bruto).nextValue() as String) }.getOrNull()
                         if (desafio == null || desafio.optBoolean("manual")) {
                             android.util.Log.w("CemigFaltaDeLuz", "CapMonster: desafio não identificado " +
                                 (desafio?.optString("motivo") ?: "SEM_DESAFIO"))
-                            concluir("AGUARDANDO_VERIFICACAO")
+                            pedirAjuda()
                             return@evaluateJavascript
                         }
                         android.util.Log.i("CemigFaltaDeLuz", "CapMonster: resolvendo " + desafio.optString("tipo"))
@@ -183,7 +199,7 @@ class CemigFaltaDeLuzConferenciaWorker(
                             main.post aplicar@{
                                 if (isStopped || finalizado.count == 0L || browser !== web) return@aplicar
                                 if (solucao == null) {
-                                    concluir("AGUARDANDO_VERIFICACAO")
+                                    pedirAjuda()
                                     return@aplicar
                                 }
                                 android.util.Log.i("CemigFaltaDeLuz", "CapMonster: token recebido; enviando login")
@@ -203,19 +219,20 @@ class CemigFaltaDeLuzConferenciaWorker(
 
         try {
             // Inclui até ~2 min de espera pela resposta do CapMonster.
-            finalizado.await(240, TimeUnit.SECONDS)
-            val resultado = estado.get()
+            // Com verificação manual pedida, espera até 15 min pelo gerador.
+            if (!finalizado.await(240, TimeUnit.SECONDS) && manualPedido.get()) finalizado.await(900, TimeUnit.SECONDS)
+            val resultado = if (manualPedido.get() && estado.get() == "TEMPO_ESGOTADO") "AGUARDANDO_VERIFICACAO" else estado.get()
             if (resultado == "AGUARDANDO_VERIFICACAO") avisarVerificacao()
             return Result.success(workDataOf("estado" to resultado))
         } finally {
             finalizado.countDown()
             io.shutdownNow()
-            main.post { fechar() }
+            main.post { CemigVerificacaoManual.encerrar(applicationContext, verificacao); fechar() }
         }
     }
 
     override fun onStopped() {
-        main.post { fechar() }
+        main.post { CemigVerificacaoManual.encerrar(applicationContext, id.toString()); fechar() }
         super.onStopped()
     }
 
