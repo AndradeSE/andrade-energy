@@ -458,6 +458,19 @@ export default function DashboardGestor() {
           competencia={data.competencia}
         />
 
+        {!colaborador && !!data.desempenho?.historico?.length && (
+          <AndradeBarChart
+            title="Receita por competência"
+            subtitle="Valores faturados pela usina"
+            data={data.desempenho.historico.slice(-6).map(({ competencia, faturado }: { competencia: string; faturado: number }) => ({
+              label: `${competencia.slice(5, 7)}/${competencia.slice(2, 4)}`,
+              value: faturado,
+            }))}
+            height={155}
+            formatTotal={formatarMoeda}
+          />
+        )}
+
         {!colaborador && data?.desempenho && <DesempenhoUsinaCard dados={data.desempenho} />}
       </ScrollView>
     </Screen>
