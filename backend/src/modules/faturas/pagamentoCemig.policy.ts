@@ -1,3 +1,5 @@
+export const AVISO_CONTA_CEMIG = "Você não recebeu energia da Andrade Energy. Pague apenas a CEMIG.";
+
 type Fatura = {
   fatura_somente_andrade?: boolean;
   valor_cemig?: unknown;
@@ -13,4 +15,11 @@ export function pagamentoDiretoCemig(fatura: Fatura) {
   const usina = Number(fatura.valor_usina ?? fatura.valor_andrade);
   return !fatura.fatura_somente_andrade && cemig > 0 &&
     Math.round(cemig * 100) === Math.round(total * 100) && usina === 0;
+}
+
+export function somenteOriginalParaConsumidor(fatura: Fatura & {
+  unidades_consumidoras?: { usinas?: { titularidade_ucs_recebedoras?: string } };
+}) {
+  return pagamentoDiretoCemig(fatura) &&
+    fatura.unidades_consumidoras?.usinas?.titularidade_ucs_recebedoras === "CLIENTE";
 }

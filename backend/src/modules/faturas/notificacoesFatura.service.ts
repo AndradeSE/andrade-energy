@@ -1,3 +1,4 @@
+import { AVISO_CONTA_CEMIG, somenteOriginalParaConsumidor } from "./pagamentoCemig.policy";
 import { supabase } from "../../config/supabase";
 import {
   enviarEmailMicrosoft,
@@ -138,6 +139,7 @@ async function enviarEmail(item: any) {
   const apiKey = process.env.RESEND_API_KEY;
   const remetente = process.env.EMAIL_REMETENTE;
   const fatura = item.faturas;
+  const somenteOriginal = somenteOriginalParaConsumidor(fatura);
   const somenteAndrade = Boolean(fatura.fatura_somente_andrade);
   const nomeDocumento = somenteAndrade ? "fatura-andrade.pdf" : "fatura-unificada.pdf";
   const tituloDocumento = somenteAndrade ? "Fatura Andrade Energy" : "Fatura Unificada Andrade Energy";
@@ -147,13 +149,13 @@ async function enviarEmail(item: any) {
   // memória de cálculo; o demonstrativo continua acessível no aplicativo.
   const documentosDaCobranca = [
     [fatura.pdf_cemig_url, "fatura-concessionaria.pdf"],
-    [fatura.pdf_unificada_url, nomeDocumento],
+    ...(!somenteOriginal ? [[fatura.pdf_unificada_url, nomeDocumento]] : []),
   ];
   const anexosFatura = await Promise.all(
     documentosDaCobranca.map(([caminho, nome]) => baixarAnexo(caminho, nome)),
   );
   const caminhoRelatorio = `${fatura.cliente_id}/${fatura.id}/${VERSAO_RELATORIO_CALCULO}.pdf`;
-  const relatorio = await baixarAnexo(
+  const relatorio = somenteOriginal ? null : await baixarAnexo(
     caminhoRelatorio,
     `memoria-de-calculo-${String(fatura.referencia ?? "fatura").replace(/[^a-zA-Z0-9_-]/g, "-")}.pdf`,
   ).catch(() => null);
@@ -206,7 +208,7 @@ async function enviarEmail(item: any) {
       from: remetente,
       to: [item.destinatario],
       subject: assunto,
-      html,
+      html: somenteOriginal ? AVISO_CONTA_CEMIG : html,
       attachments: anexos,
     }),
   });
@@ -225,7 +227,12 @@ async function enviarWhatsapp(item: any) {
   const fatura = item.faturas;
   const { data, error } = await supabase.storage
     .from("faturas")
-    .createSignedUrl(fatura.pdf_unificada_url, 3600);
+    .createSignedUrl(
+      somenteOriginalParaConsumidor(fatura)
+        ? fatura.pdf_cemig_url
+        : fatura.pdf_unificada_url,
+      3600,
+    );
   if (error) throw error;
 
   const resposta = await fetch(`https://graph.facebook.com/${graphVersion}/${phoneId}/messages`, {
@@ -289,7 +296,7 @@ export async function processarFilaDeNotificacoes() {
 
   const { data: itens, error } = await supabase
     .from("notificacoes_fatura")
-    .select("*, faturas(*)")
+    .select("*, faturas(*, unidades_consumidoras(usinas(titularidade_ucs_recebedoras)))")
     .eq("status", "PENDENTE")
     .in("canal", configurados)
     .lte("proxima_tentativa_em", new Date().toISOString())
