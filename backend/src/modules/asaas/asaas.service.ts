@@ -3,6 +3,7 @@ import { transferirAutomaticamenteAssinatura } from "../comercial/comercial.serv
 import { statusAssinaturaPorEvento } from "./assinaturaStatus";
 import { asaasRequest } from "./asaas.client";
 import { regenerarDocumentosGeradosDaFatura } from "../faturas/documentosFatura.service";
+import { pagamentoDiretoCemig } from "../faturas/pagamentoCemig.policy";
 import { buscarCarteiraDaFatura, chavePixDaCarteira } from "../carteira/carteira.service";
 import { exigirContratoAssinadoDaUc } from "../contratos/contratoUc.service";
 import { criarNotificacaoApp } from "../notificacoes/push.service";
@@ -74,8 +75,11 @@ export async function criarCobrancaAsaas(faturaId: string, empresaId?: string, o
     if (erroReferencia || !referencia) throw new Error("Fatura não encontrada.");
     empresaResolvida = referencia.empresa_id;
   }
-  const { data: referenciaUc, error: erroUc } = await supabase.from("faturas").select("unidade_consumidora_id,usina_id").eq("id", faturaId).eq("empresa_id", empresaResolvida).single();
+  const { data: referenciaUc, error: erroUc } = await supabase.from("faturas").select("unidade_consumidora_id,usina_id,fatura_somente_andrade,valor_cemig,valor_total_unificado,valor_total,valor_usina,valor_andrade").eq("id", faturaId).eq("empresa_id", empresaResolvida).single();
   if (erroUc || !referenciaUc?.unidade_consumidora_id) throw new Error("Fatura sem UC válida.");
+  if (pagamentoDiretoCemig(referenciaUc)) {
+    throw new Error("Use o Pix ou o código de barras da conta original da CEMIG.");
+  }
   await exigirContratoAssinadoDaUc(referenciaUc.unidade_consumidora_id, empresaResolvida);
   const { data: existing, error: erroCobrancaExistente } = await supabase.from("asaas_cobrancas").select("*").eq("fatura_id", faturaId).eq("empresa_id", empresaResolvida).maybeSingle();
   if (erroCobrancaExistente) throw erroCobrancaExistente;

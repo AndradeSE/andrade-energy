@@ -19,6 +19,7 @@ import { criarCobranca } from "../cobrancas/cobrancas.repository";
 import { registrarCreditosDaFatura } from "../creditos/consumo.service";
 import { supabase } from "../../config/supabase";
 import { tentarCriarCobrancaAsaas } from "../asaas/asaas.service";
+import { pagamentoDiretoCemig } from "./pagamentoCemig.policy";
 import { asaasRequest } from "../asaas/asaas.client";
 import { cobrancaAsaasPodeSerExcluida } from "./exclusaoFatura.policy";
 import { antecipacaoVencimentoDaUc, exigirContratoAssinadoDaUc } from "../contratos/contratoUc.service";
@@ -82,11 +83,12 @@ export async function detalharFatura(id: string, empresaId?: string, consumidor 
   let pagamentoAtualizado = false;
   const status = String(fatura.status ?? "").toUpperCase();
   const valorCobranca = Number(fatura.valor_total_unificado ?? fatura.valor_total ?? 0);
+  const diretoCemig = pagamentoDiretoCemig(fatura);
   const semDadosPagamento = !fatura.codigo_pix || !fatura.linha_digitavel;
   // Ao abrir uma fatura válida, tenta completar automaticamente os dados
   // assíncronos do Asaas. Assim o cliente não depende de regeneração manual
   // para receber QR Pix e código de barras no documento.
-  if (!['RASCUNHO', 'CADASTRO', 'ANEXADA'].includes(status) && valorCobranca > 0 && semDadosPagamento) {
+  if (!diretoCemig && !['RASCUNHO', 'CADASTRO', 'ANEXADA'].includes(status) && valorCobranca > 0 && semDadosPagamento) {
     const cobranca = await tentarCriarCobrancaAsaas(fatura.id, empresaId);
     if (cobranca) {
       fatura = await buscarFaturaPorId(id, empresaId) ?? fatura;
@@ -101,8 +103,10 @@ export async function detalharFatura(id: string, empresaId?: string, consumidor 
   const temCobrancaPronta = Boolean(fatura.codigo_pix || fatura.linha_digitavel || fatura.pdf_boleto_url);
   return incluirLinksTemporarios({
     ...fatura,
-    cobranca_status: temCobrancaPronta ? "PRONTA" : "PENDENTE",
-    cobranca_mensagem: temCobrancaPronta
+    cobranca_status: diretoCemig ? "CEMIG" : temCobrancaPronta ? "PRONTA" : "PENDENTE",
+    cobranca_mensagem: diretoCemig
+      ? "Use o Pix ou o código de barras da conta original da CEMIG."
+      : temCobrancaPronta
       ? null
       : fatura.cobranca_erro
         ? String(fatura.cobranca_erro)
@@ -251,13 +255,13 @@ export async function confirmarFaturaRascunho(id: string, empresaId?: string) {
     });
   }
 
-  if (Number(fatura.valor_total_unificado ?? fatura.valor_total ?? 0) > 0) await criarCobranca({
+  if (!pagamentoDiretoCemig(fatura) && Number(fatura.valor_total_unificado ?? fatura.valor_total ?? 0) > 0) await criarCobranca({
     clienteId: fatura.cliente_id,
     faturaId: fatura.id,
     valor: Number(fatura.valor_total_unificado ?? fatura.valor_total ?? 0),
     vencimento: fatura.vencimento,
   });
-  if (Number(fatura.valor_total_unificado ?? fatura.valor_total ?? 0) > 0) await tentarCriarCobrancaAsaas(fatura.id, empresaId);
+  if (!pagamentoDiretoCemig(fatura) && Number(fatura.valor_total_unificado ?? fatura.valor_total ?? 0) > 0) await tentarCriarCobrancaAsaas(fatura.id, empresaId);
   const atualizada = await buscarFaturaPorId(fatura.id);
   const documentada = await regenerarDocumentosGeradosDaFatura(atualizada ?? fatura);
   await enfileirarNotificacoesDaFatura(documentada);
