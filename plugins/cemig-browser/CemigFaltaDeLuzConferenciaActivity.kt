@@ -13,6 +13,8 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.work.WorkManager
+import org.json.JSONObject
+import org.json.JSONTokener
 import java.util.UUID
 
 /** Tela técnica instalada apenas no APK de conferência. */
@@ -73,6 +75,10 @@ class CemigFaltaDeLuzConferenciaActivity : Activity() {
         layout.addView(unidade)
         layout.addView(agendar)
         layout.addView(recarregar)
+        layout.addView(Button(this).apply {
+            text = "Ler protocolo da confirmação"
+            setOnClickListener { lerProtocolo(unidade.text.toString().trim()) }
+        })
         layout.addView(browser, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         setContentView(layout)
         agendar.setOnClickListener {
@@ -112,6 +118,27 @@ class CemigFaltaDeLuzConferenciaActivity : Activity() {
         estado.text = "Carregando o portal da Cemig…"
         browser.loadUrl(url)
         browser.postDelayed(avisoCarregamento, 15_000)
+    }
+
+    private fun lerProtocolo(uc: String) {
+        val pagina = browser.url?.let(Uri::parse)
+        if (!uc.matches(Regex("[0-9]{6,20}")) || pagina == null ||
+            !CemigFaltaDeLuzConferenciaWorker.portalCemig(pagina)) {
+            estado.text = "Informe a UC e abra a confirmação do chamado no portal."
+            return
+        }
+        browser.removeCallbacks(avisoCarregamento)
+        val config = JSONObject()
+            .put("uc", uc)
+            .put("caminhoFormulario", pagina.path)
+            .put("lerProtocolo", true)
+        val script = assets.open("cemig-falta-de-luz-conferencia.js").bufferedReader().use { it.readText() }
+        browser.evaluateJavascript(script.replace("__ANDRADE_CONFIG__", config.toString())) { resposta ->
+            val resultado = runCatching { JSONTokener(resposta ?: "null").nextValue() as? String }.getOrNull()
+            val protocolo = resultado?.removePrefix("PROTOCOLO:")?.takeIf { it.matches(Regex("[0-9][0-9./-]{0,119}")) }
+            estado.text = if (protocolo != null) "Protocolo Cemig: $protocolo"
+                else "Nenhum protocolo de confirmação encontrado para esta UC."
+        }
     }
 
     override fun onResume() {

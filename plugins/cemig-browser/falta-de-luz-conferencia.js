@@ -11,13 +11,7 @@
     TRANSFORMADOR_CHAVE_ABERTA: "transformador com chave aberta",
     NAO_SEI_INFORMAR: "nao sei informar",
   };
-  if (!/^\d{6,20}$/.test(uc) || !/^[1-9][0-9]9[0-9]{8}$/.test(telefone) ||
-      typeof descricao !== "string" || !descricao.trim() || descricao.length > 1000 ||
-      !Array.isArray(situacoes) || !situacoes.length || situacoes.length > 2 ||
-      new Set(situacoes).size !== situacoes.length ||
-      situacoes.some(id => !Object.hasOwn(opcoes, id)) ||
-      (situacoes.includes("NAO_SEI_INFORMAR") && situacoes.length !== 1)) return "DADOS_INVALIDOS";
-
+  if (typeof uc !== "string" || !/^\d{6,20}$/.test(uc)) return "DADOS_INVALIDOS";
   const body = document.body?.innerText ?? "";
   // A página também exibe um protocolo da sessão fora da confirmação.
   // Leitura de protocolo só é válida com uma confirmação vinculada à UC.
@@ -37,6 +31,12 @@
     }
     return protocolos.size === 1 ? `PROTOCOLO:${[...protocolos][0]}` : "PROTOCOLO_NAO_CONFIRMADO";
   }
+  if (!/^[1-9][0-9]9[0-9]{8}$/.test(telefone) ||
+      typeof descricao !== "string" || !descricao.trim() || descricao.length > 1000 ||
+      !Array.isArray(situacoes) || !situacoes.length || situacoes.length > 2 ||
+      new Set(situacoes).size !== situacoes.length ||
+      situacoes.some(id => !Object.hasOwn(opcoes, id)) ||
+      (situacoes.includes("NAO_SEI_INFORMAR") && situacoes.length !== 1)) return "DADOS_INVALIDOS";
   const dialogos = Array.from(document.querySelectorAll('[role="dialog"],dialog,mat-dialog-container'))
     .filter(dialogo => dialogo.getClientRects().length &&
       /uma equipe da cemig ser[aá] enviada/i.test(dialogo.innerText ?? "") &&
