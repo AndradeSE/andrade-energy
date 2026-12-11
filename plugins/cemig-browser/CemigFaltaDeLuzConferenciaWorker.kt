@@ -249,18 +249,6 @@ class CemigFaltaDeLuzConferenciaWorker(
     private fun script(nome: String): String =
         applicationContext.assets.open("cemig-$nome").bufferedReader().use { it.readText() }
 
-    /** Preenche o g-recaptcha-response e chama o callback do widget, só na página do desafio. */
-    private fun aplicarToken(paginaDesafio: String, token: String): String =
-        "(function(token){if(location.origin+location.pathname!==" + JSONObject.quote(paginaDesafio) + ")return;" +
-            "document.querySelectorAll('textarea[name=\"g-recaptcha-response\"]').forEach(function(f){f.value=token;" +
-            "f.dispatchEvent(new Event('input',{bubbles:true}));f.dispatchEvent(new Event('change',{bubbles:true}));});" +
-            "var w=document.querySelector('[data-callback]'),n=w&&w.dataset.callback;" +
-            "if(n&&/^[a-zA-Z_\$][\\w\$]*\$/.test(n)&&typeof window[n]==='function')window[n](token);})(" +
-            JSONObject.quote(token) + ");"
-
-    private fun injetarAcesso(codigo: String, acesso: JSONObject): String =
-        codigo.replace("__ANDRADE_ACCESS__", acesso.toString())
-
     private fun injetar(codigo: String, config: JSONObject): String =
         codigo.replace("__ANDRADE_CONFIG__", config.toString())
 
@@ -269,7 +257,19 @@ class CemigFaltaDeLuzConferenciaWorker(
 
     companion object {
         private val sessoes = java.util.concurrent.ConcurrentHashMap<java.util.UUID, Pair<String, String>>()
-        private fun loginCemig(uri: Uri): Boolean =
+        /** Preenche o g-recaptcha-response e chama o callback do widget, só na página do desafio. */
+        internal fun aplicarToken(paginaDesafio: String, token: String): String =
+            "(function(token){if(location.origin+location.pathname!==" + JSONObject.quote(paginaDesafio) + ")return;" +
+                "document.querySelectorAll('textarea[name=\"g-recaptcha-response\"]').forEach(function(f){f.value=token;" +
+                "f.dispatchEvent(new Event('input',{bubbles:true}));f.dispatchEvent(new Event('change',{bubbles:true}));});" +
+                "var w=document.querySelector('[data-callback]'),n=w&&w.dataset.callback;" +
+                "if(n&&/^[a-zA-Z_\$][\\w\$]*\$/.test(n)&&typeof window[n]==='function')window[n](token);})(" +
+                JSONObject.quote(token) + ");"
+
+        internal fun injetarAcesso(codigo: String, acesso: JSONObject): String =
+            codigo.replace("__ANDRADE_ACCESS__", acesso.toString())
+
+        internal fun loginCemig(uri: Uri): Boolean =
             uri.scheme == "https" && uri.host in setOf("atende.cemig.com.br", "www.atende.cemig.com.br") &&
                 uri.userInfo == null && uri.port in setOf(-1, 443) &&
                 uri.path?.trimEnd('/')?.lowercase() in setOf("", "/login")

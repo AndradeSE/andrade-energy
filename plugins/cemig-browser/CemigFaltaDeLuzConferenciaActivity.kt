@@ -25,6 +25,15 @@ class CemigFaltaDeLuzConferenciaActivity : Activity() {
     private lateinit var agendar: Button
     private lateinit var recarregar: Button
     private var trabalho: UUID? = null
+    private lateinit var usina: String
+    private lateinit var tokenApi: String
+    private lateinit var baseApi: String
+    private var acessoCemig: JSONObject? = null
+    private var carregandoAcesso = false
+    private var captchaPedido = false
+    private val captchaNonce = UUID.randomUUID().toString()
+    private val io = java.util.concurrent.Executors.newSingleThreadExecutor()
+    private val passoLogin = Runnable { conduzirLogin() }
     private val loginCemig = "https://atende.cemig.com.br/Login"
     private val avisoCarregamento = Runnable {
         estado.text = "Se o portal ainda estiver carregando, toque em Recarregar portal."
@@ -76,12 +85,19 @@ class CemigFaltaDeLuzConferenciaActivity : Activity() {
             })
             return
         }
+        usina = usinaId
+        tokenApi = token
+        baseApi = api
         browser = WebView(this).apply {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.allowFileAccess = false
             settings.allowContentAccess = false
             webViewClient = object : WebViewClient() {
+                override fun onPageFinished(view: WebView, url: String?) {
+                    if (url != null && CemigFaltaDeLuzConferenciaWorker.loginCemig(Uri.parse(url))) agendarLogin(500)
+                }
+
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                     if (!request.isForMainFrame) return false
                     val uri = request.url
@@ -133,6 +149,7 @@ class CemigFaltaDeLuzConferenciaActivity : Activity() {
              */
             browser.stopLoading()
             browser.removeCallbacks(avisoCarregamento)
+            browser.removeCallbacks(passoLogin)
             browser.loadUrl("about:blank")
             trabalho = CemigFaltaDeLuzConferenciaWorker.agendar(applicationContext, inicio, uc, usinaId, api, token)
             agendar.isEnabled = false
@@ -144,6 +161,93 @@ class CemigFaltaDeLuzConferenciaActivity : Activity() {
         else {
             browser.restoreState(savedInstanceState)
             trabalho = savedInstanceState.getString("trabalho")?.let(UUID::fromString)
+        }
+    }
+
+    private fun agendarLogin(atraso: Long = 1_000) {
+        browser.removeCallbacks(passoLogin)
+        browser.postDelayed(passoLogin, atraso)
+    }
+
+    /** Mesmo login do worker: usuário e senha do cofre e, no reCAPTCHA, uma tentativa com o CapMonster. */
+    private fun conduzirLogin() {
+        if (isDestroyed) return
+        val pagina = browser.url?.let(Uri::parse) ?: return
+        if (!CemigFaltaDeLuzConferenciaWorker.loginCemig(pagina)) return
+        val acesso = acessoCemig
+        if (acesso == null) {
+            if (carregandoAcesso) return
+            carregandoAcesso = true
+            estado.text = "Buscando o acesso da Cemig desta usina…"
+            io.execute {
+                val carregado = runCatching {
+                    CemigNativeAccess.load(baseApi, tokenApi, usina, packageName.endsWith(".preview"))
+                }
+                runOnUiThread {
+                    carregandoAcesso = false
+                    if (isDestroyed) return@runOnUiThread
+                    carregado.onSuccess { acessoCemig = it; agendarLogin(0) }.onFailure {
+                        android.util.Log.w("CemigFaltaDeLuz", "Tela: acesso indisponível " + (it.message ?: ""))
+                        estado.text = "Acesso da Cemig desta usina indisponível. Entre manualmente no portal."
+                    }
+                }
+            }
+            return
+        }
+        val login = assets.open("cemig-rateio-login.js").bufferedReader().use { it.readText() }
+        browser.evaluateJavascript(CemigFaltaDeLuzConferenciaWorker.injetarAcesso(login, acesso)) { resposta ->
+            if (isDestroyed) return@evaluateJavascript
+            val status = runCatching { JSONTokener(resposta ?: "null").nextValue() as? String }.getOrNull()
+            android.util.Log.i("CemigFaltaDeLuz", "Tela: login $status")
+            when (status) {
+                "VERIFICACAO", "VERIFICACAO_EXPIRADA" -> estado.text = "Conclua a verificação da Cemig nesta tela."
+                "CAPTCHA" -> if (!captchaPedido) {
+                    captchaPedido = true
+                    resolverCaptcha(acesso, login)
+                    return@evaluateJavascript
+                } else estado.text = "Resolva o CAPTCHA na tela e toque em Entrar."
+                "LOGIN_ENVIADO", "AGUARDANDO_LOGIN" -> estado.text = "Entrando no portal da Cemig…"
+                else -> estado.text = "Preenchendo usuário e senha…"
+            }
+            agendarLogin()
+        }
+    }
+
+    private fun resolverCaptcha(acesso: JSONObject, login: String) {
+        estado.text = "Resolvendo o CAPTCHA com o CapMonster…"
+        val detector = assets.open("cemig-rateio-captcha.js").bufferedReader().use { it.readText() }
+        browser.evaluateJavascript(detector) { bruto ->
+            if (isDestroyed) return@evaluateJavascript
+            val desafio = runCatching { JSONObject(JSONTokener(bruto).nextValue() as String) }.getOrNull()
+            if (desafio == null || desafio.optBoolean("manual")) {
+                android.util.Log.w("CemigFaltaDeLuz", "Tela: desafio não identificado " + (desafio?.optString("motivo") ?: ""))
+                estado.text = "Resolva o CAPTCHA na tela e toque em Entrar."
+                agendarLogin()
+                return@evaluateJavascript
+            }
+            io.execute {
+                val solucao = runCatching {
+                    CemigNativeAccess.solve(baseApi, tokenApi, usina, packageName.endsWith(".preview"), captchaNonce, desafio) {
+                        !isDestroyed
+                    }
+                }.onFailure {
+                    android.util.Log.w("CemigFaltaDeLuz", "Tela: CapMonster falhou " + (it.message ?: ""))
+                }.getOrNull()
+                runOnUiThread aplicar@{
+                    if (isDestroyed) return@aplicar
+                    if (solucao == null) {
+                        estado.text = "O CapMonster não resolveu. Resolva o CAPTCHA na tela e toque em Entrar."
+                        agendarLogin()
+                        return@aplicar
+                    }
+                    android.util.Log.i("CemigFaltaDeLuz", "Tela: token do CapMonster recebido")
+                    estado.text = "CAPTCHA resolvido. Entrando no portal…"
+                    browser.evaluateJavascript(
+                        CemigFaltaDeLuzConferenciaWorker.aplicarToken(desafio.getString("websiteURL"), solucao) +
+                            CemigFaltaDeLuzConferenciaWorker.injetarAcesso(login, acesso),
+                    ) { agendarLogin() }
+                }
+            }
         }
     }
 
@@ -222,7 +326,9 @@ class CemigFaltaDeLuzConferenciaActivity : Activity() {
     }
 
     override fun onDestroy() {
+        io.shutdownNow()
         if (::browser.isInitialized) {
+            browser.removeCallbacks(passoLogin)
             browser.removeCallbacks(avisoCarregamento)
             browser.destroy()
         }
