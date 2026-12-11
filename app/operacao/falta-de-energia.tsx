@@ -3,7 +3,7 @@ import { useFocusEffect } from "expo-router";
 import { Platform, Text, TextInput, View } from "react-native";
 import Constants from "expo-constants";
 import * as Application from "expo-application";
-import { startActivityAsync } from "expo-intent-launcher";
+import { ResultCode, startActivityAsync } from "expo-intent-launcher";
 import { AppHeader, Button, Card, ElasticScrollView, Screen } from "../../components/ui";
 import { obterSessao } from "../../storage/session";
 import CemigCredentialVault from "../../components/usinas/CemigCredentialVault";
@@ -39,15 +39,34 @@ export default function FaltaDeEnergiaGerador() {
       setProcessando(false);
     }
   }
-  async function abrirConferencia() {
+  async function abrirConferencia(chamado?: ChamadoFaltaEnergia) {
+    const uc = chamado?.unidades_consumidoras?.numero?.replace(/\D/g, "");
+    if (chamado && (!uc || !/^\d{6,20}$/.test(uc))) {
+      setErro("Não foi possível identificar a UC do chamado.");
+      return;
+    }
     try {
       const sessao = await obterSessao();
       if (!permitido || !usinaId || !sessao?.token || !Application.applicationId) throw new Error();
-      await startActivityAsync("android.intent.action.VIEW", {
+      const resultado = await startActivityAsync("android.intent.action.VIEW", {
         packageName: Application.applicationId,
         className: "br.com.andradeenergy.cemig.CemigFaltaDeLuzConferenciaActivity",
-        extra: { usina: usinaId, token: sessao.token },
+        extra: { usina: usinaId, token: sessao.token, ...(uc ? { ucDoChamado: uc } : {}) },
       });
+      if (!chamado || resultado.resultCode !== ResultCode.Success) return;
+      const dados = resultado.extra as { uc?: unknown; protocolo?: unknown } | undefined;
+      if (dados?.uc !== uc || typeof dados?.protocolo !== "string" || !/^[0-9][0-9./-]{0,119}$/.test(dados.protocolo)) {
+        setErro("O protocolo retornado não corresponde à UC do chamado.");
+        return;
+      }
+      const protocolo = dados.protocolo;
+      setProtocolos(valores => ({ ...valores, [chamado.id]: protocolo }));
+      try {
+        await gravarProtocoloDaUsina(usinaId, chamado.id, protocolo);
+        setChamados(await listarChamadosDaUsina(usinaId));
+      } catch {
+        setErro("O protocolo foi lido. Confira a fila ou tente gravá-lo novamente.");
+      }
     } catch {
       setErro("Não foi possível iniciar a conferência. Verifique a sessão do Gerador.");
     }
@@ -89,6 +108,9 @@ export default function FaltaDeEnergiaGerador() {
           ) : null}
           {teste && item.estado === "EM_ENVIO" ? (
             <View style={{ gap: Spacing.sm, marginTop: Spacing.sm }}>
+              {Platform.OS === "android" ? (
+                <Button title="Ler protocolo na Cemig" onPress={() => void abrirConferencia(item)} />
+              ) : null}
               <TextInput
                 accessibilityLabel="Protocolo de homologação"
                 placeholder="Protocolo de homologação"

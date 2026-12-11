@@ -1,6 +1,7 @@
 package br.com.andradeenergy.cemig
 
 import android.app.Activity
+import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.text.InputType
@@ -36,6 +37,11 @@ class CemigFaltaDeLuzConferenciaActivity : Activity() {
         val unidade = EditText(this).apply {
             hint = "Número da unidade consumidora"
             inputType = InputType.TYPE_CLASS_NUMBER
+        }
+        val ucDoChamado = intent.getStringExtra("ucDoChamado")
+        if (ucDoChamado != null && ucDoChamado.matches(Regex("[0-9]{6,20}"))) {
+            unidade.setText(ucDoChamado)
+            unidade.isEnabled = false
         }
         agendar = Button(this).apply { text = "Conferir em segundo plano" }
         recarregar = Button(this).apply {
@@ -77,7 +83,7 @@ class CemigFaltaDeLuzConferenciaActivity : Activity() {
         layout.addView(recarregar)
         layout.addView(Button(this).apply {
             text = "Ler protocolo da confirmação"
-            setOnClickListener { lerProtocolo(unidade.text.toString().trim()) }
+            setOnClickListener { lerProtocolo(unidade.text.toString().trim(), ucDoChamado != null) }
         })
         layout.addView(browser, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         setContentView(layout)
@@ -120,7 +126,7 @@ class CemigFaltaDeLuzConferenciaActivity : Activity() {
         browser.postDelayed(avisoCarregamento, 15_000)
     }
 
-    private fun lerProtocolo(uc: String) {
+    private fun lerProtocolo(uc: String, devolverAoChamado: Boolean) {
         val pagina = browser.url?.let(Uri::parse)
         if (!uc.matches(Regex("[0-9]{6,20}")) || pagina == null ||
             !CemigFaltaDeLuzConferenciaWorker.portalCemig(pagina)) {
@@ -136,6 +142,12 @@ class CemigFaltaDeLuzConferenciaActivity : Activity() {
         browser.evaluateJavascript(script.replace("__ANDRADE_CONFIG__", config.toString())) { resposta ->
             val resultado = runCatching { JSONTokener(resposta ?: "null").nextValue() as? String }.getOrNull()
             val protocolo = resultado?.removePrefix("PROTOCOLO:")?.takeIf { it.matches(Regex("[0-9][0-9./-]{0,119}")) }
+            if (protocolo != null && devolverAoChamado) {
+                CookieManager.getInstance().flush()
+                setResult(RESULT_OK, Intent().putExtra("protocolo", protocolo).putExtra("uc", uc))
+                finish()
+                return@evaluateJavascript
+            }
             estado.text = if (protocolo != null) "Protocolo Cemig: $protocolo"
                 else "Nenhum protocolo de confirmação encontrado para esta UC."
         }
