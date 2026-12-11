@@ -37,6 +37,11 @@ module.exports=function withCemigBrowser(config){
  });
  config=withAndroidManifest(config,c=>{
   c.modResults.manifest=configureManifest(c.modResults.manifest,enabled,config.android?.permissions);
+  // Conferência da falta de luz: activity interna, aberta só pelo próprio app.
+  const activityName='br.com.andradeenergy.cemig.CemigFaltaDeLuzConferenciaActivity';
+  const app=c.modResults.manifest.application[0];
+  app.activity=(app.activity??[]).filter(activity=>activity.$?.['android:name']!==activityName);
+  if(enabled)app.activity.push({$:{'android:name':activityName,'android:exported':'false'}});
   return c;
  });
  return withDangerousMod(config,['android',async c=>{
@@ -47,12 +52,12 @@ module.exports=function withCemigBrowser(config){
   const paths=path.join(root,'app/src/main/res/xml/cemig_preview_paths.xml');
   if(enabled){fs.mkdirSync(path.dirname(paths),{recursive:true});fs.writeFileSync(paths,'<?xml version="1.0" encoding="utf-8"?><paths xmlns:android="http://schemas.android.com/apk/res/android"><cache-path name="rateio" path="cemig-preview/"/></paths>');}
   else if(fs.existsSync(paths))fs.unlinkSync(paths);
-  for(const name of ['CemigBrowserActivity.kt','CemigBrowserService.kt','CemigCsvProvider.kt','CemigNativeAccess.kt','CemigAutomationStore.kt','CemigAutomationWorker.kt']){
+  for(const name of ['CemigBrowserActivity.kt','CemigBrowserService.kt','CemigCsvProvider.kt','CemigNativeAccess.kt','CemigAutomationStore.kt','CemigAutomationWorker.kt','CemigFaltaDeLuzConferenciaActivity.kt','CemigFaltaDeLuzConferenciaWorker.kt']){
    const target=path.join(dest,name);
    if(enabled)fs.copyFileSync(path.join(__dirname,'cemig-browser',name),target);
    else if(fs.existsSync(target))fs.unlinkSync(target);
   }
-  if(enabled){const assets=path.join(root,'app/src/main/assets');fs.mkdirSync(assets,{recursive:true});for(const file of ['navigation','login','captcha','submit'])fs.copyFileSync(path.join(__dirname,`cemig-browser/rateio-${file}.js`),path.join(assets,`cemig-rateio-${file}.js`));fs.copyFileSync(path.join(__dirname,'cemig-browser/autoleitura-preencher.js'),path.join(assets,'cemig-autoleitura-preencher.js'));fs.copyFileSync(path.join(__dirname,'cemig-browser/autoleitura-retorno.js'),path.join(assets,'cemig-autoleitura-retorno.js'));fs.copyFileSync(path.join(__dirname,'cemig-browser/autoleitura-confirmar.js'),path.join(assets,'cemig-autoleitura-confirmar.js'));}
+  if(enabled){const assets=path.join(root,'app/src/main/assets');fs.mkdirSync(assets,{recursive:true});for(const file of ['navigation','login','captcha','submit'])fs.copyFileSync(path.join(__dirname,`cemig-browser/rateio-${file}.js`),path.join(assets,`cemig-rateio-${file}.js`));fs.copyFileSync(path.join(__dirname,'cemig-browser/autoleitura-preencher.js'),path.join(assets,'cemig-autoleitura-preencher.js'));fs.copyFileSync(path.join(__dirname,'cemig-browser/autoleitura-retorno.js'),path.join(assets,'cemig-autoleitura-retorno.js'));fs.copyFileSync(path.join(__dirname,'cemig-browser/autoleitura-confirmar.js'),path.join(assets,'cemig-autoleitura-confirmar.js'));for(const file of ['navegacao','conferencia'])fs.copyFileSync(path.join(__dirname,`cemig-browser/falta-de-luz-${file}.js`),path.join(assets,`cemig-falta-de-luz-${file}.js`));}
   return c;
  }]);
 };
