@@ -109,6 +109,12 @@ class CemigQuitacaoWorker(context: Context, params: WorkerParameters) : Worker(c
                         // Sem sessão, o portal passa por /Login/LogoffSuperTela antes do formulário de login.
                         request.isForMainFrame && !paginaCemig(request.url)
 
+                    // Captura desde o início as consultas que o próprio portal faz ao abrir a conta.
+                    override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
+                        val pagina = url?.let(Uri::parse) ?: return
+                        if (ativo() && browser === view && CemigFaltaDeLuzConferenciaWorker.portalCemig(pagina)) view.evaluateJavascript(consulta, null)
+                    }
+
                     override fun onReceivedHttpError(view: WebView, request: WebResourceRequest,
                         response: android.webkit.WebResourceResponse) {
                         if (request.isForMainFrame && response.statusCode >= 500 && browser === web) concluir("PORTAL_CEMIG_FORA_DO_AR")
