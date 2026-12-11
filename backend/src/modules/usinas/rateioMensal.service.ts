@@ -16,7 +16,7 @@ export async function prepararPlanilhaRateio(usinaId: string, empresaId: string,
   const fim = new Date(`${competencia}-01T00:00:00Z`);
   fim.setUTCMonth(fim.getUTCMonth()+1);
   const [producao, unidades, contratos, geradoraResult] = await Promise.all([
-    supabase.from("fechamentos").select("energia_gerada").eq("empresa_id",empresaId).eq("usina_id",usinaId)
+    supabase.from("fechamentos").select("competencia,energia_gerada,energia_gerada_fatura,fatura_usina_validada_em").eq("empresa_id",empresaId).eq("usina_id",usinaId)
       .gte("competencia",inicio.toISOString().slice(0,10)).lt("competencia",fim.toISOString().slice(0,10)),
     supabase.from("unidades_consumidoras").select("id,numero,cliente_id,created_at,apelido,consumo_medio_kwh,cpf_titular,rateio_ativo,clientes(cpf,empresa_id)")
       .eq("empresa_id",empresaId).eq("usina_id",usinaId).eq("status","ATIVA").neq("tipo","GERADORA").order("numero"),
@@ -41,6 +41,13 @@ export async function prepararPlanilhaRateio(usinaId: string, empresaId: string,
   // Sem leituras reais não se usa a produção estimada do cadastro para enviar rateio.
   if (!valores.length) throw new Error("Importe uma produção real da usina nesta janela de 12 meses antes de gerar o rateio.");
   const media = valores.reduce((s,n)=>s+n,0)/valores.length;
+  const ultimaFaturaUsina = (producao.data ?? [])
+    .filter(item => item.fatura_usina_validada_em && item.energia_gerada_fatura != null &&
+      Number.isFinite(Number(item.energia_gerada_fatura)) && Number(item.energia_gerada_fatura) > 0)
+    .sort((a, b) => String(b.competencia).localeCompare(String(a.competencia)))[0];
+  const ultimaInjecaoValidada = ultimaFaturaUsina
+    ? { competencia: String(ultimaFaturaUsina.competencia).slice(0, 7), kwh: Number(ultimaFaturaUsina.energia_gerada_fatura) }
+    : null;
   const clientesIds=[...new Set((unidades.data ?? []).map(u=>u.cliente_id).filter(Boolean))];
   const [faturas,anexos]=clientesIds.length ? await Promise.all([
     supabase.from("faturas").select("id,cliente_id,unidade_consumidora_id,numero_instalacao,referencia,consumo_kwh,consumo,saldo_atual,created_at,status,proxima_leitura,vencimento,cobrancas(status,pago_em)").eq("empresa_id",empresaId).in("cliente_id",clientesIds),
@@ -71,7 +78,7 @@ export async function prepararPlanilhaRateio(usinaId: string, empresaId: string,
   }),ancora);
   const geradora=String(usina.numero_instalacao ?? "").replace(/\D/g,"");
   const pendencias=pendenciasCsvCemig(plano,geradora,documentoAncora,numerosAtuaisConfirmados);
-  return { ...plano, saldosSemHistorico, rascunho:!formatoCemig, formatoCemig, pendencias, competencia, mesesNaMedia:valores.length, ucsExcluidas:(unidades.data ?? []).length-elegiveis.length,
+  return { ...plano, ultimaInjecaoValidada, saldosSemHistorico, rascunho:!formatoCemig, formatoCemig, pendencias, competencia, mesesNaMedia:valores.length, ucsExcluidas:(unidades.data ?? []).length-elegiveis.length,
     arquivo:`${formatoCemig?"cemig-rateio":"rascunho-rateio"}-${competencia}-${String(usina.numero_instalacao || usina.id).replace(/[^\w-]/g,"")}.csv`,
     csv:formatoCemig ? csvCemigRateio(plano,geradora,documentoAncora,numerosAtuaisConfirmados) : csvRateioMensal({...plano,rascunho:true},competencia,geradora) };
 }

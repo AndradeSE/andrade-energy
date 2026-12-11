@@ -6,7 +6,7 @@ export async function obterSaldoAncora(id:string,uc:string,competencia:string){r
 
 export async function gerarPlanilhaRateio(id: string, competencia: string, ucAncora: string, enviarEmail = false, opcoes: {documentoAncora?:string;numerosAtuaisConfirmados?:boolean;formatoCemig?:boolean} = {}) {
   const {data} = await api.post(`/usinas/${id}/rateio-mensal`,{competencia,ucAncora,enviarEmail,...opcoes},{timeout:60000});
-  return data as {arquivo:string; csv:string; rascunho:boolean; formatoCemig:boolean; pendencias:string[]; saldosSemHistorico:number; suspensas:Array<{uc:string;consumoMedio:number;saldo:number}>; emailEnviado:boolean; mesesNaMedia:number; producaoMedia:number; ucsExcluidas:number; linhas:Array<{uc:string;percentual:number;energiaPrevista:number;ancora:boolean}>};
+  return data as {arquivo:string; csv:string; rascunho:boolean; formatoCemig:boolean; pendencias:string[]; saldosSemHistorico:number; suspensas:Array<{uc:string;consumoMedio:number;saldo:number}>; emailEnviado:boolean; mesesNaMedia:number; producaoMedia:number; ultimaInjecaoValidada?:{competencia:string;kwh:number}|null; ucsExcluidas:number; linhas:Array<{uc:string;percentual:number;energiaPrevista:number;ancora:boolean}>};
 }
 
 export type ConfiguracaoRateio={uc_ancora:string;numeros_confirmados:boolean;habilitado:boolean;registros:Array<{competencia:string;status:string;email_status:string;erro?:string}>};
