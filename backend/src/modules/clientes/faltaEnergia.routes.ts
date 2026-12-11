@@ -74,6 +74,24 @@ router.get("/falta-energia/usinas/:id", exigirGestor, exigirUsinaDaSessaoOuGesto
   return res.json(data);
 });
 
+router.post("/falta-energia/usinas/:id/reservar-proximo",
+  exigirGestor, exigirUsinaDaSessaoOuGestor(), async (req, res) => {
+    res.setHeader("Cache-Control", "private, no-store");
+    if (!podeUsarCofreNativo((req as any).usuario)) {
+      return res.status(403).json({ message: "Disponível ao titular ou administrador." });
+    }
+    if (process.env.CEMIG_FALTA_ENERGIA_HABILITADA !== "true") {
+      return res.status(503).json({ message: "Envio de falta de energia indisponível." });
+    }
+    const { data, error } = await supabase.rpc("reservar_proximo_chamado_falta_energia", {
+      p_empresa: empresaIdDaRequisicao(req),
+      p_usina: req.params.id,
+    }).select(`${campos},telefone,descricao,unidades_consumidoras(numero)`).maybeSingle();
+    if (error) return res.status(503).json({ message: "Não foi possível reservar o próximo chamado." });
+    if (!data) return res.status(204).send();
+    return res.json(data);
+  });
+
 const rotaChamadoDaUsina = "/falta-energia/usinas/:id/chamados/:chamadoId";
 router.use(rotaChamadoDaUsina, exigirGestor, exigirUsinaDaSessaoOuGestor(), (req, res, next) => {
   res.setHeader("Cache-Control", "private, no-store");
