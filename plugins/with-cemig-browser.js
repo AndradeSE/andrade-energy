@@ -67,6 +67,8 @@ module.exports=function withCemigBrowser(config){
     ['CemigFaltaDeLuzAccess.kt', path.join(dest, 'CemigFaltaDeLuzAccess.kt')],
     ['CemigFaltaDeLuzConferenciaActivity.kt', path.join(dest, 'CemigFaltaDeLuzConferenciaActivity.kt')],
     ...arquivosFaltaLuz.map(name => [name, path.join(root, 'app/src/main/assets', `cemig-${name}`)]),
+    // Mesmo detector do rateio: lê a chave pública do reCAPTCHA para o CapMonster.
+    ['rateio-captcha.js', path.join(root, 'app/src/main/assets', 'cemig-falta-de-luz-captcha.js')],
   ];
   for (const [name, target] of destinosFaltaLuz) {
     if (faltaLuzTeste) fs.copyFileSync(path.join(__dirname, 'cemig-browser', name), target);
