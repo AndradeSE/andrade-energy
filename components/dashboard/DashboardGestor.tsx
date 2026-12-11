@@ -286,11 +286,12 @@ export default function DashboardGestor() {
         </Pressable> : overdueQuery.isError ? <Text accessibilityRole="alert" style={{ color: "#9F1239" }}>Não foi possível conferir as faturas vencidas. Atualize a página para tentar novamente.</Text> : null}
         <Section title="Acesso rápido" framed={false}>
           <QuickAccessCarousel
-            addedItemIds={["envio-leituras", "Trocar usina", ...(podeTrocarAmbiente ? ["trocar-ambiente"] : [])]}
+            addedItemIds={["envio-leituras", "falta-de-energia", "Trocar usina", ...(podeTrocarAmbiente ? ["trocar-ambiente"] : [])]}
             storageKey={`gestor-home-${usuario?.id ?? "anonimo"}`}
             pinnedIds={["simular-economia", "rateio-mensal", "envio-leituras", "compartilhar-app-gerador", ...(canViewServiceQuotas(usuario) ? ["cotas-servicos"] : []), ...(isPreviewEnvironment && assistantHidden ? ["mostrar-assistente"] : [])]}
             items={[
               {id:'simular-economia',icon:'calculator-outline' as const,label:'Calculadora de economia',onPress:()=>router.push('/simulacao-economia' as any)},
+              ...(usinaSelecionada?.id && !colaborador ? [{ id: "falta-de-energia", icon: "flash-off-outline" as const, label: "Chamados de falta de energia", onPress: () => router.push("/operacao/falta-de-energia") }] : []),
               ...(usinaSelecionada?.id && (usuario?.papel_empresa==='COLABORADOR_COMERCIAL'?usuario?.permissoes?.gerador_operacao===true:usuario?.papel_empresa==='COLABORADOR_GERADOR'?usuario?.permissoes?.operacao===true:true) ? [{id:'rateio-mensal',icon:'git-merge-outline' as const,label:'Rateio',onPress:()=>router.push('/operacao/rateio' as any)}, {id:'envio-leituras',icon:'speedometer-outline' as const,label:'Envio de leituras',onPress:()=>router.push('/operacao/leituras' as any)}] : []),
               ...(isPreviewEnvironment && assistantHidden ? [{ id: "mostrar-assistente", icon: "chatbubble-ellipses-outline" as const, image: require("../../assets/images/assistant-chat-3d-v2.png"), label: "Mostrar Solar", onPress: () => void setFloatingHidden(String(usuario?.id ?? ""), false) }] : []),
               ...(canViewServiceQuotas(usuario) ? [{ id: "cotas-servicos", icon: "speedometer-outline" as const, label: "Cotas de serviços", onPress: () => router.push("/cotas-servicos") }] : []),
