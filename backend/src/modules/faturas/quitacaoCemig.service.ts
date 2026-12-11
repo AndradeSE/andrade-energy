@@ -1,5 +1,6 @@
 import { supabase } from "../../config/supabase";
 import { aguardaQuitacaoCemig, quitadaNaCemig, STATUS_PAGA_CEMIG, ucDaFatura, type ContaCemig } from "./quitacaoCemig.policy";
+import { pagamentoDiretoCemig } from "./pagamentoCemig.policy";
 
 const hojeSaoPaulo = () => new Intl.DateTimeFormat("en-CA", {
   timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit",
@@ -51,4 +52,27 @@ export async function registrarQuitacoesCemig(usinaId: string, empresaId: string
     quitadas += data?.length ?? 0;
   }
   return { quitadas, conferidas: faturas.length };
+}
+
+/** Tela Operação › Contas pagas na Cemig: contas integrais da Cemig dos últimos meses e a situação de cada uma. */
+export async function resumoQuitacoesCemig(usinaId: string, empresaId: string) {
+  const doGerador = await usinaDoGerador(usinaId, empresaId);
+  const hoje = hojeSaoPaulo();
+  const inicio = new Date(Date.now() - 180 * 86400000).toISOString().slice(0, 10);
+  const { data, error } = await supabase.from("faturas")
+    .select("id,referencia,vencimento,status,numero_instalacao,valor_cemig,valor_total,valor_total_unificado,valor_usina,valor_andrade,fatura_somente_andrade,clientes(nome),unidades_consumidoras(numero),cobrancas(status,pago_em)")
+    .eq("empresa_id", empresaId).eq("usina_id", usinaId).gte("vencimento", inicio)
+    .order("vencimento", { ascending: false }).limit(300);
+  if (error) throw error;
+  const contas = (data ?? []).filter(pagamentoDiretoCemig).map((f: any) => ({
+    id: f.id,
+    cliente: f.clientes?.nome ?? null,
+    uc: ucDaFatura(f),
+    referencia: f.referencia,
+    vencimento: f.vencimento,
+    valor: Number(f.valor_cemig),
+    situacao: String(f.status ?? "").toUpperCase() === STATUS_PAGA_CEMIG ? "PAGA_NA_CEMIG"
+      : aguardaQuitacaoCemig(f, hoje) ? "AGUARDANDO_CONFERENCIA" : "A_VENCER",
+  }));
+  return { titularidadeGerador: doGerador, contas };
 }

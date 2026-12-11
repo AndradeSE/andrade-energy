@@ -6,7 +6,7 @@ import {statusCofreNativo,salvarCofreNativo,removerCofreNativo,lerCofreNativo} f
 import {envelopeAcessoNativo} from './cemigNative.envelope';
 import {iniciarCaptchaNativo,consultarCaptchaNativo} from './cemigNative.captcha';
 import {podeUsarCofreNativo} from './cemigNative.policy';
-import {listarQuitacoesCemigPendentes,registrarQuitacoesCemig} from '../faturas/quitacaoCemig.service';
+import {listarQuitacoesCemigPendentes,registrarQuitacoesCemig,resumoQuitacoesCemig} from '../faturas/quitacaoCemig.service';
 import {configurarFilaNativa,listarFilaNativa,reivindicarEnvioNativo,atualizarEnvioNativo} from './rateioEnvioNativo.service';
 const router=Router();
 router.use('/:id/cemig-fila',exigirGestor,(req,res,next)=>{
@@ -35,6 +35,10 @@ router.use('/:id/cemig-quitacao',exigirGestor,(req,res,next)=>{
  res.setHeader('Cache-Control','private, no-store');
  if(!podeUsarCofreNativo((req as any).usuario))return res.status(403).json({message:'A conferência é exclusiva do titular ou ADM.'});
  next();
+});
+router.get('/:id/cemig-quitacao',async(req,res)=>{
+ try{return res.json(await resumoQuitacoesCemig(req.params.id,empresaIdDaRequisicao(req)));}
+ catch{return res.status(503).json({message:'Não foi possível consultar as contas da Cemig.'});}
 });
 router.get('/:id/cemig-quitacao/pendentes',async(req,res)=>{
  try{return res.json(await listarQuitacoesCemigPendentes(req.params.id,empresaIdDaRequisicao(req)));}
