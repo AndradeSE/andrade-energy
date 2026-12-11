@@ -40,13 +40,9 @@
     };
     if(normalize(user.value)===normalize(access.login)){
      fill(modal.querySelector('#senhaModal'),access.senha);
-     if (/Verify you are human|Performing security verification/i.test(document.body.innerText)) return "VERIFICACAO_HUMANA";
      const verificacao = Array.from(modal.querySelectorAll('iframe')).some(frame =>
        frame.getClientRects().length && /recaptcha|captcha/i.test(frame.title + " " + frame.getAttribute("src")));
-     // Usuário e senha preenchidos: o app chama o CapMonster e injeta o token antes de entrar.
-     const resposta = modal.querySelector('textarea[name="g-recaptcha-response"]') ||
-       document.querySelector('textarea[name="g-recaptcha-response"]');
-     if (verificacao && (!resposta || resposta.value.length < 20)) return "CAPTCHA";
+     if (verificacao) return "VERIFICACAO_HUMANA";
      const entrar = Array.from(modal.querySelectorAll("button")).filter(button =>
        button.getClientRects().length && !button.disabled && button.textContent.trim() === "Entrar");
      if (entrar.length === 1 && modal.querySelector('#senhaModal')?.value === access.senha &&

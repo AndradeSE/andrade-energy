@@ -28,20 +28,6 @@ object CemigFaltaDeLuzAccess {
    val status=c.responseCode;check(status==200){"HTTP_$status"};val bytes=c.inputStream.use{it.readBytes()};require(bytes.size<40000);JSONObject(String(bytes,Charsets.UTF_8))
   }finally{c.disconnect()}
  }
- /** Uma tarefa CapMonster pelo backend; a chave do CapMonster nunca chega ao aparelho. */
- fun solve(base:String,token:String,usina:String,preview:Boolean,nonce:String,challenge:JSONObject,active:()->Boolean):String? {
-  if(!active())return null
-  val created=request(base,token,usina,preview,"/captcha",JSONObject().put("nonce",nonce).put("autorizaCaptcha",true).put("autorizaSaldoExistente",true).put("desafio",challenge))
-  if(created.optBoolean("manual")){val reason=created.optString("motivo");throw IllegalStateException(if(reason in setOf("SEM_CONFIGURACAO","SALDO_TESTE_NAO_CONFIRMADO"))reason else "MODO_MANUAL")}
-  val id=created.getString("id");require(id.matches(Regex("[a-fA-F0-9-]{36}")))
-  repeat(30){
-   Thread.sleep(4000);if(!active())return null
-   val result=request(base,token,usina,preview,"/captcha/$id")
-   if(result.optString("estado")=="RESOLVIDO"){val answer=result.getString("token");require(answer.length in 20..20000);return answer}
-   if(result.optString("estado")!="PROCESSANDO")return null
-  }
-  return null
- }
  fun load(base:String,token:String,usina:String,preview:Boolean):JSONObject {
   val u=URL(base)
   val hosts = setOf("andrade-energy-api-hml.onrender.com")

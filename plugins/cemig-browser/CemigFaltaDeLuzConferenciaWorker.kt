@@ -45,23 +45,18 @@ class CemigFaltaDeLuzConferenciaWorker(
         if ((!portalCemig(inicio) && !loginCemig(inicio)) || !uc.matches(Regex("[0-9]{6,20}"))) return Result.failure()
         val usina = inputData.getString("usina") ?: return Result.failure()
         val tokenAtual = sessoes.remove(id)
-        // A mesma API e token do cofre também pedem a solução do CAPTCHA ao CapMonster.
-        val api: Pair<String, String>? = if (tokenAtual != null) {
-            "https://andrade-energy-api-hml.onrender.com/api" to tokenAtual
-        } else {
-            (CemigAutomationStore.read(applicationContext, usina, reading = true)
-                ?: CemigAutomationStore.read(applicationContext, usina))
-                ?.let { it.getString("base") to it.getString("token") }
-        }
         val buscarAcesso = {
-            val (base, token) = api ?: error("Usina sem acesso autorizado")
-            CemigFaltaDeLuzAccess.load(base, token, usina, true)
+            if (tokenAtual != null) CemigFaltaDeLuzAccess.load(
+                "https://andrade-energy-api-hml.onrender.com/api", tokenAtual, usina, true,
+            ) else {
+                val cfg = CemigAutomationStore.read(applicationContext, usina, reading = true)
+                    ?: CemigAutomationStore.read(applicationContext, usina)
+                    ?: error("Usina sem acesso autorizado")
+                CemigFaltaDeLuzAccess.load(cfg.getString("base"), cfg.getString("token"), usina, true)
+            }
         }
-        val captchaNonce = java.util.UUID.randomUUID().toString()
-        var captchaSolicitado = false
         val io = Executors.newSingleThreadExecutor()
         val login = script("falta-de-luz-login.js")
-        val detectorCaptcha = script("falta-de-luz-captcha.js")
 
         val navegacao = script("falta-de-luz-navegacao.js")
         val conferencia = script("falta-de-luz-conferencia.js")
@@ -83,7 +78,6 @@ class CemigFaltaDeLuzConferenciaWorker(
                 web.settings.allowFileAccess = false
                 web.settings.allowContentAccess = false
                 var acesso: JSONObject? = null
-                lateinit var resolverCaptcha: (JSONObject) -> Unit
                 web.webViewClient = object : WebViewClient() {
                     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
                         request.isForMainFrame && !portalCemig(request.url) && !loginCemig(request.url)
@@ -108,16 +102,8 @@ class CemigFaltaDeLuzConferenciaWorker(
                             return
                         }
                         web.evaluateJavascript(injetar(login, credencial)) { resposta ->
-                            if (isStopped || finalizado.count == 0L || browser !== web) return@evaluateJavascript
-                            when (decodificar(resposta)) {
-                                "VERIFICACAO_HUMANA" -> concluir("AGUARDANDO_VERIFICACAO")
-                                // Usuário e senha já preenchidos: chama o CapMonster nesta sessão (uma tentativa).
-                                "CAPTCHA" -> if (captchaSolicitado) concluir("AGUARDANDO_VERIFICACAO") else {
-                                    captchaSolicitado = true
-                                    resolverCaptcha(credencial)
-                                }
-                                else -> main.postDelayed({ verificar() }, 750)
-                            }
+                            if (decodificar(resposta) == "VERIFICACAO_HUMANA") concluir("AGUARDANDO_VERIFICACAO")
+                            else main.postDelayed({ verificar() }, 750)
                         }
                         return
                     }
@@ -143,40 +129,6 @@ class CemigFaltaDeLuzConferenciaWorker(
                         }
                     }
                 }
-                resolverCaptcha = resolver@{ credencial ->
-                    val (base, token) = api ?: return@resolver concluir("AGUARDANDO_VERIFICACAO")
-                    web.evaluateJavascript(detectorCaptcha) { bruto ->
-                        if (isStopped || finalizado.count == 0L || browser !== web) return@evaluateJavascript
-                        val desafio = runCatching { JSONObject(JSONTokener(bruto).nextValue() as String) }.getOrNull()
-                        if (desafio == null || desafio.optBoolean("manual")) {
-                            android.util.Log.w("CemigFaltaDeLuz", "CapMonster: desafio não identificado " +
-                                (desafio?.optString("motivo") ?: "SEM_DESAFIO"))
-                            concluir("AGUARDANDO_VERIFICACAO")
-                            return@evaluateJavascript
-                        }
-                        android.util.Log.i("CemigFaltaDeLuz", "CapMonster: resolvendo " + desafio.optString("tipo"))
-                        io.execute {
-                            val solucao = runCatching {
-                                CemigFaltaDeLuzAccess.solve(base, token, usina, true, captchaNonce, desafio) {
-                                    !isStopped && finalizado.count > 0L
-                                }
-                            }.onFailure {
-                                android.util.Log.w("CemigFaltaDeLuz", "CapMonster: falha " + (it.message ?: "SEM_RESULTADO"))
-                            }.getOrNull()
-                            main.post aplicar@{
-                                if (isStopped || finalizado.count == 0L || browser !== web) return@aplicar
-                                if (solucao == null) {
-                                    concluir("AGUARDANDO_VERIFICACAO")
-                                    return@aplicar
-                                }
-                                android.util.Log.i("CemigFaltaDeLuz", "CapMonster: token recebido; enviando login")
-                                web.evaluateJavascript(
-                                    aplicarToken(desafio.getString("websiteURL"), solucao) + injetar(login, credencial),
-                                ) { main.postDelayed({ verificar() }, 750) }
-                            }
-                        }
-                    }
-                }
                 web.loadUrl(inicio.toString())
                 main.postDelayed({ verificar() }, 750)
             } catch (_: Exception) {
@@ -185,8 +137,7 @@ class CemigFaltaDeLuzConferenciaWorker(
         }
 
         try {
-            // Inclui até ~2 min de espera pela resposta do CapMonster.
-            finalizado.await(240, TimeUnit.SECONDS)
+            finalizado.await(90, TimeUnit.SECONDS)
             val resultado = estado.get()
             if (resultado == "AGUARDANDO_VERIFICACAO") avisarVerificacao()
             return Result.success(workDataOf("estado" to resultado))
@@ -232,15 +183,6 @@ class CemigFaltaDeLuzConferenciaWorker(
     private fun script(nome: String): String =
         applicationContext.assets.open("cemig-$nome").bufferedReader().use { it.readText() }
 
-    /** Preenche o g-recaptcha-response e chama o callback do widget, só na página do desafio. */
-    private fun aplicarToken(paginaDesafio: String, token: String): String =
-        "(function(token){if(location.origin+location.pathname!==" + JSONObject.quote(paginaDesafio) + ")return;" +
-            "document.querySelectorAll('textarea[name=\"g-recaptcha-response\"]').forEach(function(f){f.value=token;" +
-            "f.dispatchEvent(new Event('input',{bubbles:true}));f.dispatchEvent(new Event('change',{bubbles:true}));});" +
-            "var w=document.querySelector('[data-callback]'),n=w&&w.dataset.callback;" +
-            "if(n&&/^[a-zA-Z_\$][\\w\$]*\$/.test(n)&&typeof window[n]==='function')window[n](token);})(" +
-            JSONObject.quote(token) + ");"
-
     private fun injetar(codigo: String, config: JSONObject): String =
         codigo.replace("__ANDRADE_CONFIG__", config.toString())
 
@@ -253,7 +195,7 @@ class CemigFaltaDeLuzConferenciaWorker(
             uri.scheme == "https" && uri.host in setOf("atende.cemig.com.br", "www.atende.cemig.com.br") &&
                 uri.userInfo == null && uri.port in setOf(-1, 443) &&
                 uri.path?.trimEnd('/')?.lowercase() in setOf("", "/login")
-        internal fun portalCemig(uri: Uri): Boolean =
+        private fun portalCemig(uri: Uri): Boolean =
             uri.scheme == "https" && uri.host in setOf("atendimento.cemig.com.br", "www.atendimento.cemig.com.br") &&
                 uri.userInfo == null && uri.port in setOf(-1, 443) && uri.path?.startsWith("/portal/") == true
 

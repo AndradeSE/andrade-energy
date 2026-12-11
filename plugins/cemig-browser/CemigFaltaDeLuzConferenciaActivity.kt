@@ -66,10 +66,6 @@ class CemigFaltaDeLuzConferenciaActivity : Activity() {
                 estado.text = "Informe a UC e o ID da usina autorizada."
                 return@setOnClickListener
             }
-            val pagina = browser.url?.let(Uri::parse)
-            val inicio = if (pagina != null && CemigFaltaDeLuzConferenciaWorker.portalCemig(pagina)) {
-                pagina.buildUpon().clearQuery().fragment(null).build().toString()
-            } else "https://atende.cemig.com.br/"
             CookieManager.getInstance().flush()
             /*
              * O navegador visível é fechado durante o ensaio, para ninguém tocar
@@ -77,7 +73,7 @@ class CemigFaltaDeLuzConferenciaActivity : Activity() {
              */
             browser.stopLoading()
             browser.loadUrl("about:blank")
-            trabalho = CemigFaltaDeLuzConferenciaWorker.agendar(applicationContext, inicio, uc, usinaId, token)
+            trabalho = CemigFaltaDeLuzConferenciaWorker.agendar(applicationContext, "https://atende.cemig.com.br/", uc, usinaId, token)
             agendar.isEnabled = false
             estado.text = "Conferência enfileirada. Você pode sair da tela."
         }
