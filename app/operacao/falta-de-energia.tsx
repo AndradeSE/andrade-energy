@@ -8,7 +8,7 @@ import { AppHeader, Button, Card, ElasticScrollView, Screen } from "../../compon
 import { obterSessao } from "../../storage/session";
 import CemigCredentialVault from "../../components/usinas/CemigCredentialVault";
 import { useAuth } from "../../contexts/AuthContext";
-import { estadoChamado, gravarProtocoloDaUsina, listarChamadosDaUsina, reservarChamadoDaUsina, type ChamadoFaltaEnergia } from "../../services/falta-energia.service";
+import { estadoChamado, gravarProtocoloDaUsina, listarChamadosDaUsina, reservarChamadoDaUsina, reservarProximoChamadoDaUsina, type ChamadoFaltaEnergia } from "../../services/falta-energia.service";
 import { Colors, Spacing } from "../../theme";
 
 export default function FaltaDeEnergiaGerador() {
@@ -21,6 +21,25 @@ export default function FaltaDeEnergiaGerador() {
   const [processando, setProcessando] = useState(false);
   const [protocolos, setProtocolos] = useState<Record<string, string>>({});
   const teste = Constants.expoConfig?.extra?.testeFaltaEnergia === true;
+
+  async function conferirProximoChamado() {
+    if (!usinaId || !permitido || !teste || processando) return;
+    setErro("");
+    setProcessando(true);
+    try {
+      const chamado = await reservarProximoChamadoDaUsina(usinaId);
+      if (chamado) {
+        setChamados(lista => [chamado, ...(lista ?? []).filter(item => item.id !== chamado.id)]);
+        await abrirConferencia(chamado);
+      } else {
+        setChamados(await listarChamadosDaUsina(usinaId));
+      }
+    } catch {
+      setErro("Não foi possível reservar o próximo chamado. Confira a fila.");
+    } finally {
+      setProcessando(false);
+    }
+  }
 
   async function atualizarChamado(item: ChamadoFaltaEnergia) {
     if (!usinaId || !permitido || !teste || processando) return;
@@ -93,6 +112,10 @@ export default function FaltaDeEnergiaGerador() {
             <CemigCredentialVault key={usinaId} usinaId={usinaId} onConfigured={() => undefined} />
             {Platform.OS === "android" && teste ?
               <Button title="Conferir na Cemig sem envio" onPress={() => void abrirConferencia()} /> : null}
+            {Platform.OS === "android" && teste && chamados?.some(item => item.estado === "PENDENTE") ? (
+              <Button title="Conferir próximo chamado sem envio" disabled={processando}
+                onPress={() => void conferirProximoChamado()} />
+            ) : null}
           </View>
         </Card>
         {erro ? <Text accessibilityRole="alert" style={{ color: Colors.danger }}>{erro}</Text> : null}

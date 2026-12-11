@@ -55,6 +55,11 @@ export async function reservarChamadoDaUsina(usinaId: string, chamadoId: string)
   return data;
 }
 
+export async function reservarProximoChamadoDaUsina(usinaId: string) {
+  const { data, status } = await api.post<ChamadoFaltaEnergia>(`${urlUsina(usinaId)}/reservar-proximo`);
+  return status === 204 ? null : data;
+}
+
 export async function gravarProtocoloDaUsina(usinaId: string, chamadoId: string, protocolo: string) {
   const { data } = await api.put<ChamadoFaltaEnergia>(
     `${urlUsina(usinaId)}/chamados/${encodeURIComponent(chamadoId)}/protocolo`, { protocolo },
