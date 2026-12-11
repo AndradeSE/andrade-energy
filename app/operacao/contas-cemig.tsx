@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import Constants from "expo-constants";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Platform, ScrollView, Text, View } from "react-native";
+import { Alert, Platform, ScrollView, Text, View } from "react-native";
 import { AppHeader, Badge, Button, Card, Screen } from "../../components/ui";
 import CemigCredentialVault from "../../components/usinas/CemigCredentialVault";
 import api from "../../config/api";
@@ -40,7 +40,16 @@ export default function ContasCemigOperacao() {
     queryFn: async () => (await api.get<Resumo>(`/usinas/${usinaId}/cemig-quitacao`, { timeout: 20000 })).data,
   });
 
-  async function conferirAgora() {
+  function escolherConferencia() {
+    if (!usinaId || enviando) return;
+    Alert.alert("Conferir contas na Cemig", "Se a Cemig pedir verificação, a conferência continua na mesma sessão depois que você resolver.", [
+      { text: "Cancelar", style: "cancel" },
+      { text: "Em segundo plano", onPress: () => { void conferirAgora(false); } },
+      { text: "Acompanhar no app", onPress: () => { void conferirAgora(true); } },
+    ]);
+  }
+
+  async function conferirAgora(acompanhar: boolean) {
     if (!usinaId || enviando) return;
     setEnviando(true);
     setMensagem("");
@@ -53,12 +62,20 @@ export default function ContasCemigOperacao() {
         packageName: Constants.expoConfig?.android?.package,
         className: "br.com.andradeenergy.cemig.CemigBrowserActivity",
         extra: {
-          quitacaoUsina: usinaId, quitacaoAtiva: true, quitacaoAgora: true,
+          quitacaoUsina: usinaId, quitacaoAtiva: true, quitacaoAgora: true, quitacaoAcompanhar: acompanhar,
           quitacaoApi: String(servidor.config.baseURL ?? "").replace(/\/$/, ""), quitacaoToken: sessao.token,
         },
       });
       if (resultado.resultCode !== -1) throw Error("O aparelho não confirmou o agendamento.");
-      setMensagem("Conferência iniciada em segundo plano. Se o CapMonster não resolver o CAPTCHA, você recebe um aviso para resolver e a conferência continua.");
+      const extra = resultado.extra as { acompanhou?: boolean; readingOutcome?: string } | undefined;
+      if (acompanhar && extra?.readingOutcome) {
+        setMensagem(extra.readingOutcome);
+        void resumo.refetch();
+        return;
+      }
+      setMensagem(acompanhar && !extra?.acompanhou
+        ? "Esta versão do Gerador só confere em segundo plano. A conferência foi iniciada; atualize o app para acompanhar."
+        : "Conferência iniciada em segundo plano. Se o CapMonster não resolver o CAPTCHA, você recebe um aviso para resolver e a conferência continua.");
       setTimeout(() => void resumo.refetch(), 90000);
     } catch (e: any) {
       setMensagem(e?.message === "Entre novamente no Gerador." ? e.message : "Atualize o Gerador para usar a conferência automática.");
@@ -89,7 +106,7 @@ export default function ContasCemigOperacao() {
           </Card> : <Card>
             <Text style={{ color: Colors.subtitle }}>Conferência automática diária a partir do vencimento.</Text>
             <Button style={{ marginTop: 12 }} title={enviando ? "Iniciando…" : "Conferir agora"} disabled={enviando || !cofre || Platform.OS !== "android"}
-              onPress={() => void conferirAgora()} />
+              onPress={escolherConferencia} />
             {!cofre ? <Text style={{ color: Colors.subtitle, marginTop: 8 }}>Salve o acesso da Cemig no cofre para conferir.</Text> : null}
             {mensagem ? <Text style={{ marginTop: 8, color: Colors.text }}>{mensagem}</Text> : null}
           </Card>}

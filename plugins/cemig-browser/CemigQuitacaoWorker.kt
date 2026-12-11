@@ -34,6 +34,7 @@ import javax.net.ssl.HttpsURLConnection
 class CemigQuitacaoWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
     private val main = Handler(Looper.getMainLooper())
     private var browser: WebView? = null
+    @Volatile private var emCurso: CountDownLatch? = null
 
     override fun doWork(): Result {
         val pacote = applicationContext.packageName
@@ -43,7 +44,12 @@ class CemigQuitacaoWorker(context: Context, params: WorkerParameters) : Worker(c
         val salvo = runCatching { CemigAutomationStore.readQuitacao(applicationContext, usina) ?: CemigAutomationStore.read(applicationContext, usina) }
             .getOrNull() ?: return Result.success()
         // Mesma sessão (cookies) do envio do rateio: espera ele terminar.
-        if (!CemigAutomationWorker.portalBusy.compareAndSet(false, true)) return Result.retry()
+        // "Conferir agora" substitui a conferência anterior, que leva um instante para soltar a sessão.
+        var tentativas = 0
+        while (!CemigAutomationWorker.portalBusy.compareAndSet(false, true)) {
+            if (isStopped || ++tentativas > 20) return Result.retry()
+            Thread.sleep(500)
+        }
         try { return conferir(usina, salvo, preview) } finally { CemigAutomationWorker.portalBusy.set(false) }
     }
 
@@ -63,6 +69,10 @@ class CemigQuitacaoWorker(context: Context, params: WorkerParameters) : Worker(c
         }
         Log.i(TAG, "Conferindo ${pendentes.length()} conta(s) Cemig de ${ucs.length()} UC(s)")
 
+        // Como rateio e leituras: sem serviço em primeiro plano, o Android encerra a conferência
+        // (e apaga o aviso do CAPTCHA) quando o usuário abre a barra de notificações.
+        runCatching { emPrimeiroPlano() }.onFailure { Log.w(TAG, "Sem primeiro plano: ${it.javaClass.simpleName}") }
+
         val login = script("rateio-login.js")
         val detectorCaptcha = script("rateio-captcha.js")
         val consulta = script("quitacao.js").replace("__ANDRADE_CONFIG__", JSONObject().put("ucs", ucs).toString())
@@ -72,6 +82,8 @@ class CemigQuitacaoWorker(context: Context, params: WorkerParameters) : Worker(c
         val estado = AtomicReference("TEMPO_ESGOTADO")
         val leitura = AtomicReference<JSONObject?>(null)
         val finalizado = CountDownLatch(1)
+        emCurso = finalizado
+        val acompanhamento = chaveAcompanhamento(usina)
         fun concluir(valor: String) {
             if (finalizado.count == 0L) return
             estado.set(valor)
@@ -110,9 +122,12 @@ class CemigQuitacaoWorker(context: Context, params: WorkerParameters) : Worker(c
                 lateinit var verificar: () -> Unit
                 var voltouAoLogin = false
                 // CapMonster falhou: avisa o gerador, que resolve o CAPTCHA nesta mesma sessão; a conferência continua.
+                // Acompanhando no app, o CAPTCHA já está na tela; o aviso só sai se a tela for fechada.
+                var avisado = false
                 fun pedirAjuda() {
-                    if (manualPedido.compareAndSet(false, true)) {
-                        Log.w(TAG, "CAPTCHA sem solução automática; aguardando o gerador")
+                    if (!manualPedido.getAndSet(true)) Log.w(TAG, "CAPTCHA sem solução automática; aguardando o gerador")
+                    if (!avisado && !CemigAutomationWorker.readingWatchers.containsKey(acompanhamento)) {
+                        avisado = true
                         CemigVerificacaoManual.pedir(applicationContext, verificacao, web,
                             "Contas Cemig · verificação necessária",
                             "Toque para resolver o CAPTCHA e entrar na Cemig. A conferência das contas pagas continua depois.")
@@ -142,6 +157,7 @@ class CemigQuitacaoWorker(context: Context, params: WorkerParameters) : Worker(c
                 }
                 verificar = verificar@{
                     if (!ativo() || browser !== web) return@verificar
+                    if (!web.isAttachedToWindow) CemigAutomationWorker.readingWatchers[acompanhamento]?.invoke(web, null)
                     val pagina = web.url?.let(Uri::parse)
                     if (pagina != null && CemigFaltaDeLuzConferenciaWorker.loginCemig(pagina)) {
                         val credencial = acesso
@@ -172,7 +188,10 @@ class CemigQuitacaoWorker(context: Context, params: WorkerParameters) : Worker(c
                         main.postDelayed({ verificar() }, 1000)
                         return@verificar
                     }
-                    if (manualPedido.get()) CemigVerificacaoManual.encerrar(applicationContext, verificacao)
+                    if (avisado) {
+                        avisado = false
+                        CemigVerificacaoManual.encerrar(applicationContext, verificacao)
+                    }
                     web.evaluateJavascript(consulta) { resposta ->
                         if (!ativo() || browser !== web) return@evaluateJavascript
                         val status = decodificar(resposta)
@@ -221,8 +240,31 @@ class CemigQuitacaoWorker(context: Context, params: WorkerParameters) : Worker(c
         } finally {
             finalizado.countDown()
             io.shutdownNow()
-            main.post { CemigVerificacaoManual.encerrar(applicationContext, verificacao); fechar() }
+            emCurso = null
+            val desfecho = when {
+                leitura.get() != null -> "Conferência concluída. Veja o resultado na lista de contas."
+                isStopped -> "A conferência foi interrompida. Toque em Conferir agora para tentar de novo."
+                else -> "Não foi possível ler as contas na Cemig. Nenhuma conta foi alterada."
+            }
+            main.post {
+                CemigAutomationWorker.readingWatchers.remove(acompanhamento)?.invoke(null, desfecho)
+                CemigVerificacaoManual.encerrar(applicationContext, verificacao)
+                fechar()
+            }
         }
+    }
+
+    private fun emPrimeiroPlano() {
+        val canal = "cemig-conferencia"
+        applicationContext.getSystemService(android.app.NotificationManager::class.java).createNotificationChannel(
+            android.app.NotificationChannel(canal, "Conferência da Cemig", android.app.NotificationManager.IMPORTANCE_LOW))
+        val aviso = android.app.Notification.Builder(applicationContext, canal)
+            .setSmallIcon(android.R.drawable.ic_popup_sync).setContentTitle("Contas Cemig")
+            .setContentText("Conferindo as contas pagas na Cemig.").setOngoing(true).build()
+        val info = if (android.os.Build.VERSION.SDK_INT >= 29)
+            androidx.work.ForegroundInfo(7896, aviso, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+        else androidx.work.ForegroundInfo(7896, aviso)
+        setForegroundAsync(info).get()
     }
 
     private fun avisarSemConferencia() {
@@ -230,6 +272,8 @@ class CemigQuitacaoWorker(context: Context, params: WorkerParameters) : Worker(c
     }
 
     override fun onStopped() {
+        // Solta a espera: sem isso a sessão da Cemig fica reservada por até 19 min e toda nova tentativa volta à fila.
+        emCurso?.countDown()
         main.post { CemigVerificacaoManual.encerrar(applicationContext, id.toString()); fechar() }
         super.onStopped()
     }
@@ -282,6 +326,7 @@ class CemigQuitacaoWorker(context: Context, params: WorkerParameters) : Worker(c
                     "atendimento.cemig.com.br", "www.atendimento.cemig.com.br")
 
         fun nome(usina: String) = "cemig-quitacao-$usina"
+        fun chaveAcompanhamento(usina: String) = "quitacao:$usina"
 
         /** Uma conferência por dia; o servidor só devolve contas a partir do vencimento. */
         fun garantirDiario(context: Context, usina: String) {

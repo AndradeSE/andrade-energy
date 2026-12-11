@@ -15,14 +15,14 @@ class CemigBrowserActivity : Activity() {
     private var watchedBrowser: WebView? = null
     private val readingPreparationTimeout = Runnable {
         if (watchedReading != null && watchedBrowser == null) {
-            readingWatcher(null, "O navegador da Cemig ainda não iniciou. A tarefa pode estar aguardando conexão ou processamento. Confira o histórico antes de autorizar outra tentativa.")
+            readingWatcher(null, if(watchedReading?.startsWith("quitacao:")==true) "A conferência ainda não começou. Ela continua em segundo plano assim que o aparelho liberar." else "O navegador da Cemig ainda não iniciou. A tarefa pode estar aguardando conexão ou processamento. Confira o histórico antes de autorizar outra tentativa.")
         }
     }
     private val readingWatcher: (WebView?, String?) -> Unit = { view, outcome ->
         uiHandler.removeCallbacks(readingPreparationTimeout)
         if (view == null) {
             detachWatchedBrowser()
-            setResult(RESULT_OK, Intent().putExtra("readingOutcome", outcome))
+            setResult(RESULT_OK, Intent().putExtra("readingOutcome", outcome).putExtra("acompanhou", true))
             setContentView(LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 fitsSystemWindows = true
@@ -31,7 +31,7 @@ class CemigBrowserActivity : Activity() {
                     setPadding(dp(16), dp(16), dp(16), dp(16))
                 })
                 addView(Button(context).apply {
-                    text = if(watchedReading?.startsWith("rateio:")==true) "Voltar ao rateio" else "Voltar ao envio de leituras"
+                    text = if(watchedReading?.startsWith("quitacao:")==true) "Voltar às contas" else if(watchedReading?.startsWith("rateio:")==true) "Voltar ao rateio" else "Voltar ao envio de leituras"
                     setOnClickListener { finish() }
                 })
             })
@@ -43,7 +43,7 @@ class CemigBrowserActivity : Activity() {
                 orientation = LinearLayout.VERTICAL
                 fitsSystemWindows = true
                 addView(TextView(context).apply {
-                    text = if(watchedReading?.startsWith("rateio:")==true) "Cemig · Acompanhar rateio" else "Cemig · Acompanhar leitura"
+                    text = if(watchedReading?.startsWith("quitacao:")==true) "Cemig · Acompanhar contas pagas" else if(watchedReading?.startsWith("rateio:")==true) "Cemig · Acompanhar rateio" else "Cemig · Acompanhar leitura"
                     setPadding(dp(16), dp(12), dp(16), dp(12))
                 })
                 addView(Button(context).apply {
@@ -112,11 +112,25 @@ class CemigBrowserActivity : Activity() {
                 val usina=intent.getStringExtra("quitacaoUsina")?:error("usina")
                 val ativo=intent.getBooleanExtra("quitacaoAtiva",true)
                 CemigAutomationStore.configureQuitacao(this,usina,intent.getStringExtra("quitacaoApi")?:"",intent.getStringExtra("quitacaoToken")?:"",ativo)
+                val acompanhar=ativo&&intent.getBooleanExtra("quitacaoAgora",false)&&intent.getBooleanExtra("quitacaoAcompanhar",false)
+                if(acompanhar){
+                    val key=CemigQuitacaoWorker.chaveAcompanhamento(usina)
+                    check(!CemigAutomationWorker.readingWatchers.containsKey(key))
+                    watchedReading=key
+                    CemigAutomationWorker.readingWatchers[key]=readingWatcher
+                    uiHandler.postDelayed(readingPreparationTimeout,60000)
+                    setContentView(LinearLayout(this).apply {
+                        orientation=LinearLayout.VERTICAL;fitsSystemWindows=true
+                        addView(TextView(context).apply {text="Preparando a conferência das contas…";setPadding(dp(16),dp(16),dp(16),dp(16))})
+                        addView(Button(context).apply {text="Continuar em segundo plano";setOnClickListener {finish()}})
+                    })
+                }
                 if(ativo){
                     CemigQuitacaoWorker.garantirDiario(this,usina)
                     if(intent.getBooleanExtra("quitacaoAgora",false))CemigQuitacaoWorker.conferirAgora(this,usina)
                 }
-                intent.removeExtra("quitacaoToken");setResult(RESULT_OK)
+                intent.removeExtra("quitacaoToken");setResult(RESULT_OK,Intent().putExtra("acompanhou",acompanhar))
+                if(acompanhar)return
             }catch(_:Exception){setResult(RESULT_CANCELED)}
             finish();return
         }
