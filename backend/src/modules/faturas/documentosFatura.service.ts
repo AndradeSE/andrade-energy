@@ -2,6 +2,8 @@ import { estimarTotalCemigSemAndrade, prepararHistoricoFatura } from "./historic
 import { chaveDemonstrativoConcessionaria, gerarDemonstrativoConcessionaria, deveGerarDemonstrativoConcessionaria } from "./demonstrativoConcessionaria";
 import { demonstrativoCompensacao } from "./descontoCompensacao.policy";
 import PDFDocument from "pdfkit";
+import { PDFDocument as PdfOriginal } from "@cantoo/pdf-lib";
+import { pagamentoDiretoCemig } from "./pagamentoCemig.policy";
 import bwipjs from "bwip-js";
 import QRCode from "qrcode";
 import { existsSync } from "node:fs";
@@ -15,7 +17,7 @@ import { interpretarFatura } from "../../services/ocr/parser.service";
 import { identificarTipoGdDocumento, rotuloTipoGdDocumento } from "./tipoGdDocumento";
 
 const BUCKET = "faturas";
-export const VERSAO_LAYOUT_FATURA = "layout-20261016-v20";
+export const VERSAO_LAYOUT_FATURA = "layout-20261016-v20-cemig-v1";
 export const VERSAO_RELATORIO_CALCULO = "relatorio-calculo-20261118-v10";
 const VERDE = "#107C5C";
 const VERDE_ESCURO = "#07533D";
@@ -255,9 +257,10 @@ function desenharLogoNoCabecalho(pdf: PDFKit.PDFDocument) {
 /** Gera a fatura que o cliente recebe e pode baixar no aplicativo. */
 export async function gerarPdfFatura(fatura: any, tipo: "USINA" | "UNIFICADA") {
   fatura = await incluirDadosDaUCNaFatura(await preencherDadosTecnicosDaContaOriginal(fatura));
-  const codigoPix = String(fatura.codigo_pix ?? "").trim();
-  const linhaDigitavel = formatarLinhaDigitavel(fatura.linha_digitavel);
-  const codigoBarras = String(fatura.codigo_barras ?? "").replace(/\D/g, "") || codigoDeBarrasDaLinhaDigitavel(linhaDigitavel);
+  const diretoCemig = pagamentoDiretoCemig(fatura);
+  const codigoPix = diretoCemig ? "" : String(fatura.codigo_pix ?? "").trim();
+  const linhaDigitavel = diretoCemig ? "" : formatarLinhaDigitavel(fatura.linha_digitavel);
+  const codigoBarras = diretoCemig ? null : String(fatura.codigo_barras ?? "").replace(/\D/g, "") || codigoDeBarrasDaLinhaDigitavel(linhaDigitavel);
   const [imagemQrCode, imagemCodigoBarras] = await Promise.all([
     codigoPix
       ? QRCode.toBuffer(codigoPix, { type: "png", width: 240, margin: 1, errorCorrectionLevel: "M" }).catch(() => null)
@@ -469,24 +472,31 @@ export async function gerarPdfFatura(fatura: any, tipo: "USINA" | "UNIFICADA") {
       pdf.fillColor(TEXTO_SECUNDARIO).font("Helvetica-Bold").fontSize(4.3).text(percentual(proporcao), 242, top + 1, { width: 29, align: "right" });
     });
     pdf.fillColor(TEXTO_SECUNDARIO).font("Helvetica").fontSize(4.5).text("Tributos podem estar embutidos nas tarifas; percentuais consideram os itens detalhados.", 61, y.inferior + 130, { width: 210, align: "center" });
-    pdf.fillColor(VERDE_ESCURO).font("Helvetica-Bold").fontSize(6.2).text("PAGUE COM PIX", 322, y.inferior + 28);
-    pdf.roundedRect(322, y.inferior + 40, 70, 70, 3).fill("#FFFFFF");
-    if (imagemQrCode) {
-      pdf.image(imagemQrCode, 325, y.inferior + 43, { fit: [64, 64], align: "center", valign: "center" });
+    if (diretoCemig) {
+      pdf.fillColor(VERDE_ESCURO).font("Helvetica-Bold").fontSize(9)
+        .text("Pagamento direto à CEMIG", 322, y.inferior + 35, { width: 207 });
+      pdf.fillColor(TEXTO).font("Helvetica").fontSize(8)
+        .text("Use o Pix ou o código de barras da conta original da CEMIG. Consulte a conta ao final deste PDF ou abra a conta original no portal.", 322, y.inferior + 54, { width: 200, lineGap: 3 });
     } else {
-      pdf.roundedRect(322, y.inferior + 40, 70, 70, 3).strokeColor("#9DB5AA").dash(2, { space: 2 }).stroke().undash();
-      pdf.fillColor(TEXTO_SECUNDARIO).font("Helvetica-Bold").fontSize(6.4).text("PIX disponível\napós a emissão", 330, y.inferior + 65, { width: 54, align: "center" });
+      pdf.fillColor(VERDE_ESCURO).font("Helvetica-Bold").fontSize(6.2).text("PAGUE COM PIX", 322, y.inferior + 28);
+      pdf.roundedRect(322, y.inferior + 40, 70, 70, 3).fill("#FFFFFF");
+      if (imagemQrCode) {
+        pdf.image(imagemQrCode, 325, y.inferior + 43, { fit: [64, 64], align: "center", valign: "center" });
+      } else {
+        pdf.roundedRect(322, y.inferior + 40, 70, 70, 3).strokeColor("#9DB5AA").dash(2, { space: 2 }).stroke().undash();
+        pdf.fillColor(TEXTO_SECUNDARIO).font("Helvetica-Bold").fontSize(6.4).text("PIX disponível\napós a emissão", 330, y.inferior + 65, { width: 54, align: "center" });
+      }
+      pdf.fillColor(VERDE_ESCURO).font("Helvetica-Bold").fontSize(6.2).text("BOLETO", 405, y.inferior + 28);
+      if (imagemCodigoBarras) {
+        pdf.image(imagemCodigoBarras, 405, y.inferior + 44, { fit: [126, 43], align: "center", valign: "center" });
+        pdf.fillColor(TEXTO).font("Helvetica").fontSize(4.8).text(linhaDigitavel, 402, y.inferior + 92, { width: 132, align: "center" });
+      } else {
+        pdf.roundedRect(405, y.inferior + 44, 126, 48, 3).fill("#F6F8F7");
+        pdf.fillColor(TEXTO_SECUNDARIO).font("Helvetica-Bold").fontSize(6.2).text("Código de barras disponível\napós a emissão", 414, y.inferior + 59, { width: 108, align: "center" });
+      }
+      pdf.roundedRect(318, y.inferior + 128, 215, 11, 4).fill("#E3F0E8");
+      pdf.fillColor(VERDE_ESCURO).font("Helvetica").fontSize(5.6).text("Após o vencimento, encargos poderão ser aplicados.", 327, y.inferior + 131);
     }
-    pdf.fillColor(VERDE_ESCURO).font("Helvetica-Bold").fontSize(6.2).text("BOLETO", 405, y.inferior + 28);
-    if (imagemCodigoBarras) {
-      pdf.image(imagemCodigoBarras, 405, y.inferior + 44, { fit: [126, 43], align: "center", valign: "center" });
-      pdf.fillColor(TEXTO).font("Helvetica").fontSize(4.8).text(linhaDigitavel, 402, y.inferior + 92, { width: 132, align: "center" });
-    } else {
-      pdf.roundedRect(405, y.inferior + 44, 126, 48, 3).fill("#F6F8F7");
-      pdf.fillColor(TEXTO_SECUNDARIO).font("Helvetica-Bold").fontSize(6.2).text("Código de barras disponível\napós a emissão", 414, y.inferior + 59, { width: 108, align: "center" });
-    }
-    pdf.roundedRect(318, y.inferior + 128, 215, 11, 4).fill("#E3F0E8");
-    pdf.fillColor(VERDE_ESCURO).font("Helvetica").fontSize(5.6).text("Após o vencimento, encargos poderão ser aplicados.", 327, y.inferior + 131);
 
     const miniCards = [["ENERGIA\nCOMPENSADA", energia(energiaCompensada)], ["ENERGIA\nINJETADA (MÊS)", energia(energiaInjetada)], ["SALDO ATUAL\nDE ENERGIA", energia(saldoCreditos)], ["CONSUMO\nDA UC (MÊS)", energia(fatura.consumo_kwh ?? fatura.consumo)], ["PRÓXIMA\nLEITURA", fatura.proxima_leitura ? dataBrasileira(fatura.proxima_leitura) : "Não identificada"]];
     const espacamentoMiniCards = 5;
@@ -803,19 +813,43 @@ export async function armazenarContaDeEnergiaDaUsina(usinaId: string, fechamento
   return enviarPdf(`usinas/${usinaId}/${fechamentoId}/conta-concessionaria.pdf`, original);
 }
 
+export async function gerarPdfUnificado(fatura: any, original?: Buffer) {
+  const resumo = await gerarPdfFatura(fatura, "UNIFICADA");
+  if (!pagamentoDiretoCemig(fatura)) return resumo;
+
+  try {
+    if (!original && fatura.pdf_cemig_url) {
+      const url = await criarLinkTemporario(fatura.pdf_cemig_url);
+      if (url) {
+        const resposta = await fetch(url);
+        if (resposta.ok) original = Buffer.from(await resposta.arrayBuffer());
+      }
+    }
+    if (!original) return resumo;
+    const conta = await PdfOriginal.load(original);
+    const unificada = await PdfOriginal.load(resumo);
+    const paginas = await unificada.copyPages(conta, conta.getPageIndices());
+    paginas.forEach((pagina) => unificada.addPage(pagina));
+    return Buffer.from(await unificada.save());
+  } catch {
+    // O resumo direciona para a conta original, inclusive quando o PDF exige senha.
+    return resumo;
+  }
+}
+
 export async function armazenarDocumentosDaFatura(fatura: any, arquivoCemig: string, senhaPdf?: string) {
   const pasta = `${fatura.cliente_id}/${fatura.id}`;
   const original = await readFile(arquivoCemig);
   const copiaDownload = await prepararPdfParaDownload(original, senhaPdf ? [senhaPdf] : []);
   const [pdfUsina, pdfUnificada, pdfRelatorio] = await Promise.all([
     gerarPdfFatura(fatura, "USINA"),
-    gerarPdfFatura(fatura, "UNIFICADA"),
+    gerarPdfUnificado(fatura, original),
     gerarPdfRelatorioCalculo(fatura),
   ]);
   const [cemig, usina, unificada, relatorio] = await Promise.all([
     enviarPdf(`${pasta}/cemig-original.pdf`, original),
     enviarPdf(`${pasta}/fatura-usina.pdf`, pdfUsina),
-    enviarPdf(`${pasta}/${fatura.fatura_somente_andrade ? "fatura-andrade" : "fatura-unificada"}.pdf`, pdfUnificada),
+    enviarPdf(`${pasta}/${fatura.fatura_somente_andrade ? "fatura-andrade" : "fatura-unificada"}-${VERSAO_LAYOUT_FATURA}.pdf`, pdfUnificada),
     enviarPdf(`${pasta}/${VERSAO_RELATORIO_CALCULO}.pdf`, pdfRelatorio),
   ]);
   const cemigDownload = copiaDownload === original ? cemig : await enviarPdf(`${pasta}/cemig-download-sem-senha.pdf`, copiaDownload);
@@ -837,7 +871,7 @@ export async function regenerarDocumentosGeradosDaFatura(fatura: any) {
   const versao = Date.now();
   const [pdfUsina, pdfUnificada, pdfRelatorio] = await Promise.all([
     gerarPdfFatura(fatura, "USINA"),
-    gerarPdfFatura(fatura, "UNIFICADA"),
+    gerarPdfUnificado(fatura),
     gerarPdfRelatorioCalculo(fatura),
   ]);
   const [usina, unificada] = await Promise.all([
@@ -871,8 +905,25 @@ async function criarLinkTemporario(caminho?: string | null) {
   return data.signedUrl;
 }
 
+function projetarPagamentoCemig(fatura: any) {
+  if (!pagamentoDiretoCemig(fatura)) return fatura;
+  return {
+    ...fatura,
+    cobranca_status: "CEMIG",
+    codigo_pix: null,
+    linha_digitavel: null,
+    codigo_barras: null,
+    pix_expira_em: null,
+    pdf_boleto_url: null,
+    pdf_unificada_url: String(fatura.pdf_unificada_url ?? "").includes(VERSAO_LAYOUT_FATURA)
+      ? fatura.pdf_unificada_url
+      : fatura.pdf_cemig_url,
+  };
+}
+
 export async function incluirLinksTemporarios(fatura: any, consumidor = false) {
-  const demonstrativo = deveGerarDemonstrativoConcessionaria(fatura, consumidor);
+  fatura = projetarPagamentoCemig(fatura);
+  const demonstrativo = !pagamentoDiretoCemig(fatura) && deveGerarDemonstrativoConcessionaria(fatura, consumidor);
   let caminhoCemig = fatura.pdf_cemig_url;
   if (demonstrativo) {
     // Never publish the original payment slip to a unified-bill consumer.
@@ -911,6 +962,7 @@ export async function incluirLinksTemporarios(fatura: any, consumidor = false) {
 }
 
 export async function incluirLinksTemporariosDaLista(faturas: any[]) {
+  faturas = faturas.map(projetarPagamentoCemig);
   const campos = ["pdf_cemig_url", "pdf_usina_url", "pdf_unificada_url", "pdf_boleto_url"] as const;
   const caminhos = [...new Set<string>(faturas.flatMap(fatura =>
     campos.map(campo => fatura[campo]).filter(caminho =>
