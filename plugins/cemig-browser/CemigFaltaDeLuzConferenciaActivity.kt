@@ -95,7 +95,12 @@ class CemigFaltaDeLuzConferenciaActivity : Activity() {
             settings.allowContentAccess = false
             webViewClient = object : WebViewClient() {
                 override fun onPageFinished(view: WebView, url: String?) {
-                    if (url != null && CemigFaltaDeLuzConferenciaWorker.loginCemig(Uri.parse(url))) agendarLogin(500)
+                    val pagina = url?.let(Uri::parse) ?: return
+                    if (CemigFaltaDeLuzConferenciaWorker.loginCemig(pagina)) agendarLogin(500)
+                    else if (CemigFaltaDeLuzConferenciaWorker.portalCemig(pagina)) {
+                        view.removeCallbacks(avisoCarregamento)
+                        estado.text = "Portal da Cemig aberto. Informe a UC e toque em Conferir em segundo plano."
+                    }
                 }
 
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
@@ -197,6 +202,8 @@ class CemigFaltaDeLuzConferenciaActivity : Activity() {
         val login = assets.open("cemig-rateio-login.js").bufferedReader().use { it.readText() }
         browser.evaluateJavascript(CemigFaltaDeLuzConferenciaWorker.injetarAcesso(login, acesso)) { resposta ->
             if (isDestroyed) return@evaluateJavascript
+            // A página já saiu do login (portal aberto): não sobrescreve o aviso do portal.
+            if (browser.url?.let { CemigFaltaDeLuzConferenciaWorker.loginCemig(Uri.parse(it)) } != true) return@evaluateJavascript
             val status = runCatching { JSONTokener(resposta ?: "null").nextValue() as? String }.getOrNull()
             android.util.Log.i("CemigFaltaDeLuz", "Tela: login $status")
             when (status) {
