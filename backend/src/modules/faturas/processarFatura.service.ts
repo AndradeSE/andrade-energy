@@ -2,6 +2,7 @@ import { vencimentoAndrade } from "../contratos/vencimentoFatura.policy";
 import { buscarClientePorUC } from "../clientes/clientes.repository";
 import { criarCobranca } from "../cobrancas/cobrancas.repository";
 import { tentarCriarCobrancaAsaas } from "../asaas/asaas.service";
+import { pagamentoDiretoCemig } from "./pagamentoCemig.policy";
 import { registrarCreditosDaFatura } from "../creditos/consumo.service";
 import { buscarUsina } from "../usinas/usinas.repository";
 import {
@@ -496,7 +497,8 @@ const fatura = await inserirFatura({
   });
 }
 
-  if ((opcoes.criarCobranca ?? true) && calculo.valorTotalUnificado > 0) await criarCobranca({
+  const emitirCobranca = !pagamentoDiretoCemig(fatura) && (opcoes.criarCobranca ?? true) && calculo.valorTotalUnificado > 0;
+  if (emitirCobranca) await criarCobranca({
 
     clienteId: cliente.id,
 
@@ -508,7 +510,7 @@ const fatura = await inserirFatura({
 
   });
 
-  if ((opcoes.criarCobranca ?? true) && calculo.valorTotalUnificado > 0 && String(opcoes.status ?? "ABERTA").toUpperCase() !== "RASCUNHO") {
+  if (emitirCobranca && String(opcoes.status ?? "ABERTA").toUpperCase() !== "RASCUNHO") {
     await tentarCriarCobrancaAsaas(fatura.id);
   }
 
