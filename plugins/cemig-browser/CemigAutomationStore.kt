@@ -46,6 +46,24 @@ object CemigAutomationStore {
    configure(context,usina,base,token,true,previous.optBoolean("solver"),previous.optString("solverAuthorization"),reading)
   }
  }
+ /** Conferência de contas pagas na Cemig ativada pela tela de Operação (sem depender do rateio). */
+ fun configureQuitacao(context:Context,usina:String,base:String,token:String,enabled:Boolean){
+  require(usina.matches(Regex("[a-zA-Z0-9_-]{1,128}")))
+  val name="cemig-quitacao-$usina";val prefs=context.getSharedPreferences("cemig_automation",Context.MODE_PRIVATE)
+  if(!enabled){CemigQuitacaoWorker.cancelar(context,usina);prefs.edit().remove(name).commit();return}
+  require(base==CemigQuitacaoWorker.BASE_HML)
+  require(token.isNotBlank()&&!token.contains('\n')&&!token.contains('\r'))
+  val cipher=Cipher.getInstance("AES/GCM/NoPadding").apply{init(Cipher.ENCRYPT_MODE,key());updateAAD(name.toByteArray())}
+  val value=JSONObject().put("base",base).put("token",token).put("usina",usina).toString()
+  check(prefs.edit().putString(name,Base64.encodeToString(cipher.iv,Base64.NO_WRAP)+"."+Base64.encodeToString(cipher.doFinal(value.toByteArray()),Base64.NO_WRAP)).commit())
+ }
+ fun readQuitacao(context:Context,usina:String):JSONObject?{
+  require(usina.matches(Regex("[a-zA-Z0-9_-]{1,128}")))
+  val name="cemig-quitacao-$usina";val raw=context.getSharedPreferences("cemig_automation",Context.MODE_PRIVATE).getString(name,null)?:return null
+  val parts=raw.split('.');require(parts.size==2)
+  val cipher=Cipher.getInstance("AES/GCM/NoPadding").apply{init(Cipher.DECRYPT_MODE,key(),GCMParameterSpec(128,Base64.decode(parts[0],Base64.DEFAULT)));updateAAD(name.toByteArray())}
+  return JSONObject(String(cipher.doFinal(Base64.decode(parts[1],Base64.DEFAULT)),Charsets.UTF_8))
+ }
  fun configure(context:Context,usina:String,base:String,token:String,enabled:Boolean,solver:Boolean=false,solverAuthorization:String?=null,reading:Boolean=false,readingId:String?=null){
   val name=id(usina,reading,readingId);val prefs=context.getSharedPreferences("cemig_automation",Context.MODE_PRIVATE)
   if(!enabled){WorkManager.getInstance(context).cancelUniqueWork(name);WorkManager.getInstance(context).cancelUniqueWork("$name-agora");prefs.edit().remove(name).commit();return}

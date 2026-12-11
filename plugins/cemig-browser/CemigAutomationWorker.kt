@@ -24,7 +24,7 @@ import javax.net.ssl.HttpsURLConnection
 /** Preview stops at review. Production requires an explicit server-side submission grant. */
 class CemigAutomationWorker(context:Context,params:WorkerParameters):Worker(context,params){
  companion object {
-  private val portalBusy=AtomicBoolean(false)
+  internal val portalBusy=AtomicBoolean(false)
   internal const val READING_VERIFICATION = "cemigReadingVerification"
   internal const val READING_WATCH = "cemigReadingWatch"
   // Accessed only on the main thread, like the WebView itself.
