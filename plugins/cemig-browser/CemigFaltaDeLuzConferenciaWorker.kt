@@ -195,7 +195,7 @@ class CemigFaltaDeLuzConferenciaWorker(
             uri.scheme == "https" && uri.host in setOf("atende.cemig.com.br", "www.atende.cemig.com.br") &&
                 uri.userInfo == null && uri.port in setOf(-1, 443) &&
                 uri.path?.trimEnd('/')?.lowercase() in setOf("", "/login")
-        private fun portalCemig(uri: Uri): Boolean =
+        internal fun portalCemig(uri: Uri): Boolean =
             uri.scheme == "https" && uri.host in setOf("atendimento.cemig.com.br", "www.atendimento.cemig.com.br") &&
                 uri.userInfo == null && uri.port in setOf(-1, 443) && uri.path?.startsWith("/portal/") == true
 
