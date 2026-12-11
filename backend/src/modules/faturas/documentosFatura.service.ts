@@ -928,6 +928,10 @@ function projetarPagamentoCemig(fatura: any) {
 export async function incluirLinksTemporarios(fatura: any, consumidor = false) {
   const somenteOriginal = consumidor && somenteOriginalParaConsumidor(fatura);
   fatura = projetarPagamentoCemig(fatura);
+  // Apps do consumidor anteriores a este status já mostram a conta como paga.
+  if (consumidor && String(fatura.status ?? "").toUpperCase() === "PAGA_CEMIG") {
+    fatura = { ...fatura, status: "PAGA", pago_na_cemig: true };
+  }
   if (somenteOriginal) {
     fatura = {
       ...fatura,
