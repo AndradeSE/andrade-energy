@@ -94,8 +94,8 @@ class CemigQuitacaoWorker(context: Context, params: WorkerParameters) : Worker(c
                 var acesso: JSONObject? = null
                 web.webViewClient = object : WebViewClient() {
                     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
-                        request.isForMainFrame && !CemigFaltaDeLuzConferenciaWorker.portalCemig(request.url) &&
-                            !CemigFaltaDeLuzConferenciaWorker.loginCemig(request.url)
+                        // Sem sessão, o portal passa por /Login/LogoffSuperTela antes do formulário de login.
+                        request.isForMainFrame && !paginaCemig(request.url)
 
                     override fun onReceivedHttpError(view: WebView, request: WebResourceRequest,
                         response: android.webkit.WebResourceResponse) {
@@ -108,6 +108,7 @@ class CemigQuitacaoWorker(context: Context, params: WorkerParameters) : Worker(c
                     }
                 }
                 lateinit var verificar: () -> Unit
+                var voltouAoLogin = false
                 // CapMonster falhou: avisa o gerador, que resolve o CAPTCHA nesta mesma sessão; a conferência continua.
                 fun pedirAjuda() {
                     if (manualPedido.compareAndSet(false, true)) {
@@ -180,6 +181,14 @@ class CemigQuitacaoWorker(context: Context, params: WorkerParameters) : Worker(c
                                 leitura.set(runCatching { JSONObject(status.removePrefix("RESULTADO:")) }.getOrNull())
                                 concluir(if (leitura.get() == null) "RESULTADO_INVALIDO" else "LIDO")
                             }
+                            status == "SEM_SESSAO" -> if (voltouAoLogin) {
+                                Log.w(TAG, "A sessão da Cemig não abriu após o login")
+                                concluir("SESSAO_CEMIG_INDISPONIVEL")
+                            } else {
+                                voltouAoLogin = true
+                                web.loadUrl(LOGIN)
+                                main.postDelayed({ verificar() }, 3000)
+                            }
                             status.startsWith("ERRO:") -> {
                                 Log.w(TAG, "Histórico de contas: $status")
                                 concluir("HISTORICO_INDISPONIVEL")
@@ -188,7 +197,7 @@ class CemigQuitacaoWorker(context: Context, params: WorkerParameters) : Worker(c
                         }
                     }
                 }
-                web.loadUrl("https://www.atendimento.cemig.com.br/portal/home")
+                web.loadUrl(LOGIN)
                 main.postDelayed({ verificar() }, 1500)
             } catch (_: Exception) {
                 concluir("NAVEGADOR_INDISPONIVEL")
@@ -198,7 +207,7 @@ class CemigQuitacaoWorker(context: Context, params: WorkerParameters) : Worker(c
         try {
             // Com verificação manual pedida, espera até 15 min pelo gerador.
             if (!finalizado.await(240, TimeUnit.SECONDS) && manualPedido.get()) finalizado.await(900, TimeUnit.SECONDS)
-            if (manualPedido.get() && leitura.get() == null) avisarSemConferencia()
+            if (leitura.get() == null && !isStopped) avisarSemConferencia()
             val resultado = leitura.get()
             Log.i(TAG, "Conferência: ${estado.get()} (${resultado?.optJSONArray("contas")?.length() ?: 0} conta(s) lidas)")
             if (resultado == null) return Result.success(workDataOf("estado" to estado.get()))
@@ -265,6 +274,12 @@ class CemigQuitacaoWorker(context: Context, params: WorkerParameters) : Worker(c
 
     companion object {
         private const val TAG = "CemigQuitacao"
+        private const val LOGIN = "https://atende.cemig.com.br/Login"
+
+        private fun paginaCemig(uri: Uri): Boolean =
+            uri.scheme == "https" && uri.userInfo == null && uri.port in setOf(-1, 443) &&
+                uri.host in setOf("atende.cemig.com.br", "www.atende.cemig.com.br",
+                    "atendimento.cemig.com.br", "www.atendimento.cemig.com.br")
 
         fun nome(usina: String) = "cemig-quitacao-$usina"
 
