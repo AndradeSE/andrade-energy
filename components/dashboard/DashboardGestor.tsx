@@ -26,7 +26,6 @@ import {
   Button,
   ElasticScrollView as ScrollView,
   EmptyState,
-  Metric,
   Screen,
   Section,
 } from "../ui";
@@ -279,6 +278,28 @@ export default function DashboardGestor() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.content}
       >
+        <View style={styles.overviewCard}>
+          <View style={styles.overviewHeading}>
+            <Text accessibilityRole="header" style={styles.overviewTitle}>Visão geral</Text>
+            {data.competencia ? <Text style={styles.overviewPeriod}>{data.competencia}</Text> : null}
+          </View>
+          <View style={styles.overviewGrid}>
+            {([
+              ["sunny-outline", "Geração no mês", formatarEnergia(data.energiaGerada)],
+              ["people-outline", "Clientes ativos", data.clientes],
+              ["wallet-outline", "Receita prevista", formatarMoeda(data.receitaPrevista)],
+              ["battery-charging-outline", "Energia disponível", formatarEnergia(data.energiaDisponivel)],
+            ] as const).map(([icon, label, value]) => (
+              <View key={label} style={styles.overviewMetric}>
+                <Ionicons name={icon} size={20} color="#9BE8B2" />
+                <View style={styles.overviewMetricCopy}>
+                  <Text style={styles.overviewLabel}>{label}</Text>
+                  <Text style={styles.overviewValue}>{value}</Text>
+                </View>
+              </View>
+            ))}
+          </View>
+        </View>
         {overdue.length > 0 ? <Pressable accessibilityRole="button" accessibilityLabel="Conferir faturas vencidas desta usina" onPress={() => router.push({ pathname: "/(tabs)/faturas", params: { solarFiltro: "vencidas" } })} style={{ padding: 16, borderRadius: 16, backgroundColor: "#FFF1F2", borderWidth: 1, borderColor: "#FDA4AF", gap: 6 }}>
           <Text style={{ color: "#9F1239", fontSize: 17, fontWeight: "700" }}>{overdue.length} fatura(s) vencida(s) · {overdueClients} cliente(s)</Text>
           <Text style={{ color: "#881337" }}>Valor das faturas: {formatarMoeda(overdueTotal)}</Text>
@@ -450,76 +471,6 @@ export default function DashboardGestor() {
           </Pressable>
         ) : null}
 
-        <View style={styles.overviewCard}>
-          <View style={styles.overviewHeading}>
-            <View style={styles.overviewIcon}>
-              <Ionicons name="grid-outline" size={20} color={Colors.primary} />
-            </View>
-            <View style={styles.overviewCopy}>
-              <Text accessibilityRole="header" style={styles.operationTitle}>Visão geral</Text>
-              <Text style={styles.overviewCaption}>Indicadores da sua usina · {data.competencia}</Text>
-            </View>
-          </View>
-          <View style={styles.grid}>
-            <View style={styles.metric}>
-              <Metric
-                compact
-                icon={
-                  <Ionicons
-                    name="sunny-outline"
-                    size={20}
-                    color={Colors.primary}
-                  />
-                }
-                title="Geração no mês"
-                value={formatarEnergia(data.energiaGerada)}
-              />
-            </View>
-            <View style={styles.metric}>
-              <Metric
-                compact
-                icon={
-                  <Ionicons
-                    name="people-outline"
-                    size={20}
-                    color={Colors.primary}
-                  />
-                }
-                title="Clientes ativos"
-                value={data.clientes}
-              />
-            </View>
-            <View style={styles.metric}>
-              <Metric
-                compact
-                icon={
-                  <Ionicons
-                    name="wallet-outline"
-                    size={20}
-                    color={Colors.primary}
-                  />
-                }
-                title="Receita prevista"
-                value={formatarMoeda(data.receitaPrevista)}
-              />
-            </View>
-            <View style={styles.metric}>
-              <Metric
-                compact
-                icon={
-                  <Ionicons
-                    name="battery-charging-outline"
-                    size={20}
-                    color={Colors.primary}
-                  />
-                }
-                title="Energia disponível"
-                value={formatarEnergia(data.energiaDisponivel)}
-              />
-            </View>
-          </View>
-        </View>
-
         {!colaborador && data?.desempenho && <DesempenhoUsinaCard dados={data.desempenho} />}
       </ScrollView>
     </Screen>
@@ -546,12 +497,6 @@ const styles = StyleSheet.create({
   teamCopy: { flex: 1, minWidth: 0 },
   teamTitle: { color: Colors.text, fontSize: Typography.caption, fontWeight: "900" },
   teamText: { marginTop: 3, color: Colors.subtitle, fontSize: 11, lineHeight: 16 },
-  operationTitle: {
-    marginTop: 3,
-    color: Colors.text,
-    fontSize: Typography.card,
-    fontWeight: "900",
-  },
   disabled: { opacity: 0.65 },
   generationSummary: {
     marginBottom: Spacing.md,
@@ -653,33 +598,43 @@ const styles = StyleSheet.create({
   },
   walletFooterText: { color: "#D1FAE5", fontSize: 11, fontWeight: "700" },
   overviewCard: {
-    marginBottom: Spacing.xl,
+    marginBottom: Spacing.lg,
     padding: Spacing.md,
     borderRadius: Radius.xl,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    backgroundColor: Colors.surface,
+    backgroundColor: "#0B3B30",
     ...Shadows.card,
   },
   overviewHeading: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
+    justifyContent: "space-between",
     gap: Spacing.sm,
-    paddingBottom: Spacing.md,
     marginBottom: Spacing.md,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
   },
-  overviewIcon: {
-    width: 40,
-    height: 40,
+  overviewTitle: { color: "#FFF", fontSize: 24, fontWeight: "800" },
+  overviewPeriod: {
+    color: "#D8F5E2",
+    backgroundColor: "#245648",
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: Radius.round,
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  overviewGrid: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.sm },
+  overviewMetric: {
+    flexBasis: "46%",
+    flexGrow: 1,
+    minWidth: 118,
+    padding: 12,
+    gap: 8,
+    borderWidth: 1,
+    borderColor: "#376457",
     borderRadius: Radius.md,
-    backgroundColor: Colors.primaryLight,
-    alignItems: "center",
-    justifyContent: "center",
+    backgroundColor: "#184B3E",
   },
-  overviewCopy: { flex: 1, minWidth: 0 },
-  overviewCaption: { marginTop: 4, color: Colors.subtitle, fontSize: 12, lineHeight: 18 },
-  grid: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.sm },
-  metric: { flexGrow: 1, flexBasis: "45%", minWidth: 120 },
+  overviewMetricCopy: { gap: 3 },
+  overviewLabel: { color: "#D1E8DF", fontSize: 12, lineHeight: 16 },
+  overviewValue: { color: "#FFF", fontSize: 17, fontWeight: "800", fontVariant: ["tabular-nums"] },
 });
