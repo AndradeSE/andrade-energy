@@ -124,8 +124,11 @@ class CemigFaltaDeLuzConferenciaWorker(
                             .put("descricao", "Conferência técnica sem envio.")
                             .put("situacoes", org.json.JSONArray().put("NAO_SEI_INFORMAR"))
                             .put("caminhoFormulario", pagina.path)
-                        web.evaluateJavascript(injetar(conferencia, config)) { retorno ->
-                            if (!isStopped) concluir(decodificar(retorno))
+                        web.evaluateJavascript(injetar(conferencia, config)) conferirFormulario@{ retorno ->
+                            if (isStopped || finalizado.count == 0L || browser !== web) return@conferirFormulario
+                            val resultado = decodificar(retorno)
+                            if (resultado == "AGUARDANDO_REVISAO") main.postDelayed({ verificar() }, 750)
+                            else concluir(resultado)
                         }
                     }
                 }

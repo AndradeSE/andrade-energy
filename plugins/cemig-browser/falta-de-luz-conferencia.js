@@ -1,4 +1,4 @@
-/* Conferência sem envio. Este script não aciona botões nem submete formulários. */
+/* Conferência sem envio. O único botão acionado é Avançar, que abre a revisão. */
 (function (config) {
   if (window !== window.top ||
       !/^https:\/\/(www\.)?atendimento\.cemig\.com\.br$/.test(location.origin) ||
@@ -34,6 +34,7 @@
       : "REVISAO_NAO_CONFIRMADA";
   }
   if (!/informar falta de luz/i.test(body)) return "FORA_DO_FORMULARIO";
+  if (window.__andradeFaltaLuzRevisaoAberta === uc) return "AGUARDANDO_REVISAO";
   const unidades = new Set(Array.from(body.matchAll(
     /voc[eê] est[aá] na unidade consumidora\s*(?:n[º°o.:]*)?\s*(\d(?:[\d.-]*\d)?)/gi,
   ), match => match[1].replace(/\D/g, "")));
@@ -74,9 +75,18 @@
   setTelefone.call(campoTelefone, telefone);
   setDescricao.call(campoDescricao, descricao.trim());
   for (const opcao of opcoesConfirmadas) setMarcado.call(opcao.caixas[0], situacoes.includes(opcao.id));
-  // Na conferência, não dispare eventos que o portal possa interpretar como avanço.
   if (campoTelefone.value.replace(/\D/g, "") !== telefone ||
       campoDescricao.value !== descricao.trim() ||
       opcoesConfirmadas.some(opcao => opcao.caixas[0].checked !== situacoes.includes(opcao.id))) return "PREENCHIMENTO_NAO_CONFIRMADO";
-  return "PREENCHIDO_SEM_ENVIO";
+  const avancar = Array.from(document.querySelectorAll('button')).filter(botao =>
+    botao.getClientRects().length && getComputedStyle(botao).visibility === "visible" &&
+    !botao.disabled && botao.getAttribute("aria-disabled") !== "true" &&
+    (botao.innerText ?? "").trim().toLowerCase() === "avançar",
+  );
+  if (avancar.length !== 1 || (avancar[0].form && avancar[0].form !== campoTelefone.form)) {
+    return "PREENCHIDO_SEM_ENVIO";
+  }
+  window.__andradeFaltaLuzRevisaoAberta = uc;
+  avancar[0].click();
+  return "AGUARDANDO_REVISAO";
 })(__ANDRADE_CONFIG__);
