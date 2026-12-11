@@ -20,7 +20,12 @@ class CemigFaltaDeLuzConferenciaActivity : Activity() {
     private lateinit var browser: WebView
     private lateinit var estado: TextView
     private lateinit var agendar: Button
+    private lateinit var recarregar: Button
     private var trabalho: UUID? = null
+    private val loginCemig = "https://atende.cemig.com.br/Login"
+    private val avisoCarregamento = Runnable {
+        estado.text = "Se o portal ainda estiver carregando, toque em Recarregar portal."
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -31,6 +36,15 @@ class CemigFaltaDeLuzConferenciaActivity : Activity() {
             inputType = InputType.TYPE_CLASS_NUMBER
         }
         agendar = Button(this).apply { text = "Conferir em segundo plano" }
+        recarregar = Button(this).apply {
+            text = "Recarregar portal"
+            setOnClickListener {
+                val pagina = browser.url?.let(Uri::parse)
+                abrirPortal(if (pagina != null && CemigFaltaDeLuzConferenciaWorker.portalCemig(pagina)) {
+                    "https://www.atendimento.cemig.com.br/portal/home"
+                } else loginCemig)
+            }
+        }
         val usinaId = intent.getStringExtra("usina")
         val token = intent.getStringExtra("token")
         if (usinaId.isNullOrBlank() || token.isNullOrBlank()) {
@@ -58,6 +72,7 @@ class CemigFaltaDeLuzConferenciaActivity : Activity() {
         layout.addView(estado)
         layout.addView(unidade)
         layout.addView(agendar)
+        layout.addView(recarregar)
         layout.addView(browser, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         setContentView(layout)
         agendar.setOnClickListener {
@@ -69,23 +84,34 @@ class CemigFaltaDeLuzConferenciaActivity : Activity() {
             val pagina = browser.url?.let(Uri::parse)
             val inicio = if (pagina != null && CemigFaltaDeLuzConferenciaWorker.portalCemig(pagina)) {
                 pagina.buildUpon().clearQuery().fragment(null).build().toString()
-            } else "https://atende.cemig.com.br/"
+            } else loginCemig
             CookieManager.getInstance().flush()
             /*
              * O navegador visível é fechado durante o ensaio, para ninguém tocar
              * na confirmação enquanto o worker usa a sessão.
              */
             browser.stopLoading()
+            browser.removeCallbacks(avisoCarregamento)
             browser.loadUrl("about:blank")
             trabalho = CemigFaltaDeLuzConferenciaWorker.agendar(applicationContext, inicio, uc, usinaId, token)
             agendar.isEnabled = false
+            recarregar.isEnabled = false
             estado.text = "Conferência enfileirada. Você pode sair da tela."
+            consultarTrabalho()
         }
-        if (savedInstanceState == null) browser.loadUrl("https://atende.cemig.com.br/")
+        if (savedInstanceState == null) abrirPortal(loginCemig)
         else {
             browser.restoreState(savedInstanceState)
             trabalho = savedInstanceState.getString("trabalho")?.let(UUID::fromString)
         }
+    }
+
+    private fun abrirPortal(url: String) {
+        browser.stopLoading()
+        browser.removeCallbacks(avisoCarregamento)
+        estado.text = "Carregando o portal da Cemig…"
+        browser.loadUrl(url)
+        browser.postDelayed(avisoCarregamento, 15_000)
     }
 
     override fun onResume() {
@@ -107,6 +133,10 @@ class CemigFaltaDeLuzConferenciaActivity : Activity() {
                 else -> null
             } ?: return@addListener
             agendar.isEnabled = info.state.isFinished
+            recarregar.isEnabled = info.state.isFinished
+            if (!info.state.isFinished) browser.postDelayed({
+                if (!isDestroyed && trabalho == info.id) consultarTrabalho()
+            }, 2_000)
             estado.text = if (info.state.isFinished) {
                 "Resultado: ${info.outputData.getString("estado") ?: info.state.name}"
             } else "Conferência: ${info.state.name}"
@@ -120,7 +150,10 @@ class CemigFaltaDeLuzConferenciaActivity : Activity() {
     }
 
     override fun onDestroy() {
-        if (::browser.isInitialized) browser.destroy()
+        if (::browser.isInitialized) {
+            browser.removeCallbacks(avisoCarregamento)
+            browser.destroy()
+        }
         super.onDestroy()
     }
 }
