@@ -84,6 +84,23 @@ class CemigFaltaDeLuzConferenciaWorker(
                 web.webViewClient = object : WebViewClient() {
                     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
                         request.isForMainFrame && !portalCemig(request.url) && !loginCemig(request.url)
+
+                    // Portal da Cemig fora do ar (ex.: 522 do Cloudflare): encerra em vez de esperar 4 min.
+                    override fun onReceivedHttpError(view: WebView, request: WebResourceRequest,
+                        response: android.webkit.WebResourceResponse) {
+                        if (request.isForMainFrame && response.statusCode >= 500 && browser === web) {
+                            android.util.Log.w("CemigFaltaDeLuz", "Portal Cemig respondeu HTTP ${response.statusCode}")
+                            concluir("PORTAL_CEMIG_FORA_DO_AR")
+                        }
+                    }
+
+                    override fun onReceivedError(view: WebView, request: WebResourceRequest,
+                        error: android.webkit.WebResourceError) {
+                        if (request.isForMainFrame && browser === web) {
+                            android.util.Log.w("CemigFaltaDeLuz", "Portal Cemig inacessível (${error.errorCode})")
+                            concluir("PORTAL_CEMIG_INACESSIVEL")
+                        }
+                    }
                 }
                 fun verificar() {
                     if (isStopped || finalizado.count == 0L || browser !== web) return

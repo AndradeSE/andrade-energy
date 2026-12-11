@@ -33,7 +33,18 @@ class CemigFaltaDeLuzConferenciaActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val layout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        estado = TextView(this).apply { text = "Selecione a UC no portal. A conferência não envia chamado." }
+        // Android 15+ desenha de ponta a ponta: afasta os controles da barra de status e do teclado.
+        layout.setOnApplyWindowInsetsListener { view, insets ->
+            @Suppress("DEPRECATION")
+            view.setPadding(insets.systemWindowInsetLeft, insets.systemWindowInsetTop,
+                insets.systemWindowInsetRight, insets.systemWindowInsetBottom)
+            insets
+        }
+        estado = TextView(this).apply {
+            text = "Selecione a UC no portal. A conferência não envia chamado."
+            setTextColor(0xFF1F2A24.toInt())
+            setPadding(24, 16, 24, 8)
+        }
         val unidade = EditText(this).apply {
             hint = "Número da unidade consumidora"
             inputType = InputType.TYPE_CLASS_NUMBER
@@ -77,6 +88,21 @@ class CemigFaltaDeLuzConferenciaActivity : Activity() {
                     return uri.scheme != "https" || uri.userInfo != null || uri.port !in setOf(-1, 443) ||
                         uri.host !in setOf("atende.cemig.com.br", "www.atende.cemig.com.br",
                             "atendimento.cemig.com.br", "www.atendimento.cemig.com.br")
+                }
+
+                override fun onReceivedHttpError(view: WebView, request: WebResourceRequest,
+                    response: android.webkit.WebResourceResponse) {
+                    if (!request.isForMainFrame || response.statusCode < 500) return
+                    view.removeCallbacks(avisoCarregamento)
+                    estado.text = "O portal da Cemig está fora do ar (erro ${response.statusCode}). " +
+                        "Tente de novo mais tarde em Recarregar portal."
+                }
+
+                override fun onReceivedError(view: WebView, request: WebResourceRequest,
+                    error: android.webkit.WebResourceError) {
+                    if (!request.isForMainFrame) return
+                    view.removeCallbacks(avisoCarregamento)
+                    estado.text = "Não foi possível abrir o portal da Cemig. Confira a internet e toque em Recarregar portal."
                 }
             }
         }
@@ -180,7 +206,11 @@ class CemigFaltaDeLuzConferenciaActivity : Activity() {
                 if (!isDestroyed && trabalho == info.id) consultarTrabalho()
             }, 2_000)
             estado.text = if (info.state.isFinished) {
-                "Resultado: ${info.outputData.getString("estado") ?: info.state.name}"
+                when (val resultado = info.outputData.getString("estado") ?: info.state.name) {
+                    "PORTAL_CEMIG_FORA_DO_AR" -> "O portal da Cemig está fora do ar. Tente de novo mais tarde."
+                    "PORTAL_CEMIG_INACESSIVEL" -> "Não foi possível abrir o portal da Cemig. Confira a internet."
+                    else -> "Resultado: $resultado"
+                }
             } else "Conferência: ${info.state.name}"
         }, mainExecutor)
     }
