@@ -1,5 +1,14 @@
 [
   {
+    "numero": "OTA 20261211-215941",
+    "data": "11/12/2026",
+    "variant": "consumidor",
+    "audience": "clients",
+    "melhorias": [
+      "Solar explica a fatura somente da CEMIG e consulta seus chamados de falta de energia"
+    ]
+  },
+  {
     "numero": "OTA 20261211-214538",
     "data": "11/12/2026",
     "variant": "consumidor",

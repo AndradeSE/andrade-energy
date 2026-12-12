@@ -1,4 +1,4 @@
-type InvoiceSnapshot = { id: string; numero_instalacao?: string; status?: string; vencimento?: string; pago_em?: string; cobrancas?: Array<{ status?: string; pago_em?: string }>; created_at?: string; referencia?: string; valor_total_unificado?: number; valor_total?: number; pdf_unificada_url?: string; pdf_cemig_url?: string };
+type InvoiceSnapshot = { id: string; somente_conta_cemig?: boolean; cobranca_status?: string; pago_na_cemig?: boolean; numero_instalacao?: string; status?: string; vencimento?: string; pago_em?: string; cobrancas?: Array<{ status?: string; pago_em?: string }>; created_at?: string; referencia?: string; valor_total_unificado?: number; valor_total?: number; pdf_unificada_url?: string; pdf_cemig_url?: string };
 
 export function asksOverdueInvoices(input: string) {
   const text = input.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -66,7 +66,10 @@ export function latestInvoiceAmountReply(invoices: InvoiceSnapshot[]): string {
   if (!Number.isFinite(amount)) return "Encontrei a última fatura, mas ela não tem um valor confirmado. Confira os detalhes em Faturas.";
   const formatted = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(amount);
   const reference = latest.referencia ? `, referência ${formatReference(latest.referencia)}` : "";
-  return `A última fatura emitida foi de ${formatted}${reference}. Consulte Faturas para conferir os detalhes.`;
+  const status = String(latest.status ?? "").toUpperCase();
+  if (latest.pago_na_cemig || status === "PAGA_CEMIG") return `A última fatura foi de ${formatted}${reference} e já consta como paga na CEMIG.`;
+  const orientacao = (latest.somente_conta_cemig || latest.cobranca_status === "CEMIG") && !latest.pago_em && !["PAGA", "PAGO", "QUITADA"].includes(status) ? " Somente conta da CEMIG: pague apenas a conta original da CEMIG." : "";
+  return `A última fatura emitida foi de ${formatted}${reference}.${orientacao} Consulte Faturas para conferir os detalhes.`;
 }
 
 export function asksOverdueCharges(question: string) {

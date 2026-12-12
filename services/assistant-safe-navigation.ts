@@ -1,7 +1,7 @@
 import { requestedUnitDetails } from "./assistant-unit-details";
 import { detectProductionMetric } from "./assistant-production";
 import { contractUnitDigits } from "./assistant-contract-unit";
-import { asksAverageConsumption, detectCapability } from "./assistant-capabilities";
+import { asksAverageConsumption, asksCemigSettlement, asksPowerOutage, detectCapability } from "./assistant-capabilities";
 import type { AssistantAction } from "./assistant-capabilities";
 import { hasSolarMutation, isSolarHelp, normalizeSolarRequest } from "../shared/solar-language";
 
@@ -36,6 +36,9 @@ export function resolveSafeNavigation(question: string, ctx: SafeNavigationConte
   const open = (label: string, route: string, params?: Record<string, string>): SafeNavigation => ({ text: `Abrindo ${label}.`, action: { label, route, params, review: false } });
   const selected = () => ctx.generator ? Boolean(ctx.plantId) : Boolean(ctx.unitId);
   const contextMissing = { text: ctx.generator ? "Selecione a usina antes de abrir essa função." : "Selecione sua UC antes de abrir essa função." };
+  if (asksPowerOutage(text)) return !ctx.generator ? selected() ? open("Estou sem luz", "/estou-sem-luz") : contextMissing
+    : !available() || collaborator ? denied : selected() ? open("Falta de energia", "/operacao/falta-de-energia") : contextMissing;
+  if (ctx.generator && asksCemigSettlement(text)) return !available() || collaborator ? denied : selected() ? open("Contas pagas na Cemig", "/operacao/contas-cemig") : contextMissing;
   if(/\b(calculadora|calculo|simulacao)\b.*\beconomia\b/.test(text))return available() ? open('Calculadora de economia','/simulacao-economia') : denied;
   if (/\b(cotas de servicos|cotas dos servicos)\b/.test(text)) return ctx.role === "ADMIN" && available() && !collaborator ? open("Cotas de serviços", "/cotas-servicos") : denied;
   if (/\b(trocar|troca de|outra|outras)\s+(?:de\s+)?(?:uc|unidade|unidades|usina|usinas)\b/.test(text)) return open("Seleção de unidade ou usina", "/selecionar-unidade");

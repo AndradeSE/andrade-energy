@@ -1,6 +1,8 @@
 import type { AssistantModule } from "./assistant-capabilities";
 
 export const SOLAR_FLOW_CATALOG: Record<AssistantModule, string> = {
+  "contas-cemig": "Consultar no Gerador as contas pagas diretamente à Cemig, aguardando conferência e a vencer; abrir Contas pagas na Cemig. Não iniciar a conferência pela conversa nem somar esses valores à receita da usina. No Consumidor, informar a situação da fatura da própria UC.",
+  "falta-energia": "Consultar chamados de falta de energia e protocolos; abrir o formulário para revisão. Nunca dizer que a Cemig foi acionada sem protocolo registrado.",
   clientes: "Pesquisar na usina atual; consultar nome, e-mail, telefone, WhatsApp e endereço por cliente ou UC; abrir ficha e cadastro.",
   unidades: "Consultar número, apelido, concessionária, titular, endereço, situação, localização rural/urbana, modalidade, desconto, rateio e consumo médio cadastrado por cliente, UC completa ou final. Consultar a ferramenta, sem presumir Cemig nem campos ausentes; abrir configuração. Média cadastrada não é consumo da última fatura.",
   usinas: "Listar usinas autorizadas; consultar indicadores da usina selecionada. Não trocar a seleção por suposição.",

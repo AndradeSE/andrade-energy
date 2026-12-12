@@ -2,19 +2,32 @@ import { asksContractDetails } from "./assistant-contract-details";
 import { requestedUnitDetails } from "./assistant-unit-details";
 
 // Registro explícito: texto do usuário nunca escolhe URL, endpoint ou ID de outra conta.
-export type AssistantModule = "leituras" | "cotas" | "assistente-config" | "perfil" | "economia" | "carteira" | "equipe" | "atividade" | "operacao" | "inversores" | "recebimento" | "assinatura" | "termos" | "empresas" | "comercial" | "privacidade" | "contratos" | "conta-luz" | "calculo" | "anexos" | "proposta" | "pagamento" | "clientes" | "usinas" | "unidades" | "faturamento" | "tutoriais" | "sobre";
+export type AssistantModule = "contas-cemig" | "falta-energia" | "leituras" | "cotas" | "assistente-config" | "perfil" | "economia" | "carteira" | "equipe" | "atividade" | "operacao" | "inversores" | "recebimento" | "assinatura" | "termos" | "empresas" | "comercial" | "privacidade" | "contratos" | "conta-luz" | "calculo" | "anexos" | "proposta" | "pagamento" | "clientes" | "usinas" | "unidades" | "faturamento" | "tutoriais" | "sobre";
 export type AssistantIntent = { module: AssistantModule; mode: "query" | "document" | "action"; review: boolean };
 export type AssistantAction = { label: string; route: string; params?: Record<string, string>; review?: boolean };
 export type AssistantDocument = { kind: "contrato" | "conta-luz" | "calculo" | "anexo" | "proposta"; id: string; label: string; clientId?: string };
 export type AssistantToolReply = { text: string; actions?: AssistantAction[]; documents?: AssistantDocument[] };
-export const ASSISTANT_MODULES: AssistantModule[] = ["leituras", "cotas", "assistente-config", "perfil", "economia", "carteira", "equipe", "atividade", "operacao", "inversores", "recebimento", "assinatura", "termos", "empresas", "comercial", "privacidade", "contratos", "conta-luz", "calculo", "anexos", "proposta", "pagamento", "clientes", "usinas", "unidades", "faturamento", "tutoriais", "sobre"];
+export const ASSISTANT_MODULES: AssistantModule[] = ["contas-cemig", "falta-energia", "leituras", "cotas", "assistente-config", "perfil", "economia", "carteira", "equipe", "atividade", "operacao", "inversores", "recebimento", "assinatura", "termos", "empresas", "comercial", "privacidade", "contratos", "conta-luz", "calculo", "anexos", "proposta", "pagamento", "clientes", "usinas", "unidades", "faturamento", "tutoriais", "sobre"];
 import { normalizeSolarRequest, hasSolarMutation, isSolarHelp } from "../shared/solar-language";
 export function normalizeCapabilityText(text: string) { return normalizeSolarRequest(text); }
+/** Conta quitada direto com a Cemig; não confundir com abrir a conta de luz. */
+export function asksCemigSettlement(text: string) {
+  return /\b(?:cemig|concessionaria)\b/.test(text) && !/\b(?:pdf|arquivo|documento|rateio|leituras?|consumo)\b/.test(text) &&
+    (/\b(?:contas?|faturas?)\b.*\b(?:pag[ao]s?|quitad[ao]s?|quitacao|conferid[ao]s?)\b/.test(text) ||
+      /\b(?:pag[ao]s?|quitad[ao]s?)\b.*\b(?:contas?|faturas?|cemig)\b/.test(text) ||
+      /\b(?:conferencia|conferir|confira)\b.*\b(?:contas?|faturas?|pagamentos?)\b/.test(text));
+}
+export function asksPowerOutage(text: string) {
+  return /\b(?:falta de (?:energia|luz)|sem (?:luz|energia)|(?:acabou|caiu|faltou|faltando) (?:a )?(?:luz|energia)|queda de (?:energia|luz)|apagao)\b/.test(text);
+}
+
 export function detectCapability(input: string): AssistantIntent | undefined {
   const text = normalizeCapabilityText(input);
   if (/\b(solar|assistente)\b/.test(text) && /\b(configuracoes|configurar|voz|flutuante|ativar|desativar|ligar|desligar)\b/.test(text)) return { module: "assistente-config", mode: "action", review: false };
   if (/\b(versao|revisao|atualizac(?:ao|oes)|novidades|ota|sobre o app)\b/.test(text) && !hasSolarMutation(text) && !/^(?:como|onde)\b/.test(text)) return { module: "sobre", mode: "query", review: false };
   if (isSolarHelp(text)) return undefined;
+  if (asksPowerOutage(text)) return { module: "falta-energia", mode: "query", review: false };
+  if (asksCemigSettlement(text) && !hasSolarMutation(text)) return { module: "contas-cemig", mode: "query", review: false };
   if (asksContractDetails(text)) return { module: "contratos", mode: "query", review: false };
   if (requestedUnitDetails(text).length || asksUnitUtility(text)) return { module: "unidades", mode: "query", review: false };
   const wantsDocument = /\b(pdf|arquivo|documento|baixar|baixa|baixe|download|mande|manda|envie|entregue|anexo)\b/.test(text);
