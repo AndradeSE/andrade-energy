@@ -4,10 +4,24 @@ const numero = (valor: unknown, moeda = false) => valor === null || valor === un
   ? "não informado"
   : Number(valor).toLocaleString("pt-BR", moeda ? { style: "currency", currency: "BRL" } : { maximumFractionDigits: 8 });
 
+const data = (valor: unknown) => /^\d{4}-\d{2}-\d{2}/.test(String(valor ?? "")) ? String(valor).slice(0, 10).split("-").reverse().join("/") : "não informado";
+const pagaNaCemig = (fatura: any) => fatura.pago_na_cemig === true || String(fatura.status ?? "").toUpperCase() === "PAGA_CEMIG";
+
+/** Responde ao consumidor quais contas foram pagas direto à Cemig e quais ainda faltam. */
+export function respostaContasPagasCemig(faturas: any[]) {
+  const linha = (f: any) => `${f.referencia ?? "Referência não informada"} · vencimento ${data(f.vencimento)} · ${numero(f.valor_cemig, true)}`;
+  const pagas = faturas.filter(pagaNaCemig);
+  const aPagar = faturas.filter(f => (f.somente_conta_cemig === true || f.cobranca_status === "CEMIG") && !pagaNaCemig(f) && !invoiceDisplayStatus(f).paga);
+  return [
+    pagas.length ? `Contas que já constam como pagas na CEMIG:\n${pagas.slice(0, 12).map(linha).join("\n")}` : "Nenhuma conta desta unidade consta como paga direto à CEMIG.",
+    aPagar.length ? `Para pagar direto à CEMIG:\n${aPagar.slice(0, 12).map(linha).join("\n")}` : "",
+  ].filter(Boolean).join("\n\n");
+}
+
 /** Orientação de pagamento coerente com a fatura; não pede pagamento do que já foi quitado. */
 function instrucaoPagamento(fatura: any) {
   const { paga } = invoiceDisplayStatus(fatura);
-  if (fatura.pago_na_cemig === true || String(fatura.status ?? "").toUpperCase() === "PAGA_CEMIG") return "Esta conta já consta como paga na CEMIG.";
+  if (pagaNaCemig(fatura)) return "Esta conta já consta como paga na CEMIG.";
   if (paga) return "Esta fatura já consta como paga no aplicativo.";
   if (fatura.somente_conta_cemig === true || fatura.cobranca_status === "CEMIG") return "Somente conta da CEMIG: pague apenas a conta original da CEMIG. Não há cobrança Andrade Energy nesta competência.";
   return fatura.fatura_somente_andrade === true ? "A conta da concessionária é paga separadamente." : "Fatura unificada: pague somente a fatura Andrade Energy; a conta CEMIG é demonstrativa.";
@@ -22,8 +36,8 @@ export function resumoContaConcessionaria(fatura: any) {
     `Consumo: ${numero(fatura.consumo_kwh ?? fatura.consumo)} kWh.`,
     `Energia compensada: ${numero(fatura.energia_compensada)} kWh.`,
     `Parcela da concessionária: ${numero(fatura.valor_cemig, true)}.`,
-    `Vencimento: ${String(fatura.vencimento ?? "não informado").slice(0, 10)}.`,
-    fatura.proxima_leitura ? `Próxima leitura: ${String(fatura.proxima_leitura).slice(0, 10)}.` : "",
+    `Vencimento: ${data(fatura.vencimento)}.`,
+    fatura.proxima_leitura ? `Próxima leitura: ${data(fatura.proxima_leitura)}.` : "",
     instrucaoPagamento(fatura),
     "Esses são os dados registrados no aplicativo após a leitura da fatura.",
   ].filter(Boolean).join("\n");

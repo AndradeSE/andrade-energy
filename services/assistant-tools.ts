@@ -2,11 +2,11 @@ import { clientDetailsReply } from "./assistant-client-details";
 import { asksContractDetails, contractDetailsReply } from "./assistant-contract-details";
 import { requestedUnitDetails, unitDetailsReply } from "./assistant-unit-details";
 import { appReleaseSummary } from "./app-release-notes";
-import { resumoContaConcessionaria, resumoUltimoConsumo, selecionarFaturasConsumo } from "./assistant-invoice-summary";
+import { resumoContaConcessionaria, respostaContasPagasCemig, resumoUltimoConsumo, selecionarFaturasConsumo } from "./assistant-invoice-summary";
 import { contractUnitDigits, matchesContractUnit } from "./assistant-contract-unit";
 import api from "../config/api";
 import type { AssistantAction, AssistantDocument, AssistantIntent, AssistantToolReply } from "./assistant-capabilities";
-import { asksUnitUtility, asksAverageConsumption, asksConsumptionInvoice, asksLatestConsumption, displayNumber, onlyArray, normalizeCapabilityText } from "./assistant-capabilities";
+import { asksCemigSettlement, asksUnitUtility, asksAverageConsumption, asksConsumptionInvoice, asksLatestConsumption, displayNumber, onlyArray, normalizeCapabilityText } from "./assistant-capabilities";
 import { averageConsumptionReply, selectAssistantClients, selectAssistantUnits } from "./assistant-unit-query";
 import { listServiceQuotas } from "./cotas-servicos.service";
 import { listarAutoleituras, listarMinhasAutoleituras } from "./clientes.service";
@@ -434,6 +434,7 @@ export async function executeAssistantTool(intent: AssistantIntent, ctx: Assista
       if (intent.module === "pagamento") return { text: chosen.length ? "Escolha a fatura para consultar Pix, boleto e beneficiário. Não realizei pagamento." : "Não encontrei fatura emitida para esse pedido.", actions: chosen.map(f => action(`Pagamento · ${scalar(f.referencia)}`, `/faturas/${f.id}`)) };
       if (intent.module === "conta-luz" && intent.mode === "query") {
         const selecionadas = !ucPedida && !clientesCitados.length && (ctx.unitId || ctx.unitNumber) ? chosen.filter((f: any) => ctx.unitId && f.unidade_consumidora_id ? f.unidade_consumidora_id === ctx.unitId : String(f.numero_instalacao ?? "").replace(/\D/g, "") === String(ctx.unitNumber ?? "").replace(/\D/g, "")) : chosen;
+        if (!ctx.generator && asksCemigSettlement(pedido) && /\b(?:pag|quita)/.test(pedido)) return { text: respostaContasPagasCemig(selecionadas), actions };
         const recentes = new Map<string, any>();
         for (const f of selecionadas as any[]) { const uc = String(f.unidade_consumidora_id ?? f.numero_instalacao ?? f.id); if (!recentes.has(uc)) recentes.set(uc, f); }
         return { text: recentes.size ? [...recentes.values()].slice(0, 4).map(resumoContaConcessionaria).join("\n\n") : "Não encontrei dados de fatura da concessionária para a UC e o período deste pedido.", actions };

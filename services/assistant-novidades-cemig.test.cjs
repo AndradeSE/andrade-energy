@@ -86,7 +86,7 @@ test('falta de energia: só cita registro na Cemig quando há protocolo', async 
 
 test('Consumidor pergunta da conta paga na Cemig e recebe só a própria fatura', async () => {
   const f = solar(); const r = await f.perguntar('minha conta foi paga na Cemig?', consumidor);
-  assert.match(r.text, /pague apenas a conta original da CEMIG/); assert.doesNotMatch(r.text, /pague somente a fatura Andrade/);
+  assert.match(r.text, /Para pagar direto à CEMIG/); assert.doesNotMatch(r.text, /pague somente a fatura Andrade/);
   assert.deepEqual(f.calls.map(c => c[0]), ['faturas']);
 });
 
@@ -153,4 +153,31 @@ test('resposta online aparece sem asteriscos de formatação', () => {
   const limpar = vm.runInThisContext('(() => {' + codigo + '; return plainConversationText; })()');
   assert.equal(limpar('2. **Automação:**\n   * Na aba **Faturamento**\n   * *Atenção:* revise'), '2. Automação:\n   • Na aba Faturamento\n   • Atenção: revise');
   assert.equal(limpar('2 * 3 = 6'), '2 * 3 = 6');
+});
+
+test('consumidor recebe a lista do que foi pago na Cemig e do que falta pagar', () => {
+  const { respostaContasPagasCemig: r, resumoContaConcessionaria } = solar();
+  const direta = { referencia: '11/2026', vencimento: '2099-12-10', valor_cemig: 80, somente_conta_cemig: true, status: 'EMITIDA' };
+  assert.match(r([direta]), /^Nenhuma conta[^]*Para pagar direto à CEMIG:\n11\/2026 · vencimento 10\/12\/2099 · R\$\s80,00$/);
+  const paga = r([{ ...direta, status: 'PAGA', pago_na_cemig: true }]);
+  assert.match(paga, /já constam como pagas na CEMIG:\n11\/2026/);
+  assert.doesNotMatch(paga, /Para pagar/);
+  assert.match(resumoContaConcessionaria({ vencimento: null, proxima_leitura: '2026-12-07' }), /Vencimento: não informado\.\nPróxima leitura: 07\/12\/2026\./);
+});
+
+test('fatura em aberto inclui a que ainda vai vencer; atrasada só a vencida', () => {
+  const { unpaidInvoiceReply: r } = solar();
+  const base = { valor_total_unificado: 100, status: 'EMITIDA' };
+  const faturas = [
+    { ...base, id: '1', referencia: '12/2026', vencimento: '2026-12-20', somente_conta_cemig: true },
+    { ...base, id: '2', referencia: '11/2026', vencimento: '2026-11-20' },
+    { ...base, id: '3', referencia: '10/2026', status: 'PAGA' },
+    { ...base, id: '4', referencia: '09/2026', valor_total_unificado: 0 },
+  ];
+  const abertas = r('quais faturas tenho em aberto', faturas, '2026-12-11');
+  assert.deepEqual([...abertas.invoices].map(f => f.id), ['1', '2']);
+  assert.match(abertas.text, /12\/2026 · vencimento 20\/12\/2026 · R\$\s100,00 · pague direto à CEMIG/);
+  assert.match(abertas.text, /11\/2026[^\n]*· vencida/);
+  assert.deepEqual([...r('tenho fatura atrasada?', faturas, '2026-12-11').invoices].map(f => f.id), ['2']);
+  assert.match(r('faturas pendentes', [], '2026-12-11').text, /Não há faturas em aberto/);
 });
