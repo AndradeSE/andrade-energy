@@ -28,8 +28,8 @@ test("planilha usa somente empresa/usina solicitadas, produção real e contrato
     }else if(tabela==="fechamentos"){
       assert.equal(url.searchParams.get("empresa_id"),"eq.empresa-a");
       assert.equal(url.searchParams.get("usina_id"),"eq.usina-a");
-      assert.ok(url.search.includes("2025-11-01"));assert.ok(url.search.includes("2026-11-01"));
-      dados=semProducao?[]:[{energia_gerada:8000},{energia_gerada:12000}];
+      assert.ok(url.search.includes("2026-10-01"));assert.ok(url.search.includes("2026-11-01"));
+      dados=semProducao?[]:[{competencia:"2026-09-01",energia_gerada:12000},{competencia:"2026-10-01",energia_gerada:8000}];
     }else if(tabela==="unidades_consumidoras"){
       assert.equal(url.searchParams.get("empresa_id"),"eq.empresa-a");
       assert.equal(url.searchParams.get("usina_id"),"eq.usina-a");
@@ -58,7 +58,7 @@ test("planilha usa somente empresa/usina solicitadas, produção real e contrato
   };
   try{
     const p=await prepararPlanilhaRateio("usina-a","empresa-a","2026-10","");
-    assert.equal(p.producaoMedia,10000);assert.equal(p.linhas[0].percentual,8);assert.equal(p.ucsExcluidas,2);
+    assert.equal(p.producaoMes,8000);assert.equal(p.producaoMedia,8000);assert.equal(p.linhas[0].percentual,10);assert.equal(p.ucsExcluidas,2);
     assert.equal(p.linhas[0].saldo,200);assert.equal(p.linhas[0].saldoReferencia,"2026-09");
     assert.equal(enviados,0);assert.equal(patches,0);
     assert.deepEqual(await enviarPlanilhaAoGerador("usina-a","empresa-a",p,{id:"colaborador"}),{enviado:true});

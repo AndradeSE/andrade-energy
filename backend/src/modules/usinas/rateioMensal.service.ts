@@ -12,11 +12,10 @@ export async function prepararPlanilhaRateio(usinaId: string, empresaId: string,
   if (error) throw error;
   if (!usina) throw new Error("Usina não encontrada nesta empresa.");
   const inicio = new Date(`${competencia}-01T00:00:00Z`);
-  inicio.setUTCMonth(inicio.getUTCMonth()-11);
   const fim = new Date(`${competencia}-01T00:00:00Z`);
   fim.setUTCMonth(fim.getUTCMonth()+1);
   const [producao, unidades, contratos, geradoraResult] = await Promise.all([
-    supabase.from("fechamentos").select("energia_gerada").eq("empresa_id",empresaId).eq("usina_id",usinaId)
+    supabase.from("fechamentos").select("competencia,energia_gerada").eq("empresa_id",empresaId).eq("usina_id",usinaId)
       .gte("competencia",inicio.toISOString().slice(0,10)).lt("competencia",fim.toISOString().slice(0,10)),
     supabase.from("unidades_consumidoras").select("id,numero,cliente_id,created_at,apelido,consumo_medio_kwh,cpf_titular,rateio_ativo,clientes(cpf,empresa_id)")
       .eq("empresa_id",empresaId).eq("usina_id",usinaId).eq("status","ATIVA").neq("tipo","GERADORA").order("numero"),
@@ -37,10 +36,10 @@ export async function prepararPlanilhaRateio(usinaId: string, empresaId: string,
   }
   // O documento não é informado pelo solicitante: segue a titularidade da usina.
   const documentoAncora=documentoDaTitularidade(usina.titularidade_ucs_recebedoras,geradoraResult.data?.cpf_titular,clienteAncora?.empresa_id===empresaId?clienteAncora?.cpf:null,documentoDaUcAncora);
-  const valores = (producao.data ?? []).map(p=>Number(p.energia_gerada)).filter(n=>Number.isFinite(n)&&n>0);
-  // Sem leituras reais não se usa a produção estimada do cadastro para enviar rateio.
-  if (!valores.length) throw new Error("Importe uma produção real da usina nesta janela de 12 meses antes de gerar o rateio.");
-  const media = valores.reduce((s,n)=>s+n,0)/valores.length;
+  const leiturasMes = (producao.data ?? []).filter(p => String(p.competencia).slice(0,7) === competencia);
+  const producaoMes = Number(leiturasMes[0]?.energia_gerada);
+  if (leiturasMes.length > 1) throw new Error("Confira os fechamentos duplicados antes de gerar o rateio.");
+  if (!Number.isFinite(producaoMes) || producaoMes <= 0) throw new Error("Importe uma produção real positiva da competência antes de gerar o rateio.");
   const clientesIds=[...new Set((unidades.data ?? []).map(u=>u.cliente_id).filter(Boolean))];
   const [faturas,anexos]=clientesIds.length ? await Promise.all([
     supabase.from("faturas").select("id,cliente_id,unidade_consumidora_id,numero_instalacao,referencia,consumo_kwh,consumo,saldo_atual,created_at,status,proxima_leitura,vencimento,cobrancas(status,pago_em)").eq("empresa_id",empresaId).in("cliente_id",clientesIds),
@@ -62,7 +61,7 @@ export async function prepararPlanilhaRateio(usinaId: string, empresaId: string,
   let saldosSemHistorico=0;
   const ancoraCadastrada=elegiveis.find(u=>String(u.numero).replace(/\D/g,'')===String(ancora).replace(/\D/g,''));
   if(ancoraCadastrada&&(ancoraCadastrada.rateio_ativo===false||suspensas.has(ancoraCadastrada.id)))throw new Error('A UC âncora está com o rateio desativado ou suspenso. Selecione uma âncora disponível.');
-  const plano = proporRateioMensal(media,elegiveis.filter(u=>u.rateio_ativo!==false&&!suspensas.has(u.id)).map(u=>{
+  const plano = proporRateioMensal(producaoMes,elegiveis.filter(u=>u.rateio_ativo!==false&&!suspensas.has(u.id)).map(u=>{
     const cliente=Array.isArray(u.clientes)?u.clientes[0]:u.clientes as any;
     const saldo=saldoAnteriorParaRateio(String(u.numero),String(u.cliente_id),competencia,leituras);
     if(saldo.semHistorico)saldosSemHistorico++;
@@ -71,7 +70,7 @@ export async function prepararPlanilhaRateio(usinaId: string, empresaId: string,
   }),ancora);
   const geradora=String(usina.numero_instalacao ?? "").replace(/\D/g,"");
   const pendencias=pendenciasCsvCemig(plano,geradora,documentoAncora,numerosAtuaisConfirmados);
-  return { ...plano, saldosSemHistorico, rascunho:!formatoCemig, formatoCemig, pendencias, competencia, mesesNaMedia:valores.length, ucsExcluidas:(unidades.data ?? []).length-elegiveis.length,
+  return { ...plano, saldosSemHistorico, rascunho:!formatoCemig, formatoCemig, pendencias, competencia, producaoMes, mesesNaMedia:1, ucsExcluidas:(unidades.data ?? []).length-elegiveis.length,
     arquivo:`${formatoCemig?"cemig-rateio":"rascunho-rateio"}-${competencia}-${String(usina.numero_instalacao || usina.id).replace(/[^\w-]/g,"")}.csv`,
     csv:formatoCemig ? csvCemigRateio(plano,geradora,documentoAncora,numerosAtuaisConfirmados) : csvRateioMensal({...plano,rascunho:true},competencia,geradora) };
 }
