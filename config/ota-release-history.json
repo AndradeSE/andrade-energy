@@ -1,5 +1,14 @@
 [
   {
+    "numero": "OTA 20261212-083353",
+    "data": "12/12/2026",
+    "variant": "gerador",
+    "audience": "clients",
+    "melhorias": [
+      "Editar um cadastro não troca mais o endereço salvo, e a Solar responde quais contas foram pagas na Cemig e quais faturas estão em aberto"
+    ]
+  },
+  {
     "numero": "OTA 20261211-215940",
     "data": "11/12/2026",
     "variant": "gerador",
