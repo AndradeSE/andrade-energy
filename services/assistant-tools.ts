@@ -24,6 +24,7 @@ import { listarFaturas, buscarFatura, obterRelatorioCalculoFatura } from "./fatu
 import { buscarUnidade, buscarCliente, listarClientes, listarFaturasAnexadasCliente, listarUnidadesGestor, listarMinhasUnidades } from "./clientes.service";
 import { buscarContratoDaUnidade, listarContratosDaEmpresa, baixarPropostaDaUnidade } from "./contratos.service";
 import { invoiceDocumentChoices } from "./local-assistant-invoices";
+import { estadoChamado, listarChamadosDaUnidade, listarChamadosDaUsina, type ChamadoFaltaEnergia } from "./falta-energia.service";
 
 export type AssistantAccountContext = { generator: boolean; plantId?: string; unitId?: string; unitNumber?: string; clientId?: string; role?: string };
 const action = (label: string, route: string, params?: Record<string, string>, review = false): AssistantAction => ({ label, route, params, review });
@@ -37,6 +38,8 @@ function routeFor(intent: AssistantIntent, ctx: AssistantAccountContext, questio
   const creating = /\b(criar|cadastrar|novo|nova|adicionar)\b/.test(normalizeCapabilityText(question));
   const unit = ctx.unitId ? { id: ctx.unitId } : undefined;
   switch (module) {
+    case "contas-cemig": return action("Contas pagas na Cemig", "/operacao/contas-cemig");
+    case "falta-energia": return action(ctx.generator ? "Falta de energia" : "Estou sem luz", ctx.generator ? "/operacao/falta-de-energia" : "/estou-sem-luz");
     case "cotas": return ctx.generator && ctx.role === "ADMIN" ? action("Cotas de serviços", "/cotas-servicos") : undefined;
     case "leituras": return action(ctx.generator ? "Envio de leituras" : "Histórico de leituras", ctx.generator ? "/operacao/leituras" : "/historico-autoleituras");
     case "clientes": return action(creating ? "Cadastrar cliente" : "Revisar clientes", creating ? "/clientes/novo" : "/(tabs)/clientes", undefined, review);
@@ -66,6 +69,26 @@ function routeFor(intent: AssistantIntent, ctx: AssistantAccountContext, questio
   }
 }
 
+const dataBr = (value: unknown) => /^\d{4}-\d{2}-\d{2}/.test(String(value ?? "")) ? String(value).slice(0, 10).split("-").reverse().join("/") : "não informado";
+function outageLine(row: ChamadoFaltaEnergia) {
+  const aberto = Number.isFinite(Date.parse(row.criado_em)) ? new Date(row.criado_em).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }) : "data não informada";
+  const uc = row.unidades_consumidoras?.numero;
+  return [uc ? "UC " + uc : "", aberto, estadoChamado[row.estado] ?? "situação não informada", "protocolo " + (row.protocolo || "ainda não confirmado")].filter(Boolean).join(" · ");
+}
+const situacaoCemig: Record<string, string> = { PAGA_NA_CEMIG: "Paga na Cemig", AGUARDANDO_CONFERENCIA: "Aguardando conferência", A_VENCER: "A vencer" };
+function cemigSettlementReply(data: any, pedido: string) {
+  const uc = contractUnitDigits(pedido);
+  const contas = onlyArray(data?.contas).filter(row => !uc || String(row.uc ?? "").replace(/\D/g, "").endsWith(uc));
+  if (!contas.length) return uc ? "Não encontrei conta paga direto à Cemig para essa UC na usina selecionada." : "Nenhuma conta desta usina é paga direto à Cemig no momento.";
+  const total = (situacao: string) => contas.filter(row => row.situacao === situacao).length;
+  return [
+    "Contas pagas direto à Cemig · pagas: " + total("PAGA_NA_CEMIG") + " · aguardando conferência: " + total("AGUARDANDO_CONFERENCIA") + " · a vencer: " + total("A_VENCER"),
+    ...contas.slice(0, 12).map(row => "• " + [scalar(row.cliente, "Cliente"), "UC " + scalar(row.uc), scalar(row.referencia), "vencimento " + dataBr(row.vencimento), displayNumber(row.valor, true), situacaoCemig[row.situacao] ?? "situação não informada"].join(" · ")),
+    contas.length > 12 ? "Mostrando as primeiras 12." : "",
+    "Esses valores não entram na receita da usina. Não iniciei nenhuma conferência.",
+  ].filter(Boolean).join("\n");
+}
+
 export async function executeAssistantTool(intent: AssistantIntent, ctx: AssistantAccountContext, question: string): Promise<AssistantToolReply> {
   if (intent.module === "assistente-config") return { text: "As preferências ficam em Menu lateral → Configurações da Solar: início por voz, botão flutuante e permissões de áudio. Abra a tela para revisar e escolher; ainda não alterei nenhuma configuração.", actions: [{ label: "Configurações da Solar", route: "/configuracoes-assistente" }] };
   if (intent.module === "tutoriais") return { text: "Os tutoriais estão desativados por tempo indeterminado. Posso explicar as funções do aplicativo por aqui." };
@@ -74,6 +97,7 @@ export async function executeAssistantTool(intent: AssistantIntent, ctx: Assista
   if (!ctx.generator && generatorOnly.includes(intent.module)) return { text: "Essa função pertence ao gerador ou à administração e não está disponível no seu acesso. Posso consultar os dados, faturas e contrato das suas UCs." };
   if (intent.module === "comercial" && ctx.role !== "ADMIN") return { text: "Esta consulta administrativa exige acesso de administrador. Não vou ampliar suas permissões." };
   if (intent.module === "cotas" && ctx.role !== "ADMIN") return { text: "A consulta de cotas exige acesso de administrador." };
+  if (intent.module === "contas-cemig" && !ctx.generator) intent = { module: "conta-luz", mode: "query", review: false };
   const pedido = normalizeCapabilityText(question);
   if (!intent.review && asksUnitUtility(question)) {
     if (ctx.generator && !ctx.plantId) return { text: "Selecione a usina para consultar a concessionária da UC." };
@@ -155,6 +179,33 @@ export async function executeAssistantTool(intent: AssistantIntent, ctx: Assista
   const target = routeFor(intent, ctx, question);
   const actions = target ? [target] : [];
   switch (intent.module) {
+    case "contas-cemig": {
+      if (!ctx.plantId) return { text: "Selecione a usina para consultar as contas pagas na Cemig." };
+      try {
+        const { data } = await api.get("/usinas/" + encodeURIComponent(ctx.plantId) + "/cemig-quitacao", { timeout: 20000 });
+        return { text: cemigSettlementReply(data, pedido), actions };
+      } catch (error: any) {
+        if (error?.response?.status === 403) return { text: "A consulta das contas pagas na Cemig é exclusiva do titular ou ADM." };
+        return { text: "Não consegui consultar as contas pagas na Cemig agora. Não iniciei nenhuma conferência.", actions };
+      }
+    }
+    case "falta-energia": {
+      if (ctx.generator ? !ctx.plantId : !ctx.unitId) return { text: ctx.generator ? "Selecione a usina para consultar os chamados de falta de energia." : "Selecione sua UC para consultar os chamados de falta de energia." };
+      try {
+        if (ctx.generator) {
+          const uc = contractUnitDigits(pedido);
+          const rows = onlyArray(await listarChamadosDaUsina(ctx.plantId!)).filter(row => !uc || String(row.unidades_consumidoras?.numero ?? "").replace(/\D/g, "").endsWith(uc));
+          return { text: rows.length ? listText(rows, "chamado(s) de falta de energia", outageLine) : "Não há chamado de falta de energia para esse pedido na usina selecionada.", actions };
+        }
+        const data = await listarChamadosDaUnidade(ctx.unitId!);
+        const rows = onlyArray(data.chamados);
+        if (!data.habilitado && !rows.length) return { text: "O registro de falta de energia pelo aplicativo não está disponível nesta unidade. Ligue para a Cemig no 116." };
+        return { text: rows.length ? listText(rows, "chamado(s) de falta de energia", outageLine) : "Ainda não há chamado desta unidade. Toque abaixo para preencher o formulário. Eu não acionei a Cemig.", actions };
+      } catch (error: any) {
+        if (error?.response?.status === 403) return { text: "Os chamados de falta de energia não estão disponíveis no seu acesso." };
+        return { text: "Não consegui consultar os chamados agora. Nada foi enviado à Cemig.", actions };
+      }
+    }
     case "sobre": return { text: appReleaseSummary(/\b(historico|ultimas|anteriores)\b/.test(pedido)), actions };
     case "cotas": {
       const data = await listServiceQuotas();
