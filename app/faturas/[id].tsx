@@ -144,8 +144,10 @@ export default function DetalheFatura() {
   const { paga, vencida: cobrancaVencida } = situacao;
   const podePagar = situacao.label === "Em aberto" || situacao.label === "Vencida";
   const faturaSomenteAndrade = Boolean(fatura.fatura_somente_andrade);
+  // Sem parcela solar não há boleto nem Pix do Asaas: o pagamento é o da própria conta CEMIG.
+  const pagaNaCemig = Boolean(fatura.somente_conta_cemig) || fatura.cobranca_status === "CEMIG";
   const tituloCobranca = faturaSomenteAndrade ? "Cobrança Andrade Energy" : "Total unificado";
-  const descricaoCobranca = fatura.somente_conta_cemig ? "Somente conta da CEMIG" : faturaSomenteAndrade ? "Energia solar Andrade Energy" : "CEMIG + energia solar Andrade Energy";
+  const descricaoCobranca = pagaNaCemig ? "Somente conta da CEMIG" : faturaSomenteAndrade ? "Energia solar Andrade Energy" : "CEMIG + energia solar Andrade Energy";
   const economiaReal = Number(fatura.economia_real ?? fatura.economia ?? 0);
   const descontoContratado = Number(
     fatura.desconto_contratado_percentual ?? fatura.desconto_percentual ?? 0
@@ -292,8 +294,8 @@ export default function DetalheFatura() {
             <Text style={styles.summaryValue}>{formatarMoeda(valorUnificado)}</Text>
             <Text style={styles.payDueDate}>{cobrancaVencida ? "Venceu em" : "Vencimento"} {formatarDataBrasileira(fatura.vencimento)}</Text>
             <Text style={styles.summaryCaption}>{descricaoCobranca}</Text>
-            {podePagar && fatura.somente_conta_cemig ? <Text style={styles.payNote}>{fatura.cobranca_mensagem || "Esta conta é paga diretamente à CEMIG."}</Text> : null}
-            {podePagar && !fatura.somente_conta_cemig ? <View style={styles.payActions}>
+            {podePagar && pagaNaCemig ? <Text style={styles.payNote}>{fatura.cobranca_mensagem || "Use o Pix ou o código de barras da conta original da CEMIG."}</Text> : null}
+            {podePagar && !pagaNaCemig ? <View style={styles.payActions}>
               {fatura.codigo_pix ? <Button title="Copiar código Pix" onPress={() => void copiarPagamento(fatura.codigo_pix)} icon={<Ionicons name="qr-code-outline" size={20} color={Colors.surface} />} /> : null}
               {fatura.codigo_pix && fatura.pix_expira_em ? <Text style={styles.payNote}>Pix válido até {formatarDataBrasileira(fatura.pix_expira_em)}</Text> : null}
               {fatura.pdf_boleto_url ? <Button variant={fatura.codigo_pix ? "secondary" : "primary"} title="Abrir boleto" onPress={() => void abrirBoleto()} /> : null}
