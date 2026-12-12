@@ -142,6 +142,8 @@ export default function DetalheFatura() {
   );
   const { paga, vencida: cobrancaVencida } = invoiceDisplayStatus(fatura);
   const faturaSomenteAndrade = Boolean(fatura.fatura_somente_andrade);
+  // Sem parcela solar não há boleto nem Pix do Asaas: o pagamento é o da própria conta CEMIG.
+  const pagaNaCemig = !IS_GERADOR_APP && fatura.cobranca_status === "CEMIG";
   const tituloCobranca = faturaSomenteAndrade ? "Cobrança Andrade Energy" : "Total unificado";
   const descricaoCobranca = fatura.somente_conta_cemig ? "Somente conta da CEMIG" : faturaSomenteAndrade ? "Energia solar Andrade Energy" : "CEMIG + energia solar Andrade Energy";
   const economiaReal = Number(fatura.economia_real ?? fatura.economia ?? 0);
@@ -399,7 +401,8 @@ export default function DetalheFatura() {
             loading={documentoBaixando === `relatorio-calculo-${referenciaArquivo}.pdf`}
             onPress={() => void baixarRelatorioCalculo()}
           />
-          {!paga ? <>
+          {!paga && pagaNaCemig ? <Text style={styles.chargeWarningText}>{fatura.cobranca_mensagem ?? "Use o Pix ou o código de barras da conta original da CEMIG."}</Text> : null}
+          {!paga && !pagaNaCemig ? <>
           <DownloadButton
             available={Boolean(fatura.pdf_boleto_url)}
             label="Boleto da fatura"
