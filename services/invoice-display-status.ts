@@ -7,6 +7,8 @@ export function invoiceDisplayStatus(invoice: Invoice, hoje = new Intl.DateTimeF
   // Um registro auxiliar pendente não desfaz a baixa já confirmada da fatura.
   const paga = pagos.has(status) || Boolean(invoice.pago_em || invoice.data_pagamento)
     || Boolean(invoice.cobrancas?.some(c => pagos.has(normalizar(c.status)) || c.pago_em));
+  // Conta integralmente da Cemig quitada direto na concessionária (não é receita da usina).
+  if (status === "PAGA_CEMIG") return { paga: true, vencida: false, label: "Paga na Cemig", variant: "success" as const };
   if (paga) return { paga: true, vencida: false, label: "Paga", variant: "success" as const };
   if (["CANCELADA", "CANCELADO", "EXCLUIDA", "DELETED", "REFUNDED"].includes(status)) return { paga: false, vencida: false, label: "Cancelada", variant: "info" as const };
   if (status === "RASCUNHO") return { paga: false, vencida: false, label: "Rascunho", variant: "info" as const };
