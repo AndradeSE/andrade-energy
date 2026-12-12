@@ -28,9 +28,16 @@ const data = (v: unknown) =>
 const status: Record<string, string> = {
   TESTE: "Em teste",
   ATIVA: "Ativa",
-  INADIMPLENTE: "Pendente",
+  INADIMPLENTE: "Em atraso",
   SUSPENSA: "Suspensa",
+  CANCELADA: "Cancelada",
 };
+const statusCobranca: Record<string, string> = { PAGA: "Paga", VENCIDA: "Vencida", CANCELADA: "Cancelada" };
+function linkDePagamento(cobranca: any) {
+  if (!["PENDENTE", "VENCIDA"].includes(cobranca?.status)) return undefined;
+  const url = String(cobranca.invoice_url ?? cobranca.bank_slip_url ?? "");
+  return /^https:\/\//i.test(url) ? url : undefined;
+}
 const formasPagamento: Record<string, string> = {
   CREDIT_CARD: "Cartão",
   BOLETO: "Boleto",
@@ -87,6 +94,10 @@ export default function MinhaAssinatura() {
       setAbrindo(false);
     }
   }
+  async function abrirCobranca(url: string) {
+    try { await Linking.openURL(url); }
+    catch { Alert.alert("Cobrança", "Não foi possível abrir a página de pagamento. Tente novamente."); }
+  }
   async function confirmarPagamento() {
     if (!termos?.pronto || !aceitouTermos) return;
     try {
@@ -113,6 +124,8 @@ export default function MinhaAssinatura() {
   if (carregando) return <Loading />;
   const assinatura = painel?.assinatura;
   const plano = assinatura?.plano;
+  // O servidor recusa o checkout nesses dois casos.
+  const podeContratar = !["SUSPENSA", "CANCELADA"].includes(assinatura?.status);
   const planos = [...(painel?.planos ?? [])].sort(
     (a: any, b: any) => Number(a.valor_mensal ?? 0) - Number(b.valor_mensal ?? 0),
   );
@@ -178,6 +191,18 @@ export default function MinhaAssinatura() {
                 {status[assinatura.status] ?? assinatura.status}
               </Text>
             </View>
+            {["INADIMPLENTE", "SUSPENSA", "CANCELADA"].includes(assinatura.status) ? (
+              <View accessibilityRole="alert" style={styles.notice}>
+                <Ionicons name="alert-circle-outline" size={22} color={Colors.warning} />
+                <Text style={styles.noticeText}>
+                  {assinatura.status === "INADIMPLENTE"
+                    ? cobrancas.some(linkDePagamento)
+                      ? "Há uma cobrança em atraso. Toque em Pagar no histórico de cobranças, no fim desta tela."
+                      : "Há uma cobrança em atraso. Fale com a Andrade Energy para receber o link de pagamento."
+                    : `Sua assinatura está ${assinatura.status === "SUSPENSA" ? "suspensa" : "cancelada"}. Fale com a Andrade Energy para reativar.`}
+                </Text>
+              </View>
+            ) : null}
             <View style={styles.grid}>
               <Info
                 label="VALOR"
@@ -200,7 +225,7 @@ export default function MinhaAssinatura() {
                 detail="contratação"
               />
             </View>
-            <TouchableOpacity
+            {podeContratar ? <TouchableOpacity
               disabled={abrindo}
               onPress={() => void pagar(false)}
               style={styles.payment}
@@ -218,8 +243,8 @@ export default function MinhaAssinatura() {
                 </Text>
               </View>
               <Ionicons name="open-outline" size={20} color="#FFF" />
-            </TouchableOpacity>
-            {assinatura.ciclo === "ANUAL" ? (
+            </TouchableOpacity> : null}
+            {podeContratar && assinatura.ciclo === "ANUAL" ? (
               <TouchableOpacity
                 disabled={abrindo}
                 onPress={() => void pagar(true)}
@@ -290,11 +315,11 @@ export default function MinhaAssinatura() {
             <Text style={styles.section}>HISTÓRICO DE COBRANÇAS</Text>
             <View style={styles.card}>
               {cobrancas.length ? (
-                cobrancas.map((item: any) => (
+                cobrancas.map((item: any) => { const link = linkDePagamento(item); return (
                   <View key={item.id} style={styles.charge}>
                     <View>
                       <Text style={styles.chargeTitle}>
-                        {item.competencia ?? "Mensalidade"}
+                        {item.competencia ? String(item.competencia).replace(/^(\d{4})-(\d{2}).*$/, "$2/$1") : "Mensalidade"}
                       </Text>
                       <Text style={styles.muted}>
                         Vence em {data(item.vencimento)}
@@ -305,15 +330,14 @@ export default function MinhaAssinatura() {
                         {moeda(item.valor)}
                       </Text>
                       <Text style={styles.chargeStatus}>
-                        {item.status === "PAGA"
-                          ? "Paga"
-                          : item.status === "VENCIDA"
-                            ? "Vencida"
-                            : "Pendente"}
+                        {statusCobranca[item.status] ?? "Pendente"}
                       </Text>
+                      {link ? <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Pagar cobrança ${item.competencia ?? "da mensalidade"}`} onPress={() => void abrirCobranca(link)} style={styles.payCharge}>
+                        <Text style={styles.payChargeText}>Pagar</Text>
+                      </TouchableOpacity> : null}
                     </View>
                   </View>
-                ))
+                ); })
               ) : (
                 <Text style={styles.muted}>
                   Nenhuma cobrança registrada ainda.
@@ -508,6 +532,10 @@ const styles = StyleSheet.create({
   },
   chargeTitle: { color: Colors.text, fontWeight: "800" },
   chargeValue: { color: Colors.text, fontWeight: "900", textAlign: "right" },
+  notice: { flexDirection: "row", alignItems: "center", gap: Spacing.sm, padding: Spacing.md, marginTop: Spacing.md, borderWidth: 1, borderColor: Colors.warning, borderRadius: Radius.lg, backgroundColor: Colors.surface },
+  noticeText: { flex: 1, color: Colors.text, fontSize: Typography.caption, lineHeight: 20 },
+  payCharge: { minHeight: 44, marginTop: Spacing.xs, paddingHorizontal: Spacing.lg, alignItems: "center", justifyContent: "center", borderRadius: Radius.round, backgroundColor: Colors.primary },
+  payChargeText: { color: "#FFF", fontSize: Typography.caption, fontWeight: "800" },
   chargeStatus: {
     marginTop: 3,
     color: Colors.primary,
