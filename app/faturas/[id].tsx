@@ -149,6 +149,9 @@ export default function DetalheFatura() {
   const tituloCobranca = faturaSomenteAndrade ? "Cobrança Andrade Energy" : "Total unificado";
   const descricaoCobranca = pagaNaCemig ? "Somente conta da CEMIG" : faturaSomenteAndrade ? "Energia solar Andrade Energy" : "CEMIG + energia solar Andrade Energy";
   const economiaReal = Number(fatura.economia_real ?? fatura.economia ?? 0);
+  const descontoContratado = Number(
+    fatura.desconto_contratado_percentual ?? fatura.desconto_percentual ?? 0
+  );
   const descontoReal = Number(fatura.desconto_real_percentual ?? 0);
   const consumoKwh = Number(fatura.consumo_kwh ?? fatura.consumo ?? 0);
   const energiaInjetada = Number(fatura.energia_injetada ?? 0);
@@ -478,7 +481,8 @@ export default function DetalheFatura() {
           <ComparisonRow label={IS_GERADOR_APP ? faturaSomenteAndrade ? "Total do cliente nas duas faturas" : "Total cobrado do cliente neste mês" : faturaSomenteAndrade ? "Total do mês nas duas faturas" : "Você paga neste mês"} value={formatarMoeda(valorTotalDoMes)} emphasis />
           <ComparisonRow label={IS_GERADOR_APP ? "Economia real do cliente" : "Sua economia real"} value={formatarMoeda(economiaReal)} success />
           <View style={styles.discountPills}>
-            <View style={styles.discountPill}><Text style={styles.discountPillLabel}>Desconto</Text><Text style={styles.discountPillValue}>{descontoReal.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%</Text></View>
+            <View style={styles.discountPill}><Text style={styles.discountPillLabel}>Desconto contratado</Text><Text style={styles.discountPillValue}>{descontoContratado.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%</Text></View>
+            <View style={styles.discountPill}><Text style={styles.discountPillLabel}>Desconto final real</Text><Text style={styles.discountPillValue}>{descontoReal.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%</Text></View>
           </View>
         </Card>}
 
@@ -513,7 +517,7 @@ export default function DetalheFatura() {
 
         {valorTotalAbsorvido > 0 ? <Card><ValueRow label="Disponibilidade absorvida" value={formatarMoeda(valorAbsorvidoDisponibilidade)} /><Divider /><ValueRow label="Fio B absorvido" value={formatarMoeda(valorAbsorvidoFioB)} /></Card> : null}
 
-        {possuiCustosGD2 && !pagaNaCemig ? <View style={styles.gd2Notice}><Ionicons name="information-circle-outline" size={21} color="#8A5A00" /><View style={styles.gd2Copy}><Text style={styles.gd2Title}>Entenda o desconto na GD II</Text><Text style={styles.gd2Text}>Custos obrigatórios da rede e de disponibilidade continuam na conta da CEMIG. O desconto mostrado já considera esses custos.</Text></View></View> : null}
+        {possuiCustosGD2 && !pagaNaCemig ? <View style={styles.gd2Notice}><Ionicons name="information-circle-outline" size={21} color="#8A5A00" /><View style={styles.gd2Copy}><Text style={styles.gd2Title}>Entenda o desconto real na GD II</Text><Text style={styles.gd2Text}>Custos obrigatórios da rede e de disponibilidade continuam na conta da CEMIG. Por isso, o desconto final pode ser menor que o desconto contratado.</Text></View></View> : null}
 
         {IS_GERADOR_APP ? <>
         <Text style={styles.sectionTitle}>DADOS DA FATURA</Text>
