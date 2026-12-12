@@ -127,7 +127,7 @@ const styles = StyleSheet.create({
     width: "100%",
     marginBottom: 6,
     color: Colors.subtitle,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "700",
     textAlign: "center",
   },
@@ -150,7 +150,7 @@ const styles = StyleSheet.create({
   label: {
     marginTop: 7,
     color: Colors.subtitle,
-    fontSize: 10,
+    fontSize: 12,
     textTransform: "capitalize",
   },
   caption: {

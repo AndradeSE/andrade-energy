@@ -462,7 +462,7 @@ const styles = StyleSheet.create({
   headerCopy: { flex: 1, minWidth: 0, marginLeft: 2 },
   headerLabel: {
     color: "#86EFAC",
-    fontSize: 9,
+    fontSize: 12,
     fontWeight: "900",
     letterSpacing: 0.8,
   },
@@ -492,7 +492,7 @@ const styles = StyleSheet.create({
   environmentAction: {
     marginRight: 4,
     color: "#F6CC32",
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "900",
   },
   backdrop: {
@@ -554,10 +554,10 @@ const styles = StyleSheet.create({
   teamIcon: { width: 46, height: 46, alignItems: "center", justifyContent: "center", borderRadius: Radius.round, backgroundColor: Colors.primaryLight },
   teamCopy: { flex: 1, minWidth: 0 },
   teamTitle: { color: Colors.text, fontSize: Typography.caption, fontWeight: "900" },
-  teamText: { marginTop: 3, color: Colors.subtitle, fontSize: 11, lineHeight: 16 },
+  teamText: { marginTop: 3, color: Colors.subtitle, fontSize: 12, lineHeight: 16 },
   eyebrow: {
     color: Colors.primary,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "900",
     letterSpacing: 1.1,
   },
@@ -581,7 +581,7 @@ const styles = StyleSheet.create({
   metricLabel: {
     marginTop: 6,
     color: Colors.subtitle,
-    fontSize: 9,
+    fontSize: 12,
     fontWeight: "800",
   },
   metricValue: {
@@ -604,7 +604,7 @@ const styles = StyleSheet.create({
   },
   financeEyebrow: {
     color: "#A7F3D0",
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "900",
     letterSpacing: 1,
   },
@@ -630,7 +630,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: "rgba(255,255,255,.16)",
   },
-  financeFooterText: { color: "#D1FAE5", fontSize: 11, fontWeight: "700" },
+  financeFooterText: { color: "#D1FAE5", fontSize: 12, fontWeight: "700" },
   walletCard: {
     padding: Spacing.md,
     borderWidth: 1,
@@ -650,7 +650,7 @@ const styles = StyleSheet.create({
   walletCopy: { flex: 1, marginLeft: Spacing.sm },
   walletEyebrow: {
     color: Colors.primary,
-    fontSize: 9,
+    fontSize: 12,
     fontWeight: "900",
     letterSpacing: 0.8,
   },
@@ -660,7 +660,7 @@ const styles = StyleSheet.create({
     fontSize: 21,
     fontWeight: "900",
   },
-  walletCaption: { marginTop: 1, color: Colors.subtitle, fontSize: 10 },
+  walletCaption: { marginTop: 1, color: Colors.subtitle, fontSize: 12 },
   walletStatus: {
     flexDirection: "row",
     gap: Spacing.sm,
@@ -669,13 +669,13 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: Colors.border,
   },
-  pendingText: { color: "#9A6700", fontSize: 11, fontWeight: "800" },
-  overdueText: { color: Colors.danger, fontSize: 11, fontWeight: "800" },
+  pendingText: { color: "#9A6700", fontSize: 12, fontWeight: "800" },
+  overdueText: { color: Colors.danger, fontSize: 12, fontWeight: "800" },
   section: {
     marginTop: Spacing.xl,
     marginBottom: Spacing.sm,
     color: Colors.subtitle,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "900",
     letterSpacing: 1,
   },
@@ -713,9 +713,9 @@ const styles = StyleSheet.create({
     maxWidth: 90,
     marginTop: 3,
     color: "#F2F8F5",
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "700",
-    lineHeight: 14,
+    lineHeight: 16,
     textAlign: "center",
   },
 });

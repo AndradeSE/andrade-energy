@@ -288,7 +288,6 @@ export default function DashboardGestor() {
               ["sunny-outline", "Geração no mês", formatarEnergia(data.energiaGerada)],
               ["people-outline", "Clientes ativos", data.clientes],
               ["wallet-outline", "Receita prevista", formatarMoeda(data.receitaPrevista)],
-              ["battery-charging-outline", "Energia disponível", formatarEnergia(data.energiaDisponivel)],
             ] as const).map(([icon, label, value]) => (
               <View key={label} style={styles.overviewMetric}>
                 <Ionicons name={icon} size={20} color="#9BE8B2" />
@@ -353,14 +352,9 @@ export default function DashboardGestor() {
 
         <View style={styles.generationSummary}><IndicatorGradient radius={Radius.xl} />
           <View style={styles.generationSummaryTop}>
-            <View>
-              <Text style={styles.generationEyebrow}>GERAÇÃO DO MÊS</Text>
-              <Text style={styles.generationValue}>
-                {formatarEnergia(data.energiaGerada)}
-              </Text>
-              <Text style={styles.generationCaption}>
-                Energia produzida na competência atual
-              </Text>
+            <View style={{ flex: 1 }}>
+              <Text accessibilityRole="header" style={styles.generationTitle}>Ocupação da usina</Text>
+              <Text style={styles.generationCaption}>Quanto da produção já está distribuído entre as UCs</Text>
               {recebimentoProducaoAtivo ? <View style={styles.generationAutoBadge}>
                 <Ionicons name="checkmark-circle" size={15} color="#A7F3D0" />
                 <Text style={styles.generationAutoText}>Dados automáticos ativados</Text>
@@ -371,7 +365,6 @@ export default function DashboardGestor() {
             </View>
           </View>
           <View style={styles.generationFooter}>
-            <Text style={styles.generationOccupancyTitle}>Ocupação da usina</Text>
             {capacidade ? <>
               <Text style={styles.generationFooterText}>Base: produção média mensal de {formatarEnergia(mediaProducao)}</Text>
               <View
@@ -496,28 +489,17 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "flex-start",
   },
-  generationEyebrow: {
-    color: "#A7F3D0",
-    fontSize: 11,
-    fontWeight: "900",
-    letterSpacing: 1,
-  },
-  generationValue: {
-    marginTop: 5,
-    color: "#FFFFFF",
-    fontSize: 30,
-    fontWeight: "900",
-  },
+  generationTitle: { color: "#FFFFFF", fontSize: Typography.card, fontWeight: "900" },
   generationCaption: { marginTop: 3, color: "#CDEBDE", fontSize: 12 },
   generationAutoBadge: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 5, marginTop: Spacing.sm, paddingHorizontal: Spacing.sm, paddingVertical: 5, borderRadius: Radius.round, backgroundColor: "rgba(255,255,255,.12)" },
-  generationAutoText: { color: "#D1FAE5", fontSize: 11, fontWeight: "700" },
+  generationAutoText: { color: "#D1FAE5", fontSize: 12, fontWeight: "700" },
   generationActions: { flexDirection: "row", gap: Spacing.sm, marginTop: Spacing.lg },
   generationAction: { flex: 1, minWidth: 0, minHeight: 96, alignItems: "flex-start", justifyContent: "center", padding: Spacing.sm, borderRadius: Radius.md },
   generationActionPrimary: { backgroundColor: "#E5F8ED" },
   generationActionSecondary: { borderWidth: 1, borderColor: "rgba(255,255,255,.45)", backgroundColor: "rgba(255,255,255,.10)" },
   generationActionTitle: { marginTop: 5, color: "#0A513E", fontSize: 12, fontWeight: "900" },
   generationActionTitleSecondary: { color: "#FFFFFF" },
-  generationActionSubtitle: { marginTop: 2, color: "#305C4C", fontSize: 10 },
+  generationActionSubtitle: { marginTop: 2, color: "#305C4C", fontSize: 12 },
   generationActionSubtitleSecondary: { color: "#D1FAE5" },
   generationIcon: {
     width: 50,
@@ -540,7 +522,7 @@ const styles = StyleSheet.create({
   generationLegend: { flexDirection: "row", justifyContent: "space-between", gap: Spacing.sm },
   generationLegendItem: { flex: 1, gap: 4 },
   generationLegendRight: { alignItems: "flex-end" },
-  generationFooterText: { color: "#D1FAE5", fontSize: 11, fontWeight: "700" },
+  generationFooterText: { color: "#D1FAE5", fontSize: 12, fontWeight: "700" },
   walletSummary: {
     marginBottom: Spacing.xl,
     padding: Spacing.lg,
@@ -555,7 +537,7 @@ const styles = StyleSheet.create({
   },
   walletEyebrow: {
     color: "#86EFAC",
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "900",
     letterSpacing: 1,
   },
@@ -582,7 +564,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: "rgba(255,255,255,.16)",
   },
-  walletFooterText: { color: "#D1FAE5", fontSize: 11, fontWeight: "700" },
+  walletFooterText: { color: "#D1FAE5", fontSize: 12, fontWeight: "700" },
   overviewCard: {
     marginBottom: Spacing.lg,
     padding: Spacing.md,

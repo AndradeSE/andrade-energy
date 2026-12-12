@@ -34,6 +34,8 @@ import AssistantWakeWord from "../components/assistant/AssistantWakeWord";
 import { isAssistantEnabled as isPreviewEnvironment } from "../config/environment";
 import api from "../config/api";
 import { collaboratorRedirect } from "../services/collaborator-navigation";
+import { consumerEntry, generatorEntry } from "../services/entry-destination";
+import { selectionListKey } from "../services/selection-list";
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -73,6 +75,7 @@ function RootNavigator() {
     signOut,
     unidadeSelecionada,
     selecionarUnidade,
+    selecionarUsina,
     usinaSelecionada,
     atualizarUsuario,
   } = useAuth();
@@ -105,7 +108,13 @@ function RootNavigator() {
     }
   }, [session?.user?.id]);
   useEffect(() => {
-    if (!entryDestination || pathname !== entryDestination) return;
+    if (!entryDestination) return;
+    if (pathname !== entryDestination) {
+      // A área de abas pode devolver à escolha (usina removida, contrato
+      // pendente). Esse desvio não pode prender a pessoa na abertura.
+      const timer = setTimeout(() => setEntryScreenReady(true), 1500);
+      return () => clearTimeout(timer);
+    }
     let secondFrame = 0;
     const firstFrame = requestAnimationFrame(() => {
       secondFrame = requestAnimationFrame(() => setEntryScreenReady(true));
@@ -121,10 +130,16 @@ function RootNavigator() {
     const userId = String(session.user.id);
     if (entradaGerador.current === userId) return;
     entradaGerador.current = userId;
-    const comercial = String(session.user.papel_empresa ?? "") === "COLABORADOR_COMERCIAL";
-    const destination = comercial ? "/admin/comercial" : session.user.perfil === "ADMIN" ? "/admin/escolher-area" : "/selecionar-unidade";
-    setEntryDestination(destination);
-    router.replace(destination as any);
+    // Abre na última usina usada; a troca fica no topo da tela.
+    const entrada = generatorEntry({
+      comercial: String(session.user.papel_empresa ?? "") === "COLABORADOR_COMERCIAL",
+      podeEscolherArea: session.user.perfil === "ADMIN",
+      salva: usinaSelecionada,
+      usinas: activeQueryClient.getQueryData<any[]>(selectionListKey(true, session.user.id, session.user.empresa_id)),
+    });
+    const abrir = (rota: string) => { setEntryDestination(rota); router.replace(rota as any); };
+    if (!entrada.usina) { abrir(entrada.rota); return; }
+    void selecionarUsina(entrada.usina).then(() => abrir(entrada.rota)).catch(() => abrir("/selecionar-unidade"));
   }, [isLoading, isUnlocked, readyUserId, startupComplete, session?.user?.id]);
   const initialSelectionRef = useRef({ unidadeSelecionada, usinaSelecionada });
   initialSelectionRef.current = { unidadeSelecionada, usinaSelecionada };
@@ -140,9 +155,13 @@ function RootNavigator() {
     const userId = String(session.user.id);
     if (entradaConsumidor.current === userId) return;
     entradaConsumidor.current = userId;
-    setEntryDestination("/selecionar-unidade");
-    // A UC salva serve ao cache, mas não substitui a escolha a cada abertura.
-    if (pathname !== "/selecionar-unidade") router.replace("/selecionar-unidade");
+    // Abre na última UC usada (ou na única); a troca fica no topo da tela.
+    const entrada = consumerEntry({
+      salva: unidadeSelecionada,
+      unidades: activeQueryClient.getQueryData<any[]>(selectionListKey(false, session.user.id, session.user.empresa_id)),
+    });
+    const abrir = (rota: string) => { setEntryDestination(rota); if (pathname !== rota) router.replace(rota as any); };
+    void selecionarUnidade((entrada.unidade ?? null) as any).then(() => abrir(entrada.rota)).catch(() => abrir("/selecionar-unidade"));
   }, [isLoading, isUnlocked, readyUserId, startupComplete, session?.user?.id]);
   useEffect(() => {
     const currentUser = session?.user;
@@ -156,7 +175,6 @@ function RootNavigator() {
       if (!active) return;
       if (JSON.stringify([currentUser.empresa_id, currentUser.papel_empresa, currentUser.permissoes]) !== JSON.stringify([fresh.empresa_id, fresh.papel_empresa, fresh.permissoes])) activeQueryClient.clear();
       await atualizarUsuario(fresh);
-      if (!IS_GERADOR_APP) await selecionarUnidade(null);
       await preloadNavigationData(activeQueryClient, IS_GERADOR_APP, fresh, selection.unidadeSelecionada, selection.usinaSelecionada, 30000);
       if (active) setReadyUserId(String(fresh.id));
     }).catch(() => { if (active) setSessionError(true); });
@@ -183,6 +201,16 @@ function RootNavigator() {
     return () => { active = false; };
   }, [activeQueryClient, isLoading, readyUserId, session?.user?.id, selectionScope, readySelectionScope]);
   const alertaSessaoAberto = useRef(false);
+  const avisoPendente = useRef<string | null>(null);
+  const entradaConcluida = useRef(false);
+  useEffect(() => {
+    entradaConcluida.current = entryScreenReady;
+    if (!session?.user?.id) { avisoPendente.current = null; return; }
+    if (!entryScreenReady || !avisoPendente.current || pathname.startsWith("/selecionar-") || pathname === "/admin/escolher-area") return;
+    const url = avisoPendente.current;
+    avisoPendente.current = null;
+    router.push(url as any);
+  }, [entryScreenReady, pathname, session?.user?.id]);
 
   useEffect(() => {
     if (!session?.user?.id) return undefined;
@@ -198,7 +226,10 @@ function RootNavigator() {
       if (!ativo) return;
       const url = notificationRoute(evento.notification.request.content.data?.url, evento.notification.request.content.data?.tipo);
       if (typeof url === "string" && url.startsWith("/") && !url.startsWith("//")) {
-        router.push(url as any);
+        // Na abertura do app, o aviso espera a entrada terminar para não ser
+        // substituído pela tela inicial.
+        if (entradaConcluida.current) router.push(url as any);
+        else avisoPendente.current = url;
         void Notifications.clearLastNotificationResponseAsync().catch(() => undefined);
       }
     };

@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Alert, RefreshControl, StyleSheet, Text, View } from "react-native";
 import { TouchableOpacity } from "../../components/assistant/AssistantNativeControls";
 
-import { AppHeader, Button, Card, Divider, ElasticScrollView as ScrollView, EmptyState, Loading, Screen } from "../../components/ui";
+import { Badge, AppHeader, Button, Card, Divider, ElasticScrollView as ScrollView, EmptyState, Loading, Screen } from "../../components/ui";
 import { registrarBaixaFatura } from "../../services/faturas.service";
 import { IS_GERADOR_APP } from "../../config/appVariant";
 import { buscarFatura, confirmarFaturaRascunho, excluirFatura, formatarDataBrasileira, gerarCobrancaAsaas, obterRelatorioCalculoFatura, regenerarDocumentosFatura } from "../../services/faturas.service";
@@ -140,7 +140,9 @@ export default function DetalheFatura() {
   const valorUnificado = Number(
     fatura.valor_total_unificado ?? fatura.valor_total ?? 0
   );
-  const { paga, vencida: cobrancaVencida } = invoiceDisplayStatus(fatura);
+  const situacao = invoiceDisplayStatus(fatura);
+  const { paga, vencida: cobrancaVencida } = situacao;
+  const podePagar = situacao.label === "Em aberto" || situacao.label === "Vencida";
   const faturaSomenteAndrade = Boolean(fatura.fatura_somente_andrade);
   const tituloCobranca = faturaSomenteAndrade ? "Cobrança Andrade Energy" : "Total unificado";
   const descricaoCobranca = faturaSomenteAndrade ? "Energia solar Andrade Energy" : "CEMIG + energia solar Andrade Energy";
@@ -278,8 +280,28 @@ export default function DetalheFatura() {
       >
         <View style={styles.heading}>
           <Text style={styles.title}>Fatura {fatura.referencia}</Text>
-          <Text style={styles.headingDueDate}>Vencimento {formatarDataBrasileira(fatura.vencimento)}</Text>
+          {IS_GERADOR_APP ? <Text style={styles.headingDueDate}>Vencimento {formatarDataBrasileira(fatura.vencimento)}</Text> : null}
         </View>
+
+        {!IS_GERADOR_APP ? (
+          <Card style={styles.summaryCard}>
+            <View style={styles.payHeader}>
+              <Text style={styles.summaryEyebrow}>{paga ? "VALOR DA FATURA" : "VALOR A PAGAR"}</Text>
+              <Badge label={situacao.label} variant={situacao.variant} />
+            </View>
+            <Text style={styles.summaryValue}>{formatarMoeda(valorUnificado)}</Text>
+            <Text style={styles.payDueDate}>{cobrancaVencida ? "Venceu em" : "Vencimento"} {formatarDataBrasileira(fatura.vencimento)}</Text>
+            <Text style={styles.summaryCaption}>{descricaoCobranca}</Text>
+            {podePagar && fatura.somente_conta_cemig ? <Text style={styles.payNote}>{fatura.cobranca_mensagem || "Esta conta é paga diretamente à CEMIG."}</Text> : null}
+            {podePagar && !fatura.somente_conta_cemig ? <View style={styles.payActions}>
+              {fatura.codigo_pix ? <Button title="Copiar código Pix" onPress={() => void copiarPagamento(fatura.codigo_pix)} icon={<Ionicons name="qr-code-outline" size={20} color={Colors.surface} />} /> : null}
+              {fatura.codigo_pix && fatura.pix_expira_em ? <Text style={styles.payNote}>Pix válido até {formatarDataBrasileira(fatura.pix_expira_em)}</Text> : null}
+              {fatura.pdf_boleto_url ? <Button variant={fatura.codigo_pix ? "secondary" : "primary"} title="Abrir boleto" onPress={() => void abrirBoleto()} /> : null}
+              {!fatura.codigo_pix && !fatura.pdf_boleto_url ? <Text style={styles.payNote}>Os dados de pagamento ainda estão sendo preparados. Puxe a tela para baixo para atualizar.</Text> : null}
+              {cobrancaVencida && (fatura.codigo_pix || fatura.pdf_boleto_url) ? <Text style={styles.payNote}>Juros e multa, quando houver, aparecem no seu banco antes da confirmação e não estão no valor acima.</Text> : null}
+            </View> : null}
+          </Card>
+        ) : null}
 
         <Card style={styles.customerCard}>
           <View style={styles.customerCardIcon}><Ionicons name="person-outline" size={20} color={Colors.primary} /></View>
@@ -395,7 +417,7 @@ export default function DetalheFatura() {
             loading={documentoBaixando === `relatorio-calculo-${referenciaArquivo}.pdf`}
             onPress={() => void baixarRelatorioCalculo()}
           />
-          {!paga ? <>
+          {IS_GERADOR_APP && !paga ? <>
           <DownloadButton
             available={Boolean(fatura.pdf_boleto_url)}
             label="Boleto da fatura"
@@ -425,10 +447,12 @@ export default function DetalheFatura() {
         </View>
 
         <Card style={styles.summaryCard}>
-          <Text style={styles.summaryEyebrow}>{cobrancaVencida ? "VALOR ORIGINAL DA FATURA" : IS_GERADOR_APP ? "VALOR DA COBRANÇA AO CLIENTE" : "VALOR TOTAL A PAGAR"}</Text>
+          {IS_GERADOR_APP ? <>
+          <Text style={styles.summaryEyebrow}>{cobrancaVencida ? "VALOR ORIGINAL DA FATURA" : "VALOR DA COBRANÇA AO CLIENTE"}</Text>
           <Text style={styles.summaryValue}>{formatarMoeda(valorUnificado)}</Text>
           <Text style={styles.summaryCaption}>{descricaoCobranca}</Text>
           {cobrancaVencida ? <Text style={styles.summaryCaption}>Use o mesmo boleto enquanto estiver disponível para pagamento. Os juros e a multa registrados no Asaas serão apresentados pelo banco antes da confirmação. O valor acima não inclui esses acréscimos.</Text> : null}
+          </> : null}
           <View style={styles.noBenefitHighlight}>
             <Text style={styles.noBenefitLabel}>SEM O BENEFÍCIO ANDRADE ENERGY</Text>
             <Text style={styles.noBenefitValue}>{formatarMoeda(valorSemAndrade)}</Text>
@@ -479,6 +503,7 @@ export default function DetalheFatura() {
 
         {possuiCustosGD2 ? <View style={styles.gd2Notice}><Ionicons name="information-circle-outline" size={21} color="#8A5A00" /><View style={styles.gd2Copy}><Text style={styles.gd2Title}>Entenda o desconto real na GD II</Text><Text style={styles.gd2Text}>Custos obrigatórios da rede e de disponibilidade continuam na conta da CEMIG. Por isso, o desconto final pode ser menor que o desconto contratado.</Text></View></View> : null}
 
+        {IS_GERADOR_APP ? <>
         <Text style={styles.sectionTitle}>DADOS DA FATURA</Text>
         <Card>
           <DataRow icon="cash-outline" label="Valor" value={formatarMoeda(valorUnificado)} />
@@ -487,6 +512,7 @@ export default function DetalheFatura() {
           <Divider />
           <DataRow icon="calendar-number-outline" label="Vencimento" value={formatarDataBrasileira(fatura.vencimento)} />
         </Card>
+        </> : null}
         {IS_GERADOR_APP ? (
           <TouchableOpacity
             accessibilityLabel="Excluir fatura"
@@ -586,6 +612,10 @@ function DownloadButton({
 }
 
 const styles = StyleSheet.create({
+  payHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: Spacing.sm },
+  payDueDate: { marginTop: Spacing.xs, color: Colors.text, fontSize: Typography.body, fontWeight: "800" },
+  payActions: { gap: Spacing.sm, marginTop: Spacing.md },
+  payNote: { marginTop: Spacing.xs, color: Colors.subtitle, fontSize: Typography.small, lineHeight: 18 },
   content: {
     padding: Spacing.lg,
     paddingBottom: Spacing.xxl * 3,
@@ -629,9 +659,9 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.primaryLight,
   },
   customerCardCopy: { flex: 1, marginLeft: Spacing.sm },
-  customerCardLabel: { color: Colors.subtitle, fontSize: 9, fontWeight: "900", letterSpacing: 0.6 },
+  customerCardLabel: { color: Colors.subtitle, fontSize: 12, fontWeight: "900", letterSpacing: 0.6 },
   customerCardName: { marginTop: 3, color: Colors.text, fontSize: Typography.small, fontWeight: "900" },
-  customerCardText: { marginTop: 3, color: Colors.subtitle, fontSize: 10, lineHeight: 15 },
+  customerCardText: { marginTop: 3, color: Colors.subtitle, fontSize: 12, lineHeight: 16 },
   customerCardUnit: { width: 82, alignItems: "flex-end", marginLeft: Spacing.sm },
   customerCardUnitValue: { marginTop: 3, color: Colors.primaryDark, fontSize: Typography.small, fontWeight: "900", textAlign: "right" },
   summaryCard: {
@@ -644,7 +674,7 @@ const styles = StyleSheet.create({
   },
   summaryEyebrow: {
     color: Colors.primaryDark,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "900",
     letterSpacing: 0.8,
   },
@@ -713,7 +743,7 @@ const styles = StyleSheet.create({
   },
   discountPillLabel: {
     color: Colors.subtitle,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "700",
   },
   discountPillValue: {
@@ -764,7 +794,7 @@ const styles = StyleSheet.create({
   },
   noBenefitLabel: {
     color: Colors.subtitle,
-    fontSize: 9,
+    fontSize: 12,
     fontWeight: "900",
     letterSpacing: 0.5,
   },
@@ -814,9 +844,9 @@ const styles = StyleSheet.create({
     marginTop: 6,
     minHeight: 28,
     color: Colors.subtitle,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "700",
-    lineHeight: 14,
+    lineHeight: 16,
     textAlign: "center",
   },
   energyMetricValue: {
@@ -834,7 +864,7 @@ const styles = StyleSheet.create({
   energyStatementFootnote: {
     marginTop: Spacing.sm,
     color: Colors.subtitle,
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 16,
   },
   gd2Notice: {
@@ -991,7 +1021,7 @@ const styles = StyleSheet.create({
   },
   realDiscountLabel: {
     color: Colors.primaryDark,
-    fontSize: 9,
+    fontSize: 12,
     fontWeight: "800",
     letterSpacing: 0.7,
   },
@@ -1059,7 +1089,7 @@ const styles = StyleSheet.create({
   copyText: {
     marginTop: 2,
     color: Colors.text,
-    fontSize: 9,
+    fontSize: 12,
     fontWeight: "700",
   },
   downloadIcon: {

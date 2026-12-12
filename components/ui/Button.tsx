@@ -8,6 +8,8 @@ type Props = TouchableOpacityProps & {
   title: string;
   icon?: ReactNode;
   solidDisabled?: boolean;
+  /** Uma ação principal por tela; as demais usam secondary ou danger. */
+  variant?: "primary" | "secondary" | "danger";
 };
 
 export default function Button({
@@ -16,8 +18,11 @@ export default function Button({
   style,
   disabled,
   solidDisabled = false,
+  variant = "primary",
   ...rest
 }: Props) {
+  const base = [styles.button, variant === "secondary" && styles.secondary, variant === "danger" && styles.danger];
+  const texto = [styles.text, variant === "secondary" && styles.textSecondary, variant === "danger" && styles.textDanger];
   if (solidDisabled) {
     return (
       <Pressable
@@ -25,23 +30,24 @@ export default function Button({
         {...rest}
         disabled={disabled}
         accessibilityState={{ ...rest.accessibilityState, disabled: Boolean(disabled) }}
-        style={[styles.button, disabled && styles.disabledSolid, style]}
+        style={[...base, disabled && (variant === "primary" ? styles.disabledSolid : styles.disabled), style]}
       >
         {icon}
-        <Text style={styles.text}>{title}</Text>
+        <Text style={texto}>{title}</Text>
       </Pressable>
     );
   }
   return (
     <TouchableOpacity
+      accessibilityRole="button"
       activeOpacity={0.9}
       disabled={disabled}
-      style={[styles.button, disabled && (solidDisabled ? styles.disabledSolid : styles.disabled), style]}
+      style={[...base, disabled && styles.disabled, style]}
       {...rest}
     >
       {icon}
 
-      <Text style={styles.text}>
+      <Text style={texto}>
         {title}
       </Text>
     </TouchableOpacity>
@@ -50,21 +56,28 @@ export default function Button({
 
 const styles = StyleSheet.create({
   button: {
-    height: 56,
+    minHeight: 56,
     backgroundColor: Colors.primary,
     borderRadius: Radius.lg,
     justifyContent: "center",
     alignItems: "center",
     flexDirection: "row",
     paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.xs,
   },
+  secondary: { minHeight: 50, borderWidth: 1.5, borderColor: Colors.primary, backgroundColor: Colors.surface },
+  danger: { minHeight: 48, backgroundColor: "transparent" },
   disabled: { opacity: 0.42 },
   disabledSolid: { backgroundColor: '#8CC2A6' },
 
   text: {
+    flexShrink: 1,
     color: "#FFF",
     fontSize: Typography.body,
     fontWeight: "700",
     marginLeft: 8,
+    textAlign: "center",
   },
+  textSecondary: { color: Colors.primary },
+  textDanger: { color: Colors.danger, fontSize: Typography.caption },
 });

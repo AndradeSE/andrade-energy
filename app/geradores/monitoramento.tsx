@@ -469,7 +469,7 @@ const styles = StyleSheet.create({
   },
   headerEyebrow: {
     color: "#A7F3D0",
-    fontSize: 9,
+    fontSize: 12,
     fontWeight: "900",
     letterSpacing: 1,
   },
@@ -492,7 +492,7 @@ const styles = StyleSheet.create({
   headerStatLabel: {
     marginTop: 1,
     color: "#CDEBDE",
-    fontSize: 10,
+    fontSize: 12,
     textAlign: "center",
   },
   backdrop: {
@@ -566,12 +566,12 @@ const styles = StyleSheet.create({
   avatarText: { color: "#FFF", fontSize: 18, fontWeight: "900" },
   cardCopy: { flex: 1, minWidth: 0, marginLeft: Spacing.sm },
   name: { color: Colors.text, fontSize: 15, fontWeight: "900" },
-  email: { marginTop: 2, color: Colors.subtitle, fontSize: 11 },
+  email: { marginTop: 2, color: Colors.subtitle, fontSize: 12 },
   badge: {
     paddingHorizontal: 8,
     paddingVertical: 5,
     borderRadius: Radius.round,
-    fontSize: 9,
+    fontSize: 12,
     fontWeight: "900",
     overflow: "hidden",
   },
@@ -588,10 +588,10 @@ const styles = StyleSheet.create({
     borderTopColor: Colors.border,
   },
   daysValue: { color: Colors.text, fontSize: 29, fontWeight: "900" },
-  daysLabel: { color: Colors.subtitle, fontSize: 10 },
+  daysLabel: { color: Colors.subtitle, fontSize: 12 },
   daysRight: { alignItems: "flex-end" },
   plan: { color: Colors.primary, fontSize: 13, fontWeight: "900" },
-  cycle: { marginTop: 2, color: Colors.subtitle, fontSize: 10 },
+  cycle: { marginTop: 2, color: Colors.subtitle, fontSize: 12 },
   progressTrack: {
     height: 7,
     overflow: "hidden",
@@ -618,7 +618,7 @@ const styles = StyleSheet.create({
   },
   footerLabel: {
     color: Colors.subtitle,
-    fontSize: 8,
+    fontSize: 12,
     fontWeight: "900",
     letterSpacing: 0.6,
   },
@@ -634,7 +634,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: Spacing.sm,
   },
-  manageText: { color: Colors.primary, fontSize: 11, fontWeight: "900" },
+  manageText: { color: Colors.primary, fontSize: 12, fontWeight: "900" },
   detailBackdrop: {
     flex: 1,
     justifyContent: "flex-end",
@@ -681,7 +681,7 @@ const styles = StyleSheet.create({
   detailMetricLabel: {
     marginTop: 7,
     color: Colors.subtitle,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "700",
   },
   detailMetricValue: {

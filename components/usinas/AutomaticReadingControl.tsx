@@ -256,7 +256,7 @@ export default function AutomaticReadingControl({ usinaId }: { usinaId: string }
           </View>
           <Text style={styles.scope}>Todas as UCs rurais habilitadas desta usina · neste aparelho</Text>
           <View style={styles.actionArea}>
-            <Button title={configurando ? "Salvando…" : envioAtivo === true ? "Desativar envio automático" : "Ativar envio automático"} disabled={configurando} onPress={() => { if (envioAtivo === true) { void configurarEnvioAutomatico(false); return; } Alert.alert("Ativar envio automático?", "As leituras elegíveis serão enviadas em segundo plano. Se a Cemig pedir verificação, você receberá um aviso para resolver o CAPTCHA e entrar no portal. O app retomará o envio na mesma sessão.", [{ text: "Cancelar", style: "cancel" }, { text: "Ativar", onPress: () => void configurarEnvioAutomatico(true) }]); }} />
+            <Button title={configurando ? "Salvando…" : envioAtivo === true ? "Desativar envio automático" : "Ativar envio automático"} disabled={configurando} onPress={() => { if (envioAtivo === true) { void configurarEnvioAutomatico(false); return; } Alert.alert("Ativar envio automático?", "As leituras elegíveis serão enviadas em segundo plano. Se a Cemig pedir verificação, você receberá um aviso para confirmar e entrar no portal. O app retomará o envio na mesma sessão.", [{ text: "Cancelar", style: "cancel" }, { text: "Ativar", onPress: () => void configurarEnvioAutomatico(true) }]); }} />
           </View>
           <View style={styles.actions}>
             <Button title="Autorizar e enviar" disabled={enviando} onPress={() => { setEscolhendo(!escolhendo); void filaAutorizada.refetch(); }} />

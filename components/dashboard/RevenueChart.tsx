@@ -56,11 +56,9 @@ export default function RevenueChart({ previsto, recebido, competencia, desempen
         {percentual > 0 ? <View style={[styles.glow, { left: `${Math.max(0, percentual - 1)}%` }]} /> : null}
       </View>
       <View style={styles.legend}>
-        <View style={styles.legendItem}><View style={[styles.dot, styles.receivedDot]} /><View><Text style={styles.legendLabel}>Realizado</Text><Text style={styles.legendValue}>{formatarMoeda(recebidoSeguro)}</Text></View></View>
-        <View style={styles.divider} />
         <View style={styles.legendItem}><View style={[styles.dot, styles.pendingDot]} /><View><Text style={styles.legendLabel}>A receber</Text><Text style={styles.legendValue}>{formatarMoeda(pendente)}</Text></View></View>
       </View>
-      <View style={styles.goal}><Ionicons name="flag-outline" size={15} color="#B9D8CC" /><Text style={styles.goalText}>Faturamento da competência: <Text style={styles.goalStrong}>{formatarMoeda(previstoSeguro)}</Text></Text></View>
+      {mes || Math.abs(previstoSeguro - Number(previsto || 0)) >= 0.01 ? <View style={styles.goal}><Ionicons name="flag-outline" size={15} color="#B9D8CC" /><Text style={styles.goalText}>Faturamento da competência: <Text style={styles.goalStrong}>{formatarMoeda(previstoSeguro)}</Text></Text></View> : null}
     </View>
   );
 }
@@ -68,7 +66,7 @@ export default function RevenueChart({ previsto, recebido, competencia, desempen
 const styles = StyleSheet.create({
   card: { marginBottom: Spacing.xl, overflow: "hidden", padding: Spacing.lg, borderRadius: Radius.xl, backgroundColor: "#063E31", ...Shadows.card },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  eyebrow: { color: "#86EFAC", fontSize: 9, fontWeight: "900", letterSpacing: 1.1 },
+  eyebrow: { color: "#86EFAC", fontSize: 12, fontWeight: "900", letterSpacing: 1.1 },
   title: { marginTop: 4, color: "#FFFFFF", fontSize: Typography.card, fontWeight: "900" },
   icon: { width: 42, height: 42, alignItems: "center", justifyContent: "center", borderRadius: Radius.round, backgroundColor: "rgba(255,255,255,.11)" },
   monthOptions: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: Spacing.sm },
@@ -84,11 +82,9 @@ const styles = StyleSheet.create({
   glow: { position: "absolute", top: 2, width: 8, height: 8, borderRadius: 4, backgroundColor: "#F6CC32" },
   legend: { flexDirection: "row", marginTop: Spacing.lg, paddingVertical: Spacing.md, borderTopWidth: 1, borderBottomWidth: 1, borderColor: "rgba(255,255,255,.12)" },
   legendItem: { flex: 1, flexDirection: "row", alignItems: "center", gap: Spacing.sm },
-  divider: { width: 1, marginHorizontal: Spacing.sm, backgroundColor: "rgba(255,255,255,.12)" },
   dot: { width: 10, height: 10, borderRadius: 5 },
-  receivedDot: { backgroundColor: "#22C875" },
   pendingDot: { backgroundColor: "#F6CC32" },
-  legendLabel: { color: "#A7CABE", fontSize: 10 },
+  legendLabel: { color: "#A7CABE", fontSize: 12 },
   legendValue: { marginTop: 2, color: "#FFFFFF", fontSize: Typography.caption, fontWeight: "800" },
   goal: { marginTop: Spacing.md, flexDirection: "row", alignItems: "center", gap: Spacing.xs },
   goalText: { color: "#B9D8CC", fontSize: Typography.small },

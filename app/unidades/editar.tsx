@@ -512,7 +512,7 @@ const styles = StyleSheet.create({
   unitChipText: { color: Colors.primaryDark, fontSize: Typography.caption, fontWeight: "800" },
   subtitle: { marginTop: Spacing.xs, marginBottom: Spacing.lg, color: Colors.subtitle },
   sectionHeading: { marginBottom: Spacing.sm },
-  sectionEyebrow: { marginBottom: 3, color: Colors.subtitle, fontSize: 10, fontWeight: "800", letterSpacing: 0.8 },
+  sectionEyebrow: { marginBottom: 3, color: Colors.subtitle, fontSize: 12, fontWeight: "800", letterSpacing: 0.8 },
   label: { marginBottom: Spacing.xs, color: Colors.text, fontWeight: "700" },
   hint: { marginTop: -Spacing.sm, marginBottom: Spacing.md, color: Colors.subtitle, fontSize: Typography.small, lineHeight: 18 },
   warning: { marginTop: -Spacing.sm, marginBottom: Spacing.md, padding: Spacing.sm, borderRadius: Radius.md, color: "#92400E", fontSize: Typography.small, lineHeight: 18, backgroundColor: "#FEF3C7" },

@@ -602,7 +602,7 @@ const styles = StyleSheet.create({
   headingText: { flex: 1, marginHorizontal: Spacing.sm },
   eyebrow: {
     color: Colors.primary,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "800",
     letterSpacing: 1,
   },
@@ -635,7 +635,7 @@ const styles = StyleSheet.create({
   infoWide: { width: "100%" },
   infoIcon: { width: 25, alignItems: "center" },
   infoText: { flex: 1, marginLeft: 3 },
-  infoLabel: { color: Colors.subtitle, fontSize: 10 },
+  infoLabel: { color: Colors.subtitle, fontSize: 12 },
   infoValue: {
     marginTop: 1,
     color: Colors.text,
@@ -650,7 +650,7 @@ const styles = StyleSheet.create({
     gap: 3,
     marginTop: 2,
   },
-  expandLabel: { color: Colors.primary, fontSize: 10, fontWeight: "700" },
+  expandLabel: { color: Colors.primary, fontSize: 12, fontWeight: "700" },
   actions: { flexDirection: "row", gap: Spacing.sm, marginBottom: Spacing.lg },
   action: { flex: 1 },
   whatsapp: { backgroundColor: Colors.success },
@@ -658,11 +658,11 @@ const styles = StyleSheet.create({
   unitInvitePrimary: { minHeight: 46, borderTopWidth: 0, backgroundColor: Colors.primary },
   unitInviteText: { color: Colors.primary, fontSize: Typography.small, fontWeight: "800" },
   unitInviteTextPrimary: { color: Colors.surface, fontSize: Typography.small },
-  unitAccessHint: { marginTop: 2, color: Colors.subtitle, fontSize: 10, lineHeight: 14, textAlign: "center" },
+  unitAccessHint: { marginTop: 2, color: Colors.subtitle, fontSize: 12, lineHeight: 16, textAlign: "center" },
   contractStatus: { alignSelf: "flex-start", marginTop: Spacing.sm, paddingHorizontal: 8, paddingVertical: 4, borderRadius: Radius.round, backgroundColor: "#FEF3C7" },
   contractStatusSigned: { backgroundColor: "#DCFCE7" },
   contractStatusCanceled: { backgroundColor: "#FEE2E2" },
-  contractStatusText: { color: "#92400E", fontSize: 10, fontWeight: "800" },
+  contractStatusText: { color: "#92400E", fontSize: 12, fontWeight: "800" },
   contractStatusTextSigned: { color: "#166534" },
   contractStatusTextCanceled: { color: "#991B1B" },
   backToOverview: {
@@ -705,7 +705,7 @@ const styles = StyleSheet.create({
     fontSize: Typography.caption,
     fontWeight: "900",
   },
-  quickDetail: { marginTop: 3, color: Colors.subtitle, fontSize: 11 },
+  quickDetail: { marginTop: 3, color: Colors.subtitle, fontSize: 12 },
   reviewCard: { padding: Spacing.md },
   reviewHeader: {
     flexDirection: "row",
@@ -792,7 +792,7 @@ const styles = StyleSheet.create({
   unitActionHint: {
     marginBottom: Spacing.md,
     color: Colors.subtitle,
-    fontSize: 11,
+    fontSize: 12,
   },
   unitCard: {
     overflow: "hidden",
@@ -827,7 +827,7 @@ const styles = StyleSheet.create({
   },
   unitLabel: {
     color: Colors.primary,
-    fontSize: 9,
+    fontSize: 12,
     fontWeight: "800",
     letterSpacing: 0.8,
   },
@@ -840,7 +840,7 @@ const styles = StyleSheet.create({
   unitOfficialNumber: {
     marginTop: 2,
     color: Colors.subtitle,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "600",
   },
   unitMeta: {
@@ -860,9 +860,9 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.success,
   },
   statusDotInactive: { backgroundColor: Colors.danger },
-  statusText: { color: Colors.success, fontSize: 10, fontWeight: "800" },
+  statusText: { color: Colors.success, fontSize: 12, fontWeight: "800" },
   statusTextInactive: { color: Colors.danger },
-  unitSeparator: { marginHorizontal: 7, color: Colors.border, fontSize: 10 },
+  unitSeparator: { marginHorizontal: 7, color: Colors.border, fontSize: 12 },
   unitDetail: { flex: 1, color: Colors.subtitle, fontSize: Typography.small },
   summaryLabel: { color: Colors.subtitle },
   summaryValue: {
@@ -889,7 +889,7 @@ const styles = StyleSheet.create({
   consumptionValue: {
     marginBottom: 4,
     color: Colors.primaryDark,
-    fontSize: 9,
+    fontSize: 12,
     fontWeight: "800",
   },
   consumptionTrack: {
@@ -906,7 +906,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.sm,
     backgroundColor: Colors.primary,
   },
-  consumptionLabel: { marginTop: 5, color: Colors.subtitle, fontSize: 9 },
+  consumptionLabel: { marginTop: 5, color: Colors.subtitle, fontSize: 12 },
   invoice: { flexDirection: "row", alignItems: "center" },
   invoiceIcon: {
     width: 44,

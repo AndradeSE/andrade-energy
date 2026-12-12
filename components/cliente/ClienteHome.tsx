@@ -396,7 +396,7 @@ const styles = StyleSheet.create({
   overviewCopy: { flex: 1, paddingRight: Spacing.sm },
   overviewEyebrow: {
     color: "#86EFAC",
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "900",
     letterSpacing: 1,
   },
@@ -419,8 +419,8 @@ const styles = StyleSheet.create({
     gap: 5,
     marginTop: Spacing.md,
   },
-  monthSavingText: { color: "#A7F3D0", fontSize: 11, fontWeight: "800" },
-  requiredEmailCard: { minHeight: 78, flexDirection: "row", alignItems: "center", marginBottom: Spacing.md, padding: Spacing.md, borderWidth: 1, borderColor: "#F3C66B", borderRadius: Radius.lg, backgroundColor: "#FFF8E8" }, requiredEmailIcon: { width: 42, height: 42, alignItems: "center", justifyContent: "center", borderRadius: Radius.md, backgroundColor: "#FFE8B2" }, requiredEmailCopy: { flex: 1, marginHorizontal: Spacing.sm }, requiredEmailTitle: { color: "#704000", fontSize: Typography.small, fontWeight: "900" }, requiredEmailText: { marginTop: 3, color: "#825B1E", fontSize: 11, lineHeight: 16 },
+  monthSavingText: { color: "#A7F3D0", fontSize: 12, fontWeight: "800" },
+  requiredEmailCard: { minHeight: 78, flexDirection: "row", alignItems: "center", marginBottom: Spacing.md, padding: Spacing.md, borderWidth: 1, borderColor: "#F3C66B", borderRadius: Radius.lg, backgroundColor: "#FFF8E8" }, requiredEmailIcon: { width: 42, height: 42, alignItems: "center", justifyContent: "center", borderRadius: Radius.md, backgroundColor: "#FFE8B2" }, requiredEmailCopy: { flex: 1, marginHorizontal: Spacing.sm }, requiredEmailTitle: { color: "#704000", fontSize: Typography.small, fontWeight: "900" }, requiredEmailText: { marginTop: 3, color: "#825B1E", fontSize: 12, lineHeight: 16 },
   compensationOrbit: {
     width: 92,
     height: 92,
@@ -435,7 +435,7 @@ const styles = StyleSheet.create({
   compensationLabel: {
     marginTop: 1,
     color: "#BDEBD5",
-    fontSize: 9,
+    fontSize: 12,
     fontWeight: "700",
   },
   overviewHeader: {
@@ -446,7 +446,7 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.sm,
   },
   overviewTitle: { color: Colors.text, fontSize: 17, fontWeight: "800" },
-  overviewHint: { color: Colors.subtitle, fontSize: 11, fontWeight: "600" },
+  overviewHint: { color: Colors.subtitle, fontSize: 12, fontWeight: "600" },
   metricsGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -475,7 +475,7 @@ const styles = StyleSheet.create({
   metricLabel: {
     marginTop: Spacing.sm,
     color: Colors.subtitle,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "700",
   },
   metricValue: {
@@ -487,7 +487,7 @@ const styles = StyleSheet.create({
   metricNote: {
     marginTop: 3,
     color: Colors.primary,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "700",
   },
   quickHeader: {
@@ -498,7 +498,7 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.sm,
   },
   quickTitle: { color: Colors.text, fontSize: 17, fontWeight: "800" },
-  quickHint: { color: Colors.subtitle, fontSize: 11, fontWeight: "600" },
+  quickHint: { color: Colors.subtitle, fontSize: 12, fontWeight: "600" },
   invoiceSectionHeader: {
     flexDirection: "row",
     alignItems: "center",
@@ -509,7 +509,7 @@ const styles = StyleSheet.create({
   invoiceSectionTitle: { color: Colors.text, fontSize: 17, fontWeight: "800" },
   invoiceSeeAll: {
     color: Colors.primary,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "900",
     letterSpacing: 0.4,
   },
@@ -525,7 +525,7 @@ const styles = StyleSheet.create({
   emptyInvoiceContent: { flex: 1, marginLeft: Spacing.sm },
   emptyInvoiceEyebrow: {
     color: Colors.subtitle,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "800",
     letterSpacing: 0.7,
   },

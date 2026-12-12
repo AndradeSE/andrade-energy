@@ -77,5 +77,5 @@ const styles = StyleSheet.create({
   icon: { width: 42, height: 42, alignItems: "center", justifyContent: "center", borderRadius: Radius.md, backgroundColor: Colors.primaryLight },
   copy: { flex: 1, marginHorizontal: Spacing.sm },
   actionTitle: { color: Colors.text, fontSize: Typography.small, fontWeight: "900" },
-  description: { marginTop: 3, color: Colors.subtitle, fontSize: 11 },
+  description: { marginTop: 3, color: Colors.subtitle, fontSize: 12 },
 });

@@ -95,7 +95,7 @@ const styles = StyleSheet.create({
   backdrop: { flex: 1, alignItems: "center", justifyContent: "flex-end", padding: Spacing.md, backgroundColor: "rgba(15, 23, 42, 0.42)" },
   sheet: { width: "100%", maxHeight: "72%", overflow: "hidden", borderRadius: Radius.xl, backgroundColor: Colors.background },
   sheetHeader: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", padding: Spacing.lg, paddingBottom: Spacing.md, borderBottomWidth: 1, borderBottomColor: Colors.border },
-  sheetEyebrow: { color: Colors.primary, fontSize: 10, fontWeight: "900", letterSpacing: 1 },
+  sheetEyebrow: { color: Colors.primary, fontSize: 12, fontWeight: "900", letterSpacing: 1 },
   sheetTitle: { marginTop: 3, color: Colors.text, fontSize: Typography.section, fontWeight: "900" },
   close: { width: 38, height: 38, alignItems: "center", justifyContent: "center", borderRadius: Radius.round, backgroundColor: Colors.surface },
   list: { padding: Spacing.md, gap: Spacing.sm },

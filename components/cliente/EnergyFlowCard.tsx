@@ -142,7 +142,7 @@ const styles = StyleSheet.create({
   },
   liveText: {
     color: Colors.primaryDark,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "800",
   },
   flow: {
@@ -181,14 +181,14 @@ const styles = StyleSheet.create({
   flowValue: {
     marginTop: 3,
     color: Colors.subtitle,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "700",
     textAlign: "center",
   },
   flowHint: {
     marginTop: 3,
     color: Colors.subtitle,
-    fontSize: 10,
+    fontSize: 12,
     textAlign: "center",
   },
   connector: {

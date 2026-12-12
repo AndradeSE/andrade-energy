@@ -890,7 +890,7 @@ const styles = StyleSheet.create({
   },
   periodLabel: {
     color: Colors.subtitle,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "800",
     letterSpacing: 0.8,
   },

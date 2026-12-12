@@ -75,7 +75,7 @@ export default function ContasCemigOperacao() {
       }
       setMensagem(acompanhar && !extra?.acompanhou
         ? "Esta versão do Gerador só confere em segundo plano. A conferência foi iniciada; atualize o app para acompanhar."
-        : "Conferência iniciada em segundo plano. Se o CapMonster não resolver o CAPTCHA, você recebe um aviso para resolver e a conferência continua.");
+        : "Conferência iniciada em segundo plano. Se a Cemig pedir uma verificação, você recebe um aviso e a conferência continua depois dela.");
       setTimeout(() => void resumo.refetch(), 90000);
     } catch (e: any) {
       setMensagem(e?.message === "Entre novamente no Gerador." ? e.message : "Atualize o Gerador para usar a conferência automática.");
@@ -96,7 +96,7 @@ export default function ContasCemigOperacao() {
             <Text style={{ fontSize: 18, fontWeight: "700", color: Colors.text }}>Como funciona</Text>
             <Text style={{ color: Colors.subtitle, marginTop: 8, lineHeight: 21 }}>
               Quando a conta do mês não tem energia da usina, o cliente paga direto à Cemig. A partir do vencimento, o Gerador entra
-              no Cemig Atende com o acesso do cofre, resolve o CAPTCHA com o CapMonster e confere o Histórico de contas. As contas pagas
+              no Cemig Atende com o acesso salvo e confere o Histórico de contas. As contas pagas
               ficam como “Paga na Cemig” e não entram como receita da usina.
             </Text>
           </Card>
@@ -113,7 +113,7 @@ export default function ContasCemigOperacao() {
           <Card>
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
               <Text style={{ fontSize: 18, fontWeight: "700", color: Colors.text }}>Resultado</Text>
-              <Button title="Atualizar" onPress={() => void resumo.refetch()} />
+              <Button variant="secondary" title="Atualizar" onPress={() => void resumo.refetch()} />
             </View>
             {resumo.isPending ? <Text style={{ marginTop: 12 }}>Carregando…</Text>
               : resumo.isError ? <Text style={{ marginTop: 12 }}>Não foi possível consultar as contas.</Text>
