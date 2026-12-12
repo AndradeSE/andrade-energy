@@ -23,12 +23,16 @@ type Props = {
   customizeSignal?: number;
   pinnedIds?: string[];
   addedItemIds?: string[];
+  /** Mostra uma grade fixa com até este número de atalhos e o restante em "Ver todos". */
+  limit?: number;
+  defaultIds?: string[];
 };
 
-export default function QuickAccessCarousel({ items, storageKey = "geral", customizeSignal = 0, pinnedIds = [], addedItemIds = [] }: Props) {
+export default function QuickAccessCarousel({ items, storageKey = "geral", customizeSignal = 0, pinnedIds = [], addedItemIds = [], limit, defaultIds = [] }: Props) {
   const [ultimoUsado, setUltimoUsado] = useState<string | null>(null);
   const [selecionados, setSelecionados] = useState<string[] | null>(null);
   const [personalizando, setPersonalizando] = useState(false);
+  const [vendoTodos, setVendoTodos] = useState(false);
   const chave = `andrade.quick-access.${storageKey}.v1`;
   const chaveSelecao = `andrade.quick-access.${storageKey}.selection.v1`;
   const chaveAdicionados = addedItemIds.length ? `${chaveSelecao}.added.${addedItemIds.join(",")}` : "";
@@ -65,15 +69,17 @@ export default function QuickAccessCarousel({ items, storageKey = "geral", custo
 
   const disponiveis = useMemo(() => items.map(itemId), [items]);
   const selecaoValida = selecionados?.map((valor) => items.find((item) => itemId(item) === valor || item.label === valor)).filter((item): item is Item => Boolean(item)).map(itemId);
-  const ativos = [...new Set([...(selecaoValida?.length ? selecaoValida : disponiveis), ...pinnedIds.filter(id => disponiveis.includes(id))])];
+  const ativos = limit
+    ? [...new Set(selecaoValida?.length ? selecaoValida : [...defaultIds.filter(id => disponiveis.includes(id)), ...disponiveis])].slice(0, limit)
+    : [...new Set([...(selecaoValida?.length ? selecaoValida : disponiveis), ...pinnedIds.filter(id => disponiveis.includes(id))])];
 
   const itensOrdenados = useMemo(() => {
     const visiveis = ativos.map((id) => items.find((item) => itemId(item) === id)).filter((item): item is Item => Boolean(item));
-    if (selecionados !== null || !ultimoUsado) return visiveis;
+    if (limit || selecionados !== null || !ultimoUsado) return visiveis;
     const indice = visiveis.findIndex((item) => itemId(item) === ultimoUsado || item.label === ultimoUsado);
     if (indice <= 0) return visiveis;
     return [visiveis[indice], ...visiveis.slice(0, indice), ...visiveis.slice(indice + 1)];
-  }, [items, ativos, selecionados, ultimoUsado]);
+  }, [items, ativos, selecionados, ultimoUsado, limit]);
   const opcoesOrdenadas = [
     ...ativos.map((id) => items.find((item) => itemId(item) === id)).filter((item): item is Item => Boolean(item)),
     ...items.filter((item) => !ativos.includes(itemId(item))),
@@ -85,7 +91,8 @@ export default function QuickAccessCarousel({ items, storageKey = "geral", custo
   }
 
   function alternar(id: string) {
-    if (pinnedIds.includes(id)) return;
+    if (!limit && pinnedIds.includes(id)) return;
+    if (limit && !ativos.includes(id) && ativos.length >= limit) return;
     if (ativos.includes(id) && ativos.length === 1) return;
     salvarSelecao(ativos.includes(id) ? ativos.filter((item) => item !== id) : [...ativos, id]);
   }
@@ -105,8 +112,32 @@ export default function QuickAccessCarousel({ items, storageKey = "geral", custo
     item.onPress();
   }
 
+  const cartao = (item: Item, aoAbrir: () => void, grade = false) => (
+    <Pressable accessibilityRole="button" accessibilityLabel={item.label} key={itemId(item)} onPress={aoAbrir} style={({ pressed }) => [styles.card, grade && styles.gridCard, pressed && styles.cardPressed]}>
+      {item.badge ? <View style={styles.badge}><Text style={styles.badgeText}>NOVO</Text></View> : null}
+      <View style={[styles.icon, item.image ? styles.imageIcon : undefined]}>{item.image ? <Image source={item.image} style={styles.shortcutImage} resizeMode="contain" /> : <Ionicons name={item.icon} size={27} color="#FFFFFF" />}</View>
+      <Text numberOfLines={2} style={styles.label}>{item.label}</Text>
+      {item.value ? <Text numberOfLines={1} style={styles.value}>{item.value}</Text> : null}
+    </Pressable>
+  );
+
   return (<>
-    <ScrollView
+    {limit ? <View>
+      <View style={styles.grid}>{itensOrdenados.map((item) => cartao(item, () => abrir(item), true))}</View>
+      <Pressable accessibilityRole="button" accessibilityLabel="Ver todos os atalhos" onPress={() => setVendoTodos(true)} style={styles.seeAll}>
+        <Text style={styles.restoreText}>Ver todos</Text><Ionicons name="chevron-forward" size={17} color={Colors.primary} />
+      </Pressable>
+      <Modal visible={vendoTodos} transparent animationType="slide" onRequestClose={() => setVendoTodos(false)}>
+        <View style={styles.backdrop}><View style={styles.sheet}>
+          <Text style={styles.sheetTitle}>Todos os atalhos</Text>
+          <NativeScrollView style={styles.list} contentContainerStyle={[styles.grid, styles.allContent]}>
+            {items.map((item) => cartao(item, () => { setVendoTodos(false); abrir(item); }, true))}
+          </NativeScrollView>
+          <Pressable accessibilityRole="button" onPress={() => { setVendoTodos(false); setPersonalizando(true); }} style={styles.restore}><Text style={styles.restoreText}>Escolher os {limit} da tela inicial</Text></Pressable>
+          <Pressable accessibilityRole="button" onPress={() => setVendoTodos(false)} style={styles.done}><Text style={styles.doneText}>Fechar</Text></Pressable>
+        </View></View>
+      </Modal>
+    </View> : <ScrollView
       horizontal
       alwaysBounceHorizontal={false}
       bounces={false}
@@ -117,30 +148,23 @@ export default function QuickAccessCarousel({ items, storageKey = "geral", custo
       style={styles.scroll}
       contentContainerStyle={styles.content}
     >
-      {itensOrdenados.map((item) => (
-        <Pressable accessibilityLabel={item.label} key={itemId(item)} onPress={() => abrir(item)} style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}>
-          {item.badge ? <View style={styles.badge}><Text style={styles.badgeText}>NOVO</Text></View> : null}
-          <View style={[styles.icon, item.image ? styles.imageIcon : undefined]}>{item.image ? <Image source={item.image} style={styles.shortcutImage} resizeMode="contain" /> : <Ionicons name={item.icon} size={27} color="#FFFFFF" />}</View>
-          <Text numberOfLines={2} style={styles.label}>{item.label}</Text>
-          {item.value ? <Text numberOfLines={1} style={styles.value}>{item.value}</Text> : null}
-        </Pressable>
-      ))}
+      {itensOrdenados.map((item) => cartao(item, () => abrir(item)))}
       <Pressable accessibilityLabel="Personalizar acesso rápido" onPress={() => setPersonalizando(true)} style={styles.card}>
         <View style={[styles.icon, styles.editIcon]}><Ionicons name="options-outline" size={27} color={Colors.primary} /></View>
         <Text numberOfLines={2} style={styles.label}>Personalizar</Text>
       </Pressable>
-    </ScrollView>
+    </ScrollView>}
     <Modal visible={personalizando} transparent animationType="slide" onRequestClose={() => setPersonalizando(false)}>
       <View style={styles.backdrop}>
         <View style={styles.sheet}>
           <Text style={styles.sheetTitle}>Personalizar acesso rápido</Text>
-          <Text style={styles.sheetHint}>Escolha os atalhos deste ambiente. Use as setas para mudar a ordem.</Text>
+          <Text style={styles.sheetHint}>{limit ? `Escolha até ${limit} atalhos. Para trocar, desmarque um antes. Use as setas para mudar a ordem.` : "Escolha os atalhos deste ambiente. Use as setas para mudar a ordem."}</Text>
           <NativeScrollView style={styles.list} contentContainerStyle={styles.listContent}>
             {opcoesOrdenadas.map((item) => {
               const id = itemId(item);
               const marcado = ativos.includes(id);
               return <View key={id} style={styles.option}>
-                <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: marcado, disabled: pinnedIds.includes(id) }} onPress={() => alternar(id)} style={styles.optionMain}>
+                <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: marcado, disabled: limit ? !marcado && ativos.length >= limit : pinnedIds.includes(id) }} onPress={() => alternar(id)} style={styles.optionMain}>
                   <Ionicons name={marcado ? "checkbox" : "square-outline"} size={23} color={Colors.primary} />
                   <Text style={styles.optionLabel}>{item.label}</Text>
                 </Pressable>
@@ -164,6 +188,10 @@ const styles = StyleSheet.create({
   scroll: { marginHorizontal: -Spacing.lg },
   content: { gap: Spacing.md, paddingHorizontal: Spacing.lg, paddingVertical: 3 },
   card: { width: 86, minHeight: 104, alignItems: "center", justifyContent: "flex-start", paddingTop: 2 },
+  grid: { flexDirection: "row", flexWrap: "wrap", rowGap: Spacing.sm },
+  gridCard: { width: "33.33%" },
+  allContent: { paddingTop: Spacing.md, paddingBottom: Spacing.md },
+  seeAll: { minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4 },
   cardPressed: { opacity: 0.68, transform: [{ scale: 0.96 }] },
   badge: { position: "absolute", top: -2, right: 1, zIndex: 2, paddingHorizontal: 6, paddingVertical: 3, borderRadius: Radius.round, backgroundColor: "#E11D48" },
   badgeText: { color: "#FFFFFF", fontSize: 12, fontWeight: "900", letterSpacing: 0.5 },

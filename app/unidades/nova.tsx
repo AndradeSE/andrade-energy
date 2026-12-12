@@ -61,7 +61,7 @@ export default function NovaUnidade() {
   const [tipo, setTipo] = useState<Tipo>("BENEFICIARIA"); const [modalidade, setModalidade] = useState<Modalidade>("COMPENSACAO");
   const [planoContrato, setPlanoContrato] = useState("COM_FIDELIDADE");
   const [descontoPersonalizado, setDescontoPersonalizado] = useState(false);
-  const [desconto, setDesconto] = useState("40"); const [endereco, setEndereco] = useState("");
+  const [desconto, setDesconto] = useState("40"); const [metaDescontoReal, setMetaDescontoReal] = useState(""); const [endereco, setEndereco] = useState("");
   const [consumoMedio, setConsumoMedio] = useState(consumoMedioImportado ?? "");
   const [formatoFatura, setFormatoFatura] = useState<FormatoFatura>("UNIFICADA");
   const [repasseDisponibilidadeGD1, setRepasseDisponibilidadeGD1] = useState<RepasseGD2>("REPASSAR");
@@ -246,7 +246,10 @@ export default function NovaUnidade() {
       const descontoNumero = numeroSeguro(desconto);
       const percentualRateio = numeroSeguro(percentualAlocado);
       const modalidadeFinal = modalidade;
-      if (!Number.isFinite(descontoNumero) || descontoNumero < 0 || descontoNumero > 100) return recusar("Desconto inválido", "Informe um percentual entre 0 e 100.");
+      if (usinaGd2 && tipo === "BENEFICIARIA") {
+        const meta = numeroSeguro(metaDescontoReal);
+        if (!metaDescontoReal.trim() || !Number.isFinite(meta) || meta <= 0 || meta > 100) return recusar("Informe o desconto", "Informe o desconto combinado com o cliente, entre 0,01% e 100%.");
+      } else if (!Number.isFinite(descontoNumero) || descontoNumero < 0 || descontoNumero > 100) return recusar("Desconto inválido", "Informe um percentual entre 0 e 100.");
       if (tipo === "BENEFICIARIA" && modalidadeFinal === "INJECAO" && (!percentualAlocado.trim() || percentualRateio <= 0 || percentualRateio > 100)) {
         return recusar("Injeção inválida", "O gerador deve informar o percentual de injeção entre 0,01% e 100%.");
       }
@@ -308,6 +311,7 @@ export default function NovaUnidade() {
           percentual: modalidadeFinal === "INJECAO" ? percentualRateio : (percentualRateio || undefined),
           planoContrato,
           desconto: descontoFinal,
+          ...(usinaGd2 ? { metaDescontoReal: numeroSeguro(metaDescontoReal) } : {}),
           consumoMedio: consumoMedioFinal,
           endereco: endereco.trim() || clienteSelecionado?.endereco || null,
           titular: titular.trim() || dadosFatura?.titular || dadosFatura?.cliente || clienteSelecionado?.nome || null,
@@ -396,26 +400,29 @@ export default function NovaUnidade() {
         <Text style={styles.beneficiariaHint}>{saldoAlocacao === null ? "Consultando saldo da usina..." : `Disponível para alocação: ${saldoAlocacao.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%`}</Text>
         <Text style={styles.beneficiariaHint}>A sugestão usa o consumo médio dividido pela produção média da usina, sem margem adicional. Você pode editar.</Text>
         <ChoiceField label="Plano do contrato" value={planoContrato} onChange={(valor) => { setPlanoContrato(valor); setDescontoPersonalizado(false); }} options={[{ label: "Com fidelidade", value: "COM_FIDELIDADE" }, { label: "Sem fidelidade", value: "SEM_FIDELIDADE" }]} />
-        {planoContrato === "SEM_FIDELIDADE" ? <Text>Prazo indeterminado, sem multa por saída antecipada e aviso prévio de 90 dias. Desconto inicial: GD II 30%; GD I 20%. Você pode editar o percentual abaixo.</Text> : null}
-        <FormField label="Desconto contratado (%)" value={desconto} onChangeText={(valor) => { setDescontoPersonalizado(true); setDesconto(valor.replace(/[^\d,.]/g, "")); }} keyboardType="decimal-pad" />
+        {planoContrato === "SEM_FIDELIDADE" ? <Text>Prazo indeterminado, sem multa por saída antecipada e aviso prévio de 90 dias.{usinaGd2 && tipo === "BENEFICIARIA" ? "" : " Desconto inicial: GD II 30%; GD I 20%. Você pode editar o percentual abaixo."}</Text> : null}
+        {usinaGd2 && tipo === "BENEFICIARIA" ? <>
+          <FormField label="Desconto real (%) *" value={metaDescontoReal} onChangeText={(valor) => setMetaDescontoReal(valor.replace(/[^\d,.]/g, ""))} keyboardType="decimal-pad" placeholder="Ex.: 20" />
+          <Text style={styles.beneficiariaHint}>Informe a economia oferecida ao cliente. O app calcula o desconto a aplicar com os dados da fatura GD II.</Text>
+        </> : <FormField label="Desconto (%)" value={desconto} onChangeText={(valor) => { setDescontoPersonalizado(true); setDesconto(valor.replace(/[^\d,.]/g, "")); }} keyboardType="decimal-pad" />}
       </> : null}
       {etapa === 3 ? <>
         <View style={styles.review}>
           <Text style={styles.reviewText}>UC {mascaraUcCemig(numero)}</Text>
           {clienteAtual?.nome ? <Text style={styles.reviewText}>{clienteAtual.nome}</Text> : null}
           <Text style={styles.reviewText}>{usinaSelecionada?.nome ?? usinaDoAmbiente?.nome ?? "Usina"}</Text>
-          {tipo !== "GERADORA" ? <Text style={styles.reviewText}>{modalidade === "INJECAO" ? "Injeção" : "Compensação"} · {percentualAlocado || "0"}% da usina · desconto de {desconto || "0"}%</Text> : null}
+          {tipo !== "GERADORA" ? <Text style={styles.reviewText}>{modalidade === "INJECAO" ? "Injeção" : "Compensação"} · {percentualAlocado || "0"}% da usina · desconto de {(usinaGd2 && tipo === "BENEFICIARIA" ? metaDescontoReal : desconto) || "0"}%</Text> : null}
         </View>
       <ChoiceField label="Formato da cobrança" value={formatoFatura} onChange={(valor) => setFormatoFatura(valor as FormatoFatura)} options={[{ label: "Fatura Unificada Andrade Energy", value: "UNIFICADA" }, { label: "Somente Andrade Energy", value: "SOMENTE_ANDRADE" }]} />
       <>
         <Text style={styles.beneficiariaHint}>{tipoGdEfetivo ? `Modalidade identificada: ${tipoGdEfetivo === "GD2" ? "GD II" : tipoGdEfetivo === "MISTA" ? "GD I + GD II" : "GD I"}${usinaGd2 ? ", definida automaticamente pela usina selecionada" : ""}.` : "Modalidade GD ainda não identificada. As configurações podem ser preparadas; a projeção ficará em 0% até chegar uma leitura GD."}</Text>
         {!tipoGdEfetivo || tipoGdEfetivo === "GD1" || tipoGdEfetivo === "MISTA" ? <ChoiceField label="GD I: custo de disponibilidade recalculado" value={repasseDisponibilidadeGD1} onChange={(valor) => setRepasseDisponibilidadeGD1(valor as RepasseGD2)} options={[{ label: "Repassar ao cliente", value: "REPASSAR" }, { label: "Absorver pela Andrade", value: "ABSORVER" }]} /> : null}
-        {!tipoGdEfetivo || tipoGdEfetivo === "GD2" || tipoGdEfetivo === "MISTA" ? <>
+        {!tipoGdEfetivo || (tipoGdEfetivo === "GD2" && tipo !== "BENEFICIARIA") || tipoGdEfetivo === "MISTA" ? <>
           <ChoiceField label="GD II: custo de disponibilidade recalculado" value={repasseDisponibilidadeGD2} onChange={(valor) => setRepasseDisponibilidadeGD2(valor as RepasseGD2)} options={[{ label: "Repassar ao cliente", value: "REPASSAR" }, { label: "Absorver pela Andrade", value: "ABSORVER" }]} />
           <ChoiceField label="GD II: diferença do Fio B" value={repasseFioBGD2} onChange={(valor) => setRepasseFioBGD2(valor as RepasseGD2)} options={[{ label: "Repassar ao cliente", value: "REPASSAR" }, { label: "Absorver pela Andrade", value: "ABSORVER" }]} />
         </> : null}
         <Text style={styles.beneficiariaHint}>{formatoFatura === "SOMENTE_ANDRADE" ? "Mesmo com documentos separados, a projeção considera também o valor que continuará sendo pago à concessionária." : "Os demais encargos continuam na fatura da concessionária."}</Text>
-        <RealDiscountInfo
+        {usinaGd2 && tipo === "BENEFICIARIA" ? null : <RealDiscountInfo
           descontoPercentual={desconto}
           tipoGd={tipoGdEfetivo}
           modalidadeFaturamento={modalidade}
@@ -432,7 +439,7 @@ export default function NovaUnidade() {
           disponibilidadeGd1={repasseDisponibilidadeGD1}
           disponibilidadeGd2={repasseDisponibilidadeGD2}
           fioBGd2={repasseFioBGD2}
-        />
+        />}
       </>
       </> : null}
       {etapa === 3

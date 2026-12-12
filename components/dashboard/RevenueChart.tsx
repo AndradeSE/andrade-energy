@@ -17,8 +17,11 @@ export default function RevenueChart({ previsto, recebido, competencia, desempen
   const [aberto, setAberto] = useState(false);
   const partes = new Intl.DateTimeFormat("pt-BR", { year: "numeric", month: "2-digit", timeZone: "America/Sao_Paulo" }).formatToParts(new Date());
   const atual = partes.find(item => item.type === "year")?.value + "-" + partes.find(item => item.type === "month")?.value;
+  // O cartão abre no mesmo mês do cabeçalho; o mês atual continua na lista.
+  const inicial = String(competencia ?? "").replace(/^(\d{2})\/(\d{4})$/, "$2-$1");
+  const escolhida = selecionada ?? inicial;
   const anteriores = (desempenho?.historico ?? []).filter(item => item.competencia !== atual);
-  const mes = anteriores.find(item => item.competencia === selecionada);
+  const mes = anteriores.find(item => item.competencia === escolhida);
   const referencia = desempenho ? (mes?.competencia ?? atual).split("-").reverse().join("/") : competencia;
   const previstoSeguro = Math.max(0, Number(mes?.faturado ?? desempenho?.faturadoMes ?? previsto) || 0);
   const recebidoSeguro = Math.max(0, Number(mes?.recebido ?? desempenho?.recebidoMes ?? recebido) || 0);
@@ -29,7 +32,7 @@ export default function RevenueChart({ previsto, recebido, competencia, desempen
     <View style={styles.card}><IndicatorGradient radius={Radius.xl} />
       <View style={styles.header}>
         <View>
-          <Text style={styles.eyebrow}>RECEITA DA COMPETÊNCIA{referencia ? ` · ${referencia}` : ""}</Text>
+          <Text style={styles.eyebrow}>{desempenho ? "RECEITA DA USINA" : "RECEITA DA COMPETÊNCIA"}{referencia ? ` · ${referencia}` : ""}</Text>
           <Text style={styles.title}>Evolução dos recebimentos</Text>
         </View>
         <View style={styles.icon}><Ionicons name="stats-chart" size={21} color="#F6CC32" /></View>
@@ -46,7 +49,7 @@ export default function RevenueChart({ previsto, recebido, competencia, desempen
       </View>}
       <View style={styles.heroRow}>
         <View>
-          <Text style={styles.heroLabel}>Recebido até agora</Text>
+          <Text style={styles.heroLabel}>{desempenho ? "Recebido pela usina" : "Recebido até agora"}</Text>
           <Text style={styles.heroValue}>{formatarMoeda(recebidoSeguro)}</Text>
         </View>
         <View style={styles.percentBadge}><Text style={styles.percentText}>{percentual.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%</Text></View>
@@ -58,6 +61,7 @@ export default function RevenueChart({ previsto, recebido, competencia, desempen
       <View style={styles.legend}>
         <View style={styles.legendItem}><View style={[styles.dot, styles.pendingDot]} /><View><Text style={styles.legendLabel}>A receber</Text><Text style={styles.legendValue}>{formatarMoeda(pendente)}</Text></View></View>
       </View>
+      {desempenho ? <Text style={styles.scope}>Conta só a parte da usina. A parte da Cemig aparece no total cobrado dos clientes, em Operação.</Text> : null}
       {mes || Math.abs(previstoSeguro - Number(previsto || 0)) >= 0.01 ? <View style={styles.goal}><Ionicons name="flag-outline" size={15} color="#B9D8CC" /><Text style={styles.goalText}>Faturamento da competência: <Text style={styles.goalStrong}>{formatarMoeda(previstoSeguro)}</Text></Text></View> : null}
     </View>
   );
@@ -86,6 +90,7 @@ const styles = StyleSheet.create({
   pendingDot: { backgroundColor: "#F6CC32" },
   legendLabel: { color: "#A7CABE", fontSize: 12 },
   legendValue: { marginTop: 2, color: "#FFFFFF", fontSize: Typography.caption, fontWeight: "800" },
+  scope: { marginTop: Spacing.sm, color: "#B9D8CC", fontSize: 12, lineHeight: 17 },
   goal: { marginTop: Spacing.md, flexDirection: "row", alignItems: "center", gap: Spacing.xs },
   goalText: { color: "#B9D8CC", fontSize: Typography.small },
   goalStrong: { color: "#FFFFFF", fontWeight: "800" },

@@ -13,7 +13,8 @@ import { Pressable } from "../assistant/AssistantNativeControls";
 import { useAuth } from "../../contexts/AuthContext";
 import { useDashboardGestor } from "../../hooks/useDashboardGestor";
 import { importarFaturaGeradora } from "../../services/usinas.service";
-import { listarUnidadesGestor } from "../../services/clientes.service";
+import { contarClientesAtivos } from "../../services/clientes-ativos";
+import { listarClientes, listarUnidadesGestor } from "../../services/clientes.service";
 import { obterLinkAplicativo, type AppDownload } from "../../services/app-download.service";
 import * as CarteiraService from "../../services/carteira.service";
 import {
@@ -90,6 +91,13 @@ export default function DashboardGestor() {
     queryFn: () => listarFaturas(undefined, undefined, usinaSelecionada!.id),
   });
   useFocusEffect(useCallback(() => { if (canReadOverdue) void overdueQuery.refetch(); }, [canReadOverdue, overdueQuery.refetch]));
+  const canReadClients = Boolean(usinaSelecionada?.id) && (usuario?.papel_empresa === "COLABORADOR_COMERCIAL" ? usuario.permissoes?.gerador_clientes === true : usuario?.permissoes?.clientes !== false);
+  const clientesQuery = useQuery({
+    queryKey: ["home-clientes-ativos", usuario?.id, usinaSelecionada?.id],
+    enabled: canReadClients,
+    queryFn: async () => contarClientesAtivos(await listarClientes(usinaSelecionada!.id)),
+  });
+  useFocusEffect(useCallback(() => { if (canReadClients) void clientesQuery.refetch(); }, [canReadClients, clientesQuery.refetch]));
   const overdue = overdueInvoiceReply(canReadOverdue ? overdueQuery.data ?? [] : []).invoices;
   const overdueClients = new Set(overdue.map(fatura => (fatura as any).cliente_id).filter(Boolean)).size;
   const overdueTotal = overdue.reduce((total, fatura) => total + Number(fatura.valor_total_unificado ?? fatura.valor_total ?? 0), 0);
@@ -286,7 +294,7 @@ export default function DashboardGestor() {
           <View style={styles.overviewGrid}>
             {([
               ["sunny-outline", "Geração no mês", formatarEnergia(data.energiaGerada)],
-              ["people-outline", "Clientes ativos", data.clientes],
+              ["people-outline", clientesQuery.data === undefined ? "Clientes cadastrados" : "Clientes ativos", clientesQuery.data ?? data.clientes],
               ["wallet-outline", "Receita prevista", formatarMoeda(data.receitaPrevista)],
             ] as const).map(([icon, label, value]) => (
               <View key={label} style={styles.overviewMetric}>
@@ -306,6 +314,8 @@ export default function DashboardGestor() {
         </Pressable> : overdueQuery.isError ? <Text accessibilityRole="alert" style={{ color: "#9F1239" }}>Não foi possível conferir as faturas vencidas. Atualize a página para tentar novamente.</Text> : null}
         <Section title="Acesso rápido" framed={false}>
           <QuickAccessCarousel
+            limit={6}
+            defaultIds={["Faturar via PDF", "Faturas emitidas", "Novo cliente", "Unidades consumidoras", "rateio-mensal", "envio-leituras"]}
             addedItemIds={["envio-leituras", "falta-de-energia", "Trocar usina", ...(podeTrocarAmbiente ? ["trocar-ambiente"] : [])]}
             storageKey={`gestor-home-${usuario?.id ?? "anonimo"}`}
             pinnedIds={["simular-economia", "rateio-mensal", "envio-leituras", "compartilhar-app-gerador", ...(canViewServiceQuotas(usuario) ? ["cotas-servicos"] : []), ...(isPreviewEnvironment && assistantHidden ? ["mostrar-assistente"] : [])]}

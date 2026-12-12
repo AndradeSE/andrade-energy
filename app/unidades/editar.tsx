@@ -419,7 +419,7 @@ export default function EditarAlocacaoUnidade() {
           <ChoiceField label="Plano do contrato" value={planoContrato} onChange={(valor) => { setPlanoContrato(valor); setDescontoPersonalizado(false); }} options={[{ label: "Com fidelidade", value: "COM_FIDELIDADE" }, { label: "Sem fidelidade", value: "SEM_FIDELIDADE" }]} />
         {planoContrato === "SEM_FIDELIDADE" ? <Text>Prazo indeterminado, sem multa por saída antecipada e aviso prévio de 90 dias.</Text> : null}
         {tipoGdEfetivo !== "GD2" ? <FormField
-            label="Desconto contratado (%)"
+            label="Desconto (%)"
             value={desconto}
             onChangeText={(valor) => { setDescontoPersonalizado(true); setDesconto(valor.replace(/[^\d,.]/g, "")); }}
             keyboardType="decimal-pad"

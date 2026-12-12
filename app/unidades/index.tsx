@@ -8,6 +8,8 @@ import { AppHeader, Card, ElasticFlatList as FlatList, EmptyState, Loading, Scre
 import { listarUnidadesGestor, listarUnidadesCliente } from "../../services/clientes.service";
 import { reenviarConviteDaUnidade } from "../../services/convites.service";
 import { Colors, Spacing, Typography } from "../../theme";
+import AvisoDescontoPendente from "../../components/usinas/AvisoDescontoPendente";
+import { descontoDaUc } from "../../services/desconto-uc";
 import { useAuth } from "../../contexts/AuthContext";
 
 function acaoContratualDaUc(unidade: any) {
@@ -94,7 +96,7 @@ export default function Unidades() {
         contentContainerStyle={styles.content}
         data={lista}
         keyExtractor={(item) => item.id}
-        ListHeaderComponent={<View><Text style={styles.title}>Unidades consumidoras</Text><Text style={styles.subtitle}>{clienteId ? "Consulte e adicione unidades deste cliente." : "Consulte as unidades de todos os clientes."}</Text><View style={styles.search}><TextInput value={busca} onChangeText={setBusca} placeholder="Buscar por UC, cliente, CPF ou endereço" placeholderTextColor={Colors.subtitle} style={styles.searchInput} /></View><CadastroActions tipo="UNIDADE" clienteId={clienteId} /></View>}
+        ListHeaderComponent={<View><Text style={styles.title}>Unidades consumidoras</Text><Text style={styles.subtitle}>{clienteId ? "Consulte e adicione unidades deste cliente." : "Consulte as unidades de todos os clientes."}</Text><View style={styles.search}><TextInput value={busca} onChangeText={setBusca} placeholder="Buscar por UC, cliente, CPF ou endereço" placeholderTextColor={Colors.subtitle} style={styles.searchInput} /></View><CadastroActions tipo="UNIDADE" clienteId={clienteId} /><AvisoDescontoPendente unidades={unidades} tipoGdUsina={usinaSelecionada?.tipo_gd} /></View>}
         renderItem={({ item }) => { const acaoContrato = acaoContratualDaUc(item); return <Pressable onPress={() => router.push({ pathname: "/unidades/[id]", params: { id: item.id, numero: item.numero, clienteId: item.cliente_id ?? item.clientes?.id ?? "", cliente: item.clientes?.nome ?? "", usinaId: item.usina_id ?? item.usinas?.id ?? "", usinaNome: item.usinas?.nome ?? item.usina_nome ?? "", titular: item.titular ?? "", distribuidora: item.distribuidora ?? "" } })}><Card style={styles.unitCard}>
           <View style={styles.row}><View style={styles.identification}><Text numberOfLines={1} style={styles.number}>{String(item.apelido ?? "").trim() || `UC ${item.numero}`}</Text>{item.apelido ? <Text style={styles.ucNumber}>UC {item.numero}</Text> : null}{item.numero_medidor ? <Text style={styles.ucNumber}>Medidor {item.numero_medidor}</Text> : null}</View><Text style={styles.badge}>{item.tipo}</Text></View>
           <Text style={styles.client}>Cliente: <Text style={styles.clientName}>{item.clientes?.nome ?? params.cliente ?? "Não identificado"}</Text></Text>
@@ -102,7 +104,7 @@ export default function Unidades() {
           <Text style={styles.owner}>Titular da fatura: {item.titular_fatura ?? "Sem titular confirmado por fatura desta UC"}</Text>
           <Text style={styles.detail}>Consumo médio mensal: {Number(item.consumo_medio_kwh ?? 0) > 0 ? `${Number(item.consumo_medio_kwh).toLocaleString("pt-BR", { maximumFractionDigits: 2 })} kWh` : "Não informado"}</Text>
           <Text style={styles.detail}>Usina: {item.usinas?.nome ?? item.usina_nome ?? (item.usina_id ? "Usina vinculada" : "Ainda não alocada")}</Text>
-          <Text style={styles.detail}>{item.modalidade_faturamento === "INJECAO" ? "Faturamento por injeção" : "Faturamento por compensação"} · {item.desconto_percentual}%</Text>
+          <Text style={styles.detail}>{item.modalidade_faturamento === "INJECAO" ? "Faturamento por injeção" : "Faturamento por compensação"}{descontoDaUc(item, usinaSelecionada?.tipo_gd) ? ` · ${descontoDaUc(item, usinaSelecionada?.tipo_gd)}` : ""}</Text>
           <View style={[styles.contractStatus, acaoContrato.liberada && styles.contractStatusSigned, acaoContrato.status === "Cancelado" && styles.contractStatusCanceled]}><Text style={[styles.contractStatusText, acaoContrato.liberada && styles.contractStatusTextSigned, acaoContrato.status === "Cancelado" && styles.contractStatusTextCanceled]}>{acaoContrato.status}</Text></View>
           <TouchableOpacity
             accessibilityLabel={`Abrir contrato e convite da UC ${item.numero}`}

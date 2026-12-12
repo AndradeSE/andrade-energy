@@ -10,7 +10,7 @@ import { AppHeader, Badge, Button, Card, ElasticScrollView as ScrollView, EmptyS
 import PdfPasswordRetryModal from "../../components/PdfPasswordRetryModal";
 import { IS_GERADOR_APP } from "../../config/appVariant";
 import { useAuth } from "../../contexts/AuthContext";
-import { anexarFaturaCliente, buscarCliente, listarUnidadesCliente } from "../../services/clientes.service";
+import { anexarFaturaCliente, buscarCliente, excluirCliente, listarUnidadesCliente } from "../../services/clientes.service";
 import { buscarFaturasCliente, calcularMediaConsumoFatura } from "../../services/faturas.service";
 import { reenviarConviteDaUnidade } from "../../services/convites.service";
 import { Colors, Radius, Spacing, Typography } from "../../theme";
@@ -67,6 +67,7 @@ export default function ClienteDetalhe() {
   const [importandoUc, setImportandoUc] = useState(false);
   const [pdfPendente, setPdfPendente] = useState<DocumentPicker.DocumentPickerAsset | null>(null);
   const [pedindoSenhaPdf, setPedindoSenhaPdf] = useState(false);
+  const [excluindo, setExcluindo] = useState(false);
   const { suspenderBloqueioTemporariamente, usinaSelecionada } = useAuth();
   const carregar = useCallback(async () => {
     try {
@@ -269,6 +270,28 @@ export default function ClienteDetalhe() {
         text: "PDF ou foto deste aparelho",
         onPress: () => void adicionarUnidadeViaFatura(),
       },
+    ]);
+  }
+
+  function confirmarExclusao() {
+    const contratos = [...(Array.isArray(cliente.contratos_status) ? cliente.contratos_status : []), ...unidades.map((unidade) => unidade?.contrato_resumo?.status).filter(Boolean)];
+    if (contratos.some((status: unknown) => !["CANCELADO", "ENCERRADO"].includes(String(status).toUpperCase()))) {
+      Alert.alert("Cliente com contrato", "Cancele ou encerre os contratos deste cliente antes de excluí-lo.");
+      return;
+    }
+    Alert.alert("Excluir cliente", `Deseja excluir ${cliente.nome}? Esta ação não pode ser desfeita.`, [
+      { text: "Cancelar", style: "cancel" },
+      { text: "Excluir", style: "destructive", onPress: async () => {
+        setExcluindo(true);
+        try {
+          await excluirCliente(String(id));
+          router.back();
+        } catch (erro: any) {
+          Alert.alert("Não foi possível excluir", erro?.response?.data?.message ?? erro?.message);
+        } finally {
+          setExcluindo(false);
+        }
+      } },
     ]);
   }
 
@@ -542,6 +565,10 @@ export default function ClienteDetalhe() {
             )}
           </Section>
         ) : null}
+        {IS_GERADOR_APP && !area ? <TouchableOpacity accessibilityRole="button" disabled={excluindo} onPress={confirmarExclusao} style={{ minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: Spacing.xs, marginTop: Spacing.lg, opacity: excluindo ? 0.6 : 1 }}>
+          <Ionicons name="trash-outline" size={18} color={Colors.danger} />
+          <Text style={{ color: Colors.danger, fontSize: Typography.small, fontWeight: "700" }}>{excluindo ? "Excluindo cliente..." : "Excluir cliente"}</Text>
+        </TouchableOpacity> : null}
       </ScrollView>
       <PdfPasswordRetryModal visible={pedindoSenhaPdf} busy={importandoUc} onCancel={() => { setPedindoSenhaPdf(false); setPdfPendente(null); }} onConfirm={(password) => { const pdf = pdfPendente; setPedindoSenhaPdf(false); if (pdf) void adicionarUnidadeViaFatura(pdf, password); }} />
     </Screen>

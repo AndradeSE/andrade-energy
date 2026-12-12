@@ -220,7 +220,7 @@ export default function AppHeader({
   }
 
   return (
-    <LinearGradient colors={[corEscura, corPrincipal, corPrincipal]} end={{ x: 1, y: 0.85 }} start={{ x: 0, y: 0 }} style={[styles.container, proprietario && styles.ownerContainer, { marginTop: -insets.top, paddingTop: insets.top + Spacing.md }]}>
+    <LinearGradient colors={[corEscura, corPrincipal, corPrincipal]} end={{ x: 1, y: 0.85 }} start={{ x: 0, y: 0 }} style={[styles.container, proprietario && styles.ownerContainer, { marginTop: -insets.top, paddingTop: insets.top + Spacing.sm }]}>
       <StatusBar backgroundColor={corEscura} barStyle="light-content" />
       <View style={styles.top}>
         <TouchableOpacity
@@ -237,14 +237,13 @@ export default function AppHeader({
             <View style={[styles.avatar, { backgroundColor: corPrincipal }]}>{fotoPerfil ? <Image source={{ uri: fotoPerfil }} style={styles.profilePhoto} /> : <Ionicons name={icon} size={21} color={Colors.surface} />}</View>
           </TouchableOpacity>
           <TouchableOpacity accessibilityLabel="Abrir perfil" activeOpacity={0.8} onPress={() => router.push("/perfil")} style={styles.titleContent}>
-            <Text numberOfLines={1} style={styles.sectionLabel}>{title} · {subtitle}</Text>
             <View style={styles.contextTitleRow}>
-              <Text numberOfLines={1} style={styles.title}>{textoLegivel(contextTitle)}</Text>
+              <Text numberOfLines={2} style={styles.title}>{textoLegivel(contextTitle)}</Text>
               {contextBadge ? <View style={[styles.contextBadge, contextBadgeTone === "success" && styles.contextBadgeSuccess, contextBadgeTone === "danger" && styles.contextBadgeDanger]}>
                 <Text numberOfLines={1} style={[styles.contextBadgeText, contextBadgeTone === "success" && styles.contextBadgeTextSuccess, contextBadgeTone === "danger" && styles.contextBadgeTextDanger]}>{contextBadge}</Text>
               </View> : null}
             </View>
-            <Text numberOfLines={1} style={styles.subtitle}>{contextSubtitle}</Text>
+            <Text numberOfLines={2} style={styles.subtitle}>{contextSubtitle}</Text>
           </TouchableOpacity>
         </View>
 
@@ -373,7 +372,7 @@ const styles = StyleSheet.create({
   subpageSubtitle: { marginTop: 2, color: "rgba(255,255,255,.78)", fontSize: Typography.small },
   container: {
     paddingHorizontal: Spacing.lg,
-    paddingBottom: Spacing.lg,
+    paddingBottom: Spacing.sm,
   },
   ownerContainer: {
     paddingLeft: Spacing.sm,
@@ -424,11 +423,6 @@ const styles = StyleSheet.create({
     marginLeft: Spacing.sm,
   },
 
-  sectionLabel: {
-    color: "rgba(255,255,255,0.76)",
-    fontSize: 12,
-    fontWeight: "700",
-  },
 
   contextTitleRow: {
     flexDirection: "row",

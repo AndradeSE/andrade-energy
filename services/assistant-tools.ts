@@ -26,6 +26,7 @@ import { buscarUnidade, buscarCliente, listarClientes, listarFaturasAnexadasClie
 import { buscarContratoDaUnidade, listarContratosDaEmpresa, baixarPropostaDaUnidade } from "./contratos.service";
 import { invoiceDocumentChoices } from "./local-assistant-invoices";
 import { estadoChamado, listarChamadosDaUnidade, listarChamadosDaUsina, type ChamadoFaltaEnergia } from "./falta-energia.service";
+import { descontoDaUc } from "./desconto-uc";
 
 export type AssistantAccountContext = { generator: boolean; plantId?: string; unitId?: string; unitNumber?: string; clientId?: string; role?: string };
 const action = (label: string, route: string, params?: Record<string, string>, review = false): AssistantAction => ({ label, route, params, review });
@@ -290,7 +291,7 @@ export async function executeAssistantTool(intent: AssistantIntent, ctx: Assista
         const summaries = await Promise.all(selected.slice(0, 4).map(async unit => {
           if (!unit.cliente_id || !unit.numero) return `UC ${scalar(unit.numero)}: vínculo de cliente indisponível.`;
           const data = await buscarDashboard(unit.cliente_id, unit.numero);
-          return `UC ${unit.numero}\nDesconto contratado: ${displayNumber((unit as any).desconto_percentual)}%\nEconomia do mês: ${displayNumber(data.economiaMes, true)}\nEconomia acumulada: ${displayNumber(data.economiaAcumulada, true)}\nSaldo de energia: ${displayNumber(data.saldoAtual)} kWh\nReferência: ${scalar(data.competenciaSaldo)}`;
+          return `UC ${unit.numero}\n${descontoDaUc(unit) || "Desconto: não informado"}\nEconomia do mês: ${displayNumber(data.economiaMes, true)}\nEconomia acumulada: ${displayNumber(data.economiaAcumulada, true)}\nSaldo de energia: ${displayNumber(data.saldoAtual)} kWh\nReferência: ${scalar(data.competenciaSaldo)}`;
         }));
         return { text: summaries.join("\n\n"), actions: selected.slice(0, 4).map(unit =>
           action(`Ver economia · UC ${unit.numero}`, "/unidades/[id]", { id: unit.id })) };

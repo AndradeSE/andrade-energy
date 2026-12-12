@@ -5,7 +5,7 @@ import * as IntentLauncher from "expo-intent-launcher";
 import * as Sharing from "expo-sharing";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Alert, BackHandler, Linking, Platform, RefreshControl, StyleSheet, Text, View } from "react-native";
+import { Alert, BackHandler, Linking, Platform, RefreshControl, StyleSheet, Text, View } from "react-native";
 import { TouchableOpacity } from "../../components/assistant/AssistantNativeControls";
 
 import { AppHeader, ElasticFlatList as FlatList, EmptyState, Screen } from "../../components/ui";
@@ -15,8 +15,9 @@ import { IS_GERADOR_APP } from "../../config/appVariant";
 import { useAuth } from "../../contexts/AuthContext";
 import { useFaturas } from "../../hooks/useFaturas";
 import { FaturaAnexadaCliente, listarFaturasAnexadasCliente } from "../../services/clientes.service";
-import { excluirFatura, formatarCompetenciaBrasileira, formatarDataBrasileira, obterRelatorioCalculoFatura } from "../../services/faturas.service";
+import { formatarCompetenciaBrasileira, formatarDataBrasileira, obterRelatorioCalculoFatura } from "../../services/faturas.service";
 import { Colors, Radius, Spacing, Typography } from "../../theme";
+import { ordenarFaturasRecentes } from "../../services/ordem-faturas";
 import { invoiceDisplayStatus } from "../../services/invoice-display-status";
 
 type Filtro = "todas" | "abertas" | "vencidas" | "pagas";
@@ -45,7 +46,6 @@ export default function Faturas() {
   const [categoria, setCategoria] = useState<"andrade" | "cemig">("andrade");
   const [anexadas, setAnexadas] = useState<FaturaAnexadaCliente[]>([]);
   const [baixando, setBaixando] = useState<string>();
-  const [excluindo, setExcluindo] = useState<string>();
   const [atualizando, setAtualizando] = useState(false);
   const faturas = useMemo(() => data ?? [], [data]);
 
@@ -81,7 +81,7 @@ export default function Faturas() {
     });
   }, [anexadas, faturas, unidadeSelecionada?.numero]);
 
-  const lista = useMemo(() => faturas.filter((item: any) => {
+  const lista = useMemo(() => ordenarFaturasRecentes(faturas).filter((item: any) => {
     if (filtro === "pagas") return estaPaga(item);
     if (filtro === "abertas") return invoiceDisplayStatus(item).label === "Em aberto";
     if (filtro === "vencidas") return estaVencida(item);
@@ -149,31 +149,6 @@ export default function Faturas() {
     } finally { setBaixando(undefined); }
   }
 
-  function confirmarExclusao(item: any) {
-    Alert.alert(
-      "Excluir fatura?",
-      `A fatura ${formatarCompetenciaBrasileira(item.referencia)} será excluída. Se houver cobrança pendente, ela será cancelada no Asaas primeiro. Cobranças pagas não podem ser apagadas.`,
-      [
-        { text: "Cancelar", style: "cancel" },
-        {
-          text: "Excluir",
-          style: "destructive",
-          onPress: async () => {
-            try {
-              setExcluindo(String(item.id));
-              await excluirFatura(String(item.id));
-              await refetch();
-            } catch (erro: any) {
-              Alert.alert("Não foi possível excluir", erro?.response?.data?.message ?? "Tente novamente.");
-            } finally {
-              setExcluindo(undefined);
-            }
-          },
-        },
-      ],
-    );
-  }
-
   if (isLoading) return <Screen>{proprietario ? <AppHeader title="Faturas" subtitle="Todos os clientes" contextTitle="Faturas da carteira" contextSubtitle="Abertas, vencidas e pagas" icon="receipt-outline" /> : <ClienteHeader cliente={user?.nome ?? "Cliente"} uc={unidadeSelecionada?.numero ?? ""} distribuidora={unidadeSelecionada?.distribuidora ?? "CEMIG"} fullBleed />}<TabDataPending /></Screen>;
 
   return (
@@ -232,6 +207,28 @@ export default function Faturas() {
           // Conta paga direto à Cemig: a lista não oferece fatura nem cálculo da Andrade.
           const somenteCemig = !IS_GERADOR_APP && item.cobranca_status === "CEMIG";
           const referenciaArquivo = String(item.referencia ?? item.id).replace(/[^a-zA-Z0-9_-]/g, "-");
+          if (proprietario) return (
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={`Abrir fatura ${formatarCompetenciaBrasileira(item.referencia)} de ${item.clientes?.nome || "cliente não identificado"}`}
+              activeOpacity={0.84}
+              onPress={() => router.push(`/faturas/${item.id}`)}
+              style={[styles.invoiceCard, styles.invoiceCompact]}
+            >
+              <View style={styles.compactLine}>
+                <Text numberOfLines={1} style={styles.compactName}>{item.clientes?.nome || "Cliente não identificado"}</Text>
+                <Text style={styles.value}>{moeda(valor)}</Text>
+              </View>
+              <View style={styles.compactLine}>
+                <View style={styles.compactCopy}>
+                  <Text style={styles.compactDetail}>{formatarCompetenciaBrasileira(item.referencia)} · UC {item.numero_instalacao || "não informada"}</Text>
+                  <Text style={styles.compactDetail}>{paga ? `Pagamento ${formatarDataBrasileira(item.cobrancas?.[0]?.pago_em || item.data_pagamento, "confirmado")}` : `Vencimento ${formatarDataBrasileira(item.vencimento)}`}</Text>
+                </View>
+                <View style={[styles.status, styles.compactStatus, paga ? styles.statusPaid : vencida ? styles.statusOverdue : styles.statusOpen]}><Text style={styles.statusText}>{exibicao.label}</Text></View>
+                <Ionicons name="chevron-forward" size={17} color={Colors.subtitle} />
+              </View>
+            </TouchableOpacity>
+          );
           return (
             <TouchableOpacity
               accessibilityLabel={`Abrir fatura ${item.referencia}`}
@@ -243,7 +240,6 @@ export default function Faturas() {
                 <View style={styles.invoiceHeading}><Text style={styles.value}>{moeda(valor)}</Text><Text style={styles.reference}>{formatarCompetenciaBrasileira(item.referencia)}</Text></View>
                 <View style={[styles.status, paga ? styles.statusPaid : vencida ? styles.statusOverdue : styles.statusOpen]}><Text style={styles.statusText}>{exibicao.label}</Text></View>
               </View>
-              {proprietario ? <View style={styles.customer}><Ionicons name="person-outline" size={15} color={Colors.primary} /><Text numberOfLines={1} style={styles.customerText}>{item.clientes?.nome || "Cliente não identificado"}</Text></View> : null}
               <View style={styles.invoiceDivider} />
               <View style={styles.invoiceBottom}>
                 <View><Text style={styles.metaLabel}>{paga ? "PAGAMENTO" : "VENCIMENTO"}</Text><Text style={styles.metaValue}>{paga ? formatarDataBrasileira(item.cobrancas?.[0]?.pago_em || item.data_pagamento, "Confirmado") : formatarDataBrasileira(item.vencimento)}</Text></View>
@@ -272,17 +268,6 @@ export default function Faturas() {
                 <Text style={styles.reportDownloadText}>{baixando === `relatorio-${item.id}` ? "Preparando relatório..." : "Memória de cálculo"}</Text>
                 <Ionicons name="download-outline" size={17} color={Colors.primary} />
               </TouchableOpacity>}
-              {proprietario ? <TouchableOpacity
-                accessibilityLabel={`Excluir fatura ${item.referencia || ""}`}
-                disabled={excluindo === String(item.id)}
-                onPress={(event) => { event.stopPropagation(); confirmarExclusao(item); }}
-                style={styles.deleteInvoice}
-              >
-                {excluindo === String(item.id)
-                  ? <ActivityIndicator size="small" color={Colors.danger} />
-                  : <Ionicons name="trash-outline" size={17} color={Colors.danger} />}
-                <Text style={styles.deleteInvoiceText}>{excluindo === String(item.id) ? "Excluindo..." : "Excluir fatura"}</Text>
-              </TouchableOpacity> : null}
             </TouchableOpacity>
           );
         }}
@@ -340,7 +325,12 @@ const styles = StyleSheet.create({
   statusOverdue: { backgroundColor: Colors.danger },
   statusText: { color: Colors.surface, fontSize: Typography.small, fontWeight: "800", textAlign: "center", includeFontPadding: false },
   invoiceDivider: { height: 1, marginVertical: Spacing.md, backgroundColor: "rgba(100,116,139,0.20)" },
-  customer: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: Spacing.sm }, customerText: { flex: 1, color: Colors.text, fontSize: Typography.small, fontWeight: "700" },
+  invoiceCompact: { gap: 4, marginBottom: Spacing.sm, paddingVertical: 12 },
+  compactLine: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
+  compactName: { flex: 1, color: Colors.text, fontSize: Typography.small, fontWeight: "800" },
+  compactCopy: { flex: 1, minWidth: 0 },
+  compactDetail: { color: Colors.subtitle, fontSize: Typography.small, lineHeight: 19 },
+  compactStatus: { minWidth: 0, paddingHorizontal: 10, paddingVertical: 5 },
   invoiceBottom: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between" },
   metaLabel: { color: Colors.subtitle, fontSize: 12, fontWeight: "800", letterSpacing: 0.5 },
   metaValue: { marginTop: 4, color: Colors.text, fontSize: Typography.small, fontWeight: "700" },
@@ -349,6 +339,4 @@ const styles = StyleSheet.create({
   documentCode: { marginTop: 4, color: Colors.subtitle, fontSize: 12 },
   downloads: { flexDirection: "row", gap: Spacing.sm, marginTop: Spacing.md }, download: { flex: 1, minHeight: 42, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, borderWidth: 1, borderColor: Colors.primary, borderRadius: Radius.md }, downloadUnavailable: { borderColor: Colors.border, opacity: 0.58 }, downloadText: { color: Colors.primary, fontSize: Typography.small, fontWeight: "800" }, downloadTextUnavailable: { color: Colors.subtitle },
   reportDownload: { minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, marginTop: Spacing.sm, borderRadius: Radius.md, backgroundColor: "#E1F1E6", borderWidth: 1, borderColor: "#B4D7BD" }, reportDownloadText: { color: Colors.primary, fontSize: Typography.small, fontWeight: "900" },
-  deleteInvoice: { minHeight: 42, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, marginTop: Spacing.sm, paddingTop: Spacing.sm, borderTopWidth: 1, borderTopColor: "rgba(100,116,139,0.20)" },
-  deleteInvoiceText: { color: Colors.danger, fontSize: Typography.small, fontWeight: "800" },
 });
