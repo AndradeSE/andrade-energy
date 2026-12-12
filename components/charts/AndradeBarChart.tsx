@@ -25,7 +25,7 @@ export default function AndradeBarChart({
   color = "#16A34A",
   height = 220,
   totalLabel = "Total",
-  formatTotal = (value) => `R$ ${value.toFixed(2).replace(".", ",")}`,
+  formatTotal = (value) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }),
   referenceValue,
   referenceLabel = "Produção média",
 }: Props) {
