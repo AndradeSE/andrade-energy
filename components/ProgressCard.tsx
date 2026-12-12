@@ -54,7 +54,7 @@ export default function ProgressCard({
           fontSize: 16,
         }}
       >
-        {percentual.toFixed(1)}%
+        {percentual.toFixed(1).replace(".", ",")}%
       </Text>
     </View>
   );
