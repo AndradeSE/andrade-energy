@@ -45,7 +45,7 @@ export default function Faturamento() {
         <Text style={styles.title}>Como deseja faturar?</Text>
         <Text style={styles.subtitle}>Escolha uma opção para iniciar ou configurar o faturamento.</Text>
         <View style={styles.actions}>
-          <Action icon="document-attach-outline" title="Faturamento via PDF" description="Importar a conta, conferir e confirmar" onPress={() => router.push("/faturamento/manual" as any)} />
+          <Action icon="document-attach-outline" title="Faturamento via PDF" description="Importar a conta e gerar a cobrança" onPress={() => router.push("/faturamento/manual" as any)} />
           <Action icon="create-outline" title="Faturamento manual" description="Preencher os dados da cobrança" onPress={() => router.push("/faturamento/criar-manual" as any)} />
           <Action icon="mail-unread-outline" title="Faturamento automático" description="Configurar o recebimento por e-mail" onPress={() => {
             const unidade = unidadesRecebimento[0];
