@@ -383,6 +383,10 @@ export default function DetalheFatura() {
             loading={documentoBaixando === `cemig-${referenciaArquivo}.pdf`}
             onPress={() => baixarDocumento(fatura.pdf_cemig_url, `cemig-${referenciaArquivo}.pdf`)}
           />
+          {fatura.somente_conta_cemig ? (
+            paga ? null : <Text style={styles.chargeWarningText}>{fatura.cobranca_mensagem}</Text>
+          ) : (
+            <>
           <DownloadButton
             available={Boolean(fatura.pdf_unificada_url)}
             label={faturaSomenteAndrade ? "Fatura Andrade Energy" : "Fatura unificada Andrade Energy"}
@@ -422,6 +426,8 @@ export default function DetalheFatura() {
             </View>
           </TouchableOpacity>
           </> : null}
+            </>
+          )}
         </View>
 
         <Card style={styles.summaryCard}>
