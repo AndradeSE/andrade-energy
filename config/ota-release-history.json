@@ -1,5 +1,14 @@
 [
   {
+    "numero": "OTA 20261211-215940",
+    "data": "11/12/2026",
+    "variant": "gerador",
+    "audience": "clients",
+    "melhorias": [
+      "Solar volta ao Gerador e responde sobre contas pagas na Cemig e falta de energia"
+    ]
+  },
+  {
     "numero": "OTA 20261208-082837",
     "data": "08/12/2026",
     "variant": "consumidor",
