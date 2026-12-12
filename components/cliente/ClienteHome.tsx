@@ -9,6 +9,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useDashboard } from "../../hooks/useDashboard";
 import { useFaturas } from "../../hooks/useFaturas";
 import { useJanelaAutoleitura } from "../../hooks/useJanelaAutoleitura";
+import { formatarCompetenciaBrasileira } from "../../services/faturas.service";
 import { Colors, Radius, Shadows, Spacing, Typography } from "../../theme";
 
 import EmptyState from "../ui/EmptyState";
@@ -334,7 +335,7 @@ export default function ClienteHome() {
               {saldoAtual !== null && Number.isFinite(saldoAtual) ? `${saldoAtual.toLocaleString("pt-BR",{maximumFractionDigits:2})} kWh` : "Não informado"}
             </Text>
             <Text numberOfLines={1} style={styles.metricNote}>
-              {data.competenciaSaldo ? `Referência: ${data.competenciaSaldo}` : "Aguardando leitura da UC"}
+              {data.competenciaSaldo ? `Referência: ${formatarCompetenciaBrasileira(data.competenciaSaldo)}` : "Aguardando leitura da UC"}
             </Text>
           </View>
         </View>

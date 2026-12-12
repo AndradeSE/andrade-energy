@@ -9,6 +9,7 @@ import { TouchableOpacity } from "../components/assistant/AssistantNativeControl
 
 import { ElasticFlatList as FlatList, EmptyState, Loading, Screen } from "../components/ui";
 import { useFaturas } from "../hooks/useFaturas";
+import { formatarCompetenciaBrasileira } from "../services/faturas.service";
 import { Colors, Radius, Spacing, Typography } from "../theme";
 
 export default function ContasDeLuz() {
@@ -44,7 +45,7 @@ export default function ContasDeLuz() {
       const disponivel = Boolean(item.pdf_cemig_url); const carregando = baixando === item.id;
       return <TouchableOpacity activeOpacity={0.84} disabled={carregando} onPress={() => abrirPdf(item)} style={[styles.pdfRow, !disponivel && styles.unavailable]}>
         <View style={styles.pdfIcon}><Ionicons name="document-text-outline" size={25} color={Colors.primary} /></View>
-        <View style={styles.pdfInfo}><Text style={styles.pdfTitle}>{item.referencia || "Conta de luz"}</Text><Text style={styles.pdfSubtitle}>{disponivel ? "PDF da concessionária" : "PDF em preparação"}</Text></View>
+        <View style={styles.pdfInfo}><Text style={styles.pdfTitle}>{formatarCompetenciaBrasileira(item.referencia, "Conta de luz")}</Text><Text style={styles.pdfSubtitle}>{disponivel ? "PDF da concessionária" : "PDF em preparação"}</Text></View>
         <Ionicons name={carregando ? "hourglass-outline" : disponivel ? "open-outline" : "time-outline"} size={22} color={disponivel ? Colors.primary : Colors.subtitle} />
       </TouchableOpacity>;
     }}
