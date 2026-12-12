@@ -1,5 +1,16 @@
 [
   {
+    "numero": "OTA 20261212-140000",
+    "data": "12/12/2026",
+    "variant": "gerador",
+    "audience": "clients",
+    "melhorias": [
+      "A Operação mostra primeiro o que falta fazer no mês, e o acesso da Cemig fica em um só lugar",
+      "Financeiro, faturas, clientes, unidades, usinas e contratos ficaram mais curtos e diretos, com filtro por mês nas faturas",
+      "O sino agrupa os avisos por assunto"
+    ]
+  },
+  {
     "numero": "OTA 20261212-091512",
     "data": "12/12/2026",
     "variant": "gerador",

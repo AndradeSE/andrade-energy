@@ -6,7 +6,7 @@ import { ActivityIndicator, Alert, RefreshControl, StyleSheet, Text, View } from
 import { TouchableOpacity } from "../../components/assistant/AssistantNativeControls";
 
 import { Badge, AppHeader, Button, Card, Divider, ElasticScrollView as ScrollView, EmptyState, Loading, Screen } from "../../components/ui";
-import { registrarBaixaFatura } from "../../services/faturas.service";
+import { registrarBaixaFatura, formatarCompetenciaBrasileira } from "../../services/faturas.service";
 import { IS_GERADOR_APP } from "../../config/appVariant";
 import { buscarFatura, confirmarFaturaRascunho, excluirFatura, formatarDataBrasileira, gerarCobrancaAsaas, obterRelatorioCalculoFatura, regenerarDocumentosFatura } from "../../services/faturas.service";
 import { Colors, Radius, Spacing, Typography } from "../../theme";
@@ -281,7 +281,7 @@ export default function DetalheFatura() {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.heading}>
-          <Text style={styles.title}>Fatura {fatura.referencia}</Text>
+          <Text style={styles.title}>Fatura {formatarCompetenciaBrasileira(fatura.referencia)}</Text>
           {IS_GERADOR_APP ? <>
             <Text style={styles.headingDueDate}>Vencimento {formatarDataBrasileira(fatura.vencimento)}</Text>
             <View style={styles.headingValueRow}>
