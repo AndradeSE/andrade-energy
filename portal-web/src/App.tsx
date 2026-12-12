@@ -2389,7 +2389,10 @@ function RecordDetails({
       !(key === "energia_gerada" && source.energiaGerada !== undefined) &&
       !(key === "valor_total" && source.valor_total_unificado !== undefined),
   );
-  const documentLinks = [
+  const somenteContaCemig = source.somente_conta_cemig === true;
+  const documentLinks = somenteContaCemig
+    ? [["Conta original da CEMIG", source.pdf_cemig_url]].filter(([, url]) => typeof url === "string" && url)
+    : [
     [
       "Fatura Andrade",
       source.pdf_unificada_url ??
@@ -2648,7 +2651,8 @@ function RecordDetails({
         />
       ) : null}
       <div className="detail-tools">
-        <h3>Ferramentas</h3>
+        <h3>{somenteContaCemig ? "Conta de luz" : "Ferramentas"}</h3>
+        {somenteContaCemig && <p>{String(source.cobranca_mensagem ?? "Você não recebeu energia da Andrade Energy. Pague apenas a CEMIG.")}</p>}
         <div>
           {documentLinks.map(([label, url]) => (
             <a
