@@ -7,6 +7,11 @@ import { TextInput, TouchableOpacity } from "../components/assistant/AssistantNa
 import { AppHeader, ElasticScrollView as ScrollView, Screen } from "../components/ui";
 import { Colors, Radius, Spacing, Typography } from "../theme";
 import { useAuth } from "../contexts/AuthContext";
+import { useQuery } from "@tanstack/react-query";
+import { buscarRegistros, normalizarBusca } from "../services/busca-global";
+import { listarClientes, listarMinhasUnidades, listarUnidadesGestor } from "../services/clientes.service";
+import { generatorTabAllowed } from "../services/collaborator-navigation";
+import { listarFaturas } from "../services/faturas.service";
 
 type Item = { icon: keyof typeof Ionicons.glyphMap; label: string; detalhe: string; rota: string };
 
@@ -41,12 +46,10 @@ const itens: Record<string, Item[]> = {
   ],
 };
 
-function normalizarBusca(valor: string) {
-  return valor.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR").trim();
-}
+const tipos = { cliente: { nome: "Clientes", icon: "person-outline" }, uc: { nome: "Unidades consumidoras", icon: "flash-outline" }, fatura: { nome: "Faturas", icon: "receipt-outline" } } as const;
 
 export default function Pesquisa() {
-  const { user } = useAuth();
+  const { user, usinaSelecionada, unidadeSelecionada } = useAuth();
   const { perfil = "usinas" } = useLocalSearchParams<{ perfil?: string }>();
   const [busca, setBusca] = useState("");
   const colaborador = String(user?.papel_empresa ?? "").startsWith("COLABORADOR_");
@@ -61,15 +64,47 @@ export default function Pesquisa() {
     });
   }, [busca, lista]);
 
+  const gerador = perfil === "usinas";
+  const comDados = perfil !== "comercial";
+  const usinaId = usinaSelecionada?.id;
+  const papel = user?.papel_empresa;
+  const pode = (aba: string) => !gerador || generatorTabAllowed(aba, papel, user?.permissoes);
+  const podeUnidades = !gerador || (papel === "COLABORADOR_COMERCIAL" ? user?.permissoes?.gerador_unidades === true : user?.permissoes?.unidades !== false);
+  const registros = useQuery({
+    queryKey: ["pesquisa-registros", perfil, user?.id, user?.empresa_id, usinaId, unidadeSelecionada?.id, pode("clientes"), podeUnidades, pode("faturamento")],
+    enabled: comDados && Boolean(user?.id) && (!gerador || Boolean(usinaId)) && normalizarBusca(busca).length >= 2,
+    staleTime: 60_000,
+    queryFn: async () => {
+      const partes = await Promise.allSettled([
+        gerador && pode("clientes") ? listarClientes(usinaId) : Promise.resolve([]),
+        !podeUnidades ? Promise.resolve([]) : gerador ? listarUnidadesGestor(usinaId) : listarMinhasUnidades(),
+        !pode("faturamento") ? Promise.resolve([]) : gerador ? listarFaturas(undefined, undefined, usinaId) : unidadeSelecionada?.numero ? listarFaturas(undefined, unidadeSelecionada.numero) : Promise.resolve([]),
+      ]);
+      const [clientes, unidades, faturas] = partes.map(parte => parte.status === "fulfilled" && Array.isArray(parte.value) ? parte.value : []);
+      return { clientes, unidades, faturas, incompleto: partes.some(parte => parte.status === "rejected") };
+    },
+  });
+  const encontrados = useMemo(() => comDados ? buscarRegistros(busca, registros.data ?? {}, gerador) : [], [busca, comDados, gerador, registros.data]);
+  const total = filtrados.length + encontrados.length;
+  const consultando = registros.isFetching && !registros.data;
+
   return <Screen>
-    <AppHeader variant="subpage" title="Pesquisar" subtitle="Navegação rápida" contextTitle="Pesquisa" contextSubtitle="Encontre qualquer área" icon="search-outline" />
+    <AppHeader variant="subpage" title="Pesquisar" subtitle="Busca rápida" contextTitle="Pesquisa" contextSubtitle={comDados ? gerador ? "Clientes, UCs, faturas e áreas do app" : "Faturas, unidades e áreas do app" : "Encontre qualquer área"} icon="search-outline" />
     <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-      <View style={styles.searchBox}><Ionicons name="search-outline" size={21} color={Colors.subtitle} /><TextInput autoFocus placeholder="O que você procura?" placeholderTextColor={Colors.subtitle} value={busca} onChangeText={setBusca} style={styles.input} /></View>
-      <Text style={styles.hint}>{busca.trim() ? `${filtrados.length} resultado${filtrados.length === 1 ? "" : "s"}` : "Digite para ver as opções correspondentes"}</Text>
+      <View style={styles.searchBox}><Ionicons name="search-outline" size={21} color={Colors.subtitle} /><TextInput autoFocus accessibilityLabel="Pesquisar" placeholder={comDados ? gerador ? "Nome, UC, CPF ou mês" : "Mês, UC ou função" : "O que você procura?"} placeholderTextColor={Colors.subtitle} value={busca} onChangeText={setBusca} style={styles.input} /></View>
+      <Text style={styles.hint}>{!busca.trim() ? gerador && usinaSelecionada?.nome ? `Busca na usina ${usinaSelecionada.nome}` : "Digite para pesquisar" : consultando ? "Pesquisando…" : `${total} resultado${total === 1 ? "" : "s"}`}</Text>
+      {registros.data?.incompleto || registros.isError ? <Text accessibilityRole="alert" style={styles.hint}>Parte dos cadastros não pôde ser consultada agora.</Text> : null}
+      {(["cliente", "uc", "fatura"] as const).map((tipo) => {
+        const grupo = encontrados.filter((item) => item.tipo === tipo);
+        return grupo.length ? <View key={tipo}><Text accessibilityRole="header" style={styles.group}>{tipos[tipo].nome}</Text>{grupo.map((item) => <TouchableOpacity accessibilityRole="button" activeOpacity={0.82} key={item.id} onPress={() => router.push(item.rota as any)} style={styles.item}>
+          <View style={styles.icon}><Ionicons name={tipos[tipo].icon} size={21} color={Colors.primary} /></View><View style={styles.copy}><Text numberOfLines={1} style={styles.label}>{item.titulo}</Text><Text numberOfLines={2} style={styles.detail}>{item.detalhe}</Text></View><Ionicons name="chevron-forward" size={19} color={Colors.subtitle} />
+        </TouchableOpacity>)}</View> : null;
+      })}
+      {filtrados.length && encontrados.length ? <Text accessibilityRole="header" style={styles.group}>Áreas do app</Text> : null}
       {filtrados.map((item) => <TouchableOpacity activeOpacity={0.82} key={item.label} onPress={() => router.push(item.rota as any)} style={styles.item}>
         <View style={styles.icon}><Ionicons name={item.icon} size={21} color={Colors.primary} /></View><View style={styles.copy}><Text style={styles.label}>{item.label}</Text><Text style={styles.detail}>{item.detalhe}</Text></View><Ionicons name="chevron-forward" size={19} color={Colors.subtitle} />
       </TouchableOpacity>)}
-      {busca.trim() && !filtrados.length ? <View style={styles.empty}><Ionicons name="search-outline" size={34} color={Colors.subtitle} /><Text style={styles.emptyTitle}>Nenhum resultado</Text><Text style={styles.detail}>Tente pesquisar com outra palavra.</Text></View> : null}
+      {busca.trim() && !total && !consultando ? <View style={styles.empty}><Ionicons name="search-outline" size={34} color={Colors.subtitle} /><Text style={styles.emptyTitle}>Nenhum resultado</Text><Text style={styles.detail}>Tente pesquisar com outra palavra.</Text></View> : null}
     </ScrollView>
   </Screen>;
 }
@@ -79,6 +114,7 @@ const styles = StyleSheet.create({
   searchBox: { height: 54, flexDirection: "row", alignItems: "center", gap: Spacing.sm, paddingHorizontal: Spacing.md, borderWidth: 1, borderColor: Colors.border, borderRadius: Radius.lg, backgroundColor: Colors.surface },
   input: { flex: 1, color: Colors.text, fontSize: Typography.body },
   hint: { marginVertical: Spacing.md, color: Colors.subtitle, fontSize: Typography.small, fontWeight: "700" },
+  group: { marginTop: Spacing.xs, marginBottom: Spacing.xs, color: Colors.text, fontSize: Typography.caption, fontWeight: "800" },
   item: { minHeight: 72, flexDirection: "row", alignItems: "center", marginBottom: Spacing.sm, padding: Spacing.md, borderWidth: 1, borderColor: Colors.border, borderRadius: Radius.lg, backgroundColor: Colors.surface },
   icon: { width: 42, height: 42, alignItems: "center", justifyContent: "center", borderRadius: Radius.md, backgroundColor: Colors.primaryLight },
   copy: { flex: 1, marginLeft: Spacing.sm }, label: { color: Colors.text, fontSize: Typography.body, fontWeight: "800" }, detail: { marginTop: 3, color: Colors.subtitle, fontSize: Typography.small },

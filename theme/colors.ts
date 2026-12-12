@@ -1,6 +1,6 @@
 const Colors = {
 
-  primary: "#0A9B57",
+  primary: "#087544",
 
   primaryDark: "#082F26",
 
@@ -18,9 +18,9 @@ const Colors = {
 
   text: "#17352B",
 
-  subtitle: "#61756B",
+  subtitle: "#55685F",
 
-  success: "#16A34A",
+  success: "#127A38",
 
   warning: "#F59E0B",
 

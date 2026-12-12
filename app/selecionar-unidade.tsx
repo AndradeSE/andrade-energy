@@ -487,18 +487,6 @@ export default function SelecionarUnidade() {
                 ) : null}
               </View>
             </View>
-            {gestor ? (
-              <View style={styles.generatorActions}>
-                <Text style={styles.generatorActionsTitle}>Adicionar nova usina</Text>
-                <CadastroActions tipo="USINA" />
-              </View>
-            ) : null}
-            {gestor && itens.length > 0 ? (
-              <View style={styles.generatorActions}>
-                <Text style={styles.generatorActionsTitle}>Produção da usina</Text>
-                <ImportarProducaoPdfButton onSuccess={() => carregar(false)} />
-              </View>
-            ) : null}
           </>
         }
         ListEmptyComponent={
@@ -531,7 +519,7 @@ export default function SelecionarUnidade() {
                 : busca
                   ? "Altere os termos da busca e tente novamente."
                   : gestor
-                    ? "Use as opções acima para adicionar uma usina."
+                    ? "Use as opções abaixo para adicionar uma usina."
                     : "As unidades são localizadas pelo CPF da sua conta."
             }
           />
@@ -795,6 +783,18 @@ export default function SelecionarUnidade() {
         }}
         ListFooterComponent={
           <View>
+            {gestor ? (
+              <View style={styles.generatorActions}>
+                <Text style={styles.generatorActionsTitle}>Adicionar nova usina</Text>
+                <CadastroActions tipo="USINA" />
+              </View>
+            ) : null}
+            {gestor && itens.length > 0 ? (
+              <View style={styles.generatorActions}>
+                <Text style={styles.generatorActionsTitle}>Produção da usina</Text>
+                <ImportarProducaoPdfButton onSuccess={() => carregar(false)} />
+              </View>
+            ) : null}
             {!gestor ? (
               <View
                 style={
@@ -1144,13 +1144,13 @@ const styles =
     plantLiveBadge: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 9, paddingVertical: 5, borderRadius: Radius.round, backgroundColor: "rgba(2,32,23,.62)" },
     plantLiveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: "#38E184" },
     plantLiveDotInactive: { backgroundColor: "#FBBF24" },
-    plantLiveText: { color: "#FFF", fontSize: 9, fontWeight: "900", letterSpacing: .8 },
+    plantLiveText: { color: "#FFF", fontSize: 12, fontWeight: "900", letterSpacing: .8 },
     plantGeneration: { alignItems: "center" },
-    plantGenerationLabel: { color: "rgba(255,255,255,.76)", fontSize: 10, fontWeight: "900", letterSpacing: .8 },
+    plantGenerationLabel: { color: "rgba(255,255,255,.76)", fontSize: 12, fontWeight: "900", letterSpacing: .8 },
     plantGenerationValue: { marginTop: 4, color: "#FFF", fontSize: 32, fontWeight: "900", textShadowColor: "rgba(0,0,0,.35)", textShadowRadius: 4 },
     plantCoverMetrics: { flexDirection: "row", alignItems: "center", paddingTop: Spacing.sm, borderTopWidth: 1, borderTopColor: "rgba(255,255,255,.28)" },
     plantCoverMetric: { flex: 1, alignItems: "center" },
-    plantCoverMetricLabel: { color: "rgba(255,255,255,.68)", fontSize: 9, fontWeight: "800" },
+    plantCoverMetricLabel: { color: "rgba(255,255,255,.68)", fontSize: 12, fontWeight: "800" },
     plantCoverMetricValue: { marginTop: 3, color: "#FFF", fontSize: Typography.small, fontWeight: "900" },
     plantCoverDivider: { width: 1, height: 28, backgroundColor: "rgba(255,255,255,.3)" },
     plantBody: { padding: 20 },
@@ -1159,7 +1159,7 @@ const styles =
     plantIcon: { width: 66, height: 66, overflow: "hidden", borderRadius: 19, alignItems: "center", justifyContent: "center" },
     plantAppIcon: { width: 78, height: 78 },
     plantIdentity: { flex: 1, minWidth: 0 },
-    plantEyebrow: { color: "#577268", fontSize: 10, fontWeight: "700", letterSpacing: 1.2 },
+    plantEyebrow: { color: "#577268", fontSize: 12, fontWeight: "700", letterSpacing: 1.2 },
     plantName: { color: "#173D30", fontSize: 21, fontWeight: "800", marginTop: 5 },
     plantStatusRow: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 7, marginTop: 18, marginBottom: 10 },
     plantStatusDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: "#169B63" },
@@ -1292,7 +1292,7 @@ const styles =
     environmentButtonLabel: {
       marginTop: 3,
       color: "#FFFFFF",
-      fontSize: 10,
+      fontSize: 12,
       fontWeight: "800",
       textAlign: "center",
     },
@@ -1430,14 +1430,14 @@ const styles =
     unitCoverTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
     unitLiveBadge: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 9, paddingVertical: 5, borderRadius: Radius.round, backgroundColor: "rgba(2,32,23,.62)" },
     unitLiveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: "#38E184" },
-    unitLiveText: { color: "#FFF", fontSize: 9, fontWeight: "900", letterSpacing: .8 },
+    unitLiveText: { color: "#FFF", fontSize: 12, fontWeight: "900", letterSpacing: .8 },
     unitPhotoButton: { width: 36, height: 36, alignItems: "center", justifyContent: "center", borderRadius: Radius.round, backgroundColor: "rgba(2,32,23,.62)" },
-    unitCoverEyebrow: { color: "rgba(255,255,255,.72)", fontSize: 10, fontWeight: "900", letterSpacing: 1 },
+    unitCoverEyebrow: { color: "rgba(255,255,255,.72)", fontSize: 12, fontWeight: "900", letterSpacing: 1 },
     unitCoverIdentity: { alignItems: "center" },
     unitCoverTitle: { marginTop: 4, color: "#FFF", fontSize: 28, fontWeight: "900", textShadowColor: "rgba(0,0,0,.35)", textShadowRadius: 4 },
     unitCoverMetrics: { flexDirection: "row", alignItems: "center", paddingTop: Spacing.sm, borderTopWidth: 1, borderTopColor: "rgba(255,255,255,.28)" },
     unitCoverMetric: { flex: 1, alignItems: "center" },
-    unitCoverMetricLabel: { color: "rgba(255,255,255,.68)", fontSize: 9, fontWeight: "800" },
+    unitCoverMetricLabel: { color: "rgba(255,255,255,.68)", fontSize: 12, fontWeight: "800" },
     unitCoverMetricValue: { marginTop: 3, color: "#FFF", fontSize: Typography.small, fontWeight: "900" },
     unitCoverDivider: { width: 1, height: 28, backgroundColor: "rgba(255,255,255,.3)" },
     unitBody: { padding: Spacing.md },

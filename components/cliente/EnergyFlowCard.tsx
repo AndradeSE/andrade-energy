@@ -2,13 +2,11 @@ import { Ionicons } from "@expo/vector-icons";
 import { StyleSheet, Text, View } from "react-native";
 
 import { Colors, Radius, Spacing, Typography } from "../../theme";
-import { Card, Divider } from "../ui";
+import { Card } from "../ui";
 
 type Props = {
   injecao: number;
   compensacao: number;
-  economiaMes: number;
-  economiaAcumulada: number;
 };
 
 function formatarEnergia(valor: number) {
@@ -17,18 +15,9 @@ function formatarEnergia(valor: number) {
   })} kWh`;
 }
 
-function formatarMoeda(valor: number) {
-  return Number(valor || 0).toLocaleString("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-  });
-}
-
 export default function EnergyFlowCard({
   injecao,
   compensacao,
-  economiaMes,
-  economiaAcumulada,
 }: Props) {
   return (
     <View style={styles.container}>
@@ -84,19 +73,6 @@ export default function EnergyFlowCard({
           </View>
         </View>
 
-        <Divider />
-
-        <View style={styles.savings}>
-          <View style={styles.savingItem}>
-            <Text style={styles.savingLabel}>Economia no mês</Text>
-            <Text style={styles.savingValue}>{formatarMoeda(economiaMes)}</Text>
-          </View>
-          <View style={styles.savingDivider} />
-          <View style={styles.savingItem}>
-            <Text style={styles.savingLabel}>Total acumulado</Text>
-            <Text style={styles.savingValue}>{formatarMoeda(economiaAcumulada)}</Text>
-          </View>
-        </View>
       </Card>
     </View>
   );
@@ -142,7 +118,7 @@ const styles = StyleSheet.create({
   },
   liveText: {
     color: Colors.primaryDark,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "800",
   },
   flow: {
@@ -181,14 +157,14 @@ const styles = StyleSheet.create({
   flowValue: {
     marginTop: 3,
     color: Colors.subtitle,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "700",
     textAlign: "center",
   },
   flowHint: {
     marginTop: 3,
     color: Colors.subtitle,
-    fontSize: 10,
+    fontSize: 12,
     textAlign: "center",
   },
   connector: {
@@ -210,29 +186,5 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: Radius.round,
     backgroundColor: Colors.surface,
-  },
-  savings: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingTop: Spacing.sm,
-  },
-  savingItem: {
-    flex: 1,
-  },
-  savingDivider: {
-    width: 1,
-    height: 42,
-    marginHorizontal: Spacing.md,
-    backgroundColor: Colors.border,
-  },
-  savingLabel: {
-    color: Colors.subtitle,
-    fontSize: Typography.small,
-  },
-  savingValue: {
-    marginTop: 4,
-    color: Colors.text,
-    fontSize: Typography.body,
-    fontWeight: "800",
   },
 });

@@ -80,13 +80,13 @@ export default function ComposicaoTarifariaCard({ itens = [] }: { itens?: Compon
 const styles = StyleSheet.create({
   card: { marginBottom: Spacing.xl, padding: Spacing.lg, borderWidth: 1, borderColor: "#B8D8C5", borderRadius: Radius.xl, backgroundColor: "#F7FCF9", shadowColor: "#075D3A", shadowOffset: { width: 0, height: 5 }, shadowOpacity: 0.1, shadowRadius: 12, elevation: 3 },
   heading: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: Spacing.sm },
-  eyebrow: { color: Colors.primary, fontSize: 10, fontWeight: "900", letterSpacing: 1.1 },
+  eyebrow: { color: Colors.primary, fontSize: 12, fontWeight: "900", letterSpacing: 1.1 },
   title: { marginTop: 4, color: Colors.text, fontSize: Typography.card, fontWeight: "800" },
   totalPill: { paddingHorizontal: 10, paddingVertical: 7, borderRadius: Radius.round, backgroundColor: "#D8F5E6" },
   totalText: { color: Colors.primaryDark, fontSize: Typography.small, fontWeight: "900" },
   chartWrap: { width: 190, height: 190, alignSelf: "center", marginVertical: Spacing.md, alignItems: "center", justifyContent: "center" },
   center: { position: "absolute", alignItems: "center" },
-  centerLabel: { color: Colors.subtitle, fontSize: 10, fontWeight: "800", letterSpacing: 1 },
+  centerLabel: { color: Colors.subtitle, fontSize: 12, fontWeight: "800", letterSpacing: 1 },
   centerValue: { marginTop: 3, color: Colors.text, fontSize: 17, fontWeight: "900" },
   hint: { marginBottom: Spacing.xs, color: Colors.subtitle, fontSize: Typography.small, textAlign: "center" },
   row: { minHeight: 66, flexDirection: "row", alignItems: "center", borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: "#CBD5D0" },
@@ -95,5 +95,5 @@ const styles = StyleSheet.create({
   rowLabel: { color: Colors.text, fontSize: Typography.caption, fontWeight: "700" },
   rowValue: { marginTop: 3, color: Colors.primaryDark, fontSize: Typography.caption, fontWeight: "900" },
   detail: { marginTop: 6, color: Colors.subtitle, fontSize: Typography.small, lineHeight: 17 },
-  note: { marginTop: Spacing.sm, color: Colors.subtitle, fontSize: 10, lineHeight: 15 },
+  note: { marginTop: Spacing.sm, color: Colors.subtitle, fontSize: 12, lineHeight: 16 },
 });

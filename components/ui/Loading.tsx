@@ -70,5 +70,5 @@ const styles = StyleSheet.create({
   subtitle: { marginTop: Spacing.sm, color: Colors.subtitle, fontSize: 12, fontWeight: "600" },
   track: { width: 116, height: 4, overflow: "hidden", marginTop: Spacing.md, borderRadius: Radius.round, backgroundColor: Colors.primaryLight },
   flow: { width: 42, height: 4, borderRadius: Radius.round, backgroundColor: Colors.primary },
-  revision: { position: "absolute", bottom: Spacing.xl, alignSelf: "center", color: "#FFFFFF", opacity: 0.65, fontSize: 9, letterSpacing: 0.2 },
+  revision: { position: "absolute", bottom: Spacing.xl, alignSelf: "center", color: "#FFFFFF", opacity: 0.65, fontSize: 12, letterSpacing: 0.2 },
 });

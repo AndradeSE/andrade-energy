@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import FormField from "../cadastro/FormField";
 import { Button, Card } from "../ui";
+import { useAuth } from "../../contexts/AuthContext";
 import { Colors, Spacing } from "../../theme";
 import { situacoesFaltaEnergia, type DadosChamadoFaltaEnergia, type SituacaoFaltaEnergia } from "../../services/falta-energia.service";
 
@@ -12,7 +13,8 @@ type Props = {
 };
 
 export default function FormularioFaltaDeLuz({ unidade, enviarChamado }: Props) {
-  const [telefone, setTelefone] = useState("");
+  const { user } = useAuth();
+  const [telefone, setTelefone] = useState(() => String(user?.telefone ?? "").replace(/\D/g, "").replace(/^55(?=\d{11}$)/, ""));
   const [descricao, setDescricao] = useState("");
   const [situacoes, setSituacoes] = useState<SituacaoFaltaEnergia[]>([]);
   const [erro, setErro] = useState("");
@@ -26,11 +28,7 @@ export default function FormularioFaltaDeLuz({ unidade, enviarChamado }: Props) 
       setErro("Informe um celular com DDD.");
       return;
     }
-    const problema = descricao.trim();
-    if (!problema) {
-      setErro("Descreva o problema da unidade.");
-      return;
-    }
+    const problema = descricao.trim() || "Unidade sem energia elétrica.";
     if (!situacoes.length) {
       setErro("Selecione o que você observou na rede elétrica.");
       return;
@@ -55,7 +53,7 @@ export default function FormularioFaltaDeLuz({ unidade, enviarChamado }: Props) 
       <Text style={styles.unit}>Unidade consumidora {unidade}</Text>
       <FormField label="Celular com DDD" required keyboardType="phone-pad" maxLength={16}
         value={telefone} onChangeText={setTelefone} editable={!enviando} />
-      <FormField label="Descrição do problema" required multiline maxLength={1000}
+      <FormField label="Detalhes (opcional)" multiline maxLength={1000}
         style={styles.description} value={descricao} onChangeText={setDescricao} editable={!enviando} />
       <Text style={styles.question}>Você notou alguma destas situações na rede elétrica?</Text>
       <View style={styles.choices}>

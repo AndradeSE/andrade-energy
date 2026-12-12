@@ -49,7 +49,7 @@ export default function RevenueChart({ previsto, recebido, competencia }: Props)
 const styles = StyleSheet.create({
   card: { marginBottom: Spacing.xl, overflow: "hidden", padding: Spacing.lg, borderRadius: Radius.xl, backgroundColor: "#063E31", ...Shadows.card },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  eyebrow: { color: "#86EFAC", fontSize: 9, fontWeight: "900", letterSpacing: 1.1 },
+  eyebrow: { color: "#86EFAC", fontSize: 12, fontWeight: "900", letterSpacing: 1.1 },
   title: { marginTop: 4, color: "#FFFFFF", fontSize: Typography.card, fontWeight: "900" },
   icon: { width: 42, height: 42, alignItems: "center", justifyContent: "center", borderRadius: Radius.round, backgroundColor: "rgba(255,255,255,.11)" },
   heroRow: { marginTop: Spacing.xl, flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between" },
@@ -66,7 +66,7 @@ const styles = StyleSheet.create({
   dot: { width: 10, height: 10, borderRadius: 5 },
   receivedDot: { backgroundColor: "#22C875" },
   pendingDot: { backgroundColor: "#F6CC32" },
-  legendLabel: { color: "#A7CABE", fontSize: 10 },
+  legendLabel: { color: "#A7CABE", fontSize: 12 },
   legendValue: { marginTop: 2, color: "#FFFFFF", fontSize: Typography.caption, fontWeight: "800" },
   goal: { marginTop: Spacing.md, flexDirection: "row", alignItems: "center", gap: Spacing.xs },
   goalText: { color: "#B9D8CC", fontSize: Typography.small },

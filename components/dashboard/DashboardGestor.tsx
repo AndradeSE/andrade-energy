@@ -545,7 +545,7 @@ const styles = StyleSheet.create({
   teamIcon: { width: 46, height: 46, alignItems: "center", justifyContent: "center", borderRadius: Radius.round, backgroundColor: Colors.primaryLight },
   teamCopy: { flex: 1, minWidth: 0 },
   teamTitle: { color: Colors.text, fontSize: Typography.caption, fontWeight: "900" },
-  teamText: { marginTop: 3, color: Colors.subtitle, fontSize: 11, lineHeight: 16 },
+  teamText: { marginTop: 3, color: Colors.subtitle, fontSize: 12, lineHeight: 16 },
   operationTitle: {
     marginTop: 3,
     color: Colors.text,
@@ -567,7 +567,7 @@ const styles = StyleSheet.create({
   },
   generationEyebrow: {
     color: "#A7F3D0",
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "900",
     letterSpacing: 1,
   },
@@ -579,14 +579,14 @@ const styles = StyleSheet.create({
   },
   generationCaption: { marginTop: 3, color: "#CDEBDE", fontSize: 12 },
   generationAutoBadge: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 5, marginTop: Spacing.sm, paddingHorizontal: Spacing.sm, paddingVertical: 5, borderRadius: Radius.round, backgroundColor: "rgba(255,255,255,.12)" },
-  generationAutoText: { color: "#D1FAE5", fontSize: 11, fontWeight: "700" },
+  generationAutoText: { color: "#D1FAE5", fontSize: 12, fontWeight: "700" },
   generationActions: { flexDirection: "row", gap: Spacing.sm, marginTop: Spacing.lg },
   generationAction: { flex: 1, minWidth: 0, minHeight: 96, alignItems: "flex-start", justifyContent: "center", padding: Spacing.sm, borderRadius: Radius.md },
   generationActionPrimary: { backgroundColor: "#E5F8ED" },
   generationActionSecondary: { borderWidth: 1, borderColor: "rgba(255,255,255,.45)", backgroundColor: "rgba(255,255,255,.10)" },
   generationActionTitle: { marginTop: 5, color: "#0A513E", fontSize: 12, fontWeight: "900" },
   generationActionTitleSecondary: { color: "#FFFFFF" },
-  generationActionSubtitle: { marginTop: 2, color: "#305C4C", fontSize: 10 },
+  generationActionSubtitle: { marginTop: 2, color: "#305C4C", fontSize: 12 },
   generationActionSubtitleSecondary: { color: "#D1FAE5" },
   generationIcon: {
     width: 50,
@@ -609,7 +609,7 @@ const styles = StyleSheet.create({
   generationLegend: { flexDirection: "row", justifyContent: "space-between", gap: Spacing.sm },
   generationLegendItem: { flex: 1, gap: 4 },
   generationLegendRight: { alignItems: "flex-end" },
-  generationFooterText: { color: "#D1FAE5", fontSize: 11, fontWeight: "700" },
+  generationFooterText: { color: "#D1FAE5", fontSize: 12, fontWeight: "700" },
   walletSummary: {
     marginBottom: Spacing.xl,
     padding: Spacing.lg,
@@ -624,7 +624,7 @@ const styles = StyleSheet.create({
   },
   walletEyebrow: {
     color: "#86EFAC",
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "900",
     letterSpacing: 1,
   },
@@ -651,7 +651,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: "rgba(255,255,255,.16)",
   },
-  walletFooterText: { color: "#D1FAE5", fontSize: 11, fontWeight: "700" },
+  walletFooterText: { color: "#D1FAE5", fontSize: 12, fontWeight: "700" },
   overviewCard: {
     marginBottom: Spacing.xl,
     padding: Spacing.md,

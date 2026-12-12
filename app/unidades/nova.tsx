@@ -1,13 +1,13 @@
 import {mascaraUcCemig} from '../../utils/input-masks';
 import { mascaraDocumento } from "../../utils/input-masks";
-import { router, useLocalSearchParams } from "expo-router";
-import { useEffect, useState } from "react";
-import { Alert, StyleSheet, Text, View } from "react-native";
-import { Pressable } from "../../components/assistant/AssistantNativeControls";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { useCallback, useEffect, useState } from "react";
+import { Alert, BackHandler, StyleSheet, Text, View } from "react-native";
 
 import ChoiceField from "../../components/cadastro/ChoiceField";
 import FormField from "../../components/cadastro/FormField";
 import RealDiscountInfo from "../../components/cadastro/RealDiscountInfo";
+import SearchSelect from "../../components/cadastro/SearchSelect";
 import UsinaSelector from "../../components/cadastro/UsinaSelector";
 import { AppHeader, Button, Card, ElasticScrollView as ScrollView, Screen } from "../../components/ui";
 import { IS_GERADOR_APP } from "../../config/appVariant";
@@ -18,6 +18,7 @@ import { buscarCliente, listarClientes } from "../../services/clientes.service";
 import { avisosPassoAPassoAtivos } from "../../services/preferencias.service";
 import { Colors, Radius, Spacing, Typography } from "../../theme";
 
+const nomesEtapas: Record<number, string> = { 1: "Unidade e cliente", 2: "Condições", 3: "Cobrança e revisão" };
 type Tipo = "CONSUMIDORA" | "BENEFICIARIA" | "GERADORA";
 type Modalidade = "INJECAO" | "COMPENSACAO";
 type FormatoFatura = "UNIFICADA" | "SOMENTE_ANDRADE";
@@ -50,6 +51,7 @@ export default function NovaUnidade() {
   const { origem, classificacao, cliente, clienteId: clienteIdVinculado, uc, cpf: cpfImportado, energiaCompensada, endereco: enderecoImportado, distribuidora: distribuidoraImportada, cadastroRapido, consumoMedio: consumoMedioImportado, dadosFatura: dadosFaturaParam, cadastroCliente } = useLocalSearchParams<{ origem?: string; classificacao?: string; cliente?: string; clienteId?: string; uc?: string; cpf?: string; energiaCompensada?: string; endereco?: string; distribuidora?: string; cadastroRapido?: string; consumoMedio?: string; dadosFatura?: string; cadastroCliente?: string }>();
   const [dadosFatura, setDadosFatura] = useState<Record<string, any> | null>(() => parseDadosFatura(dadosFaturaParam));
   const [mensagemSalvar, setMensagemSalvar] = useState("");
+  const [etapa, setEtapa] = useState(1);
   const [numero, setNumero] = useState(""); const [titular, setTitular] = useState("");
   const [cpfTitular, setCpfTitular] = useState("");
   const [zona, setZona] = useState<"" | "RURAL" | "URBANA">(() => {
@@ -203,6 +205,71 @@ export default function NovaUnidade() {
     return () => { ativa = false; };
   }, [clienteId, dadosFaturaParam, numero, origem]);
 
+  const etapas = tipo === "GERADORA" ? [1, 3] : [1, 2, 3];
+  const posicao = etapas.indexOf(etapa) + 1;
+  const clienteAtual = clientes.find((item) => item.id === clienteId);
+  const voltarEtapa = useCallback(() => {
+    setMensagemSalvar("");
+    setEtapa((atual) => atual === 3 && tipo === "GERADORA" ? 1 : Math.max(1, atual - 1));
+  }, [tipo]);
+  // O voltar do aparelho retorna uma etapa em vez de descartar o cadastro.
+  useFocusEffect(useCallback(() => {
+    if (etapa === 1) return;
+    const evento = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (!salvando) voltarEtapa();
+      return true;
+    });
+    return () => evento.remove();
+  }, [etapa, salvando, voltarEtapa]));
+
+  function trocarUsina() {
+    setTrocandoUsina(true);
+    setMensagemSalvar("");
+    setEtapa(1);
+  }
+
+  function validarEtapa(alvo: number): boolean {
+    const recusar = (titulo: string, mensagem: string) => {
+      setMensagemSalvar(mensagem);
+      setEtapa(alvo);
+      Alert.alert(titulo, mensagem);
+      return false;
+    };
+    const usinaFinal = usinaId || usinaDoAmbiente?.id || null;
+    if (alvo === 1) {
+      if (!numero) return recusar("Dados incompletos", "Informe o número da unidade consumidora.");
+      if (tipo !== "GERADORA" && !clienteId) return recusar("Escolha o cliente", "É necessário cadastrar e selecionar um cliente antes de adicionar a UC.");
+      if (tipo === "BENEFICIARIA" && !usinaFinal) return recusar("Escolha a usina", "Uma UC beneficiária precisa ser vinculada a uma usina antes de salvar.");
+      if (tipo !== "BENEFICIARIA" && !usinaFinal) return recusar("Dados incompletos", "Vincule esta unidade a uma usina.");
+    }
+    if (alvo === 2) {
+      const descontoNumero = numeroSeguro(desconto);
+      const percentualRateio = numeroSeguro(percentualAlocado);
+      const modalidadeFinal = modalidade;
+      if (!Number.isFinite(descontoNumero) || descontoNumero < 0 || descontoNumero > 100) return recusar("Desconto inválido", "Informe um percentual entre 0 e 100.");
+      if (tipo === "BENEFICIARIA" && modalidadeFinal === "INJECAO" && (!percentualAlocado.trim() || percentualRateio <= 0 || percentualRateio > 100)) {
+        return recusar("Injeção inválida", "O gerador deve informar o percentual de injeção entre 0,01% e 100%.");
+      }
+      if (tipo === "BENEFICIARIA" && modalidadeFinal !== "INJECAO" && percentualAlocado && (percentualRateio <= 0 || percentualRateio > 100)) {
+        return recusar("Alocação inválida", "Informe um percentual entre 0,01% e 100% para esta UC.");
+      }
+      if (tipo === "BENEFICIARIA" && saldoAlocacao !== null && percentualRateio > saldoAlocacao + 0.000001) {
+        Alert.alert("Usina cheia", `Restam ${saldoAlocacao.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}% para alocação nesta usina. Deseja trocar de usina?`, [
+          { text: "Manter usina", style: "cancel" },
+          { text: "Trocar usina", onPress: trocarUsina },
+        ]);
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function avancar() {
+    if (!validarEtapa(etapa)) return;
+    setMensagemSalvar("");
+    setEtapa(etapas[etapas.indexOf(etapa) + 1]);
+  }
+
   async function salvar() {
     if (salvando) return;
     setMensagemSalvar("Conferindo os dados da unidade...");
@@ -225,23 +292,7 @@ export default function NovaUnidade() {
     const mediaInformada = numeroSeguro(consumoMedio);
     const consumoMedioFinal = Math.max(0, mediaInformada > 0 ? mediaInformada : numeroSeguro(clienteSelecionado?.consumo_medio_kwh));
 
-    if (!numero) return avisar("Dados incompletos", "Informe o número da unidade consumidora.");
-    if (tipo !== "GERADORA" && !clienteId) return avisar("Escolha o cliente", "É necessário cadastrar e selecionar um cliente antes de adicionar a UC.");
-    if (tipo === "BENEFICIARIA" && !usinaFinal) return avisar("Escolha a usina", "Uma UC beneficiária precisa ser vinculada a uma usina antes de salvar.");
-    if (tipo !== "BENEFICIARIA" && !usinaFinal) return avisar("Dados incompletos", "Vincule esta unidade a uma usina.");
-    if (!Number.isFinite(descontoNumero) || descontoNumero < 0 || descontoNumero > 100) return avisar("Desconto inválido", "Informe um percentual entre 0 e 100.");
-    if (tipo === "BENEFICIARIA" && modalidadeFinal === "INJECAO" && (!percentualAlocado.trim() || percentualRateio <= 0 || percentualRateio > 100)) {
-      return avisar("Injeção inválida", "O gerador deve informar o percentual de injeção entre 0,01% e 100%.");
-    }
-    if (tipo === "BENEFICIARIA" && modalidadeFinal !== "INJECAO" && percentualAlocado && (percentualRateio <= 0 || percentualRateio > 100)) {
-      return avisar("Alocação inválida", "Informe um percentual entre 0,01% e 100% para esta UC.");
-    }
-    if (tipo === "BENEFICIARIA" && saldoAlocacao !== null && percentualRateio > saldoAlocacao + 0.000001) {
-      return Alert.alert("Usina cheia", `Restam ${saldoAlocacao.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}% para alocação nesta usina. Deseja trocar de usina?`, [
-        { text: "Manter usina", style: "cancel" },
-        { text: "Trocar usina", onPress: () => setTrocandoUsina(true) },
-      ]);
-    }
+    if (![1, ...(tipo === "GERADORA" ? [] : [2])].every(validarEtapa)) return;
     setSalvando(true);
     const autoleitura = zona && tipo !== "GERADORA"
       ? { zona_localizacao: zona, autoleitura_rural_ativa: zona === "RURAL" }
@@ -306,7 +357,7 @@ export default function NovaUnidade() {
       if (/usina cheia|restam .*%/i.test(mensagem)) {
         Alert.alert("Usina cheia", mensagem, [
           { text: "Manter usina", style: "cancel" },
-          { text: "Trocar usina", onPress: () => setTrocandoUsina(true) },
+          { text: "Trocar usina", onPress: trocarUsina },
         ]);
       } else avisar("Não foi possível salvar", mensagem);
     } finally {
@@ -314,23 +365,31 @@ export default function NovaUnidade() {
     }
   }
 
-  return <Screen>{IS_GERADOR_APP ? <AppHeader variant="subpage" title="Nova unidade" subtitle="Cadastro da carteira" contextTitle="Nova unidade" contextSubtitle={origem === "fatura" ? "Dados lidos da conta de energia" : "Cadastro manual"} icon="flash-outline" /> : null}<ScrollView contentContainerStyle={styles.content} keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled">
-    <Text style={styles.eyebrow}>{origem === "fatura" ? "DADOS LIDOS DA FATURA" : "CADASTRO MANUAL"}</Text><Text style={styles.title}>Nova unidade</Text>
-    <Text style={styles.subtitle}>{clienteIdVinculado ? "Confirme o número. Os demais dados serão herdados do cliente." : cadastroRapido === "1" ? "Confirme o número e escolha o cliente. Os demais dados serão herdados automaticamente." : "Confira a leitura e escolha a quem esta unidade pertence."}</Text>
-    <Card><FormField label="Número atual da UC" value={mascaraUcCemig(numero)} onChangeText={(v) => setNumero(v.replace(/\D/g, "").slice(0,13))} placeholder="6.070.813.018-89" maxLength={18} keyboardType="numeric" />
+  return <Screen>{IS_GERADOR_APP ? <AppHeader variant="subpage" title="Nova unidade" subtitle="Cadastro da carteira" contextTitle="Nova unidade" contextSubtitle={origem === "fatura" ? "Dados lidos da conta de energia" : "Cadastro manual"} icon="flash-outline" /> : null}<ScrollView key={etapa} contentContainerStyle={styles.content} keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled">
+    <Text style={styles.eyebrow}>{origem === "fatura" ? "DADOS LIDOS DA FATURA" : "CADASTRO MANUAL"}</Text>
+    <Text style={styles.subtitle}>{clienteIdVinculado ? "Confirme o número. Os demais dados serão herdados do cliente." : cadastroRapido === "1" ? "Confirme o número e escolha o cliente. Os demais dados serão herdados automaticamente." : "Informe o número e escolha a quem esta unidade pertence."}</Text>
+    <View accessibilityRole="progressbar" accessibilityLabel={`Etapa ${posicao} de ${etapas.length}`} style={styles.steps}>{etapas.map((item, indice) => <View key={item} style={[styles.step, indice < posicao && styles.stepDone]} />)}</View>
+    <Text accessibilityRole="header" style={styles.stepTitle}>{posicao} de {etapas.length} · {nomesEtapas[etapa]}</Text>
+    <Card>
+      {etapa === 1 ? <>
+      <FormField label="Número atual da UC" value={mascaraUcCemig(numero)} onChangeText={(v) => setNumero(v.replace(/\D/g, "").slice(0,13))} placeholder="6.070.813.018-89" maxLength={18} keyboardType="numeric" />
       {!clienteIdVinculado && cadastroRapido !== "1" ? <><FormField label="Titular" value={titular} onChangeText={setTitular} /><FormField label="Endereço" value={endereco} onChangeText={setEndereco} /></> : null}
       {tipo !== "GERADORA" ? <>
-        <Text style={styles.configurationTitle}>CONFIGURAÇÃO DA UC</Text>
-        <Text style={styles.beneficiariaHint}>Defina as condições desta unidade antes de salvar. Elas não são copiadas do cadastro do cliente.</Text>
-      {IS_GERADOR_APP ? <>
+        <Text style={styles.beneficiariaHint}>Usina deste ambiente: {usinaSelecionada?.nome ?? "Selecione uma usina"}</Text>
+        {trocandoUsina || !usinaId ? <UsinaSelector usinas={usinas} value={usinaId} onChange={(valor) => { setUsinaId(valor); setTrocandoUsina(false); if (!percentualEditado) setPercentualAlocado(percentualPelaMedia(usinas.find((item) => item.id === valor), consumoMedio, modalidade)); }} label="Trocar usina" /> : null}
+        {!trocandoUsina && usinaId && usinas.length > 1 ? <Button variant="secondary" title="Trocar usina" onPress={() => setTrocandoUsina(true)} style={styles.spaced} /> : null}
+      </> : <UsinaSelector usinas={usinas} value={usinaId} onChange={setUsinaId} label="Usina geradora" />}
+      {!clienteIdVinculado ? <><SearchSelect label={tipo === "GERADORA" ? "Cliente" : "Cliente *"} placeholder="Escolher cliente" options={clientes.map((c) => ({ id: String(c.id), titulo: String(c.nome ?? "Cliente sem nome"), detalhe: c.cpf ? mascaraDocumento(String(c.cpf)) : undefined }))} value={clienteId} onChange={setClienteId} vazio="Nenhum cliente encontrado nesta usina." />{!clientes.length && usinaId ? <Text style={styles.clientRequired}>Nenhum cliente vinculado a esta usina. Cadastre o cliente ou troque a usina.</Text> : null}</> : null}
+      {IS_GERADOR_APP && tipo !== "GERADORA" ? <>
         <ChoiceField label="Localização da UC" value={zona} onChange={(valor) => {
           setZona(valor);
         }} options={[{ label: "Rural", value: "RURAL" }, { label: "Urbana", value: "URBANA" }]} />
 
       </> : null}
+      </> : null}
+      {etapa === 2 ? <>
+        <Text style={styles.beneficiariaHint}>Estas condições valem só para esta unidade.</Text>
         <ChoiceField label="Faturamento" value={modalidade} onChange={(valor) => { const nova = valor as Modalidade; setModalidade(nova); setPercentualAlocado(percentualPelaMedia(usinaSelecionada, consumoMedio, nova)); }} options={[{ label: "Injeção", value: "INJECAO" }, { label: "Compensação", value: "COMPENSACAO" }]} />
-        <Text style={styles.beneficiariaHint}>Usina deste ambiente: {usinaSelecionada?.nome ?? "Selecione uma usina"}</Text>
-        {trocandoUsina || !usinaId ? <UsinaSelector usinas={usinas} value={usinaId} onChange={(valor) => { setUsinaId(valor); setTrocandoUsina(false); if (!percentualEditado) setPercentualAlocado(percentualPelaMedia(usinas.find((item) => item.id === valor), consumoMedio, modalidade)); }} label="Trocar usina" /> : null}
         <FormField label="Consumo médio mensal (kWh)" value={consumoMedio} onChangeText={(valor) => { const limpo = valor.replace(/[^\d,.]/g, ""); setConsumoMedio(limpo); if (!percentualEditado) setPercentualAlocado(percentualPelaMedia(usinaSelecionada, limpo, modalidade)); }} keyboardType="decimal-pad" />
         <FormField label={modalidade === "INJECAO" ? "Percentual de injeção (%) *" : "Percentual alocado (%)"} value={percentualAlocado} onChangeText={(valor) => { setPercentualEditado(true); setPercentualAlocado(valor.replace(/[^\d,.]/g, "")); }} keyboardType="decimal-pad" />
         <Text style={styles.beneficiariaHint}>{producaoParaAlocacao(usinaSelecionada) > 0 ? `Energia estimada para esta UC: aproximadamente ${(producaoParaAlocacao(usinaSelecionada) * numeroSeguro(percentualAlocado) / 100).toLocaleString("pt-BR", { maximumFractionDigits: 0 })} kWh/mês (${percentualAlocado || "0"}% da produção média da usina).` : "Informe a produção média da usina para estimar os kWh mensais desta porcentagem."}</Text>
@@ -339,8 +398,14 @@ export default function NovaUnidade() {
         <ChoiceField label="Plano do contrato" value={planoContrato} onChange={(valor) => { setPlanoContrato(valor); setDescontoPersonalizado(false); }} options={[{ label: "Com fidelidade", value: "COM_FIDELIDADE" }, { label: "Sem fidelidade", value: "SEM_FIDELIDADE" }]} />
         {planoContrato === "SEM_FIDELIDADE" ? <Text>Prazo indeterminado, sem multa por saída antecipada e aviso prévio de 90 dias. Desconto inicial: GD II 30%; GD I 20%. Você pode editar o percentual abaixo.</Text> : null}
         <FormField label="Desconto contratado (%)" value={desconto} onChangeText={(valor) => { setDescontoPersonalizado(true); setDesconto(valor.replace(/[^\d,.]/g, "")); }} keyboardType="decimal-pad" />
-      </> : <UsinaSelector usinas={usinas} value={usinaId} onChange={setUsinaId} label="Usina geradora" />}
-      {!clienteIdVinculado ? <><Text style={styles.label}>Vincular ao cliente *</Text><Text style={styles.beneficiariaHint}>Mostrando clientes da usina {usinaSelecionada?.nome ?? "selecionada"}. Se o cliente estiver em outra usina, volte e troque de usina antes de continuar.</Text>{clientes.length ? <View style={styles.options}>{clientes.map((c) => <Pressable key={c.id} onPress={() => setClienteId(clienteId === c.id ? "" : c.id)} style={[styles.link, clienteId === c.id && styles.linkSelected]}><Text>{c.nome}</Text></Pressable>)}</View> : <Text style={styles.clientRequired}>Nenhum cliente vinculado a esta usina. Cadastre o cliente ou selecione a usina correta antes de adicionar a UC.</Text>}</> : null}
+      </> : null}
+      {etapa === 3 ? <>
+        <View style={styles.review}>
+          <Text style={styles.reviewText}>UC {mascaraUcCemig(numero)}</Text>
+          {clienteAtual?.nome ? <Text style={styles.reviewText}>{clienteAtual.nome}</Text> : null}
+          <Text style={styles.reviewText}>{usinaSelecionada?.nome ?? usinaDoAmbiente?.nome ?? "Usina"}</Text>
+          {tipo !== "GERADORA" ? <Text style={styles.reviewText}>{modalidade === "INJECAO" ? "Injeção" : "Compensação"} · {percentualAlocado || "0"}% da usina · desconto de {desconto || "0"}%</Text> : null}
+        </View>
       <ChoiceField label="Formato da cobrança" value={formatoFatura} onChange={(valor) => setFormatoFatura(valor as FormatoFatura)} options={[{ label: "Fatura Unificada Andrade Energy", value: "UNIFICADA" }, { label: "Somente Andrade Energy", value: "SOMENTE_ANDRADE" }]} />
       <>
         <Text style={styles.beneficiariaHint}>{tipoGdEfetivo ? `Modalidade identificada: ${tipoGdEfetivo === "GD2" ? "GD II" : tipoGdEfetivo === "MISTA" ? "GD I + GD II" : "GD I"}${usinaGd2 ? ", definida automaticamente pela usina selecionada" : ""}.` : "Modalidade GD ainda não identificada. As configurações podem ser preparadas; a projeção ficará em 0% até chegar uma leitura GD."}</Text>
@@ -369,8 +434,11 @@ export default function NovaUnidade() {
           fioBGd2={repasseFioBGD2}
         />
       </>
-      {!clienteId && tipo !== "GERADORA" ? <Text style={styles.saveWarning}>Selecione o cliente acima para concluir o cadastro.</Text> : null}
-      <Button disabled={salvando} title={salvando ? "Salvando UC..." : "Salvar unidade"} onPress={salvar} />
+      </> : null}
+      {etapa === 3
+        ? <Button disabled={salvando} title={salvando ? "Salvando UC..." : "Salvar unidade"} onPress={salvar} />
+        : <Button title="Continuar" onPress={avancar} />}
+      {etapa > 1 ? <Button variant="secondary" disabled={salvando} title="Voltar" onPress={voltarEtapa} style={styles.backStep} /> : null}
       {mensagemSalvar ? <Text accessibilityLiveRegion="polite" style={styles.saveWarning}>{mensagemSalvar}</Text> : null}
     </Card>
   </ScrollView></Screen>;
@@ -395,9 +463,11 @@ function formatarDocumentoDaFatura(valor: string) {
 
 const styles = StyleSheet.create({
   content: { padding: Spacing.lg, paddingBottom: Spacing.xxl }, eyebrow: { color: Colors.primary, fontSize: Typography.small, fontWeight: "700", letterSpacing: 1.2 },
-  title: { marginTop: Spacing.xs, color: Colors.text, fontSize: Typography.title, fontWeight: "700" }, subtitle: { marginTop: Spacing.sm, marginBottom: Spacing.lg, color: Colors.subtitle, lineHeight: 21 },
-  label: { marginBottom: Spacing.xs, color: Colors.text, fontSize: Typography.caption, fontWeight: "700" }, configurationTitle: { marginTop: Spacing.sm, marginBottom: Spacing.xs, color: Colors.primary, fontSize: Typography.small, fontWeight: "900", letterSpacing: 1 }, beneficiariaHint: { marginTop: -Spacing.sm, marginBottom: Spacing.md, color: Colors.subtitle, fontSize: Typography.small, lineHeight: 18 }, options: { gap: Spacing.xs, marginBottom: Spacing.md },
+  subtitle: { marginTop: Spacing.sm, marginBottom: Spacing.lg, color: Colors.subtitle, lineHeight: 21 },
+  beneficiariaHint: { marginTop: -Spacing.sm, marginBottom: Spacing.md, color: Colors.subtitle, fontSize: Typography.small, lineHeight: 18 },
   clientRequired: { marginBottom: Spacing.md, padding: Spacing.md, borderRadius: Radius.md, color: "#92400E", backgroundColor: "#FEF3C7", fontSize: Typography.small, lineHeight: 18 },
   saveWarning: { marginBottom: Spacing.sm, color: "#92400E", fontSize: Typography.small, fontWeight: "700", textAlign: "center" },
-  link: { padding: Spacing.sm, borderWidth: 1, borderColor: Colors.border, borderRadius: Radius.md, backgroundColor: Colors.surface }, linkSelected: { borderColor: Colors.primary, backgroundColor: Colors.primaryLight },
+  steps: { flexDirection: "row", gap: Spacing.xs, marginBottom: Spacing.sm }, step: { flex: 1, height: 6, borderRadius: Radius.round, backgroundColor: Colors.border }, stepDone: { backgroundColor: Colors.primary },
+  stepTitle: { marginBottom: Spacing.sm, color: Colors.text, fontSize: Typography.card, fontWeight: "800" }, spaced: { marginBottom: Spacing.md }, backStep: { marginTop: Spacing.sm },
+  review: { gap: 4, marginBottom: Spacing.md, padding: Spacing.md, borderRadius: Radius.md, backgroundColor: Colors.primaryLight }, reviewText: { color: Colors.primaryDark, fontSize: Typography.caption, fontWeight: "700" },
 });

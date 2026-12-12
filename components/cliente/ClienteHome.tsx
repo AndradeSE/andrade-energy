@@ -137,8 +137,8 @@ export default function ClienteHome() {
             subtitle={mensagem}
           />
           <Button title={atualizando ? "Carregando…" : "Tentar novamente"} disabled={atualizando} onPress={atualizarPagina} style={{ marginTop: Spacing.md }} />
-          <Button title="Escolher unidade consumidora" onPress={() => router.replace("/selecionar-unidade")} style={{ marginTop: Spacing.md }} />
-          {status === 401 ? <Button title="Entrar novamente" onPress={() => { void logout(); }} style={{ marginTop: Spacing.md }} /> : null}
+          <Button variant="secondary" title="Escolher unidade consumidora" onPress={() => router.replace("/selecionar-unidade")} style={{ marginTop: Spacing.md }} />
+          {status === 401 ? <Button variant="secondary" title="Entrar novamente" onPress={() => { void logout(); }} style={{ marginTop: Spacing.md }} /> : null}
         </View>
       </Screen>
     );
@@ -315,7 +315,7 @@ export default function ClienteHome() {
 
         <View style={styles.overviewHeader}>
           <Text style={styles.overviewTitle}>Visão geral</Text>
-          <Text style={styles.overviewHint}>Competência atual</Text>
+          <Text style={styles.overviewHint}>{data.ultimaFatura?.competencia ? `Competência ${data.ultimaFatura.competencia}` : "Aguardando a primeira leitura"}</Text>
         </View>
         <View style={styles.metricsGrid}>
           <View style={styles.metricCard}>
@@ -324,13 +324,6 @@ export default function ClienteHome() {
             </View>
             <Text style={styles.metricLabel}>Consumo</Text>
             <Text style={styles.metricValue}>{energia(consumo)}</Text>
-          </View>
-          <View style={styles.metricCard}>
-            <View style={styles.metricIcon}>
-              <Ionicons name="sunny-outline" size={19} color={Colors.primary} />
-            </View>
-            <Text style={styles.metricLabel}>Energia recebida</Text>
-            <Text style={styles.metricValue}>{energia(energiaCompensada)}</Text>
           </View>
           <View style={styles.metricCard}>
             <View style={styles.metricIcon}>
@@ -344,22 +337,6 @@ export default function ClienteHome() {
               {data.competenciaSaldo ? `Referência: ${data.competenciaSaldo}` : "Aguardando leitura da UC"}
             </Text>
           </View>
-          <TouchableOpacity
-            activeOpacity={0.84}
-            onPress={() => router.push("/faturas")}
-            style={styles.metricCard}
-          >
-            <View style={styles.metricIcon}>
-              <Ionicons
-                name="receipt-outline"
-                size={19}
-                color={Colors.primary}
-              />
-            </View>
-            <Text style={styles.metricLabel}>Faturas pendentes</Text>
-            <Text style={styles.metricValue}>{quantidadeEmAberto}</Text>
-            <Text style={styles.metricNote}>{moeda(valorEmAberto)}</Text>
-          </TouchableOpacity>
         </View>
 
         <View style={styles.invoiceSectionHeader}>
@@ -407,8 +384,6 @@ export default function ClienteHome() {
         <EnergyFlowCard
           injecao={data.ultimaFatura?.energiaInjetada ?? 0}
           compensacao={data.ultimaFatura?.energiaCompensada ?? 0}
-          economiaMes={data.economiaMes}
-          economiaAcumulada={data.economiaAcumulada}
         />
 
         <EconomiaChart
@@ -458,7 +433,7 @@ const styles = StyleSheet.create({
   accumulatedSaving: { marginTop: Spacing.sm, flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: Spacing.xs },
   overviewEyebrow: {
     color: "#86EFAC",
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "900",
     letterSpacing: 1,
   },
@@ -475,8 +450,8 @@ const styles = StyleSheet.create({
     fontSize: Typography.small,
     lineHeight: 18,
   },
-  monthSavingText: { color: "#A7F3D0", fontSize: 11, fontWeight: "800" },
-  requiredEmailCard: { minHeight: 78, flexDirection: "row", alignItems: "center", marginBottom: Spacing.md, padding: Spacing.md, borderWidth: 1, borderColor: "#F3C66B", borderRadius: Radius.lg, backgroundColor: "#FFF8E8" }, requiredEmailIcon: { width: 42, height: 42, alignItems: "center", justifyContent: "center", borderRadius: Radius.md, backgroundColor: "#FFE8B2" }, requiredEmailCopy: { flex: 1, marginHorizontal: Spacing.sm }, requiredEmailTitle: { color: "#704000", fontSize: Typography.small, fontWeight: "900" }, requiredEmailText: { marginTop: 3, color: "#825B1E", fontSize: 11, lineHeight: 16 },
+  monthSavingText: { color: "#A7F3D0", fontSize: 12, fontWeight: "800" },
+  requiredEmailCard: { minHeight: 78, flexDirection: "row", alignItems: "center", marginBottom: Spacing.md, padding: Spacing.md, borderWidth: 1, borderColor: "#F3C66B", borderRadius: Radius.lg, backgroundColor: "#FFF8E8" }, requiredEmailIcon: { width: 42, height: 42, alignItems: "center", justifyContent: "center", borderRadius: Radius.md, backgroundColor: "#FFE8B2" }, requiredEmailCopy: { flex: 1, marginHorizontal: Spacing.sm }, requiredEmailTitle: { color: "#704000", fontSize: Typography.small, fontWeight: "900" }, requiredEmailText: { marginTop: 3, color: "#825B1E", fontSize: 12, lineHeight: 16 },
   overviewHeader: {
     flexDirection: "row",
     alignItems: "center",
@@ -485,7 +460,7 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.sm,
   },
   overviewTitle: { color: Colors.text, fontSize: 17, fontWeight: "800" },
-  overviewHint: { color: Colors.subtitle, fontSize: 11, fontWeight: "600" },
+  overviewHint: { color: Colors.subtitle, fontSize: 12, fontWeight: "600" },
   metricsGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -514,7 +489,7 @@ const styles = StyleSheet.create({
   metricLabel: {
     marginTop: Spacing.sm,
     color: Colors.subtitle,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "700",
   },
   metricValue: {
@@ -526,7 +501,7 @@ const styles = StyleSheet.create({
   metricNote: {
     marginTop: 3,
     color: Colors.primary,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "700",
   },
   outageNotice: {
@@ -551,7 +526,7 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.sm,
   },
   quickTitle: { color: Colors.text, fontSize: 17, fontWeight: "800" },
-  quickHint: { color: Colors.subtitle, fontSize: 11, fontWeight: "600" },
+  quickHint: { color: Colors.subtitle, fontSize: 12, fontWeight: "600" },
   invoiceSectionHeader: {
     flexDirection: "row",
     alignItems: "center",
@@ -562,7 +537,7 @@ const styles = StyleSheet.create({
   invoiceSectionTitle: { color: Colors.text, fontSize: 17, fontWeight: "800" },
   invoiceSeeAll: {
     color: Colors.primary,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "900",
     letterSpacing: 0.4,
   },
@@ -578,7 +553,7 @@ const styles = StyleSheet.create({
   emptyInvoiceContent: { flex: 1, marginLeft: Spacing.sm },
   emptyInvoiceEyebrow: {
     color: Colors.subtitle,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "800",
     letterSpacing: 0.7,
   },

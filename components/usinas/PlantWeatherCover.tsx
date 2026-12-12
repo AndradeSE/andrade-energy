@@ -149,8 +149,8 @@ const styles = StyleSheet.create({
   image: { borderTopLeftRadius: 22, borderTopRightRadius: 22 },
   shade: { flex: 1, justifyContent: "space-between", padding: 16, gap: 10 },
   weather: { alignSelf: "center", flexDirection: "row", alignItems: "center", gap: 9, borderRadius: 14, backgroundColor: "rgba(4,35,37,.65)", paddingVertical: 7, paddingHorizontal: 12, maxWidth: "100%" },
-  copy: { flexShrink: 1 }, condition: { color: "#FFF", fontSize: 12, fontWeight: "800" }, location: { color: "#E2ECE8", fontSize: 9, marginTop: 2 },
-  source: { color: "#D1E1DB", fontSize: 8, textAlign: "right" },
+  copy: { flexShrink: 1 }, condition: { color: "#FFF", fontSize: 12, fontWeight: "800" }, location: { color: "#E2ECE8", fontSize: 12, marginTop: 2 },
+  source: { color: "#D1E1DB", fontSize: 12, textAlign: "right" },
   drop: { position: "absolute", borderRadius: 2, backgroundColor: "#D4E9FF", transform: [{ rotate: "10deg" }] },
   star: { position: "absolute", width: 3, height: 3, borderRadius: 2, backgroundColor: "#FFF8D8" },
 });

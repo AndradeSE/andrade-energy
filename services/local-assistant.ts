@@ -5,7 +5,7 @@ export type LocalReply = { text: string; route?: "/tutoriais" | "/perfil" | "/fa
 export type LocalTopic = "faturas" | "contrato" | "atalhos" | "offline";
 export const VERIFIED_APP_CONTEXT = [
   "No Gerador, a aba Faturamento oferece faturamento manual, por PDF e automático das UCs.",
-  "O recebimento automático da conta geradora fica no card Geração do mês da Home; atualiza produção e não cria cobrança ao cliente.",
+  "O recebimento automático da conta geradora fica no card Ocupação da usina da Home; atualiza produção e não cria cobrança ao cliente.",
   "Produção da usina também pode ser informada por PDF na Home e na lista de usinas.",
   "O Gerador consulta faturas na aba Faturamento e contratos na aba Contrato.",
   "O Consumidor consulta faturas e contrato nas respectivas abas; assinatura ou aceite exige revisão da pessoa.",
@@ -60,9 +60,9 @@ export function answerLocally(input: string, scope: AssistantScope): LocalReply 
   if (/\b(offline|internet)\b/.test(text)) return { kind: "help", text: "Esta ajuda funciona localmente. Consultar dados atualizados, faturar e enviar documentos depende de internet." };
   const guided = guideAppAnswer(text, scope.variant);
   if (guided) return { kind: "help", text: guided };
-  if (scope.variant === "gerador" && /\b(producao|usina)\b/.test(text) && /\b(pdf|importar|informar|conta)\b/.test(text)) return { kind: "help", text: "Para informar a produção da usina por PDF, use o botão no card Geração do mês da Home ou na lista de usinas. A conta é associada pela UC identificada no documento." };
-  if (scope.variant === "gerador" && /\b(automatico|automatica)\b/.test(text) && /\b(usina|producao)\b/.test(text)) return { kind: "help", text: "No card Geração do mês da Home, abra Gerenciar recebimento de dados automático para a conta geradora. Isso atualiza a produção, sem criar cobrança ao cliente. O faturamento automático das UCs continua separado na aba Faturamento." };
-  if (/\b(automatico|automatica)\b/.test(text) && /\b(fatura|faturamento|recebimento)\b/.test(text)) return { kind: "help", text: "Na aba Faturamento, abra Faturamento automático para configurar o recebimento das contas das UCs por e-mail. Para dados da usina, use Gerenciar recebimento de dados automático no card Geração do mês da Home." };
+  if (scope.variant === "gerador" && /\b(producao|usina)\b/.test(text) && /\b(pdf|importar|informar|conta)\b/.test(text)) return { kind: "help", text: "Para informar a produção da usina por PDF, use o botão no card Ocupação da usina da Home ou na lista de usinas. A conta é associada pela UC identificada no documento." };
+  if (scope.variant === "gerador" && /\b(automatico|automatica)\b/.test(text) && /\b(usina|producao)\b/.test(text)) return { kind: "help", text: "No card Ocupação da usina da Home, abra Gerenciar recebimento de dados automático para a conta geradora. Isso atualiza a produção, sem criar cobrança ao cliente. O faturamento automático das UCs continua separado na aba Faturamento." };
+  if (/\b(automatico|automatica)\b/.test(text) && /\b(fatura|faturamento|recebimento)\b/.test(text)) return { kind: "help", text: "Na aba Faturamento, abra Faturamento automático para configurar o recebimento das contas das UCs por e-mail. Para dados da usina, use Gerenciar recebimento de dados automático no card Ocupação da usina da Home." };
   if (/\b(fatura|faturas|faturamento)\b/.test(text)) return { kind: "help", text: scope.variant === "gerador" ? "Abra a aba Faturamento para acessar as opções de emissão e configuração. Revise os dados antes de confirmar qualquer operação." : "Abra Faturas para consultar as cobranças disponíveis. Os dados atualizados precisam de conexão." };
   if (/\b(contrato|contratos)\b/.test(text)) return { kind: "help", text: "Abra Contrato para consultar o documento e as opções disponíveis. Leia as condições antes de confirmar qualquer aceite." };
   return { kind: "unknown", text: "Desculpe, não entendi bem sua pergunta. Você pode reformular ou dizer se é sobre faturas, usina, contrato ou outra função do app?" };

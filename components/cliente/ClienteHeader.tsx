@@ -571,7 +571,7 @@ const styles =
       marginRight: 16,
     },
     notificationBadge: { position: "absolute", top: -2, right: -2, minWidth: 17, height: 17, alignItems: "center", justifyContent: "center", paddingHorizontal: 3, borderRadius: Radius.round, backgroundColor: "#DC2626" },
-    notificationBadgeText: { color: Colors.surface, fontSize: 10, fontWeight: "800" },
+    notificationBadgeText: { color: Colors.surface, fontSize: 12, fontWeight: "800" },
     notificationBackdrop: { flex: 1, alignItems: "center", backgroundColor: "rgba(15, 23, 42, 0.45)" },
     notificationPanel: { flex: 1, width: "100%", paddingHorizontal: Spacing.lg, paddingTop: Spacing.lg, backgroundColor: Colors.surface },
     notificationHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: Spacing.sm },
@@ -682,7 +682,7 @@ const styles =
     },
     detailsActionText: {
       color: "#F6CC32",
-      fontSize: 10,
+      fontSize: 12,
       fontWeight: "900",
     },
 

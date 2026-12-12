@@ -100,14 +100,15 @@ export default function Login() {
             <View style={styles.logoPanel}>
               <Image source={require("../../assets/images/andrade-logo-horizontal.png")} style={styles.brandLogo} />
             </View>
-            <Text style={styles.appName}>{APP_DISPLAY_NAME}</Text>
-            <Text style={styles.brandSubtitle}>Energia inteligente, simples e transparente</Text>
+            <View style={styles.brandCaption}>
+              <Text style={styles.appName}>{APP_DISPLAY_NAME}</Text>
+              <Text style={styles.brandSubtitle}>Energia inteligente, simples e transparente</Text>
+            </View>
           </ImageBackground>
 
           <View style={styles.formCard}>
-            <Text style={styles.eyebrow}>ÁREA DO CLIENTE</Text>
-            <Text style={styles.title}>Bem-vindo</Text>
-            <Text style={styles.subtitle}>Entre para acompanhar sua economia, faturas e contratos.</Text>
+            <Text style={styles.title}>{IS_GERADOR_APP ? "Entrar como gerador" : "Entrar como cliente"}</Text>
+            <Text style={styles.subtitle}>{IS_GERADOR_APP ? "Usinas, clientes, faturas e operação." : "Economia, faturas e contratos."}</Text>
 
             <Text style={styles.label}>E-mail</Text>
             <View style={[styles.inputContainer, Boolean(erroEmail) && styles.inputError]}>
@@ -152,6 +153,10 @@ export default function Login() {
             </View>
             {erroSenha ? <Text style={styles.errorText}>{erroSenha}</Text> : null}
 
+            <TouchableOpacity activeOpacity={0.84} disabled={loading} onPress={() => void entrar(ativarBiometria)} style={[styles.loginButton, loading && styles.loginButtonDisabled]}>
+              {loading ? <ActivityIndicator color={Colors.surface} /> : <><Text style={styles.loginText}>Entrar</Text><Ionicons name="arrow-forward" size={20} color={Colors.surface} /></>}
+            </TouchableOpacity>
+
             <View style={styles.accessActions}>
               <View style={styles.biometricControl}>
                 <View style={styles.biometricCopy}>
@@ -186,10 +191,6 @@ export default function Login() {
               </TouchableOpacity>
             </View>
 
-            <TouchableOpacity activeOpacity={0.84} disabled={loading} onPress={() => void entrar(ativarBiometria)} style={[styles.loginButton, loading && styles.loginButtonDisabled]}>
-              {loading ? <ActivityIndicator color={Colors.surface} /> : <><Text style={styles.loginText}>Entrar</Text><Ionicons name="arrow-forward" size={20} color={Colors.surface} /></>}
-            </TouchableOpacity>
-
             <TouchableOpacity accessibilityRole="button" activeOpacity={0.8} onPress={() => router.push("/(auth)/criar-conta")} style={styles.createAccountButton}>
               <Ionicons name={IS_GERADOR_APP ? "person-add-outline" : "mail-open-outline"} size={20} color={Colors.primary} />
               <Text style={styles.createAccountButtonText}>Aceitar convite e criar conta</Text>
@@ -215,15 +216,15 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: "#F5F6F5" },
   keyboard: { flex: 1 },
   content: { flexGrow: 1, paddingHorizontal: Spacing.lg, paddingBottom: Spacing.xl, backgroundColor: "#F5F6F5" },
-  brandArea: { alignItems: "center", marginHorizontal: -Spacing.lg, marginBottom: Spacing.xl, paddingHorizontal: Spacing.lg, paddingTop: Spacing.lg, paddingBottom: Spacing.xl, overflow: "hidden", backgroundColor: "#F5F6F5" },
-  logoPanel: { width: "112%", maxWidth: 430, height: 166, alignItems: "center", justifyContent: "center" },
-  brandLogo: { width: "100%", height: 154, resizeMode: "contain" },
-  appName: { marginTop: Spacing.md, color: Colors.surface, fontSize: Typography.body, fontWeight: "900" },
-  brandSubtitle: { marginTop: 4, color: "rgba(255,255,255,0.78)", fontSize: Typography.small, textAlign: "center" },
+  brandArea: { alignItems: "center", marginHorizontal: -Spacing.lg, marginBottom: Spacing.md, paddingHorizontal: Spacing.lg, paddingTop: Spacing.xs, paddingBottom: Spacing.md, overflow: "hidden", backgroundColor: "#F5F6F5" },
+  logoPanel: { width: "112%", maxWidth: 430, height: 104, alignItems: "center", justifyContent: "center" },
+  brandLogo: { width: "100%", height: 98, resizeMode: "contain" },
+  brandCaption: { alignItems: "center", paddingHorizontal: Spacing.md, paddingVertical: Spacing.xs, borderRadius: Radius.md, backgroundColor: "rgba(8,47,38,0.82)" },
+  appName: { color: Colors.surface, fontSize: Typography.body, fontWeight: "900" },
+  brandSubtitle: { marginTop: 2, color: Colors.surface, fontSize: Typography.small, textAlign: "center" },
   formCard: { padding: Spacing.lg, borderWidth: 1, borderColor: "#C9DED1", borderRadius: Radius.xl, backgroundColor: "#F2F8F4", shadowColor: "#000", shadowOpacity: 0.08, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 4 },
-  eyebrow: { color: Colors.primary, fontSize: 10, fontWeight: "900", letterSpacing: 1.1 },
-  title: { marginTop: 4, color: Colors.text, fontSize: Typography.section, fontWeight: "900" },
-  subtitle: { marginTop: Spacing.xs, marginBottom: Spacing.lg, color: Colors.subtitle, fontSize: Typography.caption, lineHeight: 20 },
+  title: { color: Colors.text, fontSize: Typography.section, fontWeight: "900" },
+  subtitle: { marginTop: 4, marginBottom: Spacing.xs, color: Colors.subtitle, fontSize: Typography.caption, lineHeight: 20 },
   label: { marginTop: Spacing.sm, marginBottom: 6, color: Colors.text, fontSize: Typography.small, fontWeight: "800" },
   inputContainer: { minHeight: 54, flexDirection: "row", alignItems: "center", paddingHorizontal: Spacing.md, borderWidth: 1, borderColor: "#C7CACD", borderRadius: Radius.md, backgroundColor: Colors.surface },
   inputError: { borderColor: Colors.danger },
@@ -238,11 +239,11 @@ const styles = StyleSheet.create({
   biometricIcon: { width: 38, height: 38, alignItems: "center", justifyContent: "center", borderRadius: 19, backgroundColor: "#E7F2EC" },
   biometricTextGroup: { flex: 1 },
   biometricLabel: { color: Colors.text, fontSize: Typography.small, fontWeight: "900" },
-  biometricHint: { marginTop: 2, color: Colors.subtitle, fontSize: 10, lineHeight: 14 },
+  biometricHint: { marginTop: 2, color: Colors.subtitle, fontSize: 12, lineHeight: 16 },
   biometricToggle: { alignItems: "center", justifyContent: "center" },
-  biometricState: { marginTop: 1, color: Colors.subtitle, fontSize: 9, fontWeight: "900" },
+  biometricState: { marginTop: 1, color: Colors.subtitle, fontSize: 12, fontWeight: "900" },
   biometricStateEnabled: { color: Colors.primary },
-  loginButton: { minHeight: 56, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: Spacing.xs, marginTop: Spacing.lg, borderRadius: Radius.md, backgroundColor: Colors.primary },
+  loginButton: { minHeight: 56, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: Spacing.xs, marginTop: Spacing.md, borderRadius: Radius.md, backgroundColor: Colors.primary },
   loginButtonDisabled: { opacity: 0.7 },
   loginText: { color: Colors.surface, fontSize: Typography.body, fontWeight: "900" },
   createAccountButton: { minHeight: 54, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: Spacing.xs, marginTop: Spacing.sm, borderWidth: 1.5, borderColor: Colors.primary, borderRadius: Radius.md, backgroundColor: "rgba(255,255,255,0.45)" },
@@ -250,6 +251,6 @@ const styles = StyleSheet.create({
   resendInviteButton: { minHeight: 46, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: Spacing.xs, marginTop: Spacing.xs },
   resendInviteText: { color: Colors.primary, fontSize: Typography.small, fontWeight: "800" },
   securityRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", marginTop: Spacing.md },
-  securityText: { marginLeft: 6, color: Colors.subtitle, fontSize: 11 },
+  securityText: { marginLeft: 6, color: Colors.subtitle, fontSize: 12 },
   footer: { marginTop: Spacing.lg, color: Colors.subtitle, fontSize: Typography.small, textAlign: "center" },
 });
