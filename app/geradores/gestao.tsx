@@ -45,6 +45,7 @@ const money = (value: unknown) =>
     style: "currency",
     currency: "BRL",
   });
+const hojeBrasilia = (dias = 0) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date(Date.now() + dias * 86400000));
 const date = (value: unknown) =>
   value
     ? new Date(`${String(value).slice(0, 10)}T12:00:00`).toLocaleDateString(
@@ -453,7 +454,7 @@ export default function GestaoGeradores() {
                       <Action
                         label="Gerar cobrança"
                         icon="receipt-outline"
-                        onPress={async () => {
+                        onPress={() => confirmar("Gerar cobrança?", `Será criada uma cobrança de ${money(subscription.valor_contratado)} para ${subscription.gerador?.nome ?? "este gerador"}.`, "Gerar", async () => {
                           try {
                             await gerarCobrancaAssinatura(subscription.id);
                             Alert.alert(
@@ -468,7 +469,7 @@ export default function GestaoGeradores() {
                                 "Não foi possível gerar.",
                             );
                           }
-                        }}
+                        })}
                       />
                       <Action
                         label={
@@ -481,7 +482,7 @@ export default function GestaoGeradores() {
                             ? "play-outline"
                             : "pause-outline"
                         }
-                        onPress={async () => {
+                        onPress={() => confirmar(subscription.status === "SUSPENSA" ? "Reativar assinatura?" : "Suspender assinatura?", subscription.status === "SUSPENSA" ? `${subscription.gerador?.nome ?? "O gerador"} volta a ter acesso ao sistema.` : `${subscription.gerador?.nome ?? "O gerador"} pode perder o acesso ao sistema até a reativação.`, subscription.status === "SUSPENSA" ? "Reativar" : "Suspender", async () => {
                           try {
                             await alterarStatusAssinatura(
                               subscription.id,
@@ -497,7 +498,7 @@ export default function GestaoGeradores() {
                                 "Não foi possível alterar o status.",
                             );
                           }
-                        }}
+                        })}
                       />
                       </> : null}
                       {subscription.status === "CANCELADA" ? (
@@ -554,12 +555,12 @@ export default function GestaoGeradores() {
                         VALOR DISPONÍVEL PARA TRANSFERÊNCIA
                       </Text>
                       <Text style={styles.walletValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65}>
-                        {money(carteira?.saldoDisponivel)}
+                        {carteira ? money(carteira.saldoDisponivel) : "Indisponível"}
                       </Text>
                     </View>
                     <View style={styles.paymentSummarySide}>
                       <Text style={styles.paymentSummarySideValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
-                        {money(carteira?.saldoPendente)}
+                        {carteira ? money(carteira.saldoPendente) : "—"}
                       </Text>
                       <Text style={styles.walletPending}>pendentes</Text>
                     </View>
@@ -721,8 +722,13 @@ export default function GestaoGeradores() {
     </Screen>
   );
 
-  function escolherPlano(geradorId: string, ciclo: "MENSAL" | "ANUAL") {
-    const planos = (data?.planos ?? []).filter((item) => item.ativo);
+  function confirmar(titulo: string, mensagem: string, botao: string, acao: () => Promise<void>) {
+    Alert.alert(titulo, mensagem, [{ text: "Cancelar", style: "cancel" }, { text: botao, onPress: () => void acao() }]);
+  }
+
+  // O Android mostra no máximo três botões por aviso; os demais planos vêm em seguida.
+  function escolherPlano(geradorId: string, ciclo: "MENSAL" | "ANUAL", inicio = 0) {
+    const planos = (data?.planos ?? []).filter((item) => item.ativo).slice(inicio);
     if (!planos.length) {
       Alert.alert("Plano", "Nenhum plano comercial ativo foi encontrado.");
       return;
@@ -730,10 +736,13 @@ export default function GestaoGeradores() {
     Alert.alert(
       ciclo === "ANUAL" ? "Escolha o plano anual" : "Escolha o plano mensal",
       "Toque no plano que será vinculado ao gerador.",
-      planos.slice(0, 3).map((plano) => ({
-        text: `${plano.nome} · ${money(ciclo === "ANUAL" ? plano.valor_anual : plano.valor_mensal)}`,
-        onPress: () => void create(geradorId, ciclo, plano.id),
-      })),
+      [
+        ...planos.slice(0, planos.length > 3 ? 2 : 3).map((plano) => ({
+          text: `${plano.nome} · ${money(ciclo === "ANUAL" ? plano.valor_anual : plano.valor_mensal)}`,
+          onPress: () => void create(geradorId, ciclo, plano.id),
+        })),
+        ...(planos.length > 3 ? [{ text: "Outros planos", onPress: () => escolherPlano(geradorId, ciclo, inicio + 2) }] : []),
+      ],
       { cancelable: true },
     );
   }
@@ -742,7 +751,7 @@ export default function GestaoGeradores() {
     const plan = data?.planos.find((item) => item.id === planoId && item.ativo);
     if (!plan)
       return Alert.alert("Plano", "Cadastre um plano ativo no portal web.");
-    const due = new Date(Date.now() + 45 * 86400000).toISOString().slice(0, 10);
+    const due = hojeBrasilia(45);
     try {
       const result = await contratarPlano({
         geradorId,
@@ -750,7 +759,7 @@ export default function GestaoGeradores() {
         ciclo,
         formaPagamento: "BOLETO",
         diasTeste: 45,
-        inicioEm: new Date().toISOString().slice(0, 10),
+        inicioEm: hojeBrasilia(),
         proximoVencimento: due,
       });
       Alert.alert(

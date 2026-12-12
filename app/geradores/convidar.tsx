@@ -25,11 +25,12 @@ export default function ConvidarGerador() {
   const [endereco, setEndereco] = useState({ ...enderecoVazio });
   const [planos, setPlanos] = useState<any[]>([]);
   const [planoId, setPlanoId] = useState("");
+  const [planosIndisponiveis, setPlanosIndisponiveis] = useState(false);
   const [ciclo, setCiclo] = useState<"MENSAL" | "ANUAL">("MENSAL");
   const [enviando, setEnviando] = useState(false);
 
   useEffect(() => {
-    void (user?.papel_empresa === "COLABORADOR_COMERCIAL" ? api.get("/comercial/recursos-equipe").then(r=>r.data) : obterPainelComercial()).then((painel) => setPlanos((painel.planos ?? []).filter((plano: any) => plano.ativo !== false))).catch(() => setPlanos([]));
+    void (user?.papel_empresa === "COLABORADOR_COMERCIAL" ? api.get("/comercial/recursos-equipe").then(r=>r.data) : obterPainelComercial()).then((painel) => setPlanos((painel.planos ?? []).filter((plano: any) => plano.ativo !== false))).catch(() => setPlanosIndisponiveis(true));
   }, []);
 
   if (user?.perfil !== "ADMIN" && !(user?.papel_empresa === "COLABORADOR_COMERCIAL" && commercialPermission(user.permissoes,"geradores_convidar"))) {
@@ -67,6 +68,7 @@ export default function ConvidarGerador() {
           <TouchableOpacity onPress={() => setPlanoId("")} style={[styles.option, !planoId && styles.optionActive]}><Text style={[styles.optionText, !planoId && styles.optionTextActive]}>Sem plano</Text></TouchableOpacity>
           {planos.map((plano) => <TouchableOpacity key={plano.id} onPress={() => setPlanoId(plano.id)} style={[styles.option, planoId === plano.id && styles.optionActive]}><Text style={[styles.optionText, planoId === plano.id && styles.optionTextActive]}>{plano.nome}</Text></TouchableOpacity>)}
         </View>
+        {planosIndisponiveis ? <Text style={styles.planHint}>Os planos não puderam ser carregados. Volte e abra esta tela novamente para escolher um plano.</Text> : null}
         {planoId ? <><Text style={styles.label}>Ciclo</Text><View style={styles.options}>{(["MENSAL", "ANUAL"] as const).map((item) => <TouchableOpacity key={item} onPress={() => setCiclo(item)} style={[styles.option, ciclo === item && styles.optionActive]}><Text style={[styles.optionText, ciclo === item && styles.optionTextActive]}>{item === "MENSAL" ? "Mensal" : "Anual"}</Text></TouchableOpacity>)}</View><Text style={styles.planHint}>A assinatura será criada com 45 dias de teste quando o gerador concluir o cadastro.</Text></> : null}
         <TouchableOpacity disabled={enviando} onPress={enviar} style={[styles.button, enviando && { opacity: .65 }]}>{enviando ? <ActivityIndicator color={Colors.surface} /> : <><Ionicons name="send-outline" size={20} color={Colors.surface} /><Text style={styles.buttonText}>Enviar convite</Text></>}</TouchableOpacity>
       </View>

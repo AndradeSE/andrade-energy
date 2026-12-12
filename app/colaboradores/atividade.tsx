@@ -1,8 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
-import { router } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Alert, RefreshControl, StyleSheet, Text, View } from "react-native";
-import { TouchableOpacity } from "../../components/assistant/AssistantNativeControls";
 
 import { listarAuditoriaColaboradores } from "../../services/colaboradores.service";
 import { AppHeader, Card, ElasticScrollView as ScrollView, Loading, Screen } from "../../components/ui";
@@ -45,7 +43,6 @@ export default function AtividadeEquipe() {
   return <Screen edges={["top", "left", "right"]}>
     <AppHeader variant="subpage" title="Atividade da equipe" subtitle="Histórico individual" contextTitle="Auditoria de colaboradores" contextSubtitle="Quem fez, onde e quando" icon="time-outline" />
     <ScrollView contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={carregando && inicializado} onRefresh={() => { setCarregando(true); void carregar(); }} colors={[Colors.primary]} />}>
-      <TouchableOpacity onPress={() => router.back()} style={styles.back}><Ionicons name="arrow-back" size={20} color={Colors.primary}/><Text style={styles.backText}>Voltar</Text></TouchableOpacity>
       <Text style={styles.title}>Ações registradas</Text>
       <Text style={styles.subtitle}>Cada operação feita por um colaborador fica vinculada ao login utilizado. O histórico não exibe senhas nem dados preenchidos nos formulários.</Text>
       {itens.length ? itens.map((item) => <AuditCard key={item.id} item={item}/>) : <Card><Text style={styles.empty}>Nenhuma ação de colaborador registrada ainda.</Text></Card>}
@@ -63,4 +60,4 @@ function AuditCard({ item }: { item: any }) {
   </Card>;
 }
 
-const styles = StyleSheet.create({content:{padding:Spacing.lg,paddingBottom:Spacing.xxl*3},back:{flexDirection:"row",alignItems:"center",gap:6,marginBottom:Spacing.md},backText:{color:Colors.primary,fontWeight:"800"},title:{color:Colors.text,fontSize:Typography.title,fontWeight:"900"},subtitle:{marginTop:6,marginBottom:Spacing.lg,color:Colors.subtitle,lineHeight:20},card:{marginBottom:Spacing.md},row:{flexDirection:"row",alignItems:"center",gap:10},icon:{width:38,height:38,borderRadius:19,alignItems:"center",justifyContent:"center",backgroundColor:Colors.primaryLight},grow:{flex:1},name:{color:Colors.text,fontWeight:"900"},action:{marginTop:3,color:Colors.subtitle,fontSize:12},status:{color:Colors.primary,fontSize:12,fontWeight:"900"},statusError:{color:Colors.danger},date:{marginTop:10,paddingTop:8,borderTopWidth:1,borderTopColor:Colors.border,color:Colors.subtitle,fontSize:12},empty:{color:Colors.subtitle,textAlign:"center"}});
+const styles = StyleSheet.create({content:{padding:Spacing.lg,paddingBottom:Spacing.xxl*3},title:{color:Colors.text,fontSize:Typography.title,fontWeight:"900"},subtitle:{marginTop:6,marginBottom:Spacing.lg,color:Colors.subtitle,lineHeight:20},card:{marginBottom:Spacing.md},row:{flexDirection:"row",alignItems:"center",gap:10},icon:{width:38,height:38,borderRadius:19,alignItems:"center",justifyContent:"center",backgroundColor:Colors.primaryLight},grow:{flex:1},name:{color:Colors.text,fontWeight:"900"},action:{marginTop:3,color:Colors.subtitle,fontSize:12},status:{color:Colors.primary,fontSize:12,fontWeight:"900"},statusError:{color:Colors.danger},date:{marginTop:10,paddingTop:8,borderTopWidth:1,borderTopColor:Colors.border,color:Colors.subtitle,fontSize:12},empty:{color:Colors.subtitle,textAlign:"center"}});

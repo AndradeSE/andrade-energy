@@ -18,7 +18,7 @@ import { Colors, Radius, Shadows, Spacing, Typography } from "../../theme";
 const DIA = 86_400_000;
 const inicioDoDia = (valor: unknown) =>
   new Date(`${String(valor ?? "").slice(0, 10)}T12:00:00`).getTime();
-const hoje = () => inicioDoDia(new Date().toISOString());
+const hoje = () => inicioDoDia(new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date()));
 const diasEntre = (inicio: unknown, fim = hoje()) =>
   Math.max(0, Math.floor((fim - inicioDoDia(inicio)) / DIA));
 const dataBr = (valor: unknown) =>
@@ -242,9 +242,9 @@ export default function MonitoramentoGeradores() {
         {!loading && !ativos.length ? (
           <View style={styles.empty}>
             <Ionicons name="people-outline" size={34} color={Colors.primary} />
-            <Text style={styles.emptyTitle}>Nenhum cliente encontrado</Text>
+            <Text style={styles.emptyTitle}>{painel ? "Nenhum cliente encontrado" : "Clientes indisponíveis agora"}</Text>
             <Text style={styles.emptyText}>
-              Não há assinaturas ativas correspondentes à busca.
+              {painel ? "Não há assinaturas ativas correspondentes à busca." : "Puxe a tela para baixo para tentar novamente."}
             </Text>
           </View>
         ) : null}

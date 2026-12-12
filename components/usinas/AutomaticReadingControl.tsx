@@ -48,11 +48,11 @@ export default function AutomaticReadingControl({ usinaId }: { usinaId: string }
       const registros: (Awaited<ReturnType<typeof listarAutoleituras>>[number] & { ucId: string; numero: string; cliente: string; apelido: string })[] = [];
       const semRegistro: { id: string; numero: string; cliente: string; apelido: string; fim: string }[] = [];
       let consultaIncompleta = false;
-      for (const uc of resumo.itens) {
+      const consultarUc = async (uc: (typeof resumo.itens)[number]) => {
         const leituras = await listarAutoleituras(uc.id);
         // Keeps protocol receipts plus readings that missed the Cemig deadline (for the warning metric).
         registros.push(...leituras.filter(item => (item.estado === "ENVIADA" && /^\d{6,30}$/.test(item.protocolo_cemig ?? "")) || naoEnviadaNoPrazo(item)).map(item => ({ ...item, ucId: uc.id, numero: uc.numero, cliente: uc.cliente, apelido: uc.apelido })));
-        if (!uc.habilitada) continue;
+        if (!uc.habilitada) return;
         try {
           const faturas = await listarFaturas(undefined, uc.numero, usinaId);
           const dataFaturada = proximaLeituraDaUnidade(faturas, uc.id, uc.numero);
@@ -64,6 +64,10 @@ export default function AutomaticReadingControl({ usinaId }: { usinaId: string }
         } catch {
           consultaIncompleta = true;
         }
+      };
+      // Uma UC por vez deixava a tela lenta em usinas com muitas unidades.
+      for (let inicio = 0; inicio < resumo.itens.length; inicio += 5) {
+        await Promise.all(resumo.itens.slice(inicio, inicio + 5).map(consultarUc));
       }
       return { registros: registros.sort((a, b) => b.data_programada.localeCompare(a.data_programada)), semRegistro, consultaIncompleta };
     },
@@ -230,7 +234,7 @@ export default function AutomaticReadingControl({ usinaId }: { usinaId: string }
         <Ionicons name="time-outline" size={15} color="#E2F5EC" />
         <Text style={styles.summaryCaption}>{naoEnviadas.length} {naoEnviadas.length === 1 ? "leitura não enviada no prazo" : "leituras não enviadas no prazo"}</Text>
       </View> : null}
-      <Button title={protocolosVisiveis ? "Ocultar protocolos" : "Histórico de protocolos"} onPress={() => {
+      <Button variant="secondary" title={protocolosVisiveis ? "Ocultar protocolos" : "Histórico de protocolos"} onPress={() => {
         setProtocolosVisiveis(!protocolosVisiveis);
         if (!protocolosVisiveis) void historico.refetch();
       }} />
@@ -256,7 +260,7 @@ export default function AutomaticReadingControl({ usinaId }: { usinaId: string }
           </View>
           <Text style={styles.scope}>Todas as UCs rurais habilitadas desta usina · neste aparelho</Text>
           <View style={styles.actionArea}>
-            <Button title={configurando ? "Salvando…" : envioAtivo === true ? "Desativar envio automático" : "Ativar envio automático"} disabled={configurando} onPress={() => { if (envioAtivo === true) { void configurarEnvioAutomatico(false); return; } Alert.alert("Ativar envio automático?", "As leituras elegíveis serão enviadas em segundo plano. Se a Cemig pedir verificação, você receberá um aviso para confirmar e entrar no portal. O app retomará o envio na mesma sessão.", [{ text: "Cancelar", style: "cancel" }, { text: "Ativar", onPress: () => void configurarEnvioAutomatico(true) }]); }} />
+            <Button variant="secondary" title={configurando ? "Salvando…" : envioAtivo === true ? "Desativar envio automático" : "Ativar envio automático"} disabled={configurando} onPress={() => { if (envioAtivo === true) { void configurarEnvioAutomatico(false); return; } Alert.alert("Ativar envio automático?", "As leituras elegíveis serão enviadas em segundo plano. Se a Cemig pedir verificação, você receberá um aviso para confirmar e entrar no portal. O app retomará o envio na mesma sessão.", [{ text: "Cancelar", style: "cancel" }, { text: "Ativar", onPress: () => void configurarEnvioAutomatico(true) }]); }} />
           </View>
           <View style={styles.actions}>
             <Button title="Autorizar e enviar" disabled={enviando} onPress={() => { setEscolhendo(!escolhendo); void filaAutorizada.refetch(); }} />
@@ -270,7 +274,7 @@ export default function AutomaticReadingControl({ usinaId }: { usinaId: string }
                   return <TouchableOpacity key={leitura.id} accessibilityRole="button" style={styles.unitRow} disabled={enviando} onPress={() => escolherEnvio(leitura, numero)}><View style={styles.unitIdentity}><Text style={styles.unitName}>{apelido ? `${apelido} · ` : ""}UC {numero}</Text><Text style={styles.explanation}>{leitura.leitura_kwh} kWh · prazo {leitura.data_programada.split("-").reverse().join("/")}</Text></View><Ionicons name="chevron-forward" size={20} color={Colors.primaryDark} /></TouchableOpacity>;
                 }) : <Text style={styles.explanation}>Nenhuma leitura disponível para envio.</Text>}
             </> : null}
-            <Button title="Envio manual" onPress={() => Alert.alert("Envio manual", "Abra a Cemig para selecionar a UC e informar a leitura.", [
+            <Button variant="secondary" title="Envio manual" onPress={() => Alert.alert("Envio manual", "Abra a Cemig para selecionar a UC e informar a leitura.", [
               { text: "Cancelar", style: "cancel" },
               { text: "Abrir Cemig", onPress: () => { void Linking.openURL("https://atende.cemig.com.br/Login").catch(() => Alert.alert("Não foi possível abrir a Cemig")); } },
             ])} />

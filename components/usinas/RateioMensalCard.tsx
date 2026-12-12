@@ -24,7 +24,6 @@ type ClienteDaUc = {
 
 export default function RateioMensalCard({usinaId,empresaId,competencia,abrirEnvio=false,configuracaoInicial}: {usinaId:string;empresaId:string;competencia?:string;abrirEnvio?:boolean;configuracaoInicial?:ConfiguracaoRateio}) {
   const [ajustes,setAjustes]=useState(abrirEnvio);
-  const [detalhes,setDetalhes]=useState(false);
   const [listaFaturasAberta, setListaFaturasAberta] = useState(false);
   const [ancora,setAncora]=useState(configuracaoInicial?.uc_ancora??"");
   const [acessoSalvo,setAcessoSalvo]=useState<boolean>();
@@ -102,7 +101,7 @@ export default function RateioMensalCard({usinaId,empresaId,competencia,abrirEnv
         <Text style={{color:'#E1F4E9'}}>Saldo da âncora</Text>
         <Text style={{color:'#FFFFFF',fontSize:27,fontWeight:'800'}}>{consultandoSaldo?'Consultando…':erroSaldo?'Consulta indisponível':saldoAncora?.saldoKwh!=null?`${saldoAncora.saldoKwh.toLocaleString('pt-BR',{maximumFractionDigits:2})} kWh`:'Não informado'}</Text>
       </View>
-    <Pressable accessibilityRole="button" accessibilityState={{expanded:ajustes}} onPress={()=>setAjustes(v=>!v)} style={{minHeight:48,flexDirection:"row",alignItems:"center",justifyContent:"space-between"}}><Text style={{fontWeight:"700",color:"#FFFFFF"}}>UC âncora padrão</Text><Ionicons name={ajustes?"chevron-up":"chevron-down"} size={20} color={Colors.primary}/></Pressable>
+    <Pressable accessibilityRole="button" accessibilityState={{expanded:ajustes}} onPress={()=>setAjustes(v=>!v)} style={{minHeight:48,flexDirection:"row",alignItems:"center",justifyContent:"space-between"}}><Text style={{fontWeight:"700",color:"#FFFFFF"}}>UC âncora padrão</Text><Ionicons name={ajustes?"chevron-up":"chevron-down"} size={20} color="#FFFFFF"/></Pressable>
     {ajustes && <View style={{gap:Spacing.sm,backgroundColor:Colors.surface,padding:16,borderRadius:16}}><UcAncoraSelector usinaId={usinaId} empresaId={empresaId} value={ancora} disabled={ocupado} onChange={v=>void escolherAncora(v)} />
     <Text style={{color:Colors.subtitle}}>Use o número atual da UC. Titulares, documentos e e-mail vêm dos cadastros existentes.</Text>
     <Text style={{color:Colors.subtitle}}>O app verifica formato, duplicidade, titulares e percentuais. A aceitação dos números cadastrados depende da validação da Cemig.</Text>
@@ -112,7 +111,6 @@ export default function RateioMensalCard({usinaId,empresaId,competencia,abrirEnv
       <View style={{gap:8,marginTop:Spacing.sm}}>
 
       {saldoAncora?<Text style={{color:"#E1F4E9"}}>UC {saldoAncora.uc}{!ancora?" · geradora (âncora sugerida)":""}{saldoAncora.referencia?` · referência ${saldoAncora.referencia.slice(5,7)}/${saldoAncora.referencia.slice(0,4)}`:""}</Text>:null}
-      {detalhes?<Text style={{color:"#E1F4E9"}}>Saldo total informado pela Cemig, incluindo créditos de outras usinas, como GD1. A injeção recebida não é somada novamente; o rateio previsto ainda não compõe este saldo.</Text>:null}
       <Pressable accessibilityRole="button" accessibilityLabel="Atualizar saldo e pendências do rateio" disabled={consultandoSaldo} onPress={()=>setRevisaoSaldo(v=>v+1)} style={{minHeight:44,justifyContent:"center"}}><Text style={{color:"#FFFFFF",fontWeight:"700"}}>Atualizar saldo e pendências</Text></Pressable>
       {!consultandoSaldo&&!erroSaldo&&saldoAncora?.saldoKwh==null?<Text style={{color:"#E1F4E9"}}>Importe uma fatura que informe o saldo de créditos para atualizar este indicador.</Text>:null}
         {progresso && progresso.competencia===competencia ? (
@@ -151,6 +149,7 @@ export default function RateioMensalCard({usinaId,empresaId,competencia,abrirEnv
       </View>
     </Card>
 <Card style={{elevation:0,shadowOpacity:0}}><View style={{gap:16}}>
+    {erroConfig?<Text accessibilityRole="alert" style={{color:Colors.danger}}>Não foi possível consultar a configuração do rateio. Toque em Atualizar saldo e pendências para tentar novamente.</Text>:null}
     {config?.registros?.find(r=>r.competencia.slice(0,7)===competencia)?.status==="ERRO"?<Text style={{color:Colors.subtitle}}>Não foi possível concluir a geração automática. {config.registros.find(r=>r.competencia.slice(0,7)===competencia)?.erro}</Text>:null}
     {config && <View style={{gap:Spacing.sm}}>
 
@@ -159,8 +158,6 @@ export default function RateioMensalCard({usinaId,empresaId,competencia,abrirEnv
     </View>}
   </View></Card></View>}</>;
 }
-
-function SecaoRateio({titulo,resumo,aberto,onPress}:{titulo:string;resumo:string;aberto:boolean;onPress:()=>void}){return <Pressable accessibilityRole="button" accessibilityState={{expanded:aberto}} onPress={onPress} style={{minHeight:64,borderTopWidth:1,borderTopColor:Colors.border,paddingVertical:12,flexDirection:"row",alignItems:"center",gap:10}}><View style={{flex:1,gap:4}}><Text style={{fontWeight:"700",color:Colors.text}}>{titulo}</Text><Text style={{color:Colors.subtitle,lineHeight:20}}>{resumo}</Text></View><Ionicons name={aberto?"chevron-up":"chevron-down"} size={20} color={Colors.primary}/></Pressable>;}
 
 function IndicadorRateio({ titulo, valor }: { titulo: string; valor: number | string }) {
   return (

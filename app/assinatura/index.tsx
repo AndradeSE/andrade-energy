@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useState } from "react";
-import { Alert, Linking, Modal, RefreshControl, ScrollView as NativeScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert, AppState, Linking, Modal, RefreshControl, ScrollView as NativeScrollView, StyleSheet, Text, View } from "react-native";
 import { TouchableOpacity } from "../../components/assistant/AssistantNativeControls";
 
 import {
@@ -40,6 +40,7 @@ const formasPagamento: Record<string, string> = {
 export default function MinhaAssinatura() {
   const [painel, setPainel] = useState<any>(null);
   const [carregando, setCarregando] = useState(true);
+  const [falhou, setFalhou] = useState(false);
   const [atualizando, setAtualizando] = useState(false);
   const [abrindo, setAbrindo] = useState(false);
   const [termos, setTermos] = useState<Awaited<ReturnType<typeof obterTermosAssinatura>> | null>(null);
@@ -50,7 +51,9 @@ export default function MinhaAssinatura() {
     else setCarregando(true);
     try {
       setPainel(await obterMinhaAssinatura());
+      setFalhou(false);
     } catch (e: any) {
+      setFalhou(true);
       Alert.alert(
         "Assinatura",
         e?.response?.data?.message ??
@@ -63,6 +66,9 @@ export default function MinhaAssinatura() {
   }
   useEffect(() => {
     void carregar();
+    // O pagamento acontece no navegador; ao voltar, a tela mostra o estado atual.
+    const retorno = AppState.addEventListener("change", (estado) => { if (estado === "active") void carregar(true); });
+    return () => retorno.remove();
   }, []);
   async function pagar(parcelamentoAnual = false) {
     try {
@@ -229,29 +235,6 @@ export default function MinhaAssinatura() {
                 <Ionicons name="chevron-forward" size={20} color={Colors.primary} />
               </TouchableOpacity>
             ) : null}
-            <TouchableOpacity
-              disabled={abrindo}
-              onPress={() => void pagar(false)}
-              style={styles.renew}
-            >
-              <Ionicons
-                name="refresh-circle-outline"
-                size={23}
-                color={Colors.primary}
-              />
-              <View style={styles.grow}>
-                <Text style={styles.renewTitle}>Antecipar renovação</Text>
-                <Text style={styles.renewText}>
-                  Abra o checkout e renove antes do próximo vencimento, com
-                  confirmação antes da cobrança.
-                </Text>
-              </View>
-              <Ionicons
-                name="chevron-forward"
-                size={20}
-                color={Colors.primary}
-              />
-            </TouchableOpacity>
             <Text style={styles.section}>RECURSOS DO PLANO</Text>
             <View style={styles.card}>
               {(
@@ -342,10 +325,10 @@ export default function MinhaAssinatura() {
           <View style={styles.empty}>
             <Ionicons name="card-outline" size={42} color={Colors.primary} />
             <Text style={styles.emptyTitle}>
-              Assinatura ainda não vinculada
+              {falhou ? "Assinatura indisponível agora" : "Assinatura ainda não vinculada"}
             </Text>
             <Text style={styles.muted}>
-              A administração precisa vincular um plano à sua conta.
+              {falhou ? "Confira a conexão e puxe a tela para baixo para tentar novamente." : "A administração precisa vincular um plano à sua conta."}
             </Text>
           </View>
         )}
@@ -463,17 +446,6 @@ const styles = StyleSheet.create({
   },
   paymentTitle: { color: "#FFF", fontWeight: "900" },
   paymentText: { marginTop: 2, color: "rgba(255,255,255,.75)", fontSize: 12 },
-  renew: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: Spacing.sm,
-    marginTop: Spacing.sm,
-    padding: Spacing.md,
-    borderWidth: 1,
-    borderColor: Colors.primary,
-    borderRadius: Radius.md,
-    backgroundColor: "#E8F1EC",
-  },
   installment: {
     flexDirection: "row",
     alignItems: "center",
@@ -487,8 +459,6 @@ const styles = StyleSheet.create({
   },
   installmentTitle: { color: Colors.primary, fontWeight: "900" },
   installmentText: { marginTop: 2, color: Colors.subtitle, fontSize: 12 },
-  renewTitle: { color: Colors.primary, fontWeight: "900" },
-  renewText: { marginTop: 2, color: Colors.subtitle, fontSize: 12 },
   section: {
     marginTop: Spacing.lg,
     marginBottom: Spacing.sm,

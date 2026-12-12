@@ -7,7 +7,8 @@ import {Colors,Spacing} from '../../theme';
 export default function RateioUcControl({id,podeEditar}:{id:string;podeEditar:boolean}){
  const [estado,setEstado]=useState<{ativo:boolean;contratoVigente:boolean;suspensoInadimplencia:boolean}|null>(null);
  const [ocupado,setOcupado]=useState(false);
- useEffect(()=>{let valido=true;setEstado(null);api.get(`/clientes/unidade/${id}/rateio`).then(r=>{if(valido)setEstado(r.data);}).catch(()=>{});return()=>{valido=false;};},[id]);
+ const [falhou,setFalhou]=useState(false);const [tentativa,setTentativa]=useState(0);
+ useEffect(()=>{let valido=true;setEstado(null);setFalhou(false);api.get(`/clientes/unidade/${id}/rateio`).then(r=>{if(valido)setEstado(r.data);}).catch(()=>{if(valido)setFalhou(true);});return()=>{valido=false;};},[id,tentativa]);
  function alterar(){
   if(!estado||ocupado)return;
   const ativo=!estado.ativo;
@@ -17,7 +18,8 @@ export default function RateioUcControl({id,podeEditar}:{id:string;podeEditar:bo
   ]);
  }
  return <View style={{gap:Spacing.sm,paddingVertical:Spacing.md}}>
-  <Text style={{color:Colors.subtitle,fontWeight:'700'}}>{!estado?'Rateio: status indisponível':!estado.contratoVigente?'Rateio desativado · sem contrato vigente':!estado.ativo?'Rateio desativado':estado.suspensoInadimplencia?'Rateio desativado · inadimplência':'Rateio ativado'}</Text>
+  <Text style={{color:Colors.subtitle,fontWeight:'700'}}>{!estado?falhou?'Não foi possível consultar o rateio.':'Consultando rateio…':!estado.contratoVigente?'Rateio desativado · sem contrato vigente':!estado.ativo?'Rateio desativado':estado.suspensoInadimplencia?'Rateio desativado · inadimplência':'Rateio ativado'}</Text>
+  {falhou?<TouchableOpacity accessibilityRole="button" onPress={()=>setTentativa(v=>v+1)} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:Colors.primary,fontWeight:'700'}}>Tentar novamente</Text></TouchableOpacity>:null}
   {podeEditar&&estado?.contratoVigente?<TouchableOpacity disabled={ocupado} accessibilityRole="button" onPress={alterar} style={{backgroundColor:Colors.primary,padding:Spacing.md,borderRadius:14,alignItems:'center',opacity:ocupado?0.6:1}}><Text style={{color:'#fff',fontWeight:'700'}}>{ocupado?'Salvando…':estado.ativo?'Desativar rateio da UC':'Ativar rateio da UC'}</Text></TouchableOpacity>:null}
  </View>;
 }

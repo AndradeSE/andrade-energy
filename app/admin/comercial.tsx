@@ -1,6 +1,6 @@
 import { floatingHidden, loadFloatingPreference, setFloatingHidden, subscribeFloatingHidden } from "../../services/assistant-floating-preference";
 import { Ionicons } from "@expo/vector-icons";
-import { router } from "expo-router";
+import { Redirect, router } from "expo-router";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Alert, Modal, RefreshControl, StyleSheet, Text, View } from "react-native";
@@ -10,6 +10,7 @@ import QuickAccessCarousel from "../../components/QuickAccessCarousel";
 import { isAssistantEnabled } from "../../config/environment";
 import {
   AppHeader,
+  Button,
   ElasticScrollView as ScrollView,
   Loading,
   Screen,
@@ -70,7 +71,6 @@ export default function HomeComercial() {
       setData(painel);
       queryClient.setQueryData(initialTabKey(String(usuario?.id ?? ""), undefined, "comercial"), painel);
     } catch (error: any) {
-      setData(null);
       if (error?.response?.status === 401) {
         await logout();
         Alert.alert(
@@ -98,8 +98,7 @@ export default function HomeComercial() {
   }
   const colaboradorComercial = usuario?.papel_empresa === "COLABORADOR_COMERCIAL";
   if (usuario?.perfil !== "ADMIN" && !colaboradorComercial) {
-    router.replace("/selecionar-unidade");
-    return null;
+    return <Redirect href="/selecionar-unidade" />;
   }
   const resumo = data?.resumo;
   const financeiro = data?.financeiro;
@@ -345,7 +344,13 @@ export default function HomeComercial() {
             <Ionicons name="chevron-forward" size={20} color={Colors.primary} />
           </TouchableOpacity>
         ) : null}
-        {!colaboradorComercial ? (
+        {!loading && !data ? (
+          <View style={{ gap: Spacing.sm, marginBottom: Spacing.lg }}>
+            <Text style={styles.subtitle}>Os números não puderam ser carregados agora.</Text>
+            <Button variant="secondary" title="Tentar novamente" onPress={() => void load()} />
+          </View>
+        ) : null}
+        {!colaboradorComercial && data ? (
           <View style={styles.metrics}>
             <Metric
               icon="people-outline"
@@ -379,7 +384,7 @@ export default function HomeComercial() {
             />
           </View>
         ) : null}
-        <Text style={styles.section}>RESUMO DA OPERAÇÃO COMERCIAL</Text>
+        {data ? <><Text style={styles.section}>RESUMO DA OPERAÇÃO COMERCIAL</Text>
         <View style={styles.summary}>
           <View style={styles.summaryItem}>
             <Text style={styles.summaryValue}>
@@ -399,7 +404,7 @@ export default function HomeComercial() {
             </Text>
             <Text style={styles.summaryLabel}>documentos publicados</Text>
           </View>
-        </View>
+        </View></> : null}
       </ScrollView>
     </Screen>
   );
