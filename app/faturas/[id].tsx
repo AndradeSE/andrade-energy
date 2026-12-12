@@ -300,7 +300,7 @@ export default function DetalheFatura() {
             <Text style={styles.summaryValue}>{formatarMoeda(valorUnificado)}</Text>
             <Text style={styles.payDueDate}>{cobrancaVencida ? "Venceu em" : "Vencimento"} {formatarDataBrasileira(fatura.vencimento)}</Text>
             <Text style={styles.summaryCaption}>{descricaoCobranca}</Text>
-            {podePagar && pagaNaCemig ? <Text style={styles.payNote}>{fatura.cobranca_mensagem || "Use o Pix ou o código de barras da conta original da CEMIG."}</Text> : null}
+            {podePagar && pagaNaCemig ? <Text style={styles.payNote}>{fatura.pdf_cemig_url ? fatura.cobranca_mensagem || "Use o Pix ou o código de barras da conta original da CEMIG." : "A conta original da CEMIG ainda está em preparação aqui. Se precisar pagar agora, use a conta que a CEMIG enviou ou a segunda via no site dela."}</Text> : null}
             {podePagar && !pagaNaCemig ? <View style={styles.payActions}>
               {fatura.codigo_pix ? <Button title="Copiar código Pix" onPress={() => void copiarPagamento(fatura.codigo_pix)} icon={<Ionicons name="qr-code-outline" size={20} color={Colors.surface} />} /> : null}
               {fatura.codigo_pix && fatura.pix_expira_em ? <Text style={styles.payNote}>Pix válido até {formatarDataBrasileira(fatura.pix_expira_em)}</Text> : null}
@@ -316,13 +316,9 @@ export default function DetalheFatura() {
           <View style={styles.customerCardCopy}>
             <Text style={styles.customerCardLabel}>CLIENTE</Text>
             <Text style={styles.customerCardName}>{clienteFatura.nome ?? "Cliente não informado"}</Text>
-            <Text style={styles.customerCardText}>{clienteFatura.cpf ? `CPF/CNPJ: ${clienteFatura.cpf}` : "CPF/CNPJ não informado"}</Text>
-            <Text style={styles.customerCardText}>{enderecoFatura}</Text>
-          </View>
-          <View style={styles.customerCardUnit}>
-            <Text style={styles.customerCardLabel}>UNIDADE</Text>
             <Text style={styles.customerCardUnitValue}>UC {fatura.numero_instalacao ?? unidadeFatura.numero ?? "-"}</Text>
-            <Text style={styles.customerCardText}>{unidadeFatura.distribuidora ?? fatura.distribuidora ?? "Concessionária"}</Text>
+            <Text style={styles.customerCardText}>{clienteFatura.cpf ? `CPF/CNPJ: ${clienteFatura.cpf}` : "CPF/CNPJ não informado"}</Text>
+            <Text style={styles.customerCardText}>{enderecoFatura} · {unidadeFatura.distribuidora ?? fatura.distribuidora ?? "Concessionária"}</Text>
           </View>
         </Card>
 

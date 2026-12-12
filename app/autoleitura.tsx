@@ -20,6 +20,9 @@ export default function Autoleitura() {
   const [salvando, setSalvando] = useState(false);
   const { janela, historicoLeituras, consultandoPrazo, textoLeitura, enviadaNestaJanela, consultandoLeituras, atualizarLeituras } = useJanelaAutoleitura(id, numero);
 
+  // Fora do prazo o formulário não envia nada: a tela mostra só a próxima data.
+  const foraDoPrazo = !consultandoPrazo && !janela.permitida;
+
   const camera = useRef<import("expo-camera").CameraView>(null);
   const [cameraAberta, setCameraAberta] = useState(false);
   const [lanterna, setLanterna] = useState(false);
@@ -114,8 +117,9 @@ export default function Autoleitura() {
     <Screen>
       <AppHeader variant="subpage" contextTitle="Autoleitura" contextSubtitle="Leitura do medidor" title="Autoleitura do medidor" subtitle={numero ? `UC ${numero}` : "Unidade consumidora"} />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: Spacing.md, paddingBottom: Spacing.xxl, gap: Spacing.md }}><Card style={{ gap: Spacing.md }}>
-        <Text>Informe os números inteiros exibidos no medidor, em kWh.</Text>
+        {foraDoPrazo ? <Text style={{ color: Colors.text, fontSize: 18, fontWeight: "700" }}>Agora não é período de leitura</Text> : <Text>Informe os números inteiros exibidos no medidor, em kWh.</Text>}
         <Text style={{ color: Colors.subtitle }}>{consultandoPrazo ? "Consultando período de leitura..." : textoLeitura}</Text>
+        {foraDoPrazo ? null : <>
         <FormField label="Leitura atual (kWh)" value={leitura} editable={!ocupado && !salvando} keyboardType="number-pad"
           onChangeText={(valor) => setLeitura(valor.replace(/\D/g, "").slice(0, 9))} />
         {foto ? <Text numberOfLines={1}>{foto.name}</Text> : null}
@@ -164,6 +168,7 @@ export default function Autoleitura() {
             </View>
           </Screen>
         </Modal>
+        </>}
         <AcaoLeitura titulo="Histórico de leituras e protocolos" icone="time-outline" disabled={salvando || !id} onPress={() => router.push({ pathname: "/historico-autoleituras", params: { id, numero } })} />
       </Card></ScrollView>
     </Screen>

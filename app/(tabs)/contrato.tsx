@@ -425,7 +425,7 @@ function ContratoConsumidor() {
           </View>
 
           <Text style={styles.heroLabel}>Número do contrato</Text>
-          <Text style={styles.heroValue}>{data.numero || "Não informado"}</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={[styles.heroValue, { fontSize: 20 }]}>{data.numero || "Não informado"}</Text>
           <Text style={styles.heroHint}>
             {revisaoPendente ? "Toque para conferir e aceitar a revisão" : assinaturaInicialPendente ? "Toque para ir à assinatura" : "Andrade Energy · Energia por assinatura"}
           </Text>

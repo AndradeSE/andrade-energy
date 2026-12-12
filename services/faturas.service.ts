@@ -13,11 +13,16 @@ export function formatarDataBrasileira(valor: unknown, fallback = "Não informad
   return iso ? `${iso[3]}/${iso[2]}/${iso[1]}` : texto;
 }
 
+const MESES_ABREVIADOS = ["JAN", "FEV", "MAR", "ABR", "MAI", "JUN", "JUL", "AGO", "SET", "OUT", "NOV", "DEZ"];
+
 export function formatarCompetenciaBrasileira(valor: unknown, fallback = "Período não informado") {
   const texto = String(valor ?? "").trim();
   if (!texto) return fallback;
   const competencia = /^(\d{4})-(\d{2})$/.exec(texto);
   if (competencia) return `${competencia[2]}/${competencia[1]}`;
+  const abreviada = /^([A-Za-zç]{3})\/(\d{4})$/.exec(texto);
+  const mes = abreviada ? MESES_ABREVIADOS.indexOf(abreviada[1].toUpperCase()) + 1 : 0;
+  if (abreviada && mes) return `${String(mes).padStart(2, "0")}/${abreviada[2]}`;
   return formatarDataBrasileira(texto, fallback);
 }
 

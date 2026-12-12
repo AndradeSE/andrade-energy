@@ -112,17 +112,6 @@ export default function Economia() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.content}
       >
-        <View style={styles.header}>
-          <View>
-            <Text style={styles.eyebrow}>SUA ENERGIA</Text>
-            <Text style={styles.title}>Economia</Text>
-          </View>
-
-          <View style={styles.headerIcon}>
-            <Ionicons name="leaf-outline" size={24} color={Colors.primary} />
-          </View>
-        </View>
-
         <View style={styles.hero}><IndicatorGradient radius={Radius.xl} />
           <View style={styles.heroGlow} />
           <Badge label="Desde o início do contrato" variant="success" />
@@ -138,31 +127,6 @@ export default function Economia() {
               {formatarMoeda(data.economiaMes)} nesta competência
             </Text>
           </View>
-        </View>
-
-        <View style={styles.documentActions}>
-          <TouchableOpacity
-            accessibilityLabel="Abrir faturas Andrade Energy"
-            activeOpacity={0.84}
-            onPress={() => router.push({ pathname: "/faturas", params: { categoria: "unificada" } })}
-            style={styles.documentButton}
-          >
-            <View style={styles.documentIcon}><Ionicons name="documents-outline" size={24} color={Colors.primary} /></View>
-            <Text style={styles.documentTitle}>Faturas</Text>
-            <Text style={styles.documentSubtitle}>Andrade Energy</Text>
-            <Ionicons name="chevron-forward" size={19} color={Colors.primary} />
-          </TouchableOpacity>
-          <TouchableOpacity
-            accessibilityLabel="Abrir contas de luz da concessionária"
-            activeOpacity={0.84}
-            onPress={() => router.push("/contas-de-luz")}
-            style={styles.documentButton}
-          >
-            <View style={styles.documentIcon}><Ionicons name="flash-outline" size={24} color={Colors.primary} /></View>
-            <Text style={styles.documentTitle}>Conta de luz</Text>
-            <Text style={styles.documentSubtitle}>{concessionariaVigente || "Concessionária"}</Text>
-            <Ionicons name="chevron-forward" size={19} color={Colors.primary} />
-          </TouchableOpacity>
         </View>
 
         <View style={styles.sectionHeader}>

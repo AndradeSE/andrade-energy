@@ -1,11 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
-import { File, Paths } from "expo-file-system";
-import * as FileSystemLegacy from "expo-file-system/legacy";
-import * as IntentLauncher from "expo-intent-launcher";
-import * as Sharing from "expo-sharing";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Alert, BackHandler, Linking, Platform, RefreshControl, StyleSheet, Text, View } from "react-native";
+import { BackHandler, Linking, RefreshControl, StyleSheet, Text, View } from "react-native";
 import { TouchableOpacity } from "../../components/assistant/AssistantNativeControls";
 
 import { AppHeader, ElasticFlatList as FlatList, EmptyState, Screen } from "../../components/ui";
@@ -15,7 +11,7 @@ import { IS_GERADOR_APP } from "../../config/appVariant";
 import { useAuth } from "../../contexts/AuthContext";
 import { useFaturas } from "../../hooks/useFaturas";
 import { FaturaAnexadaCliente, listarFaturasAnexadasCliente } from "../../services/clientes.service";
-import { formatarCompetenciaBrasileira, formatarDataBrasileira, obterRelatorioCalculoFatura } from "../../services/faturas.service";
+import { formatarCompetenciaBrasileira, formatarDataBrasileira } from "../../services/faturas.service";
 import { Colors, Radius, Spacing, Typography } from "../../theme";
 import { ordenarFaturasRecentes } from "../../services/ordem-faturas";
 import { invoiceDisplayStatus } from "../../services/invoice-display-status";
@@ -45,7 +41,6 @@ export default function Faturas() {
   }, [solarFiltro]);
   const [categoria, setCategoria] = useState<"andrade" | "cemig">("andrade");
   const [anexadas, setAnexadas] = useState<FaturaAnexadaCliente[]>([]);
-  const [baixando, setBaixando] = useState<string>();
   const [atualizando, setAtualizando] = useState(false);
   const faturas = useMemo(() => data ?? [], [data]);
 
@@ -95,58 +90,6 @@ export default function Faturas() {
     } finally {
       setAtualizando(false);
     }
-  }
-
-  async function baixarDocumento(url: string | undefined, nome: string, chave: string) {
-    if (!url) return;
-    try {
-      setBaixando(chave);
-      if (!url.startsWith("https://")) throw new Error("Link do PDF indisponível.");
-      if (Platform.OS === "web") {
-        await Linking.openURL(url);
-        return;
-      }
-      const destino = new File(Paths.cache, nome.replace(/[^a-zA-Z0-9.-]/g, "-"));
-      const arquivo = await File.downloadFileAsync(url, destino, { idempotent: true });
-      if (Platform.OS === "android") {
-        try {
-          const uri = await FileSystemLegacy.getContentUriAsync(arquivo.uri);
-          await IntentLauncher.startActivityAsync("android.intent.action.VIEW", { data: uri, flags: 1, type: "application/pdf" });
-          return;
-        } catch {
-          // O seletor de apps permite salvar o PDF quando não há leitor instalado.
-        }
-      }
-      await Sharing.shareAsync(arquivo.uri, { mimeType: "application/pdf", UTI: "com.adobe.pdf" });
-    } catch {
-      Alert.alert("Não foi possível baixar", "Confira sua conexão e tente novamente.");
-    } finally { setBaixando(undefined); }
-  }
-
-  async function baixarRelatorio(item: any, referenciaArquivo: string) {
-    const chave = `relatorio-${item.id}`;
-    try {
-      setBaixando(chave);
-      const url = await obterRelatorioCalculoFatura(item.id);
-      if (!url.startsWith("https://")) throw new Error("Link do PDF indisponível.");
-      router.push({ pathname: "/documento-fatura", params: { uri: url, nome: `relatorio-calculo-${referenciaArquivo}.pdf` } });
-    } catch (erro: any) {
-      Alert.alert("Não foi possível gerar o relatório", erro?.response?.data?.message ?? "Confira sua conexão e tente novamente.");
-    } finally { setBaixando(undefined); }
-  }
-
-  async function baixarDocumentoDaFatura(item: any, campo: "pdf_cemig_url" | "pdf_unificada_url", nome: string, chave: string) {
-    try {
-      setBaixando(chave);
-      // URLs assinadas expiram enquanto a lista permanece aberta ou em cache.
-      const atualizadas = await refetch({ throwOnError: true });
-      const atual = atualizadas.data?.find((fatura: any) => fatura.id === item.id);
-      const url = atual?.[campo];
-      if (!url) throw new Error("O documento não está disponível. Atualize a lista e tente novamente.");
-      await baixarDocumento(url, nome, chave);
-    } catch (erro: any) {
-      Alert.alert("Não foi possível baixar", erro?.response?.data?.message ?? erro?.message ?? "Tente novamente.");
-    } finally { setBaixando(undefined); }
   }
 
   if (isLoading) return <Screen>{proprietario ? <AppHeader title="Faturas" subtitle="Todos os clientes" contextTitle="Faturas da carteira" contextSubtitle="Abertas, vencidas e pagas" icon="receipt-outline" /> : <ClienteHeader cliente={user?.nome ?? "Cliente"} uc={unidadeSelecionada?.numero ?? ""} distribuidora={unidadeSelecionada?.distribuidora ?? "CEMIG"} fullBleed />}<TabDataPending /></Screen>;
@@ -206,68 +149,26 @@ export default function Faturas() {
           const valor = item.valor_total_unificado ?? item.valor_total;
           // Conta paga direto à Cemig: a lista não oferece fatura nem cálculo da Andrade.
           const somenteCemig = !IS_GERADOR_APP && item.cobranca_status === "CEMIG";
-          const referenciaArquivo = String(item.referencia ?? item.id).replace(/[^a-zA-Z0-9_-]/g, "-");
-          if (proprietario) return (
+          return (
             <TouchableOpacity
               accessibilityRole="button"
-              accessibilityLabel={`Abrir fatura ${formatarCompetenciaBrasileira(item.referencia)} de ${item.clientes?.nome || "cliente não identificado"}`}
+              accessibilityLabel={`Abrir fatura ${formatarCompetenciaBrasileira(item.referencia)}${proprietario ? ` de ${item.clientes?.nome || "cliente não identificado"}` : ""}`}
               activeOpacity={0.84}
               onPress={() => router.push(`/faturas/${item.id}`)}
               style={[styles.invoiceCard, styles.invoiceCompact]}
             >
               <View style={styles.compactLine}>
-                <Text numberOfLines={1} style={styles.compactName}>{item.clientes?.nome || "Cliente não identificado"}</Text>
+                <Text numberOfLines={1} style={styles.compactName}>{proprietario ? item.clientes?.nome || "Cliente não identificado" : formatarCompetenciaBrasileira(item.referencia)}</Text>
                 <Text style={styles.value}>{moeda(valor)}</Text>
               </View>
               <View style={styles.compactLine}>
                 <View style={styles.compactCopy}>
-                  <Text style={styles.compactDetail}>{formatarCompetenciaBrasileira(item.referencia)} · UC {item.numero_instalacao || "não informada"}</Text>
+                  <Text style={styles.compactDetail}>{proprietario ? `${formatarCompetenciaBrasileira(item.referencia)} · ` : somenteCemig ? "Só conta da Cemig · " : ""}UC {item.numero_instalacao || "não informada"}</Text>
                   <Text style={styles.compactDetail}>{paga ? `Pagamento ${formatarDataBrasileira(item.cobrancas?.[0]?.pago_em || item.data_pagamento, "confirmado")}` : `Vencimento ${formatarDataBrasileira(item.vencimento)}`}</Text>
                 </View>
                 <View style={[styles.status, styles.compactStatus, exibicao.variant === "success" ? styles.statusPaid : vencida ? styles.statusOverdue : styles.statusOpen]}><Text style={styles.statusText}>{exibicao.label}</Text></View>
                 <Ionicons name="chevron-forward" size={17} color={Colors.subtitle} />
               </View>
-            </TouchableOpacity>
-          );
-          return (
-            <TouchableOpacity
-              accessibilityLabel={`Abrir fatura ${item.referencia}`}
-              activeOpacity={0.84}
-              onPress={() => router.push(`/faturas/${item.id}`)}
-              style={styles.invoiceCard}
-            >
-              <View style={styles.invoiceTop}>
-                <View style={styles.invoiceHeading}><Text style={styles.value}>{moeda(valor)}</Text><Text style={styles.reference}>{formatarCompetenciaBrasileira(item.referencia)}</Text></View>
-                <View style={[styles.status, exibicao.variant === "success" ? styles.statusPaid : vencida ? styles.statusOverdue : styles.statusOpen]}><Text style={styles.statusText}>{exibicao.label}</Text></View>
-              </View>
-              <View style={styles.invoiceDivider} />
-              <View style={styles.invoiceBottom}>
-                <View><Text style={styles.metaLabel}>{paga ? "PAGAMENTO" : "VENCIMENTO"}</Text><Text style={styles.metaValue}>{paga ? formatarDataBrasileira(item.cobrancas?.[0]?.pago_em || item.data_pagamento, "Confirmado") : formatarDataBrasileira(item.vencimento)}</Text></View>
-                <View style={styles.documentType}><Text style={styles.documentLabel}>{somenteCemig ? "SOMENTE CONTA DA CEMIG" : "FATURA ANDRADE ENERGY"}</Text><Text numberOfLines={1} style={styles.documentCode}>{item.numero_instalacao || item.id}</Text></View>
-              </View>
-              <View style={styles.downloads}>
-                <DownloadLink label="Concessionária" available={Boolean(item.pdf_cemig_url)} loading={baixando === `cemig-${item.id}`} onPress={() => baixarDocumentoDaFatura(item, "pdf_cemig_url", `concessionaria-${referenciaArquivo}.pdf`, `cemig-${item.id}`)} />
-                {!somenteCemig && <DownloadLink
-                  label={item.fatura_somente_andrade ? "Fatura Andrade" : "Fatura unificada"}
-                  available={Boolean(item.pdf_unificada_url)}
-                  loading={baixando === `andrade-${item.id}`}
-                  onPress={() => baixarDocumentoDaFatura(
-                    item, "pdf_unificada_url",
-                    `${item.fatura_somente_andrade ? "fatura-andrade" : "fatura-unificada"}-${referenciaArquivo}.pdf`,
-                    `andrade-${item.id}`,
-                  )}
-                />}
-              </View>
-              {!somenteCemig && <TouchableOpacity
-                accessibilityLabel={`Memória de cálculo da fatura ${item.referencia || ""}`}
-                disabled={baixando === `relatorio-${item.id}`}
-                onPress={(event) => { event.stopPropagation(); void baixarRelatorio(item, referenciaArquivo); }}
-                style={styles.reportDownload}
-              >
-                <Ionicons name={baixando === `relatorio-${item.id}` ? "hourglass-outline" : "document-text-outline"} size={18} color={Colors.primary} />
-                <Text style={styles.reportDownloadText}>{baixando === `relatorio-${item.id}` ? "Preparando relatório..." : "Memória de cálculo"}</Text>
-                <Ionicons name="download-outline" size={17} color={Colors.primary} />
-              </TouchableOpacity>}
             </TouchableOpacity>
           );
         }}
@@ -278,10 +179,6 @@ export default function Faturas() {
 
 function FilterButton({ active, label, onPress }: { active: boolean; label: string; onPress: () => void }) {
   return <TouchableOpacity onPress={onPress} style={[styles.filterButton, active && styles.filterButtonActive]}><Text style={[styles.filterLabel, active && styles.filterLabelActive]}>{label}</Text></TouchableOpacity>;
-}
-
-function DownloadLink({ available, label, loading, onPress }: { available: boolean; label: string; loading: boolean; onPress: () => void }) {
-  return <TouchableOpacity disabled={!available || loading} onPress={(event) => { event.stopPropagation(); onPress(); }} style={[styles.download, !available && styles.downloadUnavailable]}><Ionicons name={loading ? "hourglass-outline" : available ? "download-outline" : "time-outline"} size={17} color={available ? Colors.primary : Colors.subtitle} /><Text style={[styles.downloadText, !available && styles.downloadTextUnavailable]}>{loading ? "Baixando..." : label}</Text></TouchableOpacity>;
 }
 
 const styles = StyleSheet.create({

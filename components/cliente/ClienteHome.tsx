@@ -225,23 +225,6 @@ export default function ClienteHome() {
         }
         contentContainerStyle={styles.content}
       >
-        {unidadeAtualId && unidadeComChamados === unidadeAtualId ? (
-          <TouchableOpacity
-            accessibilityRole="button"
-            accessibilityLabel="Está sem luz? Acione a Cemig por aqui"
-            accessibilityHint="Abre o formulário de falta de energia"
-            onPress={() => router.push("/estou-sem-luz")}
-            activeOpacity={0.84}
-            style={styles.outageNotice}
-          >
-            <Ionicons name="flash-off-outline" size={24} color={Colors.primary} />
-            <View style={styles.outageNoticeCopy}>
-              <Text style={styles.outageNoticeTitle}>Está sem luz?</Text>
-              <Text style={styles.outageNoticeLink}>Acione a Cemig por aqui</Text>
-            </View>
-            <Ionicons name="chevron-forward" size={18} color={Colors.primary} />
-          </TouchableOpacity>
-        ) : null}
         <View style={styles.overviewHero}>
           <IndicatorGradient radius={Radius.xl} />
           {faturaDoMes ? (
@@ -298,6 +281,23 @@ export default function ClienteHome() {
           </View>
         </View>
 
+        {unidadeAtualId && unidadeComChamados === unidadeAtualId ? (
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Está sem luz? Acione a Cemig por aqui"
+            accessibilityHint="Abre o formulário de falta de energia"
+            onPress={() => router.push("/estou-sem-luz")}
+            activeOpacity={0.84}
+            style={styles.outageNotice}
+          >
+            <Ionicons name="flash-off-outline" size={24} color={Colors.primary} />
+            <View style={styles.outageNoticeCopy}>
+              <Text style={styles.outageNoticeTitle}>Está sem luz?</Text>
+              <Text style={styles.outageNoticeLink}>Acione a Cemig por aqui</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={Colors.primary} />
+          </TouchableOpacity>
+        ) : null}
         <View style={styles.quickHeader}>
           <Text style={styles.quickTitle}>Acesso rápido</Text>
         </View>
@@ -374,6 +374,7 @@ export default function ClienteHome() {
           </View>
         </View>
 
+        {quantidadeEmAberto > (pagamento ? 1 : 0) ? <>
         <View style={styles.invoiceSectionHeader}>
           <Text style={styles.invoiceSectionTitle}>Faturas pendentes</Text>
           <TouchableOpacity onPress={() => router.push("/faturas")}>
@@ -415,6 +416,7 @@ export default function ClienteHome() {
             </Text>
           </Card>
         </TouchableOpacity>
+        </> : null}
 
         <EnergyFlowCard
           injecao={data.ultimaFatura?.energiaInjetada ?? 0}
