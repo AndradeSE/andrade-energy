@@ -1,3 +1,5 @@
+import { invoiceDisplayStatus } from "./invoice-display-status";
+
 type InvoiceSnapshot = { id: string; somente_conta_cemig?: boolean; cobranca_status?: string; pago_na_cemig?: boolean; numero_instalacao?: string; status?: string; vencimento?: string; pago_em?: string; cobrancas?: Array<{ status?: string; pago_em?: string }>; created_at?: string; referencia?: string; valor_total_unificado?: number; valor_total?: number; pdf_unificada_url?: string; pdf_cemig_url?: string };
 
 export function asksOverdueInvoices(input: string) {
@@ -13,6 +15,25 @@ export function overdueInvoiceReply(invoices: InvoiceSnapshot[], today = new Int
     return ["VENCIDA", "ATRASADA", "OVERDUE"].includes(status) || (["ABERTA", "PENDENTE", "PENDING", "EMITIDA"].includes(status) && /^\d{4}-\d{2}-\d{2}/.test(invoice.vencimento ?? "") && invoice.vencimento!.slice(0, 10) < today);
   });
   return { invoices: overdue, text: overdue.length ? `Encontrei ${overdue.length} fatura(s) em atraso neste contexto.\n${overdue.slice(0, 12).map(f => `${f.referencia ?? "Fatura"} · vencimento ${f.vencimento?.slice(0, 10) ?? "não informado"} · ${Number.isFinite(Number(f.valor_total_unificado ?? f.valor_total)) ? new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(Number(f.valor_total_unificado ?? f.valor_total)) : "valor não informado"}`).join("\n")}\nA consulta reflete os pagamentos registrados no aplicativo.` : "Não identifiquei faturas em atraso nos registros deste contexto. Pagamentos ainda não sincronizados podem alterar o resultado." };
+}
+
+/** "Em aberto" inclui as que ainda vão vencer; "atrasadas" continua só com as vencidas. */
+export function unpaidInvoiceReply(question: string, invoices: InvoiceSnapshot[], today?: string) {
+  const text = question.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  if (!/\b(em aberto|pendentes?|devendo)\b/.test(text) || /\b(atrasad[ao]s?|vencid[ao]s?|em atraso)\b/.test(text)) return overdueInvoiceReply(invoices, today);
+  const valor = (f: InvoiceSnapshot) => Number(f.valor_total_unificado ?? f.valor_total);
+  const open = invoices.filter(f => {
+    const { paga, label } = invoiceDisplayStatus(f, today);
+    return !paga && !f.pago_na_cemig && !["Cancelada", "Rascunho"].includes(label) && valor(f) !== 0 && String(f.status ?? "").toUpperCase() !== "PAGA_CEMIG";
+  });
+  if (!open.length) return { invoices: open, text: "Não há faturas em aberto nos registros deste contexto. Pagamentos ainda não sincronizados podem alterar o resultado." };
+  const linhas = open.slice(0, 12).map(f => {
+    const vencimento = /^\d{4}-\d{2}-\d{2}/.test(f.vencimento ?? "") ? f.vencimento!.slice(0, 10).split("-").reverse().join("/") : "não informado";
+    const total = Number.isFinite(valor(f)) ? new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(valor(f)) : "valor não informado";
+    const direto = f.somente_conta_cemig || f.cobranca_status === "CEMIG" ? " · pague direto à CEMIG" : "";
+    return `${f.referencia ?? "Fatura"} · vencimento ${vencimento} · ${total}${invoiceDisplayStatus(f, today).vencida ? " · vencida" : ""}${direto}`;
+  });
+  return { invoices: open, text: `Encontrei ${open.length} fatura(s) em aberto neste contexto.\n${linhas.join("\n")}\nA consulta reflete os pagamentos registrados no aplicativo.` };
 }
 
 export function asksLatestInvoiceDocument(input: string, previousInvoiceRequest = false) {

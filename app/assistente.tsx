@@ -25,7 +25,7 @@ import { isAssistantEnabled as isPreviewEnvironment, supportsAssistantLive } fro
 import { IS_GERADOR_APP } from "../config/appVariant";
 import { answerInConversation, asksLatestInvoiceAmount, LocalReply, LocalTopic, normalizeAssistantQuery } from "../services/local-assistant";
 import { buscarFatura, listarFaturas } from "../services/faturas.service";
-import { asksLatestInvoiceDocument, invoiceDocumentChoices, latestInvoiceAmountReply, asksOverdueInvoices, asksOverdueCharges, overdueInvoiceReply } from "../services/local-assistant-invoices";
+import { asksLatestInvoiceDocument, invoiceDocumentChoices, latestInvoiceAmountReply, asksOverdueInvoices, asksOverdueCharges, unpaidInvoiceReply } from "../services/local-assistant-invoices";
 import { detectFinancialMetric, financialMetricReply } from "../services/assistant-financial";
 import { carregarFinanceiro } from "../services/financeiro.service";
 import { answerWithLocalModel, cancelModelDownload, installLocalModel, isModelInstalled, releaseLocalModel, subscribeModelInstall } from "../services/on-device-model";
@@ -535,8 +535,8 @@ export default function Assistente({ embeddedVoiceWake, onClose, voiceOnly = fal
           if (usuario?.perfil !== "LEITURA" && !usinaSelecionada?.id) {
             response = { from: "assistant", text: "Não consigo escolher uma fatura sem uma usina selecionada. Selecione a usina da carteira para eu consultar o documento correto." };
           } else if (wantsOverdue) {
-            const result = overdueInvoiceReply(invoices);
-            response = { from: "assistant", text: result.text, invoiceChoices: result.invoices.filter(f => f.pdf_unificada_url).slice(0, 12).map(f => ({ id: f.id, label: `PDF · ${f.referencia ?? "Fatura em atraso"}` })) };
+            const result = unpaidInvoiceReply(interpretedQuestion, invoices);
+            response = { from: "assistant", text: result.text, invoiceChoices: result.invoices.filter(f => f.pdf_unificada_url).slice(0, 12).map(f => ({ id: f.id, label: `PDF · ${f.referencia ?? "Fatura"}` })) };
           } else if (wantsInvoiceDocument) {
             const candidates = invoiceDocumentChoices(question, invoices);
             const invoice = candidates[0];
