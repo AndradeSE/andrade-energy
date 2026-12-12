@@ -13,7 +13,7 @@ export async function listarFaturas(
 ) {
   let query = supabase
     .from("faturas")
-    .select("*, clientes(nome), cobrancas(status,pago_em)")
+    .select("*, clientes(nome), cobrancas(status,pago_em), unidades_consumidoras(usinas(titularidade_ucs_recebedoras))")
     .eq("empresa_id", filtro?.empresaId ?? EMPRESA_ANDRADE_ID)
     .order("referencia", {
       ascending: false,
@@ -106,7 +106,7 @@ export async function inserirFatura(
 export async function buscarFaturaPorId(id: string, empresaId = EMPRESA_ANDRADE_ID) {
   const { data, error } = await supabase
     .from("faturas")
-    .select("*, clientes(id,nome,cpf,endereco,email,whatsapp), unidades_consumidoras(id,numero,titular,cpf_titular,endereco,distribuidora,tipo_gd,usinas(tipo_gd))")
+    .select("*, clientes(id,nome,cpf,endereco,email,whatsapp), unidades_consumidoras(id,numero,titular,cpf_titular,endereco,distribuidora,tipo_gd,usinas(tipo_gd,titularidade_ucs_recebedoras))")
     .eq("id", id)
     .eq("empresa_id", empresaId)
     .maybeSingle();
