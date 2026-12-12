@@ -36,6 +36,7 @@ import TabDataPending from "../ui/TabDataPending";
 import AndradeBarChart from "../charts/AndradeBarChart";
 import RevenueChart from "./RevenueChart";
 import { useQuery } from "@tanstack/react-query";
+import { DesempenhoUsinaCard } from "./DesempenhoUsinaCard";
 import { listarFaturas } from "../../services/faturas.service";
 import { overdueInvoiceReply } from "../../services/local-assistant-invoices";
 
@@ -431,6 +432,9 @@ export default function DashboardGestor() {
           saldoDisponivel={carteira?.saldoDisponivel}
           onAbrirFinanceiro={carteira ? () => void abrirCarteira() : undefined}
         />
+
+        {/* O gerador quer o payback logo no Início (pedido de 12/12/2026). */}
+        {!colaborador && data?.desempenho && <DesempenhoUsinaCard dados={data.desempenho} />}
 
       </ScrollView>
     </Screen>

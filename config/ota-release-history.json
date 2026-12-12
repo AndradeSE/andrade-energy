@@ -1,5 +1,15 @@
 [
   {
+    "numero": "OTA 20261212-150000",
+    "data": "12/12/2026",
+    "variant": "gerador",
+    "audience": "clients",
+    "melhorias": [
+      "O payback e o desempenho financeiro da usina voltaram ao Início",
+      "O tempo nos cards ficou mais realista, com nuvens, chuva, trovoada, sol e noite"
+    ]
+  },
+  {
     "numero": "OTA 20261212-140000",
     "data": "12/12/2026",
     "variant": "gerador",
