@@ -3,7 +3,7 @@ import { requestedUnitDetails } from "./assistant-unit-details";
 import { asksAverageConsumption, detectCapability } from "./assistant-capabilities";
 import { executeAssistantTool, type AssistantAccountContext } from "./assistant-tools";
 import { normalizeAssistantQuery, asksLatestInvoiceAmount } from "./local-assistant";
-import { asksLatestInvoiceDocument, asksOverdueInvoices, asksOverdueCharges, invoiceDocumentChoices, latestInvoiceAmountReply, overdueInvoiceReply } from "./local-assistant-invoices";
+import { asksLatestInvoiceDocument, asksOverdueInvoices, asksOverdueCharges, invoiceDocumentChoices, latestInvoiceAmountReply, overdueInvoiceReply, unpaidInvoiceReply } from "./local-assistant-invoices";
 import { listarFaturas } from "./faturas.service";
 import { detectProductionMetric, productionMetricReply } from "./assistant-production";
 import { buscarDashboardUsina } from "./usinas.service";
@@ -65,7 +65,7 @@ export async function queryLiveAccount(question: string, ctx: AssistantAccountCo
     if (ctx.generator && !ctx.plantId) return { text: "Selecione a usina para consultar suas faturas." };
     if (!ctx.generator && !ctx.unitNumber && !ctx.clientId) return { text: "Selecione sua UC para consultar suas faturas." };
     const invoices = ctx.generator ? await listarFaturas(undefined, undefined, ctx.plantId) : await listarFaturas(ctx.clientId, ctx.unitNumber);
-    if (overdue) return { text: overdueInvoiceReply(invoices).text };
+    if (overdue) return { text: unpaidInvoiceReply(text, invoices).text };
     if (document) {
       const candidates = invoiceDocumentChoices(text, invoices);
       const available = candidates.filter(item => item.pdf_unificada_url);
