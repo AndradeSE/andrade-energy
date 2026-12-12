@@ -1,5 +1,14 @@
 [
   {
+    "numero": "OTA 20261212-083353",
+    "data": "12/12/2026",
+    "variant": "consumidor",
+    "audience": "clients",
+    "melhorias": [
+      "A fatura e a lista mostram quando você paga somente a conta da CEMIG, e a Solar responde quais faturas estão em aberto"
+    ]
+  },
+  {
     "numero": "OTA 20261211-215941",
     "data": "11/12/2026",
     "variant": "consumidor",
