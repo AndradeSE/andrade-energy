@@ -142,7 +142,7 @@ export default function AppHeader({
         const dias = Math.ceil((vencimento.getTime() - hoje.getTime()) / 86400000);
         // O ID é sempre o da fatura, tanto no cabeçalho do gestor quanto no
         // do consumidor. Assim a mesma leitura não reaparece em outra tela.
-        if (dias < 0) return [{ id: String(fatura.id), severidade: "alta", titulo: "Fatura vencida", detalhe: `${fatura.clientes?.nome ?? "Cliente"} · ${fatura.referencia ?? "Competência não informada"}`, rota: proprietario ? "/faturas" : `/faturas/${fatura.id}` }];
+        if (dias < 0) return [{ id: String(fatura.id), severidade: "alta", titulo: "Fatura vencida", detalhe: `${fatura.clientes?.nome ?? "Cliente"} · ${fatura.referencia ?? "Competência não informada"}`, rota: `/faturas/${fatura.id}` }];
         if (dias <= 5) return [{ id: String(fatura.id), severidade: "media", titulo: "Fatura próxima do vencimento", detalhe: `${fatura.clientes?.nome ?? "Cliente"} · vence em ${dias} dia${dias === 1 ? "" : "s"}`, rota: `/faturas/${fatura.id}` }];
         return [];
       }).sort((a: any, b: any) => (a.severidade === "alta" ? -1 : 1) - (b.severidade === "alta" ? -1 : 1));

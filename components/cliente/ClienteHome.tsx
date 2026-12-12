@@ -28,6 +28,7 @@ import QuickAccessCarousel from "../QuickAccessCarousel";
 import { floatingHidden, loadFloatingPreference, setFloatingHidden, subscribeFloatingHidden } from "../../services/assistant-floating-preference";
 import { isAssistantEnabled as isPreviewEnvironment } from "../../config/environment";
 import { buscarCliente, listarMinhasUnidades } from "../../services/clientes.service";
+import { pendingInvoiceRoute } from "../../services/pending-invoice-route";
 import { obterRecebimentoFaturas } from "../../services/recebimento-faturas.service";
 import { invoiceDisplayStatus } from "../../services/invoice-display-status";
 import { invoiceReferencePeriod } from "../../utils/uc-energy-balance";
@@ -370,14 +371,7 @@ export default function ClienteHome() {
         <TouchableOpacity
           accessibilityLabel="Abrir faturas pendentes"
           activeOpacity={0.86}
-          onPress={() => {
-            const faturaId = data.ultimaFatura?.id;
-            router.push(
-              faturaId && quantidadeEmAberto > 0
-                ? `/faturas/${faturaId}`
-                : "/faturas/pagamento",
-            );
-          }}
+          onPress={() => router.push(pendingInvoiceRoute(faturas.data ?? []) as any)}
         >
           <Card style={styles.invoiceCard}>
             <View style={styles.emptyInvoiceHeader}>
