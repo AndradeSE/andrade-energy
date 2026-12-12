@@ -682,7 +682,7 @@ export default function Assistente({ embeddedVoiceWake, onClose, voiceOnly = fal
     const id = String(usuario.id);
     if (await onlineAudioConsent(id)) return true;
     const allowed = await new Promise<boolean>(resolve => Alert.alert(
-      "Transcrição online no Preview",
+      isPreviewEnvironment ? "Transcrição online no Preview" : "Transcrição online",
       "Ao usar o microfone ou a conversa, trechos de até 30 segundos da sua voz serão enviados à Groq (api.groq.com) para transcrição em português. Não enviamos PDFs nem histórico da conta junto do áudio. O arquivo temporário é apagado após o processamento. O comando opcional “Solar” também pode usar transcrição online com autorização separada. Autoriza?",
       [{ text: "Agora não", style: "cancel", onPress: () => resolve(false) }, { text: "Autorizar", onPress: () => resolve(true) }],
       { cancelable: true, onDismiss: () => resolve(false) },

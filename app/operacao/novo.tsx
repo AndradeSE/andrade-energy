@@ -9,6 +9,10 @@ import { IS_GERADOR_APP } from "../../config/appVariant";
 import { useAuth } from "../../contexts/AuthContext";
 import { fecharUsina } from "../../services/fechamentos.service";
 import { Colors, Radius, Spacing, Typography } from "../../theme";
+import { numeroDigitado } from "../../utils/numero-pt";
+
+const mascaraCompetencia = (valor: string) => valor.replace(/\D/g, "").slice(0, 6).replace(/^(\d{2})(\d)/, "$1/$2");
+const formatar = (valor: number) => valor.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
 
 export default function NovoFechamento() {
   const { usinaSelecionada } = useAuth();
@@ -20,21 +24,38 @@ export default function NovoFechamento() {
   const [receitaRealizada, setReceitaRealizada] = useState("");
   const [salvando, setSalvando] = useState(false);
 
-  async function salvar() {
+  function conferir() {
     const correspondencia = /^(0[1-9]|1[0-2])\/(\d{4})$/.exec(competencia.trim());
     if (!usinaId) return Alert.alert("Usina não selecionada", "Volte à lista de usinas e abra a usina deste fechamento.");
     if (!correspondencia) return Alert.alert("Competência inválida", "Informe no formato MM/AAAA, por exemplo 07/2026.");
     if (!energiaGerada.trim()) return Alert.alert("Energia obrigatória", "Informe a energia gerada.");
 
+    const [, mes, ano] = correspondencia;
+    const atual = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit" }).format(new Date());
+    if (`${ano}-${mes}` > atual) return Alert.alert("Competência futura", "Informe o mês atual ou um mês anterior.");
+    // Campo vazio vale zero; texto que não é número nunca vira zero em silêncio.
+    const campos = [["Energia gerada", energiaGerada], ["Energia alocada", energiaAlocada], ["Receita prevista", receitaPrevista], ["Receita realizada", receitaRealizada]] as const;
+    const valores = campos.map(([, texto]) => texto.trim() ? numeroDigitado(texto) : 0);
+    const invalido = valores.findIndex(valor => !Number.isFinite(valor));
+    if (invalido >= 0) return Alert.alert("Valor inválido", `Confira o campo ${campos[invalido][0]}. Use, por exemplo, 1.234,56.`);
+    const [gerada, alocada, prevista, realizada] = valores;
+    if (alocada > gerada) return Alert.alert("Confira a energia", "A energia alocada não pode ser maior que a energia gerada.");
+    Alert.alert(`Registrar fechamento de ${mes}/${ano}?`, `Energia gerada: ${formatar(gerada)} kWh\nEnergia alocada: ${formatar(alocada)} kWh\nReceita prevista: R$ ${formatar(prevista)}\nReceita realizada: R$ ${formatar(realizada)}`, [
+      { text: "Revisar", style: "cancel" },
+      { text: "Registrar", onPress: () => void salvar(`${ano}-${mes}-01`, gerada, alocada, prevista, realizada) },
+    ]);
+  }
+
+  async function salvar(competenciaIso: string, gerada: number, alocada: number, prevista: number, realizada: number) {
+    if (salvando) return;
     try {
       setSalvando(true);
-      const [, mes, ano] = correspondencia;
       await fecharUsina({
-        usinaId, competencia: `${ano}-${mes}-01`,
-        energiaGerada: Number(energiaGerada.replace(",", ".")) || 0,
-        energiaAlocada: Number(energiaAlocada.replace(",", ".")) || 0,
-        receitaPrevista: Number(receitaPrevista.replace(",", ".")) || 0,
-        receitaRealizada: Number(receitaRealizada.replace(",", ".")) || 0,
+        usinaId, competencia: competenciaIso,
+        energiaGerada: gerada,
+        energiaAlocada: alocada,
+        receitaPrevista: prevista,
+        receitaRealizada: realizada,
       });
       router.back();
     } catch (erro: any) {
@@ -47,12 +68,12 @@ export default function NovoFechamento() {
     {!usinaId ? <View><EmptyState icon="sunny-outline" title="Nenhuma usina selecionada" subtitle="Escolha uma usina antes de registrar o fechamento." /><Button title="Selecionar usina" onPress={() => router.push("/selecionar-unidade")} /></View> : <>
       <Text style={styles.label}>Usina deste fechamento: {usinaSelecionada?.nome ?? "Usina selecionada"}</Text>
       <Card>
-        <FormField label="Competência" placeholder="MM/AAAA" value={competencia} onChangeText={setCompetencia} keyboardType="numeric" />
+        <FormField label="Competência" placeholder="MM/AAAA" value={competencia} onChangeText={(valor) => setCompetencia(mascaraCompetencia(valor))} keyboardType="numeric" />
         <FormField label="Energia gerada (kWh)" value={energiaGerada} onChangeText={setEnergiaGerada} keyboardType="decimal-pad" />
         <FormField label="Energia alocada (kWh)" value={energiaAlocada} onChangeText={setEnergiaAlocada} keyboardType="decimal-pad" />
         <FormField label="Receita prevista (R$)" value={receitaPrevista} onChangeText={setReceitaPrevista} keyboardType="decimal-pad" />
         <FormField label="Receita realizada (R$)" value={receitaRealizada} onChangeText={setReceitaRealizada} keyboardType="decimal-pad" />
-        <Button disabled={salvando} icon={<Ionicons name="checkmark" size={20} color={Colors.surface} />} title={salvando ? "Salvando..." : "Concluir fechamento"} onPress={salvar} />
+        <Button disabled={salvando} icon={<Ionicons name="checkmark" size={20} color={Colors.surface} />} title={salvando ? "Salvando..." : "Concluir fechamento"} onPress={conferir} />
       </Card>
     </>}
   </ScrollView></Screen>;
