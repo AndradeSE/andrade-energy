@@ -5,6 +5,7 @@ import FormField from "../cadastro/FormField";
 import { Button, Card } from "../ui";
 import { useAuth } from "../../contexts/AuthContext";
 import { me } from "../../services/auth.service";
+import { buscarCliente } from "../../services/clientes.service";
 import { Colors, Spacing } from "../../theme";
 import { situacoesFaltaEnergia, type DadosChamadoFaltaEnergia, type SituacaoFaltaEnergia } from "../../services/falta-energia.service";
 
@@ -22,9 +23,14 @@ export default function FormularioFaltaDeLuz({ unidade, enviarChamado }: Props) 
   useEffect(() => {
     if (user?.telefone) return;
     let ativo = true;
-    void me("CONSUMIDOR").then(perfil => { if (ativo) setTelefone(atual => atual || soDigitos(perfil.telefone)); }).catch(() => undefined);
+    void (async () => {
+      const perfil = await me("CONSUMIDOR").catch(() => undefined);
+      const cliente = perfil?.telefone || !user?.cliente_id ? undefined : await buscarCliente(String(user.cliente_id)).catch(() => undefined);
+      const cadastrado = soDigitos(perfil?.telefone || (cliente as { telefone?: string } | undefined)?.telefone);
+      if (ativo && cadastrado) setTelefone(atual => atual || cadastrado);
+    })();
     return () => { ativo = false; };
-  }, [user?.telefone]);
+  }, [user?.telefone, user?.cliente_id]);
   const [descricao, setDescricao] = useState("");
   const [situacoes, setSituacoes] = useState<SituacaoFaltaEnergia[]>([]);
   const [erro, setErro] = useState("");

@@ -164,7 +164,7 @@ export default function Faturas() {
               <View style={styles.compactLine}>
                 <View style={styles.compactCopy}>
                   <Text style={styles.compactDetail}>{proprietario ? `${formatarCompetenciaBrasileira(item.referencia)} · ` : somenteCemig ? "Só conta da Cemig · " : ""}UC {item.numero_instalacao || "não informada"}</Text>
-                  <Text style={styles.compactDetail}>{paga ? `Pagamento ${formatarDataBrasileira(item.cobrancas?.[0]?.pago_em || item.data_pagamento, "confirmado")}` : `Vencimento ${formatarDataBrasileira(item.vencimento)}`}</Text>
+                  <Text style={styles.compactDetail}>{paga ? `Pagamento ${formatarDataBrasileira(item.cobrancas?.[0]?.pago_em || item.data_pagamento, "confirmado")}` : item.vencimento ? `Vencimento ${formatarDataBrasileira(item.vencimento)}` : "Sem vencimento"}</Text>
                 </View>
                 <View style={[styles.status, styles.compactStatus, exibicao.variant === "success" ? styles.statusPaid : vencida ? styles.statusOverdue : styles.statusOpen]}><Text style={styles.statusText}>{exibicao.label}</Text></View>
                 <Ionicons name="chevron-forward" size={17} color={Colors.subtitle} />
