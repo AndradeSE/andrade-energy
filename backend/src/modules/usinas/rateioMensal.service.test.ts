@@ -61,7 +61,7 @@ test("planilha usa somente empresa/usina solicitadas, produção real e contrato
   };
   try{
     const p=await prepararPlanilhaRateio("usina-a","empresa-a","2026-10","");
-    assert.equal(p.producaoMedia,10000);assert.equal(p.linhas[0].percentual,8);assert.equal(p.ucsExcluidas,2);
+    assert.equal(p.producaoMes,8000);assert.equal(p.producaoMedia,8000);assert.equal(p.linhas[0].percentual,10);assert.equal(p.ucsExcluidas,2);
       assert.deepEqual(p.ultimaInjecaoValidada,{competencia:"2026-09",kwh:12000});
     assert.equal(p.linhas[0].saldo,200);assert.equal(p.linhas[0].saldoReferencia,"2026-09");
     assert.equal(enviados,0);assert.equal(patches,0);

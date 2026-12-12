@@ -113,7 +113,7 @@ function celula(valor: unknown) {
 export function csvRateioMensal(plano: ReturnType<typeof proporRateioMensal>, competencia: string, geradora: string) {
   const linhas: unknown[][] = [
     [plano.rascunho ? "RASCUNHO — definir UC âncora antes de enviar à Cemig" : "PROPOSTA — sujeita à solicitação e validação pela Cemig"],
-    ["Competência", competencia, "UC geradora", geradora, "Produção média (kWh)", plano.producaoMedia.toFixed(2).replace(".", ",")],
+    ["Competência", competencia, "UC geradora", geradora, "Produção da competência (kWh)", plano.producaoMedia.toFixed(2).replace(".", ",")],
     ["UC beneficiária", "Identificação", "Consumo médio (kWh)", "Saldo registrado (kWh)", "Competência do saldo", "Necessidade (kWh)", "Rateio (%)", "Energia prevista (kWh)"],
     ...plano.linhas.map(l => [l.uc, l.nome, l.consumoMedio.toFixed(2).replace(".", ","),l.saldo.toFixed(2).replace(".",","),l.saldoReferencia||"Sem histórico; considerado zero",l.necessidade.toFixed(2).replace(".",","), l.percentual.toFixed(4).replace(".", ","), l.energiaPrevista.toFixed(2).replace(".", ",")]),
     ...plano.suspensas.map(l=>[l.uc,"Sem nova alocação: saldo cobre consumo",l.consumoMedio.toFixed(2).replace(".",","),l.saldo.toFixed(2).replace(".",","),l.saldoReferencia||"","0","0","0"]),
