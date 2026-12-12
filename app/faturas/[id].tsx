@@ -671,7 +671,7 @@ const styles = StyleSheet.create({
   customerCardName: { marginTop: 3, color: Colors.text, fontSize: Typography.small, fontWeight: "900" },
   customerCardText: { marginTop: 3, color: Colors.subtitle, fontSize: 12, lineHeight: 16 },
   customerCardUnit: { width: 82, alignItems: "flex-end", marginLeft: Spacing.sm },
-  customerCardUnitValue: { marginTop: 3, color: Colors.primaryDark, fontSize: Typography.small, fontWeight: "900", textAlign: "right" },
+  customerCardUnitValue: { marginTop: 3, color: Colors.primaryDark, fontSize: Typography.small, fontWeight: "900" },
   summaryCard: {
     marginBottom: Spacing.lg,
     padding: Spacing.lg,

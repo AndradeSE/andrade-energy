@@ -23,6 +23,7 @@ function statusContrato(contrato: any) {
   if (documento.assinatura_externa_pendente === true) return "Aguardando conferência";
   if (!contrato.aceite_cliente_em && documento.aceite_cliente_exigido === true) return "Aguardando aceite";
   if (status === "RASCUNHO" && documento.envio_email_concluido === true) return "Aguardando assinatura";
+  if (status === "RASCUNHO") return "Rascunho";
   if (status === "SUBSTITUIDO") return "Versão anterior";
   if (status === "VIGENTE") return "Vigente";
   if (status === "ATIVO") return "Em andamento";

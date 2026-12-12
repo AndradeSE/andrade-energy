@@ -23,7 +23,7 @@ function acaoContratualDaUc(unidade: any) {
   return { label: "Configurar contrato e gerar minuta", status: "Minuta ainda não gerada", revisao: false, liberada: false };
 }
 
-const nomeDoTipo = (tipo: unknown) => ({ BENEFICIARIA: "Beneficiária", GERADORA: "Geradora" } as Record<string, string>)[String(tipo ?? "").toUpperCase()] ?? String(tipo ?? "");
+const nomeDoTipo = (tipo: unknown) => ({ CONSUMIDORA: "Consumidora", BENEFICIARIA: "Beneficiária", GERADORA: "Geradora" } as Record<string, string>)[String(tipo ?? "").toUpperCase()] ?? String(tipo ?? "");
 
 export default function Unidades() {
   const { usinaSelecionada } = useAuth();
