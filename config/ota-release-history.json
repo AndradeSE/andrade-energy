@@ -1,5 +1,14 @@
 [
   {
+    "numero": "OTA 20261211-212348",
+    "data": "11/12/2026",
+    "variant": "consumidor",
+    "audience": "clients",
+    "melhorias": [
+      "Conta so da Cemig: aviso Pague apenas a CEMIG na fatura"
+    ]
+  },
+  {
     "numero": "OTA 20261208-082837",
     "data": "08/12/2026",
     "variant": "consumidor",
