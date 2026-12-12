@@ -1,9 +1,20 @@
+import { useQuery } from "@tanstack/react-query";
 import { StyleSheet, Text, View } from "react-native";
 import { IndicatorGradient } from "../ui/IndicatorGradient";
 import { Radius, Spacing } from "../../theme";
-import { indicadoresUsina, moedaUsina, type DesempenhoUsina } from "../../utils/desempenho-usina";
+import { useAuth } from "../../contexts/AuthContext";
+import { listarFaturas } from "../../services/faturas.service";
+import { descontoRealMedio, indicadoresUsina, moedaUsina, type DesempenhoUsina } from "../../utils/desempenho-usina";
 
-export function DesempenhoUsinaCard({ dados }: { dados: DesempenhoUsina }) {
+export function DesempenhoUsinaCard({ dados, usinaId }: { dados: DesempenhoUsina; usinaId?: string }) {
+  const { usuario } = useAuth();
+  // Mesma consulta das faturas vencidas da Home, para não buscar duas vezes.
+  const faturas = useQuery({
+    queryKey: ["home-faturas-vencidas", usuario?.id, usinaId],
+    enabled: Boolean(usinaId),
+    queryFn: () => listarFaturas(undefined, undefined, usinaId!),
+  });
+  const descontoReal = descontoRealMedio(faturas.data ?? []);
   const progresso = dados.investimento != null && dados.investimento > 0
     ? Math.max(0, dados.recebidoHistorico / dados.investimento * 100)
     : null;
@@ -12,7 +23,7 @@ export function DesempenhoUsinaCard({ dados }: { dados: DesempenhoUsina }) {
     <IndicatorGradient radius={Radius.xl} />
     <Text style={styles.title}>Desempenho financeiro da usina</Text>
     <View style={styles.grid}>
-      {indicadoresUsina(dados).map(([label, valor]) => <View key={label} style={styles.metric}>
+      {indicadoresUsina(dados, descontoReal).map(([label, valor]) => <View key={label} style={styles.metric}>
         <Text style={styles.label}>{label}</Text>
         <Text style={styles.value}>{valor}</Text>
       </View>)}

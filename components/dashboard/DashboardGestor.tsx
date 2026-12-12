@@ -287,6 +287,7 @@ export default function DashboardGestor() {
         contentContainerStyle={styles.content}
       >
         <View style={styles.overviewCard}>
+          <IndicatorGradient radius={Radius.xl} />
           <View style={styles.overviewHeading}>
             <Text accessibilityRole="header" style={styles.overviewTitle}>Visão geral</Text>
             {data.competencia ? <Text style={styles.overviewPeriod}>{data.competencia}</Text> : null}
@@ -434,7 +435,7 @@ export default function DashboardGestor() {
         />
 
         {/* O gerador quer o payback logo no Início (pedido de 12/12/2026). */}
-        {!colaborador && data?.desempenho && <DesempenhoUsinaCard dados={data.desempenho} />}
+        {!colaborador && data?.desempenho && <DesempenhoUsinaCard dados={data.desempenho} usinaId={usinaSelecionada?.id} />}
 
       </ScrollView>
     </Screen>
@@ -496,7 +497,7 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.lg,
     padding: Spacing.md,
     borderRadius: Radius.xl,
-    backgroundColor: "#0B3B30",
+    backgroundColor: Colors.primary,
     ...Shadows.card,
   },
   overviewHeading: {
@@ -510,7 +511,7 @@ const styles = StyleSheet.create({
   overviewTitle: { color: "#FFF", fontSize: 24, fontWeight: "800" },
   overviewPeriod: {
     color: "#D8F5E2",
-    backgroundColor: "#245648",
+    backgroundColor: "#FFFFFF26",
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: Radius.round,
@@ -525,11 +526,11 @@ const styles = StyleSheet.create({
     padding: 12,
     gap: 8,
     borderWidth: 1,
-    borderColor: "#376457",
+    borderColor: "#FFFFFF33",
     borderRadius: Radius.md,
-    backgroundColor: "#184B3E",
+    backgroundColor: "#FFFFFF19",
   },
   overviewMetricCopy: { gap: 3 },
-  overviewLabel: { color: "#D1E8DF", fontSize: 12, lineHeight: 16 },
+  overviewLabel: { color: "#E1F5E9", fontSize: 12, lineHeight: 16 },
   overviewValue: { color: "#FFF", fontSize: 17, fontWeight: "800", fontVariant: ["tabular-nums"] },
 });

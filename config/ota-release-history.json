@@ -1,5 +1,15 @@
 [
   {
+    "numero": "OTA 20261212-173000",
+    "data": "12/12/2026",
+    "variant": "gerador",
+    "audience": "clients",
+    "melhorias": [
+      "O desempenho financeiro da usina mostra o desconto médio real, o que de fato chega ao cliente",
+      "A Visão geral do Início ganhou o mesmo degradê verde dos outros cartões"
+    ]
+  },
+  {
     "numero": "OTA 20261212-150000",
     "data": "12/12/2026",
     "variant": "gerador",
