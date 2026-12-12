@@ -6,6 +6,7 @@ import { TextInput, TouchableOpacity } from "../components/assistant/AssistantNa
 
 import { AppHeader, ElasticScrollView as ScrollView, Screen } from "../components/ui";
 import { Colors, Radius, Spacing, Typography } from "../theme";
+import { IS_GERADOR_APP } from "../config/appVariant";
 import { useAuth } from "../contexts/AuthContext";
 import { useQuery } from "@tanstack/react-query";
 import { buscarRegistros, normalizarBusca } from "../services/busca-global";
@@ -50,7 +51,7 @@ const tipos = { cliente: { nome: "Clientes", icon: "person-outline" }, uc: { nom
 
 export default function Pesquisa() {
   const { user, usinaSelecionada, unidadeSelecionada } = useAuth();
-  const { perfil = "usinas" } = useLocalSearchParams<{ perfil?: string }>();
+  const { perfil = IS_GERADOR_APP ? "usinas" : "consumidor" } = useLocalSearchParams<{ perfil?: string }>();
   const [busca, setBusca] = useState("");
   const colaborador = String(user?.papel_empresa ?? "").startsWith("COLABORADOR_");
   const bloqueadas = colaborador ? ["Financeiro", "Meu plano", "Pagamentos", "Empresas parceiras", "Convidar gerador", "Colaboradores"] : [];
@@ -92,7 +93,7 @@ export default function Pesquisa() {
     <AppHeader variant="subpage" title="Pesquisar" subtitle="Busca rápida" contextTitle="Pesquisa" contextSubtitle={comDados ? gerador ? "Clientes, UCs, faturas e áreas do app" : "Faturas, unidades e áreas do app" : "Encontre qualquer área"} icon="search-outline" />
     <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <View style={styles.searchBox}><Ionicons name="search-outline" size={21} color={Colors.subtitle} /><TextInput autoFocus accessibilityLabel="Pesquisar" placeholder={comDados ? gerador ? "Nome, UC, CPF ou mês" : "Mês, UC ou função" : "O que você procura?"} placeholderTextColor={Colors.subtitle} value={busca} onChangeText={setBusca} style={styles.input} /></View>
-      <Text style={styles.hint}>{!busca.trim() ? gerador && usinaSelecionada?.nome ? `Busca na usina ${usinaSelecionada.nome}` : "Digite para pesquisar" : consultando ? "Pesquisando…" : `${total} resultado${total === 1 ? "" : "s"}`}</Text>
+      <Text style={styles.hint}>{!busca.trim() ? gerador && usinaSelecionada?.nome ? `Buscando em ${usinaSelecionada.nome}` : "Digite para pesquisar" : consultando ? "Pesquisando…" : `${total} resultado${total === 1 ? "" : "s"}`}</Text>
       {registros.data?.incompleto || registros.isError ? <Text accessibilityRole="alert" style={styles.hint}>Parte dos cadastros não pôde ser consultada agora.</Text> : null}
       {(["cliente", "uc", "fatura"] as const).map((tipo) => {
         const grupo = encontrados.filter((item) => item.tipo === tipo);

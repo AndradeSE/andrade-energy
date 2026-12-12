@@ -112,7 +112,7 @@ export default function Autoleitura() {
 
   return (
     <Screen>
-      <AppHeader contextTitle="Autoleitura" contextSubtitle="Leitura do medidor" title="Autoleitura do medidor" subtitle={numero ? `UC ${numero}` : "Unidade consumidora"} />
+      <AppHeader variant="subpage" contextTitle="Autoleitura" contextSubtitle="Leitura do medidor" title="Autoleitura do medidor" subtitle={numero ? `UC ${numero}` : "Unidade consumidora"} />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: Spacing.md, paddingBottom: Spacing.xxl, gap: Spacing.md }}><Card style={{ gap: Spacing.md }}>
         <Text>Informe os números inteiros exibidos no medidor, em kWh.</Text>
         <Text style={{ color: Colors.subtitle }}>{consultandoPrazo ? "Consultando período de leitura..." : textoLeitura}</Text>
