@@ -1,5 +1,15 @@
 [
   {
+    "numero": "OTA 20261212-091512",
+    "data": "12/12/2026",
+    "variant": "gerador",
+    "audience": "clients",
+    "melhorias": [
+      "Ao importar uma conta que bate com o cadastro e o histórico, a cobrança é gerada na hora; se algo divergir, o app mostra o motivo e pede sua confirmação",
+      "A Pesquisa encontra clientes, unidades, faturas e funções, e o app abre direto na última usina usada"
+    ]
+  },
+  {
     "numero": "OTA 20261212-083353",
     "data": "12/12/2026",
     "variant": "gerador",
