@@ -39,7 +39,6 @@ import SignaturePad from "../../components/cliente/SignaturePad";
 import { IS_GERADOR_APP } from "../../config/appVariant";
 import ContratosClientes from "../contratos";
 import { listarMinhasUnidades } from "../../services/clientes.service";
-import { descontoDoContrato } from "../../services/desconto-uc";
 
 function formatarData(data?: string) {
   if (!data) return "Não informado";
@@ -452,8 +451,8 @@ function ContratoConsumidor() {
           <Divider />
           <InfoRow
             icon="pricetag-outline"
-            label="Desconto"
-            value={descontoDoContrato(data)}
+            label="Desconto contratado"
+            value={`${Number(data.desconto ?? 0).toLocaleString("pt-BR")}%`}
           />
           <Divider />
           <InfoRow

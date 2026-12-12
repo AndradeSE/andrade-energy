@@ -314,7 +314,7 @@ for (const generator of [true,false]) test(`condicoes do contrato usam vinculo d
 test('contrato ausente ou incompleto nao inventa desconto ou fidelidade',async()=>{
  const f=fixture();
  const reply=await f.queryLiveAccount('qual o desconto do contrato da UC final 1898',{...f.ctx,generator:false});
- assert.match(reply.text,/Desconto: não informado/); assert.match(reply.text,/Plano: não informado/);
+ assert.match(reply.text,/Desconto contratado: não informado/); assert.match(reply.text,/Plano: não informado/);
  assert.match((await f.queryLiveAccount('quando vence o contrato da UC 999999999999',f.ctx)).text,/Não encontrei/);
 });
 

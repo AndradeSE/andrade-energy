@@ -6,7 +6,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Alert, RefreshControl, StyleSheet, Text, View } from "react-native";
 import { TouchableOpacity } from "../../components/assistant/AssistantNativeControls";
 
-import AvisoDescontoPendente from "../../components/usinas/AvisoDescontoPendente";
 import { AppHeader, Card, ElasticScrollView as ScrollView, Screen } from "../../components/ui";
 import TabDataPending from "../../components/ui/TabDataPending";
 import { listarUnidadesGestor } from "../../services/clientes.service";
@@ -22,13 +21,10 @@ export default function Faturamento() {
   const [atualizando, setAtualizando] = useState(false);
   const [unidadesRecebimento, setUnidadesRecebimento] = useState<any[]>(() => unidadesParaRecebimento(unidadesIniciais ?? [], usinaSelecionada?.id ?? user?.usina_id));
 
-  const [unidades, setUnidades] = useState<any[]>(unidadesIniciais ?? []);
-
   const carregar = useCallback(async () => {
     try {
-      const recebidas = await listarUnidadesGestor(usinaSelecionada?.id ?? user?.usina_id);
-      setUnidadesRecebimento(unidadesParaRecebimento(recebidas ?? [], usinaSelecionada?.id ?? user?.usina_id));
-      setUnidades(recebidas ?? []);
+      const unidades = await listarUnidadesGestor(usinaSelecionada?.id ?? user?.usina_id);
+      setUnidadesRecebimento(unidadesParaRecebimento(unidades ?? [], usinaSelecionada?.id ?? user?.usina_id));
     } catch (erro: any) {
       Alert.alert("Faturamento indisponível", erro?.response?.data?.message ?? "Não foi possível carregar as unidades.");
     } finally {
@@ -45,7 +41,6 @@ export default function Faturamento() {
   return <Screen>
     <AppHeader title="Faturamento" subtitle="Emissão e acompanhamento" contextTitle="Faturamento" contextSubtitle="Processar, automatizar e consultar faturas" icon="receipt-outline" />
     {carregando ? <TabDataPending /> : <ScrollView contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={atualizando} onRefresh={atualizarPagina} tintColor={Colors.primary} colors={[Colors.primary]} />}>
-      <AvisoDescontoPendente unidades={unidades} tipoGdUsina={usinaSelecionada?.tipo_gd} />
       <Card>
         <Text style={styles.title}>Como deseja faturar?</Text>
         <Text style={styles.subtitle}>Escolha uma opção para iniciar ou configurar o faturamento.</Text>
