@@ -21,7 +21,9 @@ export default function RevenueChart({ previsto, recebido, competencia, desempen
   const inicial = String(competencia ?? "").replace(/^(\d{2})\/(\d{4})$/, "$2-$1");
   const escolhida = selecionada ?? inicial;
   const anteriores = (desempenho?.historico ?? []).filter(item => item.competencia !== atual);
-  const mes = anteriores.find(item => item.competencia === escolhida);
+  // Mês do cabeçalho sem faturamento no histórico: usa os valores que o próprio Início mostra.
+  const mes = anteriores.find(item => item.competencia === escolhida)
+    ?? (/^\d{4}-\d{2}$/.test(escolhida) && escolhida !== atual ? { competencia: escolhida, faturado: previsto, recebido } : undefined);
   const referencia = desempenho ? (mes?.competencia ?? atual).split("-").reverse().join("/") : competencia;
   const previstoSeguro = Math.max(0, Number(mes?.faturado ?? desempenho?.faturadoMes ?? previsto) || 0);
   const recebidoSeguro = Math.max(0, Number(mes?.recebido ?? desempenho?.recebidoMes ?? recebido) || 0);
@@ -37,7 +39,7 @@ export default function RevenueChart({ previsto, recebido, competencia, desempen
         </View>
         <View style={styles.icon}><Ionicons name="stats-chart" size={21} color="#F6CC32" /></View>
       </View>
-      {anteriores.length > 0 && <View style={styles.monthOptions}>
+      {(anteriores.length > 0 || mes) && <View style={styles.monthOptions}>
         <Pressable accessibilityRole="button" accessibilityState={{ expanded: aberto }} style={styles.monthButton} onPress={() => setAberto(value => !value)}>
           <Text style={styles.monthLabel}>Selecionar competência</Text>
         </Pressable>

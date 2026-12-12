@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { StyleSheet, Text, View } from "react-native";
@@ -8,6 +9,7 @@ import { Radius, Spacing, Typography } from "../../theme";
 
 /** Avisa antes do faturamento quais UCs GD II ainda não têm o desconto combinado com o cliente. */
 export default function AvisoDescontoPendente({ unidades, tipoGdUsina }: { unidades: any[]; tipoGdUsina?: unknown }) {
+  const [aberto, setAberto] = useState(false);
   const pendentes = unidades.filter((unidade) => faltaDescontoDoCliente(unidade, tipoGdUsina));
   if (!pendentes.length) return null;
   return <View accessibilityRole="alert" style={styles.card}>
@@ -15,8 +17,12 @@ export default function AvisoDescontoPendente({ unidades, tipoGdUsina }: { unida
       <Ionicons name="alert-circle-outline" size={21} color="#8A5A00" />
       <Text style={styles.title}>{pendentes.length === 1 ? "1 UC sem o desconto do cliente" : `${pendentes.length} UCs sem o desconto do cliente`}</Text>
     </View>
-    <Text style={styles.text}>Sem esse dado, a fatura GD II sai pelo percentual antigo. Toque na UC para conferir e informar o desconto combinado.</Text>
-    {pendentes.map((unidade) => <Pressable
+    <Text style={styles.text}>Sem esse dado, a fatura GD II sai pelo percentual antigo. Informe o desconto combinado com cada cliente.</Text>
+    <Pressable accessibilityRole="button" accessibilityState={{ expanded: aberto }} onPress={() => setAberto((valor) => !valor)} style={styles.row}>
+      <Text style={styles.unit}>{aberto ? "Ocultar as UCs" : pendentes.length === 1 ? "Ver a UC" : `Ver as ${pendentes.length} UCs`}</Text>
+      <Ionicons name={aberto ? "chevron-up" : "chevron-down"} size={17} color="#8A5A00" />
+    </Pressable>
+    {aberto && pendentes.map((unidade) => <Pressable
       key={unidade.id}
       accessibilityRole="button"
       accessibilityLabel={`Abrir a UC ${unidade.numero} sem desconto informado`}
