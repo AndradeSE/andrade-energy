@@ -123,7 +123,7 @@ export default function DetalheFatura() {
   if (erro) {
     return (
       <Screen>
-        {IS_GERADOR_APP ? <AppHeader variant="subpage" title="Detalhe da fatura" subtitle="Cobranças da carteira" contextTitle="Detalhe da fatura" contextSubtitle="Não foi possível carregar" icon="receipt-outline" /> : null}
+        <AppHeader variant="subpage" title="Detalhe da fatura" subtitle={IS_GERADOR_APP ? "Cobranças da carteira" : "Pagamento e documentos"} contextTitle="Detalhe da fatura" contextSubtitle="Não foi possível carregar" icon="receipt-outline" />
         <View style={styles.stateContainer}>
           <EmptyState
             icon="alert-circle-outline"
@@ -135,7 +135,7 @@ export default function DetalheFatura() {
     );
   }
 
-  if (!fatura) return <Screen>{IS_GERADOR_APP ? <AppHeader variant="subpage" title="Detalhe da fatura" subtitle="Cobranças da carteira" contextTitle="Detalhe da fatura" contextSubtitle="Carregando cobrança" icon="receipt-outline" /> : null}<Loading /></Screen>;
+  if (!fatura) return <Screen><AppHeader variant="subpage" title="Detalhe da fatura" subtitle={IS_GERADOR_APP ? "Cobranças da carteira" : "Pagamento e documentos"} contextTitle="Detalhe da fatura" contextSubtitle="Carregando cobrança" icon="receipt-outline" /><Loading /></Screen>;
 
   const valorUnificado = Number(
     fatura.valor_total_unificado ?? fatura.valor_total ?? 0
@@ -274,7 +274,7 @@ export default function DetalheFatura() {
 
   return (
     <Screen>
-      {IS_GERADOR_APP ? <AppHeader variant="subpage" title="Detalhe da fatura" subtitle="Cobranças da carteira" contextTitle={`Fatura ${fatura.referencia ?? ""}`.trim()} contextSubtitle={`Vencimento ${formatarDataBrasileira(fatura.vencimento)}`} icon="receipt-outline" /> : null}
+      <AppHeader variant="subpage" title="Detalhe da fatura" subtitle={IS_GERADOR_APP ? "Cobranças da carteira" : "Pagamento e documentos"} contextTitle={`Fatura ${fatura.referencia ?? ""}`.trim()} contextSubtitle={`Vencimento ${formatarDataBrasileira(fatura.vencimento)}`} icon="receipt-outline" />
       <ScrollView
         contentContainerStyle={styles.content}
         refreshControl={<RefreshControl refreshing={atualizando} onRefresh={atualizarPagina} tintColor={Colors.primary} colors={[Colors.primary]} />}
@@ -282,7 +282,13 @@ export default function DetalheFatura() {
       >
         <View style={styles.heading}>
           <Text style={styles.title}>Fatura {fatura.referencia}</Text>
-          {IS_GERADOR_APP ? <Text style={styles.headingDueDate}>Vencimento {formatarDataBrasileira(fatura.vencimento)}</Text> : null}
+          {IS_GERADOR_APP ? <>
+            <Text style={styles.headingDueDate}>Vencimento {formatarDataBrasileira(fatura.vencimento)}</Text>
+            <View style={styles.headingValueRow}>
+              <Text style={styles.headingValue}>{formatarMoeda(valorUnificado)}</Text>
+              <Badge label={situacao.label} variant={situacao.variant} />
+            </View>
+          </> : null}
         </View>
 
         {!IS_GERADOR_APP ? (
@@ -456,10 +462,8 @@ export default function DetalheFatura() {
 
         <Card style={styles.summaryCard}>
           {IS_GERADOR_APP ? <>
-          <Text style={styles.summaryEyebrow}>{cobrancaVencida ? "VALOR ORIGINAL DA FATURA" : "VALOR DA COBRANÇA AO CLIENTE"}</Text>
-          <Text style={styles.summaryValue}>{formatarMoeda(valorUnificado)}</Text>
           <Text style={styles.summaryCaption}>{descricaoCobranca}</Text>
-          {cobrancaVencida ? <Text style={styles.summaryCaption}>Use o mesmo boleto enquanto estiver disponível para pagamento. Os juros e a multa registrados no Asaas serão apresentados pelo banco antes da confirmação. O valor acima não inclui esses acréscimos.</Text> : null}
+          {cobrancaVencida ? <Text style={styles.summaryCaption}>Use o mesmo boleto enquanto estiver disponível para pagamento. Os juros e a multa registrados no Asaas serão apresentados pelo banco antes da confirmação. O valor desta fatura não inclui esses acréscimos.</Text> : null}
           </> : null}
           <View style={styles.noBenefitHighlight}>
             <Text style={styles.noBenefitLabel}>SEM O BENEFÍCIO ANDRADE ENERGY</Text>
@@ -644,6 +648,8 @@ const styles = StyleSheet.create({
     fontSize: Typography.card,
     fontWeight: "800",
   },
+  headingValueRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: Spacing.sm, marginTop: Spacing.sm },
+  headingValue: { color: Colors.text, fontSize: 26, fontWeight: "900" },
   headingDueDate: {
     marginTop: 3,
     color: Colors.subtitle,
