@@ -327,7 +327,6 @@ const historico = [...appReleaseNotes, atualizacaoLegada, atualizacaoContratoAnt
 
 export default function SobreApp() {
   const version = Constants.expoConfig?.version ?? "Não informada";
-  const revision = Updates.updateId?.slice(-8) ?? "Versão incluída no instalador";
   const ambiente = Constants.expoConfig?.extra?.appEnvironment === "preview" || Updates.channel?.startsWith("preview") ? "Preview / homologação" : "Produção";
   return <Screen>
     <AppHeader variant="subpage" title="Sobre o app" subtitle="Andrade Energy" contextTitle="" contextSubtitle="" icon="information-circle-outline" />
@@ -335,11 +334,11 @@ export default function SobreApp() {
       <Card>
         <Text style={styles.title}>{APP_DISPLAY_NAME}</Text>
         <Text style={styles.text}>Versão {version}</Text>
-        <Text style={styles.text}>Revisão: {revision}</Text>
         <Text style={styles.text}>{ambiente}</Text>
-        <Text style={styles.text}>Atualização atual: {installedUpdateDate ?? (Updates.isEmbeddedLaunch ? "Versão incluída no instalador" : "Data indisponível")}</Text>
+        <Text style={styles.text}>Atualizado em {installedUpdateDate ?? appReleaseNotes[0]?.data ?? "data indisponível"}</Text>
+        {appReleaseNotes[0]?.melhorias[0] ? <Text style={styles.text}>Novidade: {appReleaseNotes[0].melhorias[0].replace(/\s*\[[^\]]+\]\s*$/, "")}</Text> : null}
       </Card>
-      <Card><Text style={styles.title}>Histórico de atualizações</Text>{historico.map(versao => <View key={versao.numero} style={styles.release}><Text style={styles.releaseTitle}>{versao.numero}</Text><Text style={styles.date}>{versao.data}</Text>{versao.melhorias.map(texto => <View key={texto} style={styles.item}><Text style={styles.dot}>•</Text><Text style={[styles.text, { flex: 1 }]}>{texto}</Text></View>)}</View>)}</Card>
+      <Card><Text style={styles.title}>Histórico de atualizações</Text>{historico.map(versao => <View key={versao.numero} style={styles.release}><Text style={styles.releaseTitle}>{versao.data}</Text>{versao.melhorias.map(texto => <View key={texto} style={styles.item}><Text style={styles.dot}>•</Text><Text style={[styles.text, { flex: 1 }]}>{texto}</Text></View>)}</View>)}</Card>
     </ElasticScrollView>
   </Screen>;
 }

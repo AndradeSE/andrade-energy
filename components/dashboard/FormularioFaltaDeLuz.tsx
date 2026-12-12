@@ -1,9 +1,10 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import FormField from "../cadastro/FormField";
 import { Button, Card } from "../ui";
 import { useAuth } from "../../contexts/AuthContext";
+import { me } from "../../services/auth.service";
 import { Colors, Spacing } from "../../theme";
 import { situacoesFaltaEnergia, type DadosChamadoFaltaEnergia, type SituacaoFaltaEnergia } from "../../services/falta-energia.service";
 
@@ -12,9 +13,18 @@ type Props = {
   enviarChamado: (dados: DadosChamadoFaltaEnergia) => Promise<void>;
 };
 
+const soDigitos = (valor: unknown) => String(valor ?? "").replace(/\D/g, "").replace(/^55(?=\d{11}$)/, "");
+
 export default function FormularioFaltaDeLuz({ unidade, enviarChamado }: Props) {
   const { user } = useAuth();
-  const [telefone, setTelefone] = useState(() => String(user?.telefone ?? "").replace(/\D/g, "").replace(/^55(?=\d{11}$)/, ""));
+  const [telefone, setTelefone] = useState(() => soDigitos(user?.telefone));
+  // A sessão nem sempre traz o telefone: busca no cadastro sem apagar o que já foi digitado.
+  useEffect(() => {
+    if (user?.telefone) return;
+    let ativo = true;
+    void me("CONSUMIDOR").then(perfil => { if (ativo) setTelefone(atual => atual || soDigitos(perfil.telefone)); }).catch(() => undefined);
+    return () => { ativo = false; };
+  }, [user?.telefone]);
   const [descricao, setDescricao] = useState("");
   const [situacoes, setSituacoes] = useState<SituacaoFaltaEnergia[]>([]);
   const [erro, setErro] = useState("");
