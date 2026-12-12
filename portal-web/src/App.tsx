@@ -2390,6 +2390,8 @@ function RecordDetails({
       !(key === "valor_total" && source.valor_total_unificado !== undefined),
   );
   const somenteContaCemig = source.somente_conta_cemig === true;
+  const pagaNaCemig = String(source.status ?? "").toUpperCase() === "PAGA_CEMIG";
+  const pagamentoCemig = somenteContaCemig || pagaNaCemig || source.cobranca_status === "CEMIG";
   const documentLinks = somenteContaCemig
     ? [["Conta original da CEMIG", source.pdf_cemig_url]].filter(([, url]) => typeof url === "string" && url)
     : [
@@ -2637,7 +2639,7 @@ function RecordDetails({
           {fields.map((key) => (
             <div key={key}>
               <small>{labels[key] ?? key}</small>
-              <strong>{String(source[key])}</strong>
+              <strong>{key === "status" && pagaNaCemig ? "Paga na CEMIG" : String(source[key])}</strong>
             </div>
           ))}
         </div>
@@ -2652,7 +2654,7 @@ function RecordDetails({
       ) : null}
       <div className="detail-tools">
         <h3>{somenteContaCemig ? "Conta de luz" : "Ferramentas"}</h3>
-        {somenteContaCemig && <p>{String(source.cobranca_mensagem ?? "Você não recebeu energia da Andrade Energy. Pague apenas a CEMIG.")}</p>}
+        {somenteContaCemig && !["PAGO", "PAGA", "PAGA_CEMIG"].includes(String(source.status ?? "").toUpperCase()) && <p>{String(source.cobranca_mensagem ?? "Você não recebeu energia da Andrade Energy. Pague apenas a CEMIG.")}</p>}
         <div>
           {documentLinks.map(([label, url]) => (
             <a
@@ -2691,7 +2693,7 @@ function RecordDetails({
                   Confirmar fatura
                 </button>
               ) : null}
-              {String(source.status ?? "").toUpperCase() !== "RASCUNHO" ? (
+              {!pagamentoCemig && String(source.status ?? "").toUpperCase() !== "RASCUNHO" ? (
                 <button
                   disabled={working}
                   onClick={() =>
@@ -2711,7 +2713,7 @@ function RecordDetails({
                   Copiar PIX
                 </button>
               ) : null}
-              {String(source.status ?? "").toUpperCase() !== "PAGO" ? (
+              {!pagamentoCemig && String(source.status ?? "").toUpperCase() !== "PAGO" ? (
                 <button
                   disabled={working}
                   onClick={() => void registerPayment()}
@@ -3995,7 +3997,7 @@ function PortalHome({
           ) : activeSection === "Financeiro" && session.token ? (
             <FinancialOverviewPanel token={session.token} records={visibleData} loading={sectionLoading} error={sectionError} onStartPdfBilling={() => { setActiveSection("Faturas"); setActionOpen(true); }} onStartManualBilling={() => setManualBillingOpen(true)} onConfigureAutomaticBilling={() => void openAutomaticBilling()} onOpenInvoices={() => setActiveSection("Faturas")} />
           ) : activeSection === "Operação" && session.token ? (
-            <OperationPanel token={session.token} onOpen={(record) => setSelectedRecord(record)} />
+            <OperationPanel token={session.token} plantId={activePlantId} onOpen={(record) => setSelectedRecord(record)} />
           ) : activeSection === "Tutoriais da web" ? (
             <section className="section-workspace"><span className="section-label">CENTRAL DE AJUDA</span><h2>Tutoriais da web</h2><p>Aprenda as funções do portal no ambiente correspondente ao seu perfil.</p><TutorialCenter profile={type} defaultOpen /></section>
           ) : activeSection === "Perfil" && session.token ? (
@@ -4134,7 +4136,45 @@ function PortalHome({
   );
 }
 
-function OperationPanel({ token, onOpen }: { token: string; onOpen: (record: WebRecord) => void }) {
+function ContasCemigPanel({ token, plantId }: { token: string; plantId: string }) {
+  type Conta = { id: string; uc: string; cliente: string | null; referencia: string; valor: number; situacao: string };
+  const [dados, setDados] = useState<{ titularidadeGerador: boolean; contas: Conta[] }>();
+  const [erro, setErro] = useState("");
+  const [versao, atualizar] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    setDados(undefined);
+    setErro("");
+    fetch(API_URL + "/usinas/" + encodeURIComponent(plantId) + "/cemig-quitacao", {
+      headers: { Authorization: "Bearer " + token },
+      signal: controller.signal,
+    }).then(async resposta => {
+      if (!resposta.ok) throw new Error();
+      setDados(await resposta.json());
+    }).catch(() => {
+      if (!controller.signal.aborted) setErro("Não foi possível consultar as contas da CEMIG.");
+    });
+    return () => controller.abort();
+  }, [token, plantId, versao]);
+  const situacoes: Record<string, string> = {
+    PAGA_NA_CEMIG: "Paga na CEMIG",
+    AGUARDANDO_CONFERENCIA: "Aguardando conferência",
+    A_VENCER: "A vencer",
+  };
+  return <section className="section-workspace">
+    <h2>Contas pagas na CEMIG</h2>
+    <button type="button" className="tool-button" onClick={() => atualizar(valor => valor + 1)}>Atualizar situação</button>
+    {erro && <p role="alert">{erro}</p>}
+    {!dados && !erro && <p role="status">Consultando contas…</p>}
+    {dados && !dados.titularidadeGerador && <p>A conferência está disponível para unidades sob titularidade do gerador.</p>}
+    {dados?.titularidadeGerador && (dados.contas.length ? <ul>{dados.contas.map(conta =>
+      <li key={conta.id}><strong>{conta.cliente || "UC " + conta.uc} · {conta.referencia}</strong>
+        <div>UC {conta.uc} · {Number(conta.valor).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })} · {situacoes[conta.situacao] ?? conta.situacao}</div>
+      </li>)}</ul> : <p>Nenhuma conta para conferir nesta usina.</p>)}
+  </section>;
+}
+
+function OperationPanel({ token, plantId, onOpen }: { token: string; plantId: string; onOpen: (record: WebRecord) => void }) {
   const [summary, setSummary] = useState<any>();
   const [records, setRecords] = useState<WebRecord[]>([]);
   const [selected, setSelected] = useState("");
@@ -4159,6 +4199,7 @@ function OperationPanel({ token, onOpen }: { token: string; onOpen: (record: Web
   const power = (value: unknown) => `${Number(value ?? 0).toLocaleString("pt-BR", { maximumFractionDigits: 0 })} kWh`;
   if (loading && !summary) return <div className="data-state">Consolidando a competência...</div>;
   return <div className="operation-workspace">
+    {plantId && <ContasCemigPanel key={plantId} token={token} plantId={plantId} />}
     <div className="operation-periods">{(summary?.competencias ?? []).map((item: string) => <button className={selected === item ? "active" : ""} key={item} onClick={() => void load(item)}>{item.split("-").reverse().join("/")}</button>)}</div>
     <section className="operation-hero"><div><small>FECHAMENTO DA COMPETÊNCIA</small><h2>{selected.split("-").reverse().join("/")}</h2><p>Produção, rateio, faturamento e recebimentos consolidados automaticamente.</p></div><span className={summary?.prontoParaFechar ? "ready" : "pending"}>{summary?.prontoParaFechar ? "Conferida" : `${summary?.alertas?.length ?? 0} pendência(s)`}</span></section>
     <div className="operation-metrics"><article><small>ENERGIA GERADA</small><strong>{power(summary?.energiaGerada)}</strong></article><article><small>ENERGIA ALOCADA</small><strong>{power(summary?.energiaAlocada)}</strong></article><article><small>DISPONÍVEL</small><strong>{power(summary?.energiaDisponivel)}</strong></article><article><small>OCUPAÇÃO</small><strong>{Number(summary?.ocupacao ?? 0).toFixed(1)}%</strong></article></div>
