@@ -53,7 +53,7 @@ export default function NovoCliente() {
   }, [cliente, cpfImportado, enderecoImportado, nomeImportado, origem]);
 
   async function salvar(senhaPdf = "") {
-    if (!nomePessoaValido(nome, sobrenome)) return Alert.alert("Nome completo obrigatório", "Informe nome e sobrenome válidos do consumidor.");
+    if (!nomePessoaValido(nome, sobrenome)) return Alert.alert("Nome completo obrigatório", "Informe nome e sobrenome válidos do cliente.");
     if (!normalizarEmail(email) || !emailOpcionalValido(email)) return Alert.alert("E-mail obrigatório", "Informe um endereço de e-mail válido para enviar o convite depois.");
     const cpfLimpo = cpf.replace(/\D/g, "");
     if (!cpfValido(cpf)) return Alert.alert("CPF inválido", "Confira os 11 números e os dígitos verificadores do CPF.");
@@ -129,9 +129,9 @@ export default function NovoCliente() {
     if (!resultado.canceled) setPdf(resultado.assets[0]);
   }
 
-  return <Screen>{IS_GERADOR_APP ? <AppHeader variant="subpage" title="Novo consumidor" subtitle="Cadastro da carteira" contextTitle="Novo consumidor" contextSubtitle={origem === "fatura" ? "Dados lidos da conta de energia" : "Cadastro manual"} icon="person-add-outline" /> : null}<ScrollView contentContainerStyle={styles.content} keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled">
+  return <Screen>{IS_GERADOR_APP ? <AppHeader variant="subpage" title="Novo cliente" subtitle="Cadastro da carteira" contextTitle="Novo cliente" contextSubtitle={origem === "fatura" ? "Dados lidos da conta de energia" : "Cadastro manual"} icon="person-add-outline" /> : null}<ScrollView contentContainerStyle={styles.content} keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled">
     <Text style={styles.eyebrow}>{origem === "fatura" ? "DADOS LIDOS DA FATURA" : "CADASTRO MANUAL"}</Text>
-    <Text style={styles.title}>Novo consumidor</Text>
+    <Text style={styles.title}>Novo cliente</Text>
     <Text style={styles.subtitle}>{origem === "fatura" ? "Confira os dados preenchidos pela leitura da fatura." : "Preencha os dados do cliente. Você pode anexar uma fatura ou cadastrar a UC manualmente após salvar."}</Text>
     <Card>
       <FormField label="Nome" required value={nome} onChangeText={setNome} autoCapitalize="words" />
@@ -154,7 +154,7 @@ export default function NovoCliente() {
       <EnderecoFields value={endereco} onChange={setEndereco} />
     </Card>
     <Card>
-      <Button disabled={salvando} title={salvando ? "Salvando..." : "Salvar consumidor"} onPress={() => void salvar()} />
+      <Button disabled={salvando} title={salvando ? "Salvando..." : "Salvar cliente"} onPress={() => void salvar()} />
     </Card>
   </ScrollView><PdfPasswordRetryModal visible={pedindoSenhaPdf} busy={salvando} onCancel={() => setPedindoSenhaPdf(false)} onConfirm={(password) => { setPedindoSenhaPdf(false); void salvar(password); }} /></Screen>;
 }

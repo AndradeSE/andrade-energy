@@ -29,6 +29,7 @@ import { useProfilePhoto } from "../../hooks/useProfilePhoto";
 import { listarNotificacoesApp } from "../../services/notificacoes.service";
 import { avisosPassoAPassoAtivos, definirAvisosPassoAPasso } from "../../services/preferencias.service";
 import NotificationSideSheet from "./NotificationSideSheet";
+import { avisoTecnico } from "../../services/aviso-texto";
 import NotificationInbox from "./NotificationInbox";
 import { textoLegivel } from "../../utils/textoLegado";
 import { useNavigationEnvironment } from "../../hooks/useNavigationEnvironment";
@@ -148,6 +149,7 @@ export default function AppHeader({
       }).sort((a: any, b: any) => (a.severidade === "alta" ? -1 : 1) - (b.severidade === "alta" ? -1 : 1));
       const avisosPersistidos = notificacoesApp
         .filter((item) => {
+          if (avisoTecnico(item.tipo)) return false;
           const rota = String(item.rota ?? "");
           const notificacaoComercial = rota.startsWith("/admin/comercial") || rota.startsWith("/geradores/") || rota.startsWith("/assinatura");
           return ambienteComercial === notificacaoComercial;

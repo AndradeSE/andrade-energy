@@ -23,6 +23,8 @@ function acaoContratualDaUc(unidade: any) {
   return { label: "Configurar contrato e gerar minuta", status: "Minuta ainda não gerada", revisao: false, liberada: false };
 }
 
+const nomeDoTipo = (tipo: unknown) => ({ BENEFICIARIA: "Beneficiária", GERADORA: "Geradora" } as Record<string, string>)[String(tipo ?? "").toUpperCase()] ?? String(tipo ?? "");
+
 export default function Unidades() {
   const { usinaSelecionada } = useAuth();
   const params = useLocalSearchParams<{ clienteId?: string; cliente?: string; solarBusca?: string }>();
@@ -88,7 +90,7 @@ export default function Unidades() {
 
   return (
     <Screen>
-      <AppHeader title="Unidades consumidoras" subtitle={clienteId ? params.cliente || "Unidades do cliente" : "Carteira dos clientes"} contextTitle={`${unidades.length} unidades cadastradas`} contextSubtitle={clienteId ? "Unidades vinculadas a este cliente" : "Todas as unidades vinculadas aos clientes"} icon="flash-outline" />
+      <AppHeader title="Unidades consumidoras" subtitle={clienteId ? params.cliente || "Unidades do cliente" : "Carteira dos clientes"} contextTitle={loading ? "Carregando unidades…" : `${unidades.length} ${unidades.length === 1 ? "unidade cadastrada" : "unidades cadastradas"}`} contextSubtitle={clienteId ? "Unidades vinculadas a este cliente" : "Todas as unidades vinculadas aos clientes"} icon="flash-outline" />
       {loading ? <Loading /> : <FlatList
         refreshControl={<RefreshControl refreshing={atualizando} onRefresh={atualizarPagina} tintColor={Colors.primary} colors={[Colors.primary]} />}
         contentContainerStyle={styles.content}
@@ -96,12 +98,9 @@ export default function Unidades() {
         keyExtractor={(item) => item.id}
         ListHeaderComponent={<View><Text style={styles.title}>Unidades consumidoras</Text><Text style={styles.subtitle}>{clienteId ? "Consulte e adicione unidades deste cliente." : "Consulte as unidades de todos os clientes."}</Text><View style={styles.search}><TextInput value={busca} onChangeText={setBusca} placeholder="Buscar por UC, cliente, CPF ou endereço" placeholderTextColor={Colors.subtitle} style={styles.searchInput} /></View><CadastroActions tipo="UNIDADE" clienteId={clienteId} /></View>}
         renderItem={({ item }) => { const acaoContrato = acaoContratualDaUc(item); return <Pressable onPress={() => router.push({ pathname: "/unidades/[id]", params: { id: item.id, numero: item.numero, clienteId: item.cliente_id ?? item.clientes?.id ?? "", cliente: item.clientes?.nome ?? "", usinaId: item.usina_id ?? item.usinas?.id ?? "", usinaNome: item.usinas?.nome ?? item.usina_nome ?? "", titular: item.titular ?? "", distribuidora: item.distribuidora ?? "" } })}><Card style={styles.unitCard}>
-          <View style={styles.row}><View style={styles.identification}><Text numberOfLines={1} style={styles.number}>{String(item.apelido ?? "").trim() || `UC ${item.numero}`}</Text>{item.apelido ? <Text style={styles.ucNumber}>UC {item.numero}</Text> : null}{item.numero_medidor ? <Text style={styles.ucNumber}>Medidor {item.numero_medidor}</Text> : null}</View><Text style={styles.badge}>{item.tipo}</Text></View>
+          <View style={styles.row}><View style={styles.identification}><Text numberOfLines={1} style={styles.number}>{String(item.apelido ?? "").trim() || `UC ${item.numero}`}</Text>{item.apelido ? <Text style={styles.ucNumber}>UC {item.numero}</Text> : null}</View><Text style={styles.badge}>{nomeDoTipo(item.tipo)}</Text></View>
           <Text style={styles.client}>Cliente: <Text style={styles.clientName}>{item.clientes?.nome ?? params.cliente ?? "Não identificado"}</Text></Text>
-          <Text style={[styles.detail,{fontWeight:'700'}]}>{item.rateio_ativo===undefined?'Rateio: consultar na UC':item.rateio_contrato_vigente===false?'Rateio desativado · sem contrato vigente':item.rateio_ativo===false?'Rateio desativado':item.rateio_suspenso_inadimplencia?'Rateio desativado · inadimplência':'Rateio ativado'}</Text>
-          <Text style={styles.owner}>Titular da fatura: {item.titular_fatura ?? "Sem titular confirmado por fatura desta UC"}</Text>
-          <Text style={styles.detail}>Consumo médio mensal: {Number(item.consumo_medio_kwh ?? 0) > 0 ? `${Number(item.consumo_medio_kwh).toLocaleString("pt-BR", { maximumFractionDigits: 2 })} kWh` : "Não informado"}</Text>
-          <Text style={styles.detail}>Usina: {item.usinas?.nome ?? item.usina_nome ?? (item.usina_id ? "Usina vinculada" : "Ainda não alocada")}</Text>
+          {item.rateio_contrato_vigente === false || item.rateio_ativo === false || item.rateio_suspenso_inadimplencia ? <Text style={[styles.detail, { fontWeight: "700" }]}>{item.rateio_contrato_vigente === false ? "Rateio desativado · sem contrato vigente" : item.rateio_ativo === false ? "Rateio desativado" : "Rateio desativado · inadimplência"}</Text> : null}
           <Text style={styles.detail}>{item.modalidade_faturamento === "INJECAO" ? "Faturamento por injeção" : "Faturamento por compensação"} · {item.desconto_percentual}%</Text>
           <View style={[styles.contractStatus, acaoContrato.liberada && styles.contractStatusSigned, acaoContrato.status === "Cancelado" && styles.contractStatusCanceled]}><Text style={[styles.contractStatusText, acaoContrato.liberada && styles.contractStatusTextSigned, acaoContrato.status === "Cancelado" && styles.contractStatusTextCanceled]}>{acaoContrato.status}</Text></View>
           <TouchableOpacity
@@ -114,7 +113,7 @@ export default function Unidades() {
           >
             <Text style={[styles.inviteText, acaoContrato.status === "Minuta ainda não gerada" && styles.inviteTextPrimary]}>{acaoContrato.label}</Text>
           </TouchableOpacity>
-          {acaoContrato.status === "Cancelado" ? <Text style={styles.accessHint}>Contrato encerrado. Esta UC não está liberada para faturamento.</Text> : !acaoContrato.liberada ? <Text style={styles.accessHint}>Próximos passos: configure o contrato, gere e revise a minuta e só depois envie para assinatura.</Text> : null}
+          {acaoContrato.status === "Cancelado" ? <Text style={styles.accessHint}>Contrato encerrado. Esta UC não está liberada para faturamento.</Text> : null}
         </Card></Pressable>; }}
         ListEmptyComponent={<View><EmptyState title={erro ? "Não foi possível carregar as unidades" : busca ? "Nenhuma unidade encontrada" : "Nenhuma unidade cadastrada"} subtitle={erro || (busca ? "Altere os termos da busca." : "Use uma fatura da concessionária ou faça o cadastro manual.")} /></View>}
       />}
@@ -132,7 +131,7 @@ const styles = StyleSheet.create({
   identification: { flex: 1 },
   number: { color: Colors.text, fontSize: Typography.body, fontWeight: "800" }, badge: { color: Colors.primaryDark, fontSize: 12, fontWeight: "700" },
   ucNumber: { marginTop: 2, color: Colors.subtitle, fontSize: Typography.small, fontWeight: "600" },
-  owner: { marginTop: 5, color: Colors.text, fontSize: Typography.small }, client: { marginTop: 5, color: Colors.subtitle, fontSize: Typography.small }, clientName: { color: Colors.text, fontSize: Typography.body, fontWeight: "800" }, detail: { marginTop: 3, color: Colors.subtitle, fontSize: Typography.small },
+  client: { marginTop: 5, color: Colors.subtitle, fontSize: Typography.small }, clientName: { color: Colors.text, fontSize: Typography.body, fontWeight: "800" }, detail: { marginTop: 3, color: Colors.subtitle, fontSize: Typography.small },
   invite: { minHeight: 44, alignItems: "center", justifyContent: "center", marginTop: Spacing.sm, paddingHorizontal: Spacing.md, borderTopWidth: 1, borderTopColor: Colors.border, borderRadius: 14 },
   invitePrimary: { minHeight: 46, borderTopWidth: 0, backgroundColor: Colors.primary },
   inviteText: { color: Colors.primary, fontSize: Typography.small, fontWeight: "800" },

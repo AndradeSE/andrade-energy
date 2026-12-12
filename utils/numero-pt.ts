@@ -26,3 +26,11 @@ export function ultimasCompetencias(quantidade: number, hoje = new Date()): stri
     return `${meses[data.getMonth()]}/${data.getFullYear()}`;
   });
 }
+
+/** Últimos meses no formato MM/AAAA, do mais recente para o mais antigo. */
+export function ultimosMeses(quantidade: number, hoje = new Date()): string[] {
+  return Array.from({ length: quantidade }, (_, indice) => {
+    const data = new Date(hoje.getFullYear(), hoje.getMonth() - indice, 1);
+    return `${String(data.getMonth() + 1).padStart(2, "0")}/${data.getFullYear()}`;
+  });
+}

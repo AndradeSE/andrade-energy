@@ -52,7 +52,7 @@ export default function FaturasAnexadas() {
   const subtitulo = selecionarUc
     ? "Escolha uma conta já anexada para preencher a unidade consumidora."
     : IS_GERADOR_APP
-      ? "Contas da concessionária enviadas pelo consumidor ficam disponíveis para consulta e cadastro de UC."
+      ? "Contas da concessionária enviadas pelo cliente ficam disponíveis para consulta e cadastro de UC."
       : "Anexe a conta da concessionária da nova unidade em seu nome. O gerador vai usar a fatura para analisar o cadastro.";
 
   const carregar = useCallback(async () => {

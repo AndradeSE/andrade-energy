@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { Ionicons } from "@expo/vector-icons";
 import { Alert, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Pressable } from "../assistant/AssistantNativeControls";
+import { ASSUNTOS, assuntoDoAviso, textoDoAviso } from "../../services/aviso-texto";
 import { Colors, Radius, Spacing } from "../../theme";
 
 type Notification = { id: string; titulo: string; detalhe?: string; rota?: string; criado_em?: string };
@@ -38,17 +39,20 @@ export default function NotificationInbox({ items, readIds, ready, onMark, onOpe
     </View>
     {ready && unread.length > 0 ? <Pressable accessibilityRole="button" accessibilityState={{ disabled: saving, busy: saving }} disabled={saving} onPress={() => void mark(unread.map((item) => String(item.id)))} style={[styles.markAll, saving && styles.disabled]}><Text style={styles.buttonText}>{saving ? "Salvando…" : "Marcar todas como lidas"}</Text></Pressable> : null}
     <ScrollView contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
-      {[...items].sort((a, b) => (Date.parse(b.criado_em ?? "") || 0) - (Date.parse(a.criado_em ?? "") || 0)).map((item) => {
+      {ASSUNTOS.map((assunto) => ({ assunto, avisos: items.filter((item) => assuntoDoAviso(item) === assunto) })).filter((grupo) => grupo.avisos.length).map(({ assunto, avisos }) => <View key={assunto} style={styles.group}>
+      <Text accessibilityRole="header" style={styles.groupTitle}>{assunto} · {avisos.length}</Text>
+      {[...avisos].sort((a, b) => (Date.parse(b.criado_em ?? "") || 0) - (Date.parse(a.criado_em ?? "") || 0)).map((item) => {
         const isRead = ready && read.has(String(item.id));
         const date = item.criado_em ? new Date(item.criado_em) : null;
         return <View key={String(item.id)} style={[styles.item, isRead && styles.itemRead]}>
           <View style={[styles.indicator, isRead && styles.indicatorRead]}><Ionicons name={isRead ? "checkmark" : "alert"} size={17} color={isRead ? Colors.subtitle : Colors.primary} /></View>
           <View style={styles.copy}>
-            <Pressable accessibilityRole="button" accessibilityLabel={`Abrir ${item.titulo}`} disabled={saving} onPress={() => onOpen(item)}><Text style={styles.itemTitle}>{item.titulo}</Text>{item.detalhe ? <Text style={styles.detail}>{item.detalhe}</Text> : null}{date && !Number.isNaN(date.getTime()) ? <Text style={styles.date}>{date.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" })}</Text> : null}</Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel={`Abrir ${item.titulo}`} disabled={saving} onPress={() => onOpen(item)}><Text style={styles.itemTitle}>{textoDoAviso(item.titulo)}</Text>{item.detalhe ? <Text style={styles.detail}>{textoDoAviso(item.detalhe)}</Text> : null}{date && !Number.isNaN(date.getTime()) ? <Text style={styles.date}>{date.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" })}</Text> : null}</Pressable>
             {ready && !isRead ? <Pressable accessibilityRole="button" accessibilityLabel={`Marcar como lida: ${item.titulo}`} accessibilityState={{ disabled: saving, busy: saving }} disabled={saving} onPress={() => void mark([String(item.id)])} style={[styles.markOne, saving && styles.disabled]}><Text style={styles.buttonText}>Marcar como lida</Text></Pressable> : null}
           </View>
         </View>;
       })}
+      </View>)}
       {!items.length ? <Text style={styles.empty}>Nenhuma notificação por enquanto.</Text> : null}
     </ScrollView>
   </View>;
@@ -67,6 +71,8 @@ const styles = StyleSheet.create({
   markAll: { alignSelf: "flex-start", borderWidth: 1, borderColor: Colors.primary, borderRadius: Radius.md, paddingHorizontal: 14, paddingVertical: 12, marginBottom: 16 },
   buttonText: { color: Colors.primary, fontSize: 14, fontWeight: "700" },
   list: { paddingBottom: Spacing.xxl, gap: 12 },
+  group: { gap: 12 },
+  groupTitle: { color: Colors.subtitle, fontSize: 13, fontWeight: "800", marginTop: 4 },
   item: { flexDirection: "row", gap: 12, padding: 16, borderRadius: Radius.lg, borderWidth: 1, borderColor: Colors.border, backgroundColor: "#F0FAF5" },
   itemRead: { backgroundColor: Colors.surface },
   indicator: { width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center", backgroundColor: "#DDF1E7" },

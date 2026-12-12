@@ -13,12 +13,12 @@ import PdfPasswordRetryModal from "../../components/PdfPasswordRetryModal";
 import { AppHeader, Card, ElasticFlatList as FlatList, EmptyState, Screen } from "../../components/ui";
 import TabDataPending from "../../components/ui/TabDataPending";
 import { useAuth } from "../../contexts/AuthContext";
-import { consultarAlocacao, excluirUsina, importarFaturaGeradora, listarUsinas } from "../../services/usinas.service";
+import { consultarAlocacao, importarFaturaGeradora, listarUsinas } from "../../services/usinas.service";
 import { initialTabKey } from "../../services/navigation-preload.service";
 import { Colors, Radius, Spacing, Typography } from "../../theme";
 
 export default function Usinas() {
-  const { usuario, usinaSelecionada, selecionarUsina, atualizarUsuario, suspenderBloqueioTemporariamente } = useAuth();
+  const { usuario, usinaSelecionada, selecionarUsina, suspenderBloqueioTemporariamente } = useAuth();
   const queryClient = useQueryClient();
   const inicial = queryClient.getQueryData<any[]>(initialTabKey(String(usuario?.id ?? ""), usinaSelecionada?.id ?? usuario?.usina_id, "usinas"));
   const [usinas, setUsinas] = useState<any[]>(inicial ?? []); const [loading, setLoading] = useState(!inicial); const [atualizando, setAtualizando] = useState(false);
@@ -43,23 +43,6 @@ export default function Usinas() {
   }, []);
   useFocusEffect(useCallback(() => { void carregar(); }, [carregar]));
   async function atualizarPagina() { setAtualizando(true); try { await carregar(); } finally { setAtualizando(false); } }
-
-  function confirmarExclusao(item: any) {
-    Alert.alert("Excluir usina", `Deseja excluir ${item.nome}? Esta ação não pode ser desfeita.`, [
-      { text: "Cancelar", style: "cancel" },
-      { text: "Excluir", style: "destructive", onPress: async () => {
-        try {
-          await excluirUsina(item.id);
-          setUsinas((atuais) => atuais.filter((usina) => usina.id !== item.id));
-          if (usuario?.usina_id === item.id) await atualizarUsuario({ usina_id: null });
-          if (usinaSelecionada?.id === item.id) selecionarUsina(null);
-        } catch (erro: any) {
-          const mensagem = erro?.response?.data?.message ?? erro?.message;
-          Alert.alert("Não foi possível excluir", mensagem, erro?.response?.data?.code === "USINA_COM_UCS_ALOCADAS" ? [{ text: "Fechar" }, { text: "Migrar UCs", onPress: () => router.push({ pathname: "/usinas/editar", params: { id: item.id } }) }] : [{ text: "OK" }]);
-        }
-      } },
-    ]);
-  }
 
   async function importarProducao(item: any, pdfReenvio?: DocumentPicker.DocumentPickerAsset, senhaPdf = "") {
     const retomarBloqueio = suspenderBloqueioTemporariamente();
@@ -91,7 +74,7 @@ export default function Usinas() {
     }
   }
 
-  return <Screen><AppHeader title="Usinas" subtitle="Ativos de geração" contextTitle={`${usinas.length} usinas cadastradas`} contextSubtitle="Produção, unidades e operação" icon="business-outline" />
+  return <Screen><AppHeader title="Usinas" subtitle="Ativos de geração" contextTitle={loading ? "Carregando usinas…" : `${usinas.length} ${usinas.length === 1 ? "usina cadastrada" : "usinas cadastradas"}`} contextSubtitle="Produção, unidades e operação" icon="business-outline" />
     {loading ? <TabDataPending /> : <FlatList bounces alwaysBounceVertical overScrollMode="always" refreshControl={<RefreshControl refreshing={atualizando} onRefresh={atualizarPagina} tintColor={Colors.primary} colors={[Colors.primary]} />} contentContainerStyle={styles.content} data={usinas} keyExtractor={(item) => item.id}
       ListHeaderComponent={<View><Card><Text style={styles.title}>Parque gerador</Text><Text style={styles.subtitle}>Acompanhe e mantenha os dados de cada usina.</Text></Card><CadastroActions tipo="USINA" /></View>}
       renderItem={({ item }) => {
@@ -110,7 +93,7 @@ export default function Usinas() {
 
         return <Pressable onPress={() => { selecionarUsina(item); router.push(`/usinas/${item.id}`); }}>
           <Card style={[styles.plantCard, ativa && styles.activeCard]}>
-            <ImageBackground source={item.foto_card_local ? { uri: item.foto_card_local } : require("../../assets/images/usina-loading.jpeg")} imageStyle={styles.coverImage} style={styles.cover}>
+            <ImageBackground source={item.foto_card_local ? { uri: item.foto_card_local } : require("../../assets/images/usina-loading.jpeg")} imageStyle={[styles.coverImage, !item.foto_card_local && styles.defaultCover]} style={styles.cover}>
               <LinearGradient colors={["rgba(2,25,18,.12)", "rgba(2,25,18,.86)"]} style={styles.coverShade}>
                 <View style={styles.coverTop}><View style={styles.liveBadge}><View style={styles.liveDot} /><Text style={styles.liveText}>{estaInativa ? "INATIVA" : "EM OPERAÇÃO"}</Text></View><Ionicons name="chevron-forward-circle" size={26} color="#FFF" /></View>
                 <View style={styles.generationMain}><Text style={styles.generationLabel}>{item.fechamento_atual?.competencia ? `GERAÇÃO ${String(item.fechamento_atual.competencia).slice(5, 7)}/${String(item.fechamento_atual.competencia).slice(0, 4)}` : "GERAÇÃO AINDA NÃO IMPORTADA"}</Text><Text style={styles.generationValue}>{item.fechamento_atual?.competencia ? formatarEnergia(geracaoCompetencia) : "Sem leitura"}</Text></View>
@@ -126,9 +109,6 @@ export default function Usinas() {
                   <Text numberOfLines={1} style={styles.detail}>{item.numero_instalacao ? `UC ${item.numero_instalacao}` : item.distribuidora ?? "Concessionária não informada"}</Text>
                 </View>
               </View>
-              <TouchableOpacity accessibilityLabel={`Excluir usina ${item.nome}`} hitSlop={8} onPress={(event) => { event.stopPropagation(); confirmarExclusao(item); }} style={styles.delete}>
-                <Ionicons name="trash-outline" size={18} color={Colors.danger} />
-              </TouchableOpacity>
             </View>
 
             <View style={styles.cardMeta}>
@@ -188,7 +168,7 @@ export default function Usinas() {
 const styles = StyleSheet.create({
   content: { padding: Spacing.lg, paddingBottom: Spacing.xxl * 3 }, title: { color: Colors.text, fontSize: Typography.section, fontWeight: "800" }, subtitle: { marginTop: Spacing.xs, marginBottom: Spacing.lg, color: Colors.subtitle, lineHeight: 20 },
   plantCard: { marginBottom: Spacing.md, padding: 0, overflow: "hidden", borderWidth: 1, borderColor: "#C9DED1", borderRadius: Radius.xl, backgroundColor: "#F2F8F4" }, activeCard: { borderColor: "#79A98D", backgroundColor: "#EAF4ED" },
-  cover: { height: 210, justifyContent: "flex-end" }, coverImage: { borderTopLeftRadius: Radius.xl, borderTopRightRadius: Radius.xl }, coverShade: { flex: 1, justifyContent: "space-between", padding: Spacing.md }, coverTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" }, liveBadge: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 9, paddingVertical: 5, borderRadius: Radius.round, backgroundColor: "rgba(2,32,23,.62)" }, liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: "#38E184" }, liveText: { color: "#FFF", fontSize: 12, fontWeight: "900", letterSpacing: .8 }, generationMain: { alignItems: "center" }, generationLabel: { color: "rgba(255,255,255,.78)", fontSize: 12, fontWeight: "800", letterSpacing: .8 }, generationValue: { marginTop: 4, color: "#FFF", fontSize: 32, fontWeight: "900", textShadowColor: "rgba(0,0,0,.35)", textShadowRadius: 4 }, coverMetrics: { flexDirection: "row", alignItems: "center", paddingTop: Spacing.sm, borderTopWidth: 1, borderTopColor: "rgba(255,255,255,.28)" }, coverMetric: { flex: 1, alignItems: "center" }, coverMetricLabel: { color: "rgba(255,255,255,.68)", fontSize: 12, fontWeight: "800" }, coverMetricValue: { marginTop: 3, color: "#FFF", fontSize: Typography.small, fontWeight: "900" }, coverDivider: { width: 1, height: 28, backgroundColor: "rgba(255,255,255,.3)" },
+  defaultCover: { top: undefined, bottom: -110, width: "100%", height: undefined, aspectRatio: 738 / 1600 }, cover: { overflow: "hidden", borderTopLeftRadius: Radius.xl, borderTopRightRadius: Radius.xl, height: 210, justifyContent: "flex-end" }, coverImage: { borderTopLeftRadius: Radius.xl, borderTopRightRadius: Radius.xl }, coverShade: { flex: 1, justifyContent: "space-between", padding: Spacing.md }, coverTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" }, liveBadge: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 9, paddingVertical: 5, borderRadius: Radius.round, backgroundColor: "rgba(2,32,23,.62)" }, liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: "#38E184" }, liveText: { color: "#FFF", fontSize: 12, fontWeight: "900", letterSpacing: .8 }, generationMain: { alignItems: "center" }, generationLabel: { color: "rgba(255,255,255,.78)", fontSize: 12, fontWeight: "800", letterSpacing: .8 }, generationValue: { marginTop: 4, color: "#FFF", fontSize: 32, fontWeight: "900", textShadowColor: "rgba(0,0,0,.35)", textShadowRadius: 4 }, coverMetrics: { flexDirection: "row", alignItems: "center", paddingTop: Spacing.sm, borderTopWidth: 1, borderTopColor: "rgba(255,255,255,.28)" }, coverMetric: { flex: 1, alignItems: "center" }, coverMetricLabel: { color: "rgba(255,255,255,.68)", fontSize: 12, fontWeight: "800" }, coverMetricValue: { marginTop: 3, color: "#FFF", fontSize: Typography.small, fontWeight: "900" }, coverDivider: { width: 1, height: 28, backgroundColor: "rgba(255,255,255,.3)" },
   cardHeader: { flexDirection: "row", alignItems: "flex-start", paddingHorizontal: Spacing.md, paddingTop: Spacing.md }, plantIcon: { width: 42, height: 42, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "#D7DDD9", borderRadius: Radius.sm, backgroundColor: "#F4F6F4" }, activeIcon: { borderColor: "#79A98D" }, plantIdentity: { flex: 1, minWidth: 0, marginHorizontal: Spacing.sm }, name: { color: Colors.text, fontSize: Typography.body, lineHeight: 20, fontWeight: "800" }, installationRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 5 }, detail: { flex: 1, color: Colors.subtitle, fontSize: Typography.small }, delete: { width: 30, height: 30, alignItems: "center", justifyContent: "center", marginTop: -2, borderRadius: Radius.round, backgroundColor: "#F3E6E6" },
   cardMeta: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: Spacing.sm, marginTop: Spacing.sm, paddingHorizontal: Spacing.md }, statusInfo: { flexDirection: "row", alignItems: "center", gap: 5 }, statusDot: { width: 7, height: 7, borderRadius: Radius.round }, statusDotActive: { backgroundColor: Colors.success }, statusDotInactive: { backgroundColor: Colors.danger }, statusText: { color: Colors.success, fontSize: Typography.small, fontWeight: "700" }, statusTextInactive: { color: Colors.danger }, allocationSummary: { flexDirection: "row", alignItems: "center", gap: 5 }, allocationText: { color: Colors.subtitle, fontSize: Typography.small, fontWeight: "700" },
   energyPanel: { marginHorizontal: Spacing.md, marginTop: Spacing.sm, paddingTop: Spacing.sm, borderTopWidth: 1, borderTopColor: "#D5DAD7" }, energyHeading: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: Spacing.sm }, energyLabel: { color: Colors.subtitle, fontSize: Typography.small, fontWeight: "700" }, autonomyValue: { color: Colors.text, fontSize: Typography.small, fontWeight: "800" }, progressTrack: { height: 4, marginTop: 7, overflow: "hidden", borderRadius: Radius.round, backgroundColor: "#CAD2CD" }, progressAvailable: { height: "100%", minWidth: 2, borderRadius: Radius.round, backgroundColor: "#4D8A63" }, energyValues: { flexDirection: "row", alignItems: "center", marginTop: Spacing.sm }, energyMetric: { flex: 1 }, energyDivider: { width: 1, height: 25, marginHorizontal: Spacing.sm, backgroundColor: "#D5DAD7" }, metricLabel: { color: Colors.subtitle, fontSize: 12, fontWeight: "800", letterSpacing: 0.3 }, metricValue: { marginTop: 2, color: Colors.text, fontSize: Typography.small, fontWeight: "800" }, availableValue: { marginTop: 2, color: Colors.text, fontSize: Typography.small, fontWeight: "800" },

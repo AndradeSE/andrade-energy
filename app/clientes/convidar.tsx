@@ -49,14 +49,14 @@ export default function ConvidarCliente() {
     } catch (error: any) { Alert.alert("Não foi possível convidar", error?.response?.data?.message ?? "Tente novamente."); }
     finally { setEnviando(false); }
   }
-  return <SafeAreaView style={styles.screen}>{IS_GERADOR_APP ? <AppHeader variant="subpage" title="Convidar consumidor" subtitle="Enviar acesso ao aplicativo" contextTitle="Convidar consumidor" contextSubtitle="Envie o acesso ao aplicativo do cliente" icon="mail-unread-outline" /> : null}<KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.flex}><ScrollView contentContainerStyle={styles.content} keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled">
-    <View style={styles.icon}><Ionicons name="mail-unread-outline" size={32} color={Colors.primary} /></View><Text style={styles.title}>Convidar consumidor</Text><Text style={styles.subtitle}>Depois que aceitar o convite e criar a conta, o consumidor aparecerá automaticamente na lista de clientes. As unidades e condições do contrato poderão ser adicionadas dentro do cadastro dele.</Text>
-    <Campo label="Nome *" value={nome} onChangeText={setNome} placeholder="Nome do consumidor" />
-    <Campo label="Sobrenome *" value={sobrenome} onChangeText={setSobrenome} placeholder="Sobrenome do consumidor" />
+  return <SafeAreaView style={styles.screen}>{IS_GERADOR_APP ? <AppHeader variant="subpage" title="Convidar cliente" subtitle="Enviar acesso ao aplicativo" contextTitle="Convidar cliente" contextSubtitle="Envie o acesso ao aplicativo do cliente" icon="mail-unread-outline" /> : null}<KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.flex}><ScrollView contentContainerStyle={styles.content} keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled">
+    <View style={styles.icon}><Ionicons name="mail-unread-outline" size={32} color={Colors.primary} /></View><Text style={styles.title}>Convidar cliente</Text><Text style={styles.subtitle}>Depois que aceitar o convite e criar a conta, o cliente aparecerá automaticamente na lista de clientes. As unidades e condições do contrato poderão ser adicionadas dentro do cadastro dele.</Text>
+    <Campo label="Nome *" value={nome} onChangeText={setNome} placeholder="Nome do cliente" />
+    <Campo label="Sobrenome *" value={sobrenome} onChangeText={setSobrenome} placeholder="Sobrenome do cliente" />
     <Campo label="CPF" value={cpf} onChangeText={(v: string) => setCpf(v.replace(/\D/g, "").slice(0, 11))} placeholder="Somente números" keyboardType="numeric" />
-    <Campo label="E-mail" value={email} onChangeText={setEmail} placeholder="consumidor@email.com" keyboardType="email-address" />
+    <Campo label="E-mail" value={email} onChangeText={setEmail} placeholder="cliente@email.com" keyboardType="email-address" />
     <Campo label="WhatsApp (opcional)" value={whatsapp} onChangeText={(v: string) => setWhatsapp(v.replace(/\D/g, "").slice(0, 11))} placeholder="DDD + número" keyboardType="phone-pad" />
-    <Text style={styles.hint}>O endereço será extraído da fatura CEMIG enviada pelo consumidor ao criar a conta.</Text>
+    <Text style={styles.hint}>O endereço será extraído da fatura CEMIG enviada pelo cliente ao criar a conta.</Text>
     <TouchableOpacity disabled={enviando} onPress={enviar} style={[styles.button, enviando && { opacity: .7 }]}>{enviando ? <ActivityIndicator color="#FFF" /> : <><Ionicons name="send-outline" size={20} color="#FFF" /><Text style={styles.buttonText}>Enviar convite</Text></>}</TouchableOpacity>
   </ScrollView></KeyboardAvoidingView></SafeAreaView>;
 }

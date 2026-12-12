@@ -155,7 +155,6 @@ export default function SimulacaoEconomia(){
  const nota=(s:string)=><Text style={{color:Colors.subtitle,lineHeight:22}}>{s}</Text>;
  return <Screen><AppHeader variant="subpage" showPlantSwitch={false} title="Calculadora de economia" subtitle="Uma ideia da economia do cliente" contextTitle="Estimativa rápida" contextSubtitle="Compensação de 100% do consumo"/><ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={{padding:20,gap:20,paddingBottom:40}}>
  <Card><View style={{gap:16}}>{titulo("Estime a economia")}
- <Button title="Propostas enviadas" onPress={()=>router.push("/propostas-enviadas")} />
  <Button title="Importar fatura (PDF ou foto)" disabled={importando||consultando} onPress={()=>void importarFatura()}/>
  {importando?nota('Lendo fatura…'):null}
  {avisoImportacao?nota(avisoImportacao):null}
@@ -170,7 +169,7 @@ export default function SimulacaoEconomia(){
  {gd==='GD2'&&!fioB?nota('Fio B estimado pela referência provisória do cadastro: 13% da energia. Ajuste opcional disponível abaixo.'):null}
  {nota('Esta simulação não considera a taxa de iluminação pública.')}
  <Button title="Calcular economia" disabled={consultando} onPress={calcular}/>{erro?<Text accessibilityRole="alert" style={{color:Colors.text,fontWeight:"600"}}>{erro}</Text>:null}
- <Button title={avancado?"Ocultar opções avançadas":"Opções avançadas (opcionais)"} onPress={()=>setAvancado(!avancado)}/>
+ <Button variant="secondary" title={avancado?"Ocultar opções avançadas":"Opções avançadas (opcionais)"} onPress={()=>setAvancado(!avancado)}/>
  </View></Card>
  {avancado?<>
  <Card><View style={{gap:16}}>{titulo('Tarifa e impostos')}
@@ -203,5 +202,6 @@ export default function SimulacaoEconomia(){
  {nota(`Estimativa para 12 meses iguais: ${money(resultado.economiaAnual)} de economia. A fatura real depende do consumo, dos créditos, e dos tributos. A taxa de iluminação pública está excluída. Esta tela não emite cobrança.`)}
  </View></Card></View>:null}
 
+ <Button variant="secondary" title="Propostas enviadas" onPress={()=>router.push("/propostas-enviadas")} />
  </ScrollView></Screen>;
 }

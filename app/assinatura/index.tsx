@@ -352,8 +352,12 @@ export default function MinhaAssinatura() {
               {falhou ? "Assinatura indisponível agora" : "Assinatura ainda não vinculada"}
             </Text>
             <Text style={styles.muted}>
-              {falhou ? "Confira a conexão e puxe a tela para baixo para tentar novamente." : "A administração precisa vincular um plano à sua conta."}
+              {falhou ? "Confira a conexão e puxe a tela para baixo para tentar novamente." : "Próximo passo: veja os planos e peça à Andrade Energy para vincular o escolhido à sua conta."}
             </Text>
+            {!falhou ? <TouchableOpacity accessibilityRole="button" onPress={() => void Linking.openURL("https://andradeenergy.com.br/planos")} style={styles.upgrade}>
+              <Text style={styles.upgradeText}>Ver planos</Text>
+              <Ionicons name="arrow-forward" size={18} color="#FFF" />
+            </TouchableOpacity> : null}
           </View>
         )}
       </ScrollView>

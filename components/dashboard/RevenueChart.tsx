@@ -6,13 +6,13 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Radius, Shadows, Spacing, Typography } from "../../theme";
 
-type Props = { previsto: number; recebido: number; competencia?: string; desempenho?: DesempenhoUsina };
+type Props = { previsto: number; recebido: number; competencia?: string; desempenho?: DesempenhoUsina; saldoDisponivel?: number; onAbrirFinanceiro?: () => void };
 
 function formatarMoeda(valor: number) {
   return Number(valor).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 }
 
-export default function RevenueChart({ previsto, recebido, competencia, desempenho }: Props) {
+export default function RevenueChart({ previsto, recebido, competencia, desempenho, saldoDisponivel, onAbrirFinanceiro }: Props) {
   const [selecionada, selecionar] = useState<string>();
   const [aberto, setAberto] = useState(false);
   const partes = new Intl.DateTimeFormat("pt-BR", { year: "numeric", month: "2-digit", timeZone: "America/Sao_Paulo" }).formatToParts(new Date());
@@ -65,6 +65,10 @@ export default function RevenueChart({ previsto, recebido, competencia, desempen
       </View>
       {desempenho ? <Text style={styles.scope}>Conta só a parte da usina. A parte da Cemig aparece no total cobrado dos clientes, em Operação.</Text> : null}
       {mes || Math.abs(previstoSeguro - Number(previsto || 0)) >= 0.01 ? <View style={styles.goal}><Ionicons name="flag-outline" size={15} color="#B9D8CC" /><Text style={styles.goalText}>Faturamento da competência: <Text style={styles.goalStrong}>{formatarMoeda(previstoSeguro)}</Text></Text></View> : null}
+      {onAbrirFinanceiro ? <Pressable accessibilityRole="button" accessibilityLabel="Abrir o Financeiro" onPress={onAbrirFinanceiro} style={styles.wallet}>
+        <View style={{ flex: 1 }}><Text style={styles.heroLabel}>Disponível para transferência</Text><Text style={styles.walletValue}>{formatarMoeda(Number(saldoDisponivel ?? 0))}</Text></View>
+        <Text style={styles.monthLabel}>Financeiro</Text><Ionicons name="chevron-forward" size={18} color="#FFFFFF" />
+      </Pressable> : null}
     </View>
   );
 }
@@ -93,6 +97,8 @@ const styles = StyleSheet.create({
   legendLabel: { color: "#A7CABE", fontSize: 12 },
   legendValue: { marginTop: 2, color: "#FFFFFF", fontSize: Typography.caption, fontWeight: "800" },
   scope: { marginTop: Spacing.sm, color: "#B9D8CC", fontSize: 12, lineHeight: 17 },
+  wallet: { minHeight: 56, flexDirection: "row", alignItems: "center", gap: Spacing.xs, marginTop: Spacing.md, paddingTop: Spacing.md, borderTopWidth: 1, borderColor: "rgba(255,255,255,.12)" },
+  walletValue: { marginTop: 2, color: "#FFFFFF", fontSize: Typography.card, fontWeight: "900" },
   goal: { marginTop: Spacing.md, flexDirection: "row", alignItems: "center", gap: Spacing.xs },
   goalText: { color: "#B9D8CC", fontSize: Typography.small },
   goalStrong: { color: "#FFFFFF", fontWeight: "800" },

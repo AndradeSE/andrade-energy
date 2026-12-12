@@ -1,23 +1,24 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Alert, StyleSheet, Text, View } from "react-native";
 
+import ChoiceField from "../../components/cadastro/ChoiceField";
 import FormField from "../../components/cadastro/FormField";
 import { AppHeader, Button, Card, ElasticScrollView as ScrollView, EmptyState, Screen } from "../../components/ui";
 import { IS_GERADOR_APP } from "../../config/appVariant";
 import { useAuth } from "../../contexts/AuthContext";
 import { fecharUsina } from "../../services/fechamentos.service";
 import { Colors, Radius, Spacing, Typography } from "../../theme";
-import { numeroDigitado } from "../../utils/numero-pt";
+import { numeroDigitado, ultimosMeses } from "../../utils/numero-pt";
 
-const mascaraCompetencia = (valor: string) => valor.replace(/\D/g, "").slice(0, 6).replace(/^(\d{2})(\d)/, "$1/$2");
 const formatar = (valor: number) => valor.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
 
 export default function NovoFechamento() {
   const { usinaSelecionada } = useAuth();
   const usinaId = usinaSelecionada?.id;
-  const [competencia, setCompetencia] = useState("");
+  const competencias = useMemo(() => ultimosMeses(6), []);
+  const [competencia, setCompetencia] = useState(competencias[0]);
   const [energiaGerada, setEnergiaGerada] = useState("");
   const [energiaAlocada, setEnergiaAlocada] = useState("");
   const [receitaPrevista, setReceitaPrevista] = useState("");
@@ -68,7 +69,7 @@ export default function NovoFechamento() {
     {!usinaId ? <View><EmptyState icon="sunny-outline" title="Nenhuma usina selecionada" subtitle="Escolha uma usina antes de registrar o fechamento." /><Button title="Selecionar usina" onPress={() => router.push("/selecionar-unidade")} /></View> : <>
       <Text style={styles.label}>Usina deste fechamento: {usinaSelecionada?.nome ?? "Usina selecionada"}</Text>
       <Card>
-        <FormField label="Competência" placeholder="MM/AAAA" value={competencia} onChangeText={(valor) => setCompetencia(mascaraCompetencia(valor))} keyboardType="numeric" />
+        <ChoiceField label="Competência *" value={competencia} onChange={setCompetencia} options={competencias.map((valor) => ({ label: valor, value: valor }))} />
         <FormField label="Energia gerada (kWh)" value={energiaGerada} onChangeText={setEnergiaGerada} keyboardType="decimal-pad" />
         <FormField label="Energia alocada (kWh)" value={energiaAlocada} onChangeText={setEnergiaAlocada} keyboardType="decimal-pad" />
         <FormField label="Receita prevista (R$)" value={receitaPrevista} onChangeText={setReceitaPrevista} keyboardType="decimal-pad" />

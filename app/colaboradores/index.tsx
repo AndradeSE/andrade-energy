@@ -62,7 +62,6 @@ export default function Colaboradores({ modoAbaGerador = false, modoConvite = fa
       <Text style={styles.title}>Sua equipe</Text>
       <Text style={styles.subtitle}>Gerencie os acessos e acompanhe os convites enviados.</Text>
       <TouchableOpacity accessibilityRole="button" onPress={() => router.push({ pathname: "/colaboradores/convidar", params: { ambiente: comercial ? "comercial" : "gerador" } } as any)} style={styles.primary}><Text style={styles.primaryText}>+ Convidar colaborador</Text></TouchableOpacity>
-      <Text style={[styles.title, styles.teamTitle]}>Equipe e convites</Text>
       {(dados.administradores ?? []).map((item: any) => <AdministradorPromovido key={item.id} item={item} onChange={carregar}/>)}
       <TouchableOpacity
         onPress={() => router.push({ pathname: "/colaboradores/atividade", params: { ambiente: modoAbaGerador ? "gerador" : ambiente ?? (admin ? "comercial" : "gerador") } } as any)}
@@ -72,7 +71,7 @@ export default function Colaboradores({ modoAbaGerador = false, modoConvite = fa
         <Text style={styles.auditLink}>Ver atividades dos colaboradores</Text>
         <Ionicons name="chevron-forward" size={18} color={Colors.primary} />
       </TouchableOpacity>
-      {lista.length ? lista.map((item: any) => <Member key={`${item.pendente}-${item.id}`} item={item} onChange={carregar} promocoes={dados.promocoesPermitidas ?? []}/>) : <Card><Text style={styles.empty}>Nenhum colaborador ou convite cadastrado.</Text></Card>}
+      {lista.length ? lista.map((item: any) => <Member key={`${item.pendente}-${item.id}`} item={item} onChange={carregar} promocoes={dados.promocoesPermitidas ?? []}/>) : (dados.administradores ?? []).length ? null : <Card><Text style={styles.empty}>Nenhum colaborador ou convite cadastrado.</Text></Card>}
       </>}
     </ScrollView>
   </Screen>;

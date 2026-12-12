@@ -1,4 +1,4 @@
-import CemigCredentialVault from './CemigCredentialVault';
+import CemigAccessStatus from './CemigAccessStatus';
 import RateioSendOptions from "./RateioSendOptions";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useEffect, useRef, useState } from "react";
@@ -95,32 +95,11 @@ export default function RateioMensalCard({usinaId,empresaId,competencia,abrirEnv
       <IndicatorGradient radius={24}/>
       <View style={{flexDirection:'row',alignItems:'center',gap:12}}>
         <View style={{backgroundColor:'rgba(255,255,255,0.15)',borderRadius:16,padding:14}}><Ionicons name="git-merge-outline" size={24} color="#FFFFFF"/></View>
-        <View style={{flex:1}}><Text style={{color:'#FFFFFF',fontSize:23,fontWeight:'700'}}>Rateio da usina</Text><Text style={{color:'#E1F4E9',marginTop:4}}>Saldo e preparo para envio à Cemig.</Text></View>
+        <View style={{flex:1}}><Text style={{color:'#FFFFFF',fontSize:23,fontWeight:'700'}}>Rateio da usina</Text><Text style={{color:'#E1F4E9',marginTop:4}}>O que falta para enviar à Cemig.</Text></View>
       </View>
-      <View style={{backgroundColor:'rgba(255,255,255,0.13)',padding:16,borderRadius:14,gap:6}}>
-        <Text style={{color:'#E1F4E9'}}>Saldo da âncora</Text>
-        <Text style={{color:'#FFFFFF',fontSize:27,fontWeight:'800'}}>{consultandoSaldo?'Consultando…':erroSaldo?'Consulta indisponível':saldoAncora?.saldoKwh!=null?`${saldoAncora.saldoKwh.toLocaleString('pt-BR',{maximumFractionDigits:2})} kWh`:'Não informado'}</Text>
-      </View>
-    <Pressable accessibilityRole="button" accessibilityState={{expanded:ajustes}} onPress={()=>setAjustes(v=>!v)} style={{minHeight:48,flexDirection:"row",alignItems:"center",justifyContent:"space-between"}}><Text style={{fontWeight:"700",color:"#FFFFFF"}}>UC âncora padrão</Text><Ionicons name={ajustes?"chevron-up":"chevron-down"} size={20} color="#FFFFFF"/></Pressable>
-    {ajustes && <View style={{gap:Spacing.sm,backgroundColor:Colors.surface,padding:16,borderRadius:16}}><UcAncoraSelector usinaId={usinaId} empresaId={empresaId} value={ancora} disabled={ocupado} onChange={v=>void escolherAncora(v)} />
-    <Text style={{color:Colors.subtitle}}>Use o número atual da UC. Titulares, documentos e e-mail vêm dos cadastros existentes.</Text>
-    <Text style={{color:Colors.subtitle}}>O app verifica formato, duplicidade, titulares e percentuais. A aceitação dos números cadastrados depende da validação da Cemig.</Text>
-    <Text style={{color:Colors.subtitle,lineHeight:22}}>Escolha a UC âncora e confirme. Ela fica como padrão desta usina para os próximos meses; essa escolha não envia o rateio.</Text>
-    </View>}
-
-      <View style={{gap:8,marginTop:Spacing.sm}}>
-
-      {saldoAncora?<Text style={{color:"#E1F4E9"}}>UC {saldoAncora.uc}{!ancora?" · geradora (âncora sugerida)":""}{saldoAncora.referencia?` · referência ${saldoAncora.referencia.slice(5,7)}/${saldoAncora.referencia.slice(0,4)}`:""}</Text>:null}
-      <Pressable accessibilityRole="button" accessibilityLabel="Atualizar saldo e pendências do rateio" disabled={consultandoSaldo} onPress={()=>setRevisaoSaldo(v=>v+1)} style={{minHeight:44,justifyContent:"center"}}><Text style={{color:"#FFFFFF",fontWeight:"700"}}>Atualizar saldo e pendências</Text></Pressable>
-      {!consultandoSaldo&&!erroSaldo&&saldoAncora?.saldoKwh==null?<Text style={{color:"#E1F4E9"}}>Importe uma fatura que informe o saldo de créditos para atualizar este indicador.</Text>:null}
         {progresso && progresso.competencia===competencia ? (
-      <View style={{borderTopWidth:1,borderTopColor:"rgba(255,255,255,0.35)",paddingTop:Spacing.md,gap:8}}>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: Spacing.sm }}>
-          <IndicadorRateio titulo="Faturas pendentes" valor={progresso.restantes} />
-          <IndicadorRateio titulo="Faturas processadas" valor={progresso.total - progresso.restantes} />
-          <IndicadorRateio titulo="Faturas obrigatórias" valor={progresso.total} />
-          <IndicadorRateio titulo="Leituras pendentes" valor={progresso.leiturasPendentes?.length ?? "—"} />
-        </View>
+      <View style={{gap:8}}>
+        <Text style={{color:"#FFFFFF",fontSize:24,fontWeight:"800"}}>{progresso.total === 0 ? "Nenhuma fatura obrigatória neste mês" : progresso.restantes > 0 ? `${progresso.restantes} de ${progresso.total} faturas faltam` : `Todas as ${progresso.total} faturas processadas`}</Text>
         {progresso.restantes > 0 && (
           <View style={{gap:8}}>
             <Pressable
@@ -146,6 +125,22 @@ export default function RateioMensalCard({usinaId,empresaId,competencia,abrirEnv
         <Text style={{color:"#fff"}}>O rateio também depende da produção validada.</Text>
       </View>
     ) : null}
+      <View style={{backgroundColor:'rgba(255,255,255,0.13)',padding:16,borderRadius:14,gap:6}}>
+        <Text style={{color:'#E1F4E9'}}>Saldo da âncora</Text>
+        <Text style={{color:'#FFFFFF',fontSize:27,fontWeight:'800'}}>{consultandoSaldo?'Consultando…':erroSaldo?'Consulta indisponível':saldoAncora?.saldoKwh!=null?`${saldoAncora.saldoKwh.toLocaleString('pt-BR',{maximumFractionDigits:2})} kWh`:'Não informado'}</Text>
+      </View>
+    <Pressable accessibilityRole="button" accessibilityState={{expanded:ajustes}} onPress={()=>setAjustes(v=>!v)} style={{minHeight:48,flexDirection:"row",alignItems:"center",justifyContent:"space-between"}}><Text style={{fontWeight:"700",color:"#FFFFFF"}}>UC âncora padrão</Text><Ionicons name={ajustes?"chevron-up":"chevron-down"} size={20} color="#FFFFFF"/></Pressable>
+    {ajustes && <View style={{gap:Spacing.sm,backgroundColor:Colors.surface,padding:16,borderRadius:16}}><UcAncoraSelector usinaId={usinaId} empresaId={empresaId} value={ancora} disabled={ocupado} onChange={v=>void escolherAncora(v)} />
+    <Text style={{color:Colors.subtitle}}>Use o número atual da UC. Titulares, documentos e e-mail vêm dos cadastros existentes.</Text>
+    <Text style={{color:Colors.subtitle}}>O app verifica formato, duplicidade, titulares e percentuais. A aceitação dos números cadastrados depende da validação da Cemig.</Text>
+    <Text style={{color:Colors.subtitle,lineHeight:22}}>Escolha a UC âncora e confirme. Ela fica como padrão desta usina para os próximos meses; essa escolha não envia o rateio.</Text>
+    </View>}
+
+      <View style={{gap:8,marginTop:Spacing.sm}}>
+
+      {saldoAncora?<Text style={{color:"#E1F4E9"}}>UC {saldoAncora.uc}{!ancora?" · geradora (âncora sugerida)":""}{saldoAncora.referencia?` · referência ${saldoAncora.referencia.slice(5,7)}/${saldoAncora.referencia.slice(0,4)}`:""}</Text>:null}
+      <Pressable accessibilityRole="button" accessibilityLabel="Atualizar saldo e pendências do rateio" disabled={consultandoSaldo} onPress={()=>setRevisaoSaldo(v=>v+1)} style={{minHeight:44,justifyContent:"center"}}><Text style={{color:"#FFFFFF",fontWeight:"700"}}>Atualizar saldo e pendências</Text></Pressable>
+      {!consultandoSaldo&&!erroSaldo&&saldoAncora?.saldoKwh==null?<Text style={{color:"#E1F4E9"}}>Importe uma fatura que informe o saldo de créditos para atualizar este indicador.</Text>:null}
       </View>
     </Card>
 <Card style={{elevation:0,shadowOpacity:0}}><View style={{gap:16}}>
@@ -154,18 +149,9 @@ export default function RateioMensalCard({usinaId,empresaId,competencia,abrirEnv
     {config && <View style={{gap:Spacing.sm}}>
 
 
-    <RateioSendOptions accessControl={<CemigCredentialVault key={chave} usinaId={usinaId} disabled={!config?.uc_ancora} onConfigured={setAcessoSalvo} />} key={chave} usinaId={usinaId} competencia={competencia} ancora={ancora} manualDisabled={ocupado || !config?.uc_ancora} disabled={ocupado || !config?.uc_ancora || !acessoSalvo}/>
+    <RateioSendOptions accessControl={<CemigAccessStatus key={chave} usinaId={usinaId} onConfigured={setAcessoSalvo} />} key={chave} usinaId={usinaId} competencia={competencia} ancora={ancora} manualDisabled={ocupado || !config?.uc_ancora} disabled={ocupado || !config?.uc_ancora || !acessoSalvo}/>
     </View>}
   </View></Card></View>}</>;
-}
-
-function IndicadorRateio({ titulo, valor }: { titulo: string; valor: number | string }) {
-  return (
-    <View style={{ flexGrow: 1, flexBasis: "45%", minWidth: 110, backgroundColor: "rgba(255,255,255,0.13)", borderRadius: 12, padding: Spacing.sm }}>
-      <Text style={{ color: "#FFFFFF", fontSize: 25, fontWeight: "800" }}>{valor}</Text>
-      <Text style={{ color: "#E2F5EC", fontSize: 13, lineHeight: 19 }}>{titulo}</Text>
-    </View>
-  );
 }
 
 const estadosLeitura: Record<string,string> = {

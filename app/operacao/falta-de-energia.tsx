@@ -7,7 +7,7 @@ import { ResultCode, startActivityAsync } from "expo-intent-launcher";
 import { AppHeader, Button, Card, ElasticScrollView, Screen } from "../../components/ui";
 import { obterSessao } from "../../storage/session";
 import api from "../../config/api";
-import CemigCredentialVault from "../../components/usinas/CemigCredentialVault";
+import CemigAccessStatus from "../../components/usinas/CemigAccessStatus";
 import { useAuth } from "../../contexts/AuthContext";
 import { estadoChamado, gravarProtocoloDaUsina, listarChamadosDaUsina, reservarChamadoDaUsina, reservarProximoChamadoDaUsina, type ChamadoFaltaEnergia } from "../../services/falta-energia.service";
 import { Colors, Spacing } from "../../theme";
@@ -119,18 +119,6 @@ export default function FaltaDeEnergiaGerador() {
       contextTitle="Chamados e protocolos" contextSubtitle="Operação da usina" />
     <ElasticScrollView contentContainerStyle={{ padding: Spacing.md, gap: Spacing.md }}>
       {!usinaId || !permitido ? <Text style={{ color: Colors.text }}>Selecione uma usina com acesso autorizado.</Text> : <>
-        <Card>
-          <Text accessibilityRole="header" style={{ color: Colors.text, fontWeight: "700", marginBottom: Spacing.sm }}>Acesso Cemig</Text>
-          <View style={{ gap: Spacing.md }}>
-            <CemigCredentialVault key={usinaId} usinaId={usinaId} onConfigured={() => undefined} />
-            {Platform.OS === "android" && conferenciaNativa ?
-              <Button title="Conferir na Cemig sem envio" onPress={() => void abrirConferencia()} /> : null}
-            {Platform.OS === "android" && conferenciaNativa && chamados?.some(item => item.estado === "PENDENTE") ? (
-              <Button title="Conferir próximo chamado sem envio" disabled={processando}
-                onPress={() => void conferirProximoChamado()} />
-            ) : null}
-          </View>
-        </Card>
         {erro ? <Text accessibilityRole="alert" style={{ color: Colors.danger }}>{erro}</Text> : null}
         {!erro && !chamados ? <Text style={{ color: Colors.text }}>Consultando chamados…</Text> : null}
         {chamados?.length === 0 ? <Text style={{ color: Colors.text }}>Nenhum chamado registrado para esta usina.</Text> : null}
@@ -163,6 +151,19 @@ export default function FaltaDeEnergiaGerador() {
             </View>
           ) : null}
         </Card>)}
+        <Card>
+          <Text accessibilityRole="header" style={{ color: Colors.text, fontWeight: "700", marginBottom: Spacing.sm }}>Portal da Cemig</Text>
+          <View style={{ gap: Spacing.md }}>
+            <CemigAccessStatus key={usinaId} usinaId={usinaId} />
+            {Platform.OS === "android" && conferenciaNativa ?
+              <Button title="Abrir o formulário da Cemig" onPress={() => void abrirConferencia()} /> : null}
+            {Platform.OS === "android" && conferenciaNativa && chamados?.some(item => item.estado === "PENDENTE") ? (
+              <Button title="Abrir o próximo chamado na Cemig" disabled={processando}
+                onPress={() => void conferirProximoChamado()} />
+            ) : null}
+            {conferenciaNativa ? <Text style={{ color: Colors.subtitle }}>O app abre e preenche o formulário de falta de luz para você conferir. Ele não envia nada sozinho.</Text> : null}
+          </View>
+        </Card>
       </>}
     </ElasticScrollView>
   </Screen>;

@@ -217,10 +217,8 @@ export default function AutomaticReadingControl({ usinaId }: { usinaId: string }
           <Text style={styles.summaryValue}>{historico.isError || historico.data?.consultaIncompleta ? "—" : semRegistro?.length ?? "…"}</Text>
           <Text style={styles.summaryCaption}>UCs sem leitura registrada</Text>
         </TouchableOpacity>
-        <View style={styles.summaryMetric}><Text style={styles.summaryValue}>{historico.isError ? "—" : (registros ? new Set(registros.filter(item => item.estado === "ENVIADA").map(item => item.ucId)).size : "…")}</Text><Text style={styles.summaryCaption}>UCs com envio registrado</Text></View>
-        <View style={styles.summaryMetric}><Text style={styles.summaryValue}>{unidades.isError ? "—" : unidades.data ? resumo.ativadas : "…"}</Text><Text style={styles.summaryCaption}>UCs habilitadas</Text></View>
-        <View style={styles.summaryMetric}><Text style={styles.summaryValue}>{unidades.isError ? "—" : unidades.data ? resumo.desativadas : "…"}</Text><Text style={styles.summaryCaption}>UCs desabilitadas</Text></View>
       </View>
+      <Text style={styles.summaryCaption}>{`${historico.isError ? "—" : registros ? new Set(registros.filter(item => item.estado === "ENVIADA").map(item => item.ucId)).size : "…"} com envio registrado · ${unidades.isError ? "—" : unidades.data ? resumo.ativadas : "…"} habilitadas · ${unidades.isError ? "—" : unidades.data ? resumo.desativadas : "…"} desabilitadas`}</Text>
       {pendenciasVisiveis ? <View accessibilityLiveRegion="polite">
         {historico.isFetching ? <Text style={styles.summaryCaption}>Consultando leituras…</Text> : null}
         {historico.isError || historico.data?.consultaIncompleta ? <Text style={styles.summaryCaption}>A consulta das UCs está incompleta.</Text> : null}

@@ -1,4 +1,3 @@
-import { DesempenhoUsinaCard } from "./DesempenhoUsinaCard";
 import { IndicatorGradient } from "../ui/IndicatorGradient";
 import { INVERTER_INTEGRATIONS_ENABLED } from "../../config/appVariant";
 import { canViewServiceQuotas } from "../../utils/service-quota-access";
@@ -424,59 +423,15 @@ export default function DashboardGestor() {
           />
         ) : null}
 
-        {carteira ? (
-          <Pressable
-            onPress={() => void abrirCarteira()}
-            style={styles.walletSummary}
-          >
-            <IndicatorGradient radius={Radius.xl} /><View style={styles.walletSummaryTop}>
-              <View>
-                <Text style={styles.walletEyebrow}>CARTEIRA ANDRADE</Text>
-                <Text style={styles.walletBalance}>
-                  {formatarMoeda(carteira.saldoDisponivel)}
-                </Text>
-                <Text style={styles.walletCaption}>
-                  Valor disponível para transferência
-                </Text>
-              </View>
-              <View style={styles.walletIcon}>
-                <Ionicons name="wallet" size={25} color="#FFFFFF" />
-              </View>
-            </View>
-            <View style={styles.walletFooter}>
-              <Text style={styles.walletFooterText}>
-                Recebido: {formatarMoeda(carteira.totalRecebido)}
-              </Text>
-              <Text style={styles.walletFooterText}>
-                {carteira.transferenciaAutomatica
-                  ? "Repasse automático ativo"
-                  : "Repasse manual"}
-              </Text>
-            </View>
-          </Pressable>
-        ) : null}
-
         <RevenueChart
           previsto={data.receitaPrevista}
           recebido={data.receitaRealizada}
           competencia={data.competencia}
           desempenho={!colaborador ? data.desempenho : undefined}
+          saldoDisponivel={carteira?.saldoDisponivel}
+          onAbrirFinanceiro={carteira ? () => void abrirCarteira() : undefined}
         />
 
-        {!colaborador && !!data.desempenho?.historico?.length && (
-          <AndradeBarChart
-            title="Receita por competência"
-            subtitle="Valores faturados pela usina"
-            data={data.desempenho.historico.slice(-6).map(({ competencia, faturado }: { competencia: string; faturado: number }) => ({
-              label: `${competencia.slice(5, 7)}/${competencia.slice(2, 4)}`,
-              value: faturado,
-            }))}
-            height={155}
-            formatTotal={formatarMoeda}
-          />
-        )}
-
-        {!colaborador && data?.desempenho && <DesempenhoUsinaCard dados={data.desempenho} />}
       </ScrollView>
     </Screen>
   );
@@ -533,48 +488,6 @@ const styles = StyleSheet.create({
   generationLegendItem: { flex: 1, gap: 4 },
   generationLegendRight: { alignItems: "flex-end" },
   generationFooterText: { color: "#D1FAE5", fontSize: 12, fontWeight: "700" },
-  walletSummary: {
-    marginBottom: Spacing.xl,
-    padding: Spacing.lg,
-    borderRadius: Radius.xl,
-    backgroundColor: "#063E31",
-    ...Shadows.card,
-  },
-  walletSummaryTop: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
-  },
-  walletEyebrow: {
-    color: "#86EFAC",
-    fontSize: 12,
-    fontWeight: "900",
-    letterSpacing: 1,
-  },
-  walletBalance: {
-    marginTop: 5,
-    color: "#FFFFFF",
-    fontSize: 30,
-    fontWeight: "900",
-  },
-  walletCaption: { marginTop: 3, color: "#CDEBDE", fontSize: 12 },
-  walletIcon: {
-    width: 50,
-    height: 50,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: Radius.round,
-    backgroundColor: "rgba(255,255,255,.13)",
-  },
-  walletFooter: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginTop: Spacing.lg,
-    paddingTop: Spacing.md,
-    borderTopWidth: 1,
-    borderTopColor: "rgba(255,255,255,.16)",
-  },
-  walletFooterText: { color: "#D1FAE5", fontSize: 12, fontWeight: "700" },
   overviewCard: {
     marginBottom: Spacing.lg,
     padding: Spacing.md,

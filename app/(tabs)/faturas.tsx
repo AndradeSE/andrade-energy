@@ -5,7 +5,7 @@ import * as IntentLauncher from "expo-intent-launcher";
 import * as Sharing from "expo-sharing";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Alert, BackHandler, Linking, Platform, RefreshControl, StyleSheet, Text, View } from "react-native";
+import { Alert, BackHandler, Linking, Platform, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { TouchableOpacity } from "../../components/assistant/AssistantNativeControls";
 
 import { AppHeader, ElasticFlatList as FlatList, EmptyState, Screen } from "../../components/ui";
@@ -43,6 +43,7 @@ export default function Faturas() {
   useEffect(() => {
     if (["todas", "abertas", "vencidas", "pagas"].includes(String(solarFiltro))) setFiltro(solarFiltro as Filtro);
   }, [solarFiltro]);
+  const [mes, setMes] = useState("");
   const [categoria, setCategoria] = useState<"andrade" | "cemig">("andrade");
   const [anexadas, setAnexadas] = useState<FaturaAnexadaCliente[]>([]);
   const [baixando, setBaixando] = useState<string>();
@@ -86,7 +87,8 @@ export default function Faturas() {
     if (filtro === "abertas") return invoiceDisplayStatus(item).label === "Em aberto";
     if (filtro === "vencidas") return estaVencida(item);
     return true;
-  }), [faturas, filtro]);
+  }).filter((item: any) => !mes || formatarCompetenciaBrasileira(item.referencia) === mes), [faturas, filtro, mes]);
+  const meses = useMemo(() => [...new Set(ordenarFaturasRecentes(faturas).map((item: any) => formatarCompetenciaBrasileira(item.referencia)))], [faturas]);
 
   async function atualizarPagina() {
     setAtualizando(true);
@@ -191,6 +193,9 @@ export default function Faturas() {
             <FilterButton active={filtro === "vencidas"} label="Vencidas" onPress={() => setFiltro("vencidas")} />
             <FilterButton active={filtro === "pagas"} label="Pagas" onPress={() => setFiltro("pagas")} />
           </View> : null}
+          {proprietario && meses.length > 1 ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.monthBar} contentContainerStyle={styles.monthRow}>
+            {["", ...meses].map((valor) => <TouchableOpacity key={valor || "todos"} accessibilityRole="button" accessibilityState={{ selected: mes === valor }} onPress={() => setMes(valor)} style={[styles.monthChip, mes === valor && styles.monthChipActive]}><Text style={[styles.monthChipText, mes === valor && styles.monthChipTextActive]}>{valor || "Todos os meses"}</Text></TouchableOpacity>)}
+          </ScrollView> : null}
         </>}
         ListEmptyComponent={categoria === "cemig" && !proprietario ? null : <View style={styles.empty}>
           <EmptyState
@@ -296,6 +301,7 @@ const styles = StyleSheet.create({
   autoReceiveTitle: { color: Colors.text, fontSize: Typography.caption, fontWeight: "900" },
   autoReceiveText: { marginTop: 3, color: Colors.subtitle, fontSize: Typography.small, lineHeight: 17 },
   autoReceiveButton: { width: "100%", height: 46, borderRadius: Radius.md },
+  monthBar: { marginBottom: Spacing.md }, monthRow: { gap: Spacing.sm }, monthChip: { minHeight: 40, justifyContent: "center", paddingHorizontal: Spacing.md, borderRadius: Radius.round, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surface }, monthChipActive: { borderColor: Colors.primary, backgroundColor: Colors.primary }, monthChipText: { color: Colors.text, fontWeight: "700" }, monthChipTextActive: { color: Colors.surface },
   filterTabs: { flexDirection: "row", marginBottom: Spacing.lg, borderBottomWidth: 1, borderBottomColor: Colors.border },
   categoryTabs: { flexDirection: "row", gap: Spacing.sm, marginBottom: Spacing.lg },
   categoryButton: { flex: 1, minHeight: 46, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: Colors.border, borderRadius: Radius.md, backgroundColor: Colors.surface },

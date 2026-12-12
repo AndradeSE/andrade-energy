@@ -316,35 +316,13 @@ export default function DetalheFatura() {
           <View style={styles.customerCardCopy}>
             <Text style={styles.customerCardLabel}>CLIENTE</Text>
             <Text style={styles.customerCardName}>{clienteFatura.nome ?? "Cliente não informado"}</Text>
-            <Text style={styles.customerCardText}>{clienteFatura.cpf ? `CPF/CNPJ: ${clienteFatura.cpf}` : "CPF/CNPJ não informado"}</Text>
-            <Text style={styles.customerCardText}>{enderecoFatura}</Text>
-          </View>
-          <View style={styles.customerCardUnit}>
-            <Text style={styles.customerCardLabel}>UNIDADE</Text>
             <Text style={styles.customerCardUnitValue}>UC {fatura.numero_instalacao ?? unidadeFatura.numero ?? "-"}</Text>
-            <Text style={styles.customerCardText}>{unidadeFatura.distribuidora ?? fatura.distribuidora ?? "Concessionária"}</Text>
+            <Text style={styles.customerCardText}>{clienteFatura.cpf ? `CPF/CNPJ: ${clienteFatura.cpf}` : "CPF/CNPJ não informado"}</Text>
+            <Text style={styles.customerCardText}>{enderecoFatura} · {unidadeFatura.distribuidora ?? fatura.distribuidora ?? "Concessionária"}</Text>
           </View>
         </Card>
 
         <View style={[styles.downloadActions, styles.downloadActionsTop]}>
-          {IS_GERADOR_APP && !paga && ["ABERTA", "PENDENTE", "VENCIDA"].includes(String(fatura.status)) ? (
-            <Button title={registrandoBaixa ? "Registrando baixa…" : "Dar baixa na fatura"} disabled={registrandoBaixa}
-              onPress={() => Alert.alert("Confirmar recebimento", "Use esta opção se o cliente já pagou fora do Asaas. A fatura será preservada.", [
-                { text: "Cancelar", style: "cancel" },
-                { text: "Registrar baixa", onPress: async () => {
-                  setRegistrandoBaixa(true);
-                  try {
-                    await registrarBaixaFatura(String(id));
-                    await carregar();
-                  } catch (erro: any) {
-                    Alert.alert("Não foi possível confirmar a baixa", erro?.response?.data?.message ?? "Atualize a fatura e tente novamente.");
-                  } finally {
-                    setRegistrandoBaixa(false);
-                  }
-                } },
-              ])}
-            />
-          ) : null}
           {IS_GERADOR_APP && !paga && String(fatura.status ?? "").toUpperCase() === "RASCUNHO" ? (
             <TouchableOpacity
               accessibilityRole="button"
@@ -407,18 +385,36 @@ export default function DetalheFatura() {
               </View>
             </View>
           ) : null}
-          <DownloadButton
+          {IS_GERADOR_APP && !paga && ["ABERTA", "PENDENTE", "VENCIDA"].includes(String(fatura.status)) ? (
+            <Button variant="secondary" title={registrandoBaixa ? "Registrando baixa…" : "Dar baixa na fatura"} disabled={registrandoBaixa}
+              onPress={() => Alert.alert("Confirmar recebimento", "Use esta opção se o cliente já pagou fora do Asaas. A fatura será preservada.", [
+                { text: "Cancelar", style: "cancel" },
+                { text: "Registrar baixa", onPress: async () => {
+                  setRegistrandoBaixa(true);
+                  try {
+                    await registrarBaixaFatura(String(id));
+                    await carregar();
+                  } catch (erro: any) {
+                    Alert.alert("Não foi possível confirmar a baixa", erro?.response?.data?.message ?? "Atualize a fatura e tente novamente.");
+                  } finally {
+                    setRegistrandoBaixa(false);
+                  }
+                } },
+              ])}
+            />
+          ) : null}
+          {!IS_GERADOR_APP || fatura.pdf_cemig_url ? <DownloadButton
             available={Boolean(fatura.pdf_cemig_url)}
             label="Conta original da CEMIG"
             loading={documentoBaixando === `cemig-${referenciaArquivo}.pdf`}
             onPress={() => baixarDocumento(fatura.pdf_cemig_url, `cemig-${referenciaArquivo}.pdf`)}
-          />
-          <DownloadButton
+          /> : null}
+          {!IS_GERADOR_APP || fatura.pdf_unificada_url ? <DownloadButton
             available={Boolean(fatura.pdf_unificada_url)}
             label={faturaSomenteAndrade ? "Fatura Andrade Energy" : "Fatura unificada Andrade Energy"}
             loading={documentoBaixando === `${faturaSomenteAndrade ? "fatura-andrade" : "fatura-unificada"}-${referenciaArquivo}.pdf`}
             onPress={() => baixarDocumento(fatura.pdf_unificada_url, `${faturaSomenteAndrade ? "fatura-andrade" : "fatura-unificada"}-${referenciaArquivo}.pdf`)}
-          />
+          /> : null}
           {!pagaNaCemig ? <DownloadButton
             available
             label="Memória de cálculo"
@@ -426,13 +422,13 @@ export default function DetalheFatura() {
             onPress={() => void baixarRelatorioCalculo()}
           /> : null}
           {IS_GERADOR_APP && !paga && !pagaNaCemig ? <>
-          <DownloadButton
+          {fatura.pdf_boleto_url ? <DownloadButton
             available={Boolean(fatura.pdf_boleto_url)}
             label="Boleto da fatura"
             loading={documentoBaixando === `boleto-${referenciaArquivo}.pdf`}
             onPress={() => void abrirBoleto()}
-          />
-          <TouchableOpacity
+          /> : null}
+          {fatura.codigo_pix ? <TouchableOpacity
             accessibilityLabel="Copiar código PIX"
             activeOpacity={0.82}
             onPress={() => copiarPagamento(fatura.codigo_pix)}
@@ -450,7 +446,7 @@ export default function DetalheFatura() {
               <Ionicons name="copy-outline" size={19} color={Colors.text} />
               <Text style={styles.copyText}>Copiar</Text>
             </View>
-          </TouchableOpacity>
+          </TouchableOpacity> : null}
           </> : null}
         </View>
 
