@@ -21,6 +21,7 @@ test("rateio usa só o mês escolhido e nunca diz que foi enviado", () => {
 test("sem resposta do servidor não há situação", () => {
   for (const f of [situacaoLeituras, situacaoContasCemig, situacaoFaltaEnergia]) assert.equal(f(undefined), undefined);
   assert.equal(situacaoLeituras([1, 2])?.texto, "2 para enviar");
+  assert.equal(situacaoContasCemig([])?.texto, "Nenhuma conta");
   assert.equal(situacaoContasCemig([{ situacao: "AGUARDANDO_CONFERENCIA" }, { situacao: "A_VENCER" }])?.texto, "1 para conferir");
   assert.equal(situacaoFaltaEnergia([{ estado: "CONFIRMADO" }, { estado: "PENDENTE" }])?.texto, "1 em aberto");
 });

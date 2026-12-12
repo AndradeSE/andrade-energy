@@ -36,6 +36,7 @@ export function situacaoLeituras(itens: unknown): SituacaoTarefa | undefined {
 
 export function situacaoContasCemig(contas: unknown): SituacaoTarefa | undefined {
   if (!Array.isArray(contas)) return undefined;
+  if (!contas.length) return { texto: "Nenhuma conta", tom: "info" };
   const conferir = contas.filter(item => item?.situacao === "AGUARDANDO_CONFERENCIA").length;
   return conferir ? { texto: `${conferir} para conferir`, tom: "warning" } : { texto: "Em dia", tom: "success" };
 }

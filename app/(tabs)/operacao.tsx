@@ -11,7 +11,7 @@ import { useCallback, useRef, useState } from "react";
 import { Alert, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Pressable } from "../../components/assistant/AssistantNativeControls";
 
-import { AppHeader, Badge, Button, Card, ElasticScrollView, Screen, Section } from "../../components/ui";
+import { AppHeader, Button, Card, ElasticScrollView, Screen, Section } from "../../components/ui";
 import TabDataPending from "../../components/ui/TabDataPending";
 import { listarFechamentos, obterResumoOperacao } from "../../services/fechamentos.service";
 import { useAuth } from "../../contexts/AuthContext";
@@ -98,32 +98,34 @@ export default function Operacao() {
           </Pressable>)}</Card>
         : <Card style={styles.readyCard}><View style={styles.warningTitle}><Ionicons name="checkmark-circle-outline" size={21} color={Colors.primary} /><Text style={styles.readyHeading}>Nada pendente neste mês</Text></View></Card>}
 
-      <Section title="Tarefas com a Cemig"><Card style={styles.toolsCard}>
+      <Section title="Tarefas com a Cemig">
         <Tool icon="git-merge-outline" title="Rateio mensal" detail="Planilha e envio à Cemig" situacao={situacaoRateio(rateio.data, competencia)} onPress={() => router.push({ pathname: "/operacao/rateio" as any, params: { competencia, usinaId } })} />
         <Tool icon="speedometer-outline" title="Envio de leituras" detail="Leituras dos clientes" situacao={situacaoLeituras(leituras.data)} onPress={() => router.push("/operacao/leituras" as any)} />
         <Tool icon="receipt-outline" title="Contas pagas na Cemig" detail="Conferência do pagamento" situacao={situacaoContasCemig(contasCemig.data?.contas)} onPress={() => router.push("/operacao/contas-cemig" as any)} />
         <Tool icon="flash-off-outline" title="Falta de energia" detail="Chamados e protocolos" situacao={situacaoFaltaEnergia(chamados.data)} onPress={() => router.push("/operacao/falta-de-energia")} />
-      </Card></Section>
+      </Section>
 
-      {resumo ? <Section title="Energia do mês"><Card>
+      {resumo ? <Section title="Energia do mês">
         {resumo.fechamentos ? <View style={styles.energia}>
           <Valor label="Gerada" value={energia(resumo.energiaGerada)} /><Valor label="Demanda estimada" value={energia(resumo.energiaAlocada)} />
           <Valor label="Saldo estimado" value={energia(resumo.energiaDisponivel)} /><Valor label="Uso estimado" value={`${Number(resumo.ocupacao ?? 0).toFixed(1).replace(".", ",")}%`} />
         </View> : <Text style={styles.toolDetail}>Aguardando a produção do mês. Os números aparecem depois que a conta da usina for importada.</Text>}
-      </Card></Section> : null}
+      </Section> : null}
 
-      <Section title="Fechamento e recebimentos"><Card style={styles.toolsCard}>
-        {fechamento ? <Tool icon="analytics-outline" title="Fechamento do mês" detail="Geração, compensação e faturas" situacao={fechamento.status === "ABERTO" ? { texto: "Em aberto", tom: "warning" } : { texto: "Fechado", tom: "success" }} onPress={() => router.push(`/operacao/${fechamento.id}`)} />
-          : <Tool icon="analytics-outline" title="Fechamento do mês" detail="Registrado quando a produção é importada" situacao={resumo ? { texto: "Sem registro", tom: "info" } : undefined} />}
+      <Section title="Fechamento">
+        {fechamento ? <Tool icon="analytics-outline" title="Fechamento operacional" detail="Geração, compensação e faturas" situacao={fechamento.status === "ABERTO" ? { texto: "Em aberto", tom: "warning" } : { texto: "Fechado", tom: "success" }} onPress={() => router.push(`/operacao/${fechamento.id}`)} />
+          : <Tool icon="analytics-outline" title="Fechamento operacional" detail="Registrado quando a produção é importada" situacao={resumo ? { texto: "Sem registro", tom: "info" } : undefined} />}
         {resumo ? <Tool icon="cash-outline" title="Cobrado e recebido" detail={`${moeda(resumo.receitaPrevista)} cobrado dos clientes, com a parte da Cemig · ${moeda(resumo.receitaRecebida)} recebido`} onPress={() => router.push("/(tabs)/financeiro")} /> : null}
         <Tool icon="create-outline" title="Ajuste excepcional" detail="Registrar o fechamento manualmente" onPress={() => router.push("/operacao/novo")} />
-      </Card></Section>
+      </Section>
     </ElasticScrollView>}
   </Screen>;
 }
 
+const corSituacao = { success: "#0B6B43", warning: "#8A5200", info: Colors.subtitle } as const;
+
 function Tool({ icon, title, detail, situacao, onPress }: { icon: keyof typeof Ionicons.glyphMap; title: string; detail: string; situacao?: SituacaoTarefa; onPress?: () => void }) {
-  return <Pressable disabled={!onPress} accessibilityRole={onPress ? "button" : undefined} accessibilityLabel={situacao ? `${title}, ${situacao.texto}` : title} onPress={onPress} style={styles.tool}><Ionicons name={icon} size={22} color={Colors.primary} /><View style={styles.toolCopy}><Text style={styles.toolTitle}>{title}</Text><Text style={styles.toolDetail}>{detail}</Text></View>{situacao ? <Badge label={situacao.texto} variant={situacao.tom} /> : null}{onPress ? <Ionicons name="chevron-forward" size={18} color={Colors.subtitle} /> : null}</Pressable>;
+  return <Pressable disabled={!onPress} accessibilityRole={onPress ? "button" : undefined} accessibilityLabel={situacao ? `${title}, ${situacao.texto}` : title} onPress={onPress} style={styles.tool}><Ionicons name={icon} size={22} color={Colors.primary} /><View style={styles.toolCopy}><Text style={styles.toolTitle}>{title}</Text><Text style={styles.toolDetail}>{detail}</Text>{situacao ? <Text style={[styles.situacao, { color: corSituacao[situacao.tom] }]}>{situacao.texto}</Text> : null}</View>{onPress ? <Ionicons name="chevron-forward" size={18} color={Colors.subtitle} /> : null}</Pressable>;
 }
 
 function Valor({ label, value }: { label: string; value: string }) { return <View style={styles.valor}><Text style={styles.toolDetail}>{label}</Text><Text numberOfLines={1} adjustsFontSizeToFit style={styles.valorTexto}>{value}</Text></View>; }
@@ -145,7 +147,7 @@ const styles = StyleSheet.create({
   pendencia: { minHeight: 52, flexDirection: "row", alignItems: "center", gap: Spacing.sm, marginTop: Spacing.xs },
   pendenciaTexto: { color: "#5F3D05", fontSize: Typography.body, fontWeight: "700" },
   pendenciaAcao: { marginTop: 2, color: "#7A5A24", fontSize: Typography.small },
-  toolsCard: { paddingVertical: Spacing.xs },
+  situacao: { marginTop: 3, fontSize: Typography.small, fontWeight: "800" },
   tool: { minHeight: 60, flexDirection: "row", alignItems: "center", gap: Spacing.sm, paddingVertical: Spacing.xs },
   toolCopy: { flex: 1 },
   toolTitle: { color: Colors.text, fontSize: Typography.body, fontWeight: "700" },
