@@ -224,7 +224,7 @@ export default function Faturas() {
                   <Text style={styles.compactDetail}>{formatarCompetenciaBrasileira(item.referencia)} · UC {item.numero_instalacao || "não informada"}</Text>
                   <Text style={styles.compactDetail}>{paga ? `Pagamento ${formatarDataBrasileira(item.cobrancas?.[0]?.pago_em || item.data_pagamento, "confirmado")}` : `Vencimento ${formatarDataBrasileira(item.vencimento)}`}</Text>
                 </View>
-                <View style={[styles.status, styles.compactStatus, paga ? styles.statusPaid : vencida ? styles.statusOverdue : styles.statusOpen]}><Text style={styles.statusText}>{exibicao.label}</Text></View>
+                <View style={[styles.status, styles.compactStatus, exibicao.variant === "success" ? styles.statusPaid : vencida ? styles.statusOverdue : styles.statusOpen]}><Text style={styles.statusText}>{exibicao.label}</Text></View>
                 <Ionicons name="chevron-forward" size={17} color={Colors.subtitle} />
               </View>
             </TouchableOpacity>
@@ -238,7 +238,7 @@ export default function Faturas() {
             >
               <View style={styles.invoiceTop}>
                 <View style={styles.invoiceHeading}><Text style={styles.value}>{moeda(valor)}</Text><Text style={styles.reference}>{formatarCompetenciaBrasileira(item.referencia)}</Text></View>
-                <View style={[styles.status, paga ? styles.statusPaid : vencida ? styles.statusOverdue : styles.statusOpen]}><Text style={styles.statusText}>{exibicao.label}</Text></View>
+                <View style={[styles.status, exibicao.variant === "success" ? styles.statusPaid : vencida ? styles.statusOverdue : styles.statusOpen]}><Text style={styles.statusText}>{exibicao.label}</Text></View>
               </View>
               <View style={styles.invoiceDivider} />
               <View style={styles.invoiceBottom}>
