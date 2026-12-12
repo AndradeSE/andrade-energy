@@ -37,6 +37,11 @@ export function redactConversationText(text: string): string {
     .replace(/\d[\d .()/+-]{6,}\d/g, "[identificador privado]").slice(0, 4000);
 }
 
+/** O chat mostra texto simples; sem isto, as marcas de formatação aparecem como asteriscos. */
+export function plainConversationText(text: string) {
+  return text.replace(/\*\*(.+?)\*\*/g, "$1").replace(/^(\s*)[*-]\s+/gm, "$1• ").replace(/^#{1,6}\s+/gm, "").replace(/(^|[\s•])\*([^*\n]+)\*/g, "$1$2");
+}
+
 export async function answerConversationOnline(question: string, history: Array<{ from: "user" | "assistant"; text: string; private?: boolean }>): Promise<{ text: string; voiceAnswerId?: string }> {
   if (!isPreviewEnvironment) throw new Error("Conversa online disponível apenas no Preview.");
   const response = await api.post<{ answer?: string; voiceAnswerId?: string }>("/assistente/responder", {
@@ -45,5 +50,5 @@ export async function answerConversationOnline(question: string, history: Array<
     variant: IS_GERADOR_APP ? "gerador" : "consumidor",
   }, { timeout: 40000 });
   if (!response.data.answer) throw new Error("Gemini sem resposta.");
-  return { text: response.data.answer, voiceAnswerId: response.data.voiceAnswerId };
+  return { text: plainConversationText(response.data.answer), voiceAnswerId: response.data.voiceAnswerId };
 }

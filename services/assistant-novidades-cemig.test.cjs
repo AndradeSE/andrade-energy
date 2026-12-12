@@ -133,3 +133,24 @@ test('a Solar fica ligada no runtime publicado dos dois aplicativos', () => {
     assert.ok(ligada.includes(runtime), runtime); assert.ok(voz.includes(runtime), runtime);
   }
 });
+
+test('funções novas respondem pelo guia conferido, sem passar pela IA online', async () => {
+  const { verifiedGuideAnswer, guideAppAnswer } = solar();
+  const { answerAssistantConversation } = await import('./assistant-conversation-policy.ts');
+  const verified = verifiedGuideAnswer('como funciona a conferencia das contas da cemig', 'gerador');
+  const io = { online: async () => ({ text: 'online' }), local: async () => 'local' };
+  const base = { mode: 'online', modelReady: false, question: 'x', history: [], context: '' };
+  assert.equal((await answerAssistantConversation({ ...base, verified }, io)).text, verified);
+  assert.equal((await answerAssistantConversation(base, io)).text, 'online');
+  assert.ok(guideAppAnswer('como funciona o rateio', 'gerador'));
+  assert.equal(verifiedGuideAnswer('como funciona o rateio', 'gerador'), undefined);
+});
+
+test('resposta online aparece sem asteriscos de formatação', () => {
+  const fonte = fs.readFileSync(path.join(__dirname, 'assistant-online.ts'), 'utf8');
+  const inicio = fonte.indexOf('export function plainConversationText');
+  const codigo = ts.transpile(fonte.slice(inicio, fonte.indexOf('export async function answerConversationOnline')).replace('export ', ''));
+  const limpar = vm.runInThisContext('(() => {' + codigo + '; return plainConversationText; })()');
+  assert.equal(limpar('2. **Automação:**\n   * Na aba **Faturamento**\n   * *Atenção:* revise'), '2. Automação:\n   • Na aba Faturamento\n   • Atenção: revise');
+  assert.equal(limpar('2 * 3 = 6'), '2 * 3 = 6');
+});

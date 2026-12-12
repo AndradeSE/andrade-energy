@@ -34,7 +34,7 @@ import { speakConversationOnline, speakSafeOnlineOrLocal, speakAuthorizedAccount
 import { accountVoiceConsent, onlineAudioConsent, setOnlineAudioConsent, geminiLiveAudioConsent, setGeminiLiveAudioConsent } from "../services/assistant-voice-consent";
 import { loadAssistantResponseMode, type AssistantResponseMode } from "../services/assistant-response-mode";
 import { answerAssistantConversation } from "../services/assistant-conversation-policy";
-import { localAssistantContext } from "../services/assistant-app-guide";
+import { localAssistantContext, verifiedGuideAnswer } from "../services/assistant-app-guide";
 import { answerConversationOnline } from "../services/assistant-online";
 import { assistantConnectionError, speechStatusReply } from "../services/assistant-diagnostics";
 import { nativePortugueseSpeechAvailable, nativeSpeechAvailabilityError } from "../services/native-speech";
@@ -585,7 +585,7 @@ export default function Assistente({ embeddedVoiceWake, onClose, voiceOnly = fal
           response = { from: "assistant", text: "Não consegui consultar esses registros agora com seu acesso. Tente novamente; não vou inventar dados nem contornar suas permissões." };
         }
       } else if (reply.kind === "help" || reply.kind === "unknown") {
-        response = { from: "assistant", ...await answerAssistantConversation({ mode: responseMode, modelReady, question, history: nextMessages.slice(0, -1), help: reply.kind === "help" ? reply.text : undefined, context: localAssistantContext(IS_GERADOR_APP ? "gerador" : "consumidor") }, { online: answerConversationOnline, local: answerWithLocalModel }) };
+        response = { from: "assistant", ...await answerAssistantConversation({ mode: responseMode, modelReady, question, history: nextMessages.slice(0, -1), help: reply.kind === "help" ? reply.text : undefined, verified: verifiedGuideAnswer(normalizeSolarRequest(question), IS_GERADOR_APP ? "gerador" : "consumidor"), context: localAssistantContext(IS_GERADOR_APP ? "gerador" : "consumidor") }, { online: answerConversationOnline, local: answerWithLocalModel }) };
       }
       if (generation !== contextGeneration.current) return;
       if(/\b(abrir|abra|visualizar|visualize|mostrar|mostre)\b/i.test(question)){
