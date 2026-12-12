@@ -686,7 +686,7 @@ export default function SelecionarUnidade() {
                       <Text numberOfLines={1} style={styles.unitCoverTitle}>{unidade!.apelido || `UC ${unidade!.numero}`}</Text>
                     </View>
                     <View style={styles.unitCoverMetrics}>
-                      <View style={styles.unitCoverMetric}><Text style={styles.unitCoverMetricLabel}>MODALIDADE</Text><Text style={styles.unitCoverMetricValue}>{String(unidade!.modalidade_faturamento ?? "COMPENSAÇÃO").replace("_", " ")}</Text></View>
+                      <View style={styles.unitCoverMetric}><Text style={styles.unitCoverMetricLabel}>MODALIDADE</Text><Text style={styles.unitCoverMetricValue}>{unidade!.modalidade_faturamento === "INJECAO" ? "INJEÇÃO" : "COMPENSAÇÃO"}</Text></View>
                       <View style={styles.unitCoverDivider} />
                       <View style={styles.unitCoverMetric}><Text style={styles.unitCoverMetricLabel}>DESCONTO</Text><Text style={styles.unitCoverMetricValue}>{Number(unidade!.desconto_percentual ?? 0).toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%</Text></View>
                     </View>
