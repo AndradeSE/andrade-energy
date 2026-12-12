@@ -1,6 +1,7 @@
 import { IndicatorGradient } from "../ui/IndicatorGradient";
-import { RefreshControl, StatusBar, StyleSheet, Text, View } from "react-native";
+import { Alert, RefreshControl, StatusBar, StyleSheet, Text, View } from "react-native";
 import { TouchableOpacity } from "../assistant/AssistantNativeControls";
+import * as Clipboard from "expo-clipboard";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
@@ -32,6 +33,7 @@ import { buscarCliente, listarMinhasUnidades } from "../../services/clientes.ser
 import { pendingInvoiceRoute } from "../../services/pending-invoice-route";
 import { obterRecebimentoFaturas } from "../../services/recebimento-faturas.service";
 import { invoiceDisplayStatus } from "../../services/invoice-display-status";
+import { pagamentoNaHome } from "../../services/pagamento-home";
 import { invoiceReferencePeriod } from "../../utils/uc-energy-balance";
 import { listarChamadosDaUnidade } from "../../services/falta-energia.service";
 
@@ -118,6 +120,15 @@ export default function ClienteHome() {
     }
   }
 
+  async function copiarPix(codigo: string) {
+    try {
+      await Clipboard.setStringAsync(codigo);
+      Alert.alert("Código Pix copiado", "Cole o código no aplicativo do seu banco para pagar.");
+    } catch {
+      Alert.alert("Não foi possível copiar", "Abra a fatura e tente novamente.");
+    }
+  }
+
   if (isLoading) return <Loading />;
 
   if (error || !data) {
@@ -169,7 +180,9 @@ export default function ClienteHome() {
   const faturasDoMes = unidadeSelecionada?.numero ? (faturas.data ?? [])
     .filter(fatura => invoiceReferencePeriod(fatura.referencia) === periodoAtual)
     .map(fatura => ({ fatura, status: invoiceDisplayStatus(fatura) })) : [];
-  const faturaDoMes = faturasDoMes.find(({ status }) => status.label === "Em aberto" || status.label === "Vencida");
+  const faturaDoMes = faturasDoMes.find(({ status }) => status.label === "Em aberto" || status.label === "Vencida")
+    ?? faturasDoMes.find(({ status }) => status.label === "Nada a pagar");
+  const pagamento = faturaDoMes ? pagamentoNaHome(faturaDoMes.fatura) : undefined;
   const valorFatura = faturaDoMes?.fatura.valor_total_unificado ?? faturaDoMes?.fatura.valor_total;
   const valorFaturaDisponivel = valorFatura != null && valorFatura !== "" && Number.isFinite(Number(valorFatura));
   const energia = (valor: number) =>
@@ -244,11 +257,32 @@ export default function ClienteHome() {
                 <Text style={[styles.overviewValue, styles.invoiceSummaryValue]} numberOfLines={1} adjustsFontSizeToFit>
                   {valorFaturaDisponivel ? moeda(Number(valorFatura)) : "Valor indisponível"}
                 </Text>
-                <Text style={[styles.invoiceSummaryStatus, faturaDoMes.status.vencida ? styles.invoiceSummaryOverdue : styles.invoiceSummaryOpen]}>
+                <Text style={[styles.invoiceSummaryStatus, faturaDoMes.status.vencida ? styles.invoiceSummaryOverdue : faturaDoMes.status.label === "Nada a pagar" ? styles.invoiceSummaryPaid : styles.invoiceSummaryOpen]}>
                   {faturaDoMes.status.label}
                 </Text>
                 <Ionicons name="chevron-forward" size={17} color="#CDEBDE" />
               </TouchableOpacity>
+              {pagamento ? <View style={styles.payActions}>
+                {pagamento.pix ? <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel="Copiar código Pix da fatura do mês"
+                  activeOpacity={0.84}
+                  onPress={() => void copiarPix(pagamento.pix!)}
+                  style={styles.payPrimary}
+                >
+                  <Ionicons name="copy-outline" size={18} color="#063E31" />
+                  <Text style={styles.payPrimaryText}>Copiar Pix</Text>
+                </TouchableOpacity> : null}
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={pagamento.cemig ? "Ver como pagar a conta da Cemig" : "Pagar a fatura do mês"}
+                  activeOpacity={0.84}
+                  onPress={() => router.push(`/faturas/${faturaDoMes.fatura.id}`)}
+                  style={pagamento.pix ? styles.paySecondary : styles.payPrimary}
+                >
+                  <Text style={pagamento.pix ? styles.paySecondaryText : styles.payPrimaryText}>{pagamento.cemig ? "Ver como pagar" : "Pagar fatura"}</Text>
+                </TouchableOpacity>
+              </View> : null}
             </>
           ) : faturas.isError ? <Text style={styles.overviewCaption}>Não foi possível consultar a fatura.</Text> : null}
           <View style={faturaDoMes ? styles.monthSummary : styles.monthSummaryWithoutInvoice}>
@@ -427,6 +461,12 @@ const styles = StyleSheet.create({
   invoiceSummaryValue: { flex: 1, minWidth: 0 },
   invoiceSummaryStatus: { borderRadius: Radius.round, paddingHorizontal: Spacing.sm, paddingVertical: 4, fontWeight: "800" },
   invoiceSummaryOverdue: { color: "#7F1D1D", backgroundColor: "#FECACA" },
+  invoiceSummaryPaid: { color: "#14532D", backgroundColor: "#BBF7D0" },
+  payActions: { flexDirection: "row", gap: Spacing.sm, marginTop: Spacing.md },
+  payPrimary: { flex: 1, minHeight: 46, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, borderRadius: Radius.md, backgroundColor: "#F6CC32" },
+  payPrimaryText: { color: "#063E31", fontSize: Typography.small, fontWeight: "900" },
+  paySecondary: { flex: 1, minHeight: 46, alignItems: "center", justifyContent: "center", borderRadius: Radius.md, borderWidth: 1, borderColor: "#FFFFFF80" },
+  paySecondaryText: { color: "#FFFFFF", fontSize: Typography.small, fontWeight: "900" },
   invoiceSummaryOpen: { color: "#78350F", backgroundColor: "#FDE68A" },
   monthSummary: { marginTop: Spacing.md, paddingTop: Spacing.sm, borderTopWidth: 1, borderTopColor: "#FFFFFF40", gap: 6 },
   monthSummaryWithoutInvoice: { gap: 6 },

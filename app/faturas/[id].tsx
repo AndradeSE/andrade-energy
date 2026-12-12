@@ -149,9 +149,6 @@ export default function DetalheFatura() {
   const tituloCobranca = faturaSomenteAndrade ? "Cobrança Andrade Energy" : "Total unificado";
   const descricaoCobranca = pagaNaCemig ? "Somente conta da CEMIG" : faturaSomenteAndrade ? "Energia solar Andrade Energy" : "CEMIG + energia solar Andrade Energy";
   const economiaReal = Number(fatura.economia_real ?? fatura.economia ?? 0);
-  const descontoContratado = Number(
-    fatura.desconto_contratado_percentual ?? fatura.desconto_percentual ?? 0
-  );
   const descontoReal = Number(fatura.desconto_real_percentual ?? 0);
   const consumoKwh = Number(fatura.consumo_kwh ?? fatura.consumo ?? 0);
   const energiaInjetada = Number(fatura.energia_injetada ?? 0);
@@ -368,7 +365,7 @@ export default function DetalheFatura() {
               <Text style={styles.regenerateButtonText}>{regenerandoPdf ? "Atualizando PDF..." : "Atualizar somente o PDF"}</Text>
             </TouchableOpacity>
           ) : null}
-          {IS_GERADOR_APP && !paga && String(fatura.status ?? "").toUpperCase() !== "RASCUNHO" && !(fatura.pdf_boleto_url || fatura.codigo_pix || fatura.linha_digitavel) ? (
+          {IS_GERADOR_APP && !paga && !pagaNaCemig && String(fatura.status ?? "").toUpperCase() !== "RASCUNHO" && !(fatura.pdf_boleto_url || fatura.codigo_pix || fatura.linha_digitavel) ? (
             <TouchableOpacity
               accessibilityRole="button"
               activeOpacity={0.84}
@@ -386,7 +383,7 @@ export default function DetalheFatura() {
               </Text>
             </TouchableOpacity>
           ) : null}
-          {IS_GERADOR_APP && !paga && String(fatura.status ?? "").toUpperCase() !== "RASCUNHO" && (fatura.pdf_boleto_url || fatura.codigo_pix || fatura.linha_digitavel) ? (
+          {IS_GERADOR_APP && !paga && !pagaNaCemig && String(fatura.status ?? "").toUpperCase() !== "RASCUNHO" && (fatura.pdf_boleto_url || fatura.codigo_pix || fatura.linha_digitavel) ? (
             <TouchableOpacity
               accessibilityRole="button"
               activeOpacity={0.82}
@@ -398,7 +395,7 @@ export default function DetalheFatura() {
               <Text style={styles.regenerateButtonText}>Consultar boleto e Pix</Text>
             </TouchableOpacity>
           ) : null}
-          {IS_GERADOR_APP && fatura.cobranca_mensagem && !fatura.codigo_pix && !fatura.linha_digitavel ? (
+          {IS_GERADOR_APP && !pagaNaCemig && fatura.cobranca_mensagem && !fatura.codigo_pix && !fatura.linha_digitavel ? (
             <View style={styles.chargeWarning}>
               <Ionicons name="alert-circle-outline" size={20} color="#9A5B00" />
               <View style={styles.chargeWarningCopy}>
@@ -423,13 +420,13 @@ export default function DetalheFatura() {
             loading={documentoBaixando === `${faturaSomenteAndrade ? "fatura-andrade" : "fatura-unificada"}-${referenciaArquivo}.pdf`}
             onPress={() => baixarDocumento(fatura.pdf_unificada_url, `${faturaSomenteAndrade ? "fatura-andrade" : "fatura-unificada"}-${referenciaArquivo}.pdf`)}
           />
-          <DownloadButton
+          {!pagaNaCemig ? <DownloadButton
             available
             label="Memória de cálculo"
             loading={documentoBaixando === `relatorio-calculo-${referenciaArquivo}.pdf`}
             onPress={() => void baixarRelatorioCalculo()}
-          />
-          {IS_GERADOR_APP && !paga ? <>
+          /> : null}
+          {IS_GERADOR_APP && !paga && !pagaNaCemig ? <>
           <DownloadButton
             available={Boolean(fatura.pdf_boleto_url)}
             label="Boleto da fatura"
@@ -460,7 +457,11 @@ export default function DetalheFatura() {
           )}
         </View>
 
-        <Card style={styles.summaryCard}>
+        {pagaNaCemig ? (IS_GERADOR_APP ? <Card style={styles.summaryCard}>
+          <Text style={styles.summaryCaption}>{descricaoCobranca}</Text>
+          <ComparisonRow label="Conta da concessionária" value={formatarMoeda(valorUnificado)} emphasis />
+          <Text style={styles.payNote}>Não há cobrança da Andrade nesta conta. O cliente paga direto à concessionária, pelo Pix ou código de barras da conta original.</Text>
+        </Card> : null) : <Card style={styles.summaryCard}>
           {IS_GERADOR_APP ? <>
           <Text style={styles.summaryCaption}>{descricaoCobranca}</Text>
           {cobrancaVencida ? <Text style={styles.summaryCaption}>Use o mesmo boleto enquanto estiver disponível para pagamento. Os juros e a multa registrados no Asaas serão apresentados pelo banco antes da confirmação. O valor desta fatura não inclui esses acréscimos.</Text> : null}
@@ -477,10 +478,9 @@ export default function DetalheFatura() {
           <ComparisonRow label={IS_GERADOR_APP ? faturaSomenteAndrade ? "Total do cliente nas duas faturas" : "Total cobrado do cliente neste mês" : faturaSomenteAndrade ? "Total do mês nas duas faturas" : "Você paga neste mês"} value={formatarMoeda(valorTotalDoMes)} emphasis />
           <ComparisonRow label={IS_GERADOR_APP ? "Economia real do cliente" : "Sua economia real"} value={formatarMoeda(economiaReal)} success />
           <View style={styles.discountPills}>
-            <View style={styles.discountPill}><Text style={styles.discountPillLabel}>Desconto contratado</Text><Text style={styles.discountPillValue}>{descontoContratado.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%</Text></View>
-            <View style={styles.discountPill}><Text style={styles.discountPillLabel}>Desconto final real</Text><Text style={styles.discountPillValue}>{descontoReal.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%</Text></View>
+            <View style={styles.discountPill}><Text style={styles.discountPillLabel}>Desconto</Text><Text style={styles.discountPillValue}>{descontoReal.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%</Text></View>
           </View>
-        </Card>
+        </Card>}
 
         {faturaSomenteAndrade ? <View style={styles.gd2Notice}><Ionicons name="warning-outline" size={22} color="#8A5A00" /><View style={styles.gd2Copy}><Text style={styles.gd2Title}>Atenção: pagamento separado</Text><Text style={styles.gd2Text}>Esta cobrança inclui somente a energia Andrade Energy. A fatura da CEMIG ou da concessionária vigente também precisa ser paga separadamente.</Text></View></View> : null}
 
@@ -498,22 +498,22 @@ export default function DetalheFatura() {
 
         <Text style={styles.sectionTitle}>COMPOSIÇÃO DO VALOR</Text>
         <Card>
-          <ValueRow label={`Energia considerada (${formatarEnergia(energiaCobrada)})`} value="" />
+          {!pagaNaCemig ? <><ValueRow label={`Energia considerada (${formatarEnergia(energiaCobrada)})`} value="" />
           <Divider />
           <ValueRow label="Tarifa CEMIG por kWh" value={formatarMoeda(tarifaCemig)} />
           <Divider />
           <ValueRow label="Tarifa Andrade Energy por kWh" value={formatarMoeda(tarifaAndrade)} />
-          <Divider />
+          <Divider /></> : null}
           {!faturaSomenteAndrade ? <><ValueRow label="Conta original da CEMIG" value={formatarMoeda(valorCemigOriginal)} /><Divider />{valorTotalAbsorvido > 0 ? <><ValueRow label="Custos assumidos pela usina" value={`− ${formatarMoeda(valorTotalAbsorvido)}`} /><Divider /><ValueRow label="Parcela CEMIG do cliente" value={formatarMoeda(valorCemigRepassado)} /><Divider /></> : null}</> : null}
-          <ValueRow label="Energia solar Andrade Energy" value={formatarMoeda(Number(fatura.valor_usina ?? fatura.valor_andrade ?? 0))} />
-          <Divider />
+          {!pagaNaCemig ? <><ValueRow label="Energia solar Andrade Energy" value={formatarMoeda(Number(fatura.valor_usina ?? fatura.valor_andrade ?? 0))} />
+          <Divider /></> : null}
           <ValueRow label={tituloCobranca} value={formatarMoeda(valorUnificado)} emphasis />
         </Card>
-        <Text style={styles.calculationHint}>{faturaSomenteAndrade ? "Cálculo: energia solar Andrade Energy. A conta da CEMIG é paga diretamente à concessionária." : valorTotalAbsorvido > 0 ? "Cálculo: conta CEMIG − custos assumidos pela usina + energia solar = total unificado." : "Cálculo: conta CEMIG + energia solar Andrade Energy = total unificado."} As tarifas por kWh mostram os valores usados nesta competência.</Text>
+        {!pagaNaCemig ? <Text style={styles.calculationHint}>{faturaSomenteAndrade ? "Cálculo: energia solar Andrade Energy. A conta da CEMIG é paga diretamente à concessionária." : valorTotalAbsorvido > 0 ? "Cálculo: conta CEMIG − custos assumidos pela usina + energia solar = total unificado." : "Cálculo: conta CEMIG + energia solar Andrade Energy = total unificado."} As tarifas por kWh mostram os valores usados nesta competência.</Text> : null}
 
         {valorTotalAbsorvido > 0 ? <Card><ValueRow label="Disponibilidade absorvida" value={formatarMoeda(valorAbsorvidoDisponibilidade)} /><Divider /><ValueRow label="Fio B absorvido" value={formatarMoeda(valorAbsorvidoFioB)} /></Card> : null}
 
-        {possuiCustosGD2 ? <View style={styles.gd2Notice}><Ionicons name="information-circle-outline" size={21} color="#8A5A00" /><View style={styles.gd2Copy}><Text style={styles.gd2Title}>Entenda o desconto real na GD II</Text><Text style={styles.gd2Text}>Custos obrigatórios da rede e de disponibilidade continuam na conta da CEMIG. Por isso, o desconto final pode ser menor que o desconto contratado.</Text></View></View> : null}
+        {possuiCustosGD2 && !pagaNaCemig ? <View style={styles.gd2Notice}><Ionicons name="information-circle-outline" size={21} color="#8A5A00" /><View style={styles.gd2Copy}><Text style={styles.gd2Title}>Entenda o desconto na GD II</Text><Text style={styles.gd2Text}>Custos obrigatórios da rede e de disponibilidade continuam na conta da CEMIG. O desconto mostrado já considera esses custos.</Text></View></View> : null}
 
         {IS_GERADOR_APP ? <>
         <Text style={styles.sectionTitle}>DADOS DA FATURA</Text>

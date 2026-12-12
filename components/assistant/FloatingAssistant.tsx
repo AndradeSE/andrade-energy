@@ -13,7 +13,8 @@ import { useAuth } from "../../contexts/AuthContext";
 import { IS_GERADOR_APP } from "../../config/appVariant";
 import { assistantLauncherAvailable } from "../../services/assistant-launcher-visibility";
 
-const SIZE = 54;
+const SIZE = 44;
+const EDGE = 4;
 let savedPosition: { x: number; y: number } | undefined;
 
 export default function FloatingAssistant() {
@@ -68,7 +69,7 @@ export default function FloatingAssistant() {
     animation.start();
     return () => animation.stop();
   }, [audioActive, loading, wave]);
-  const position = useRef(savedPosition ?? { x: Math.max(0, width - SIZE - 12), y: Math.max(0, height - insets.bottom - APP_TAB_BAR_METRICS.height - SIZE - 12) });
+  const position = useRef(savedPosition ?? { x: Math.max(0, width - SIZE - EDGE), y: Math.max(0, height - insets.bottom - APP_TAB_BAR_METRICS.height - SIZE - 12) });
   const origin = useRef({ ...position.current });
   const animated = useRef(new Animated.ValueXY(position.current)).current;
   const breathe = useRef(new Animated.Value(0)).current;
@@ -124,6 +125,13 @@ export default function FloatingAssistant() {
       if (longPressTimer.current) clearTimeout(longPressTimer.current);
       longPressTimer.current = undefined;
       if (longPressed.current) return;
+      if (Math.abs(gesture.dx) >= 8 || Math.abs(gesture.dy) >= 8) {
+        // Encosta na lateral mais próxima para não ficar sobre valores e botões.
+        const x = position.current.x + SIZE / 2 < width / 2 ? EDGE : Math.max(0, width - SIZE - EDGE);
+        position.current = { x, y: position.current.y };
+        savedPosition = position.current;
+        animated.setValue(position.current);
+      }
       if (Math.abs(gesture.dx) < 8 && Math.abs(gesture.dy) < 8) {
         acionar();
       }
@@ -150,8 +158,8 @@ export default function FloatingAssistant() {
 const styles = StyleSheet.create({
   conversationPanel: { position: "absolute", left: 12, right: 12, zIndex: 80, elevation: 12, borderRadius: 22, backgroundColor: "transparent", shadowColor: "#102D21", shadowOpacity: 0.25, shadowRadius: 14 },
   button: { position: "absolute", left: 0, top: 0, zIndex: 90, width: SIZE, height: SIZE, alignItems: "center", justifyContent: "center", elevation: 15 },
-  chat: { width: 64, height: 64 },
-  dotWave: { position: "absolute", left: 18, top: 26, flexDirection: "row", alignItems: "center", gap: 1 },
-  dotBar: { width: 7, height: 7, borderRadius: 4, backgroundColor: "#FFF9E9" },
-  halo: { position: "absolute", width: 48, height: 48, borderRadius: 24, backgroundColor: "#16B778", shadowColor: "#B6DB5C", shadowOpacity: 0.35, shadowRadius: 8, elevation: 3 },
+  chat: { width: 48, height: 48 },
+  dotWave: { position: "absolute", left: 13, top: 19, flexDirection: "row", alignItems: "center", gap: 1 },
+  dotBar: { width: 5, height: 5, borderRadius: 4, backgroundColor: "#FFF9E9" },
+  halo: { position: "absolute", width: 38, height: 38, borderRadius: 19, backgroundColor: "#16B778", shadowColor: "#B6DB5C", shadowOpacity: 0.35, shadowRadius: 8, elevation: 3 },
 });
