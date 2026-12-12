@@ -7,6 +7,8 @@ export default function EnderecoFields({ value, onChange }: { value: EnderecoCli
   const atual = useRef(value);
   const alterar = useRef(onChange);
   atual.current = value; alterar.current = onChange;
+  // Endereço já cadastrado não é trocado pelo do CEP: só um CEP digitado sobrescreve.
+  const cepDigitado = useRef(false);
   const [mensagem, setMensagem] = useState("");
   const cep = value.cep.replace(/\D/g, "");
   useEffect(() => {
@@ -24,7 +26,8 @@ export default function EnderecoFields({ value, onChange }: { value: EnderecoCli
         const dados = await response.json();
         if (!ativo) return;
         if (dados.erro) { setMensagem("CEP não encontrado. Confira o CEP e preencha o endereço."); return; }
-        alterar.current({ ...atual.current, logradouro: dados.logradouro || atual.current.logradouro, bairro: dados.bairro || atual.current.bairro, cidade: dados.localidade || atual.current.cidade, uf: dados.uf || atual.current.uf });
+        const escolher = (doCep: string, salvo: string) => (cepDigitado.current ? doCep || salvo : salvo || doCep);
+        alterar.current({ ...atual.current, logradouro: escolher(dados.logradouro, atual.current.logradouro), bairro: escolher(dados.bairro, atual.current.bairro), cidade: escolher(dados.localidade, atual.current.cidade), uf: escolher(dados.uf, atual.current.uf) });
         setMensagem("Confira o endereço e informe o número e o complemento, se houver.");
       } catch { if (ativo) setMensagem("Não foi possível consultar o CEP. Você pode preencher manualmente."); }
       finally { clearTimeout(limite); }
@@ -33,7 +36,7 @@ export default function EnderecoFields({ value, onChange }: { value: EnderecoCli
   }, [cep]);
   const campo = (chave: keyof EnderecoCliente, texto: string) => onChange({ ...value, [chave]: texto });
   return <>
-    <FormField label="CEP" required value={value.cep} keyboardType="number-pad" maxLength={9} onChangeText={v => campo("cep", v.replace(/\D/g, "").slice(0, 8).replace(/(\d{5})(\d)/, "$1-$2"))} />
+    <FormField label="CEP" required value={value.cep} keyboardType="number-pad" maxLength={9} onChangeText={v => { cepDigitado.current = true; campo("cep", v.replace(/\D/g, "").slice(0, 8).replace(/(\d{5})(\d)/, "$1-$2")); }} />
     {mensagem ? <Text accessibilityLiveRegion="polite" style={{ marginBottom: 12 }}>{mensagem}</Text> : null}
     <FormField label="Rua / avenida" required value={value.logradouro} onChangeText={v => campo("logradouro", v)} />
     <FormField label="Número (ou S/N)" required value={value.numero} onChangeText={v => campo("numero", v)} />
