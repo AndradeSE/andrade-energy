@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Alert, Animated, Image, Modal, PanResponder, StyleSheet, View, useWindowDimensions } from "react-native";
 import { usePathname } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -87,6 +87,10 @@ export default function FloatingAssistant() {
     float.start();
     return () => float.stop();
   }, [breathe]);
+  const acionar = useCallback(() => {
+    if (conversationOpen) { setWakeWordPaused(true); closeFloatingConversation(); }
+    else { setChatMounted(true); setTextChatOpen(true); }
+  }, [conversationOpen]);
   const pan = useMemo(() => PanResponder.create({
     onStartShouldSetPanResponder: () => true,
     onMoveShouldSetPanResponder: () => true,
@@ -95,7 +99,7 @@ export default function FloatingAssistant() {
       longPressed.current = false;
       longPressTimer.current = setTimeout(() => {
         longPressed.current = true;
-        Alert.alert("Ícone da Ajuda", "Ocultar o ícone flutuante? Ele ficará disponível em Acesso rápido na Home.", [
+        Alert.alert("Ícone da Solar", "Ocultar o ícone flutuante? Ele ficará disponível em Acesso rápido, na tela inicial.", [
           { text: "Cancelar", style: "cancel" },
           { text: "Ocultar", onPress: () => {
             Animated.timing(hideProgress, { toValue: 1, duration: 360, useNativeDriver: true }).start(({ finished }) => {
@@ -121,12 +125,11 @@ export default function FloatingAssistant() {
       longPressTimer.current = undefined;
       if (longPressed.current) return;
       if (Math.abs(gesture.dx) < 8 && Math.abs(gesture.dy) < 8) {
-        if (conversationOpen) { setWakeWordPaused(true); closeFloatingConversation(); }
-        else { setChatMounted(true); setTextChatOpen(true); }
+        acionar();
       }
     },
     onPanResponderTerminate: () => { if (longPressTimer.current) clearTimeout(longPressTimer.current); longPressTimer.current = undefined; },
-  }), [animated, conversationOpen, height, hideProgress, userId, width]);
+  }), [acionar, animated, height, hideProgress, userId, width]);
 
   // Carregamentos de abas preservadas não devem remover o atalho global.
   // A inicialização e os modais de operação já cobrem a interface quando preciso.
@@ -134,7 +137,7 @@ export default function FloatingAssistant() {
   return <>
   {chatMounted ? <Assistente floatingModal minimized={!textChatOpen} onMinimize={()=>setTextChatOpen(false)} onVoiceState={setChatVoiceActive} onClose={closeTextChat} /> : null}
   {!chatMounted && conversationRequest ? <Assistente voiceOnly embeddedVoiceWake={conversationRequest} onClose={() => { setWakeWordPaused(true); closeFloatingConversation(); }} /> : null}
-  {!hidden && launcherAvailable ? <Animated.View {...pan.panHandlers} accessibilityRole="button" accessibilityLabel={conversationOpen ? "Conversa por voz aberta; toque para encerrar" : "Abrir Ajuda Andrade Energy; arraste ou segure para ocultar"} style={[styles.button, { opacity: hideProgress.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [...animated.getTranslateTransform(), { translateX: hideProgress.interpolate({ inputRange: [0, 1], outputRange: [0, -120] }) }, { translateY: hideProgress.interpolate({ inputRange: [0, 1], outputRange: [0, -170] }) }, { scale: hideProgress.interpolate({ inputRange: [0, 1], outputRange: [1, 0.2] }) }] }]}>
+  {!hidden && launcherAvailable ? <Animated.View {...pan.panHandlers} accessible accessibilityRole="button" accessibilityActions={[{ name: "activate" }]} onAccessibilityAction={() => acionar()} accessibilityLabel={conversationOpen ? "Conversa por voz aberta; toque para encerrar" : "Abrir a Solar"} style={[styles.button, { opacity: hideProgress.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [...animated.getTranslateTransform(), { translateX: hideProgress.interpolate({ inputRange: [0, 1], outputRange: [0, -120] }) }, { translateY: hideProgress.interpolate({ inputRange: [0, 1], outputRange: [0, -170] }) }, { scale: hideProgress.interpolate({ inputRange: [0, 1], outputRange: [1, 0.2] }) }] }]}>
     <Animated.View pointerEvents="none" style={[styles.halo, { opacity: breathe.interpolate({ inputRange: [0, 1], outputRange: [0.18, 0.4] }), transform: [{ scale: breathe.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1.08] }) }] }]} />
     <Animated.View pointerEvents="none" style={{ transform: [{ translateY: breathe.interpolate({ inputRange: [0, 1], outputRange: [1, -2] }) }, { scale: breathe.interpolate({ inputRange: [0, 1], outputRange: [1, 1.045] }) }] }}>
       <Image source={require("../../assets/images/assistant-chat-3d-v2.png")} style={styles.chat} resizeMode="contain" />

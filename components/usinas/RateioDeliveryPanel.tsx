@@ -21,8 +21,8 @@ export default function RateioDeliveryPanel({ manualDisabled, disabled, authoriz
     {(['MANUAL','AUTORIZADO','AUTOMATICO'] as Mode[]).map(mode => {
       const blocked=mode==='MANUAL'?manualDisabled:disabled||(mode==='AUTORIZADO'&&authorizedBusy);
       const label=mode==='MANUAL'?'Envio manual':mode==='AUTORIZADO'?'Autorizar e enviar':automaticTitle;
-      const content=<Text style={{color:blocked?'#50685C':'#FFFFFF',fontWeight:'700',fontSize:17,textAlign:'center'}}>{label}</Text>;
-      const style={minHeight:56,padding:16,borderRadius:28,backgroundColor:blocked?'#DFE9E3':Colors.primary,alignItems:'center' as const,justifyContent:'center' as const};
+      const content=<Text style={{color:blocked?'#50685C':mode==='AUTORIZADO'?'#FFFFFF':Colors.primary,fontWeight:'700',fontSize:17,textAlign:'center'}}>{label}</Text>;
+      const style={minHeight:56,padding:16,borderRadius:28,backgroundColor:blocked?'#DFE9E3':mode==='AUTORIZADO'?Colors.primary:Colors.surface,borderWidth:blocked||mode==='AUTORIZADO'?0:1.5,borderColor:Colors.primary,alignItems:'center' as const,justifyContent:'center' as const};
       return blocked?<View key={mode} style={style} accessibilityState={{disabled:true}}>{content}</View>
         :<Pressable key={mode} accessibilityRole="button" accessibilityLabel={label} onPress={()=>onChoose(mode)} style={style}>{content}</Pressable>;
     })}

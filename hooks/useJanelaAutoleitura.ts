@@ -21,6 +21,7 @@ export function useJanelaAutoleitura(id?: string, numero?: string) {
   const situacao = situacaoLeitura(janela, leituras.data);
   return {
     janela,
+    historicoLeituras: leituras.data,
     textoLeitura: situacao.texto,
     enviadaNestaJanela: situacao.enviadaNestaJanela,
     consultandoLeituras: leituras.isLoading,

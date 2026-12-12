@@ -10,6 +10,7 @@ import { Colors, Spacing } from "../theme";
 import { ElasticScrollView as ScrollView } from "../components/ui/ElasticScroll";
 import FormField from "../components/cadastro/FormField";
 import { AppHeader, Button, Card, Screen } from "../components/ui";
+import { leituraSegueHistorico, tamanhoFotoMedidor } from "../utils/leitura-medidor";
 import { extrairLeituraMedidor, registrarAutoleitura } from "../services/clientes.service";
 
 export default function Autoleitura() {
@@ -17,12 +18,13 @@ export default function Autoleitura() {
   const [leitura, setLeitura] = useState("");
   const [foto, setFoto] = useState<Pick<DocumentPicker.DocumentPickerAsset, "uri" | "name" | "mimeType"> | null>(null);
   const [salvando, setSalvando] = useState(false);
-  const { janela, consultandoPrazo, textoLeitura, enviadaNestaJanela, consultandoLeituras, atualizarLeituras } = useJanelaAutoleitura(id, numero);
+  const { janela, historicoLeituras, consultandoPrazo, textoLeitura, enviadaNestaJanela, consultandoLeituras, atualizarLeituras } = useJanelaAutoleitura(id, numero);
 
   const camera = useRef<import("expo-camera").CameraView>(null);
   const [cameraAberta, setCameraAberta] = useState(false);
   const [lanterna, setLanterna] = useState(false);
   const [cameraPronta, setCameraPronta] = useState(false);
+  const [tamanhoFoto, setTamanhoFoto] = useState<string>();
   const [ocupado, setOcupado] = useState(false);
   const [aviso, setAviso] = useState("");
   const emAndamento = useRef(false);
@@ -41,7 +43,7 @@ export default function Autoleitura() {
       setAviso("");
       const info = await FileSystem.getInfoAsync(arquivo.uri);
       if (!info.exists || info.size > 700_000) {
-        setAviso("Escolha um arquivo de até 700 KB ou digite a leitura.");
+        setAviso("Este arquivo é grande demais (limite de 700 KB). Use Tirar foto ou digite a leitura.");
         return;
       }
       const base64 = await FileSystem.readAsStringAsync(arquivo.uri, { encoding: FileSystem.EncodingType.Base64 });
@@ -55,7 +57,15 @@ export default function Autoleitura() {
         setAviso("Leitura reconhecida. O envio está disponível apenas no período de leitura.");
         return;
       }
-      await salvar(valor, arquivo.mimeType === "application/pdf" || /\.pdf$/i.test(arquivo.name) ? undefined : base64);
+      const fotoRegistrada = arquivo.mimeType === "application/pdf" || /\.pdf$/i.test(arquivo.name) ? undefined : base64;
+      if (!leituraSegueHistorico(Number(valor), historicoLeituras)) {
+        Alert.alert("Confira a leitura", `O número reconhecido foi ${Number(valor).toLocaleString("pt-BR")} kWh. É o mesmo que aparece no medidor?`, [
+          { text: "Corrigir", style: "cancel", onPress: () => setAviso("Corrija a leitura e toque em Registrar leitura.") },
+          { text: "Registrar", onPress: () => void salvar(valor, fotoRegistrada) },
+        ]);
+        return;
+      }
+      await salvar(valor, fotoRegistrada);
     } catch {
       setAviso("Não foi possível analisar o arquivo. Tente outro arquivo ou digite a leitura.");
     } finally {
@@ -115,10 +125,21 @@ export default function Autoleitura() {
           const resultado = await DocumentPicker.getDocumentAsync({ type: ["image/jpeg", "image/png", "application/pdf"], copyToCacheDirectory: true });
           return resultado.canceled ? undefined : resultado.assets[0];
         })} />
-        <AcaoLeitura icone="send-outline" titulo={salvando ? "Registrando..." : "Registrar leitura"} disabled={!id || !leitura || ocupado || salvando || consultandoPrazo || consultandoLeituras || enviadaNestaJanela} onPress={() => void salvar()} />
+        <AcaoLeitura principal icone="send-outline" titulo={salvando ? "Registrando..." : "Registrar leitura"} disabled={!id || !leitura || ocupado || salvando || consultandoPrazo || consultandoLeituras || enviadaNestaJanela} onPress={() => void salvar()} />
         <Modal visible={cameraAberta} onRequestClose={() => { if (!ocupado) setCameraAberta(false); }}>
           <Screen>
-            {CameraView ? <CameraView ref={camera} style={{ flex: 1 }} facing="back" enableTorch={lanterna} onCameraReady={() => setCameraPronta(true)} onMountError={() => {
+            {CameraView ? <CameraView ref={camera} style={{ flex: 1 }} facing="back" enableTorch={lanterna} pictureSize={tamanhoFoto} onCameraReady={() => {
+              void (async () => {
+                try {
+                  const escolhido = tamanhoFotoMedidor(await camera.current?.getAvailablePictureSizesAsync() ?? []);
+                  if (escolhido) setTamanhoFoto(escolhido);
+                } catch {
+                  // Sem a lista de tamanhos, a câmera segue com o padrão do aparelho.
+                } finally {
+                  setCameraPronta(true);
+                }
+              })();
+            }} onMountError={() => {
               setCameraAberta(false);
               setAviso("Não foi possível iniciar a câmera. Escolha um arquivo ou digite a leitura.");
             }} /> : null}
@@ -127,7 +148,7 @@ export default function Autoleitura() {
                 onPress={() => setCameraAberta(false)} style={styles.cameraAction}>
                 <Ionicons name="close" size={24} color={Colors.text} />
               </Pressable>
-              <Pressable accessibilityRole="button" accessibilityLabel={janela.permitida ? "Capturar e enviar leitura" : "Capturar leitura"}
+              <Pressable accessibilityRole="button" accessibilityLabel="Capturar leitura"
                 disabled={!cameraPronta || ocupado} style={[styles.shutter, (!cameraPronta || ocupado) && styles.disabled]}
                 onPress={() => void processarArquivo(async () => {
                   const captura = await camera.current?.takePictureAsync({ quality: 0.55 });
@@ -149,14 +170,15 @@ export default function Autoleitura() {
   );
 }
 
-function AcaoLeitura({ titulo, icone, disabled, onPress }: {
+function AcaoLeitura({ titulo, icone, disabled, onPress, principal = false }: {
+  principal?: boolean;
   titulo: string;
   icone: keyof typeof Ionicons.glyphMap;
   disabled: boolean;
   onPress: () => void;
 }) {
   return (
-    <Button title={titulo} icon={<Ionicons name={icone} size={20} color="#fff" />}
+    <Button variant={principal ? "primary" : "secondary"} title={titulo} icon={<Ionicons name={icone} size={20} color={principal ? "#fff" : Colors.primary} />}
       accessibilityRole="button" disabled={disabled} onPress={onPress} />
   );
 }

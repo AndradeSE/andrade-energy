@@ -159,7 +159,7 @@ export default function RateioSendOptions({usinaId,competencia,ancora,disabled=f
     <Text accessibilityRole="header" style={styles.title}>Acompanhamento do envio autorizado</Text>
     {!tarefaAutorizada?
      <Text style={styles.notice}>Autorização salva. A tarefa ainda não entrou na fila e não há protocolo confirmado.</Text>:null}
-    <Button solidDisabled title="Cancelar envio autorizado" disabled={opening} onPress={()=>{setOpening(true);void configure(false).catch(e=>Alert.alert('Não foi possível cancelar',e?.message??'Confira a conexão.')).finally(()=>setOpening(false));}}/>
+    <Button solidDisabled variant="danger" title="Cancelar envio autorizado" disabled={opening} onPress={()=>{setOpening(true);void configure(false).catch(e=>Alert.alert('Não foi possível cancelar',e?.message??'Confira a conexão.')).finally(()=>setOpening(false));}}/>
    </>:null}
    {queue.itens?.map(item=><Text key={item.id} style={styles.text}>{item.competencia.slice(0,7)} · {item.estado==='PROTOCOLADO'&&!item.protocolo?'Protocolo não informado':situacoes[item.estado]??item.estado}{item.protocolo?` · Protocolo ${item.protocolo}`:''}</Text>)}
    </View>:null}

@@ -72,7 +72,7 @@ export default function LeiturasDaUc() {
       </View> : null}
       {pendente ? <Card><Text style={styles.title}>{pendente.leitura_kwh} kWh</Text><Text>Leitura recebida · prazo {pendente.data_programada.split("-").reverse().join("/")}</Text></Card> : null}
       <View style={styles.actions}>
-        <Button title="Envio manual" onPress={() => Alert.alert("Envio manual", "O portal da Cemig será aberto. Selecione esta UC, informe a leitura e guarde o protocolo. O app não marcará um envio manual como protocolado sem confirmação.", [{ text: "Cancelar", style: "cancel" }, { text: "Abrir Cemig", onPress: () => { void Linking.openURL("https://atende.cemig.com.br/Login").catch(() => Alert.alert("Não foi possível abrir a Cemig")); } }])} />
+        <Button variant="secondary" title="Envio manual" onPress={() => Alert.alert("Envio manual", "O portal da Cemig será aberto. Selecione esta UC, informe a leitura e guarde o protocolo. O app não marcará um envio manual como protocolado sem confirmação.", [{ text: "Cancelar", style: "cancel" }, { text: "Abrir Cemig", onPress: () => { void Linking.openURL("https://atende.cemig.com.br/Login").catch(() => Alert.alert("Não foi possível abrir a Cemig")); } }])} />
 
       </View>
       {pendente && envioAvulsoDisponivel ? <Button title={autorizando ? "Autorizando…" : "Autorizar e enviar"} disabled={autorizando} onPress={() => Alert.alert(
@@ -90,7 +90,7 @@ export default function LeiturasDaUc() {
         {item.protocolo_cemig ? <Text>Protocolo {item.protocolo_cemig}</Text> : null}
         {item.estimativa_cemig != null ? <Text>Estimativa {Number(item.estimativa_cemig).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</Text> : null}
       </Card>)}
-      <Button title="Atualizar histórico" disabled={carregando} onPress={carregar} />
+      <Button variant="secondary" title="Atualizar histórico" disabled={carregando} onPress={carregar} />
     </ScrollView>
   </Screen>;
 }

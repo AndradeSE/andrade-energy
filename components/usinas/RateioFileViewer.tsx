@@ -64,7 +64,7 @@ export default function RateioFileViewer({ arquivo, onClose, onOpenPortal }: {
       <View style={{ padding: 16, gap: 10 }}>
         <Text style={{ color: Colors.text, fontSize: 20, fontWeight: '700' }}>Planilha de rateio</Text>
         <Text style={{ color: Colors.subtitle }}>{plano.arquivo}</Text>
-        <Button title="Fechar planilha" onPress={onClose} />
+        <Button variant="secondary" title="Fechar planilha" onPress={onClose} />
       </View>
       <ScrollView style={{ flex: 1 }}><ScrollView horizontal contentContainerStyle={{ padding: 16 }}>
         <View>{rows.map((row, r) => <View key={r} style={{ flexDirection: 'row', backgroundColor: r % 2 ? '#F0F7F3' : '#fff' }}>
@@ -73,8 +73,8 @@ export default function RateioFileViewer({ arquivo, onClose, onOpenPortal }: {
       </ScrollView></ScrollView>
       <View style={{ padding: 16, gap: 8 }}>
         <Button title="Salvar arquivo" disabled={busy} onPress={() => void action(false)} />
-        <Button title="Compartilhar arquivo" disabled={busy} onPress={() => void action(true)} />
-        {onOpenPortal ? <Button title="Abrir Cemig Atende" disabled={busy} onPress={onOpenPortal} /> : null}
+        <Button variant="secondary" title="Compartilhar arquivo" disabled={busy} onPress={() => void action(true)} />
+        {onOpenPortal ? <Button variant="secondary" title="Abrir Cemig Atende" disabled={busy} onPress={onOpenPortal} /> : null}
       </View>
     </SafeAreaView>
   </Modal>;

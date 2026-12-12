@@ -44,7 +44,7 @@ export default function DetalhesGerador() {
     ]);
   }
   if (loading) return <Screen><Loading /></Screen>;
-  if (!gerador) return <Screen><View style={styles.state}><Text style={styles.title}>Gerador não encontrado</Text><TouchableOpacity onPress={()=>router.back()}><Text style={styles.link}>Voltar</Text></TouchableOpacity></View></Screen>;
+  if (!gerador) return <Screen><View style={styles.state}><Text style={[styles.title, { color: Colors.text }]}>Gerador não encontrado</Text><TouchableOpacity onPress={()=>router.back()}><Text style={styles.link}>Voltar</Text></TouchableOpacity></View></Screen>;
   const metrics = [
     ["business-outline", "Usinas cadastradas", String(gerador.total_usinas ?? "Não informado")],
     ["flash-outline", "UCs ativas", String(gerador.total_ucs_ativas ?? "Não informado")],
