@@ -143,7 +143,7 @@ export default function DetalheFatura() {
   const { paga, vencida: cobrancaVencida } = invoiceDisplayStatus(fatura);
   const faturaSomenteAndrade = Boolean(fatura.fatura_somente_andrade);
   const tituloCobranca = faturaSomenteAndrade ? "Cobrança Andrade Energy" : "Total unificado";
-  const descricaoCobranca = faturaSomenteAndrade ? "Energia solar Andrade Energy" : "CEMIG + energia solar Andrade Energy";
+  const descricaoCobranca = fatura.somente_conta_cemig ? "Somente conta da CEMIG" : faturaSomenteAndrade ? "Energia solar Andrade Energy" : "CEMIG + energia solar Andrade Energy";
   const economiaReal = Number(fatura.economia_real ?? fatura.economia ?? 0);
   const descontoContratado = Number(
     fatura.desconto_contratado_percentual ?? fatura.desconto_percentual ?? 0
