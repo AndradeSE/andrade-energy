@@ -1,5 +1,15 @@
 [
   {
+    "numero": "OTA 20261212-091512",
+    "data": "12/12/2026",
+    "variant": "consumidor",
+    "audience": "clients",
+    "melhorias": [
+      "A Pesquisa encontra faturas e funções, e o app abre direto na última unidade usada",
+      "O detalhe da fatura mostra melhor o valor, o vencimento e a situação"
+    ]
+  },
+  {
     "numero": "OTA 20261212-083353",
     "data": "12/12/2026",
     "variant": "consumidor",
