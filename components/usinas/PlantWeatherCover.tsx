@@ -55,7 +55,7 @@ export default function PlantWeatherCover({ usinaId, unidadeId, source, photoUri
   const night = fresh && climate?.noite;
   const rain = fresh && climate?.tipo === "chuva";
   const cloudy = fresh && climate?.tipo === "nublado";
-  const background = photoUri ? { uri: photoUri } : fresh ? weatherBackgrounds[night ? "noite" : rain ? "chuva" : cloudy ? "nublado" : "sol"] : source;
+  const background = photoUri ? { uri: photoUri } : fresh ? weatherBackgrounds[night ? "noite" : rain ? "chuva" : cloudy && !/parcial/i.test(climate?.descricao ?? "") ? "nublado" : "sol"] : source;
   const icon = rain ? (/trovoada/i.test(climate?.descricao ?? "") ? "thunderstorm" : "rainy") : night ? (/nublad/i.test(climate?.descricao ?? "") ? "cloudy-night" : "moon") : cloudy ? (/parcial/i.test(climate?.descricao ?? "") ? "partly-sunny" : "cloud") : "sunny";
   const parts = Children.toArray(children);
   let time = "";

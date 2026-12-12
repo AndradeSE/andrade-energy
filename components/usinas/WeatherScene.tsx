@@ -112,9 +112,9 @@ function Sol({ animate, size, x, y }: { animate: boolean; size: Tamanho; x: numb
   const lado = size.height * 2.3;
   const posicao = { position: "absolute", width: lado, height: lado, left: x - lado / 2, top: y - lado / 2, tintColor: "#FFE9AE" } as const;
   return <>
-    <Brilho animate={animate} x={x} y={y} tamanho={size.height * 1.7} cor="#FFD98A" duration={7000} opacidades={[0.5, 0.72]} />
-    <Animated.Image source={raios} fadeDuration={0} style={[posicao, { opacity: 0.5, transform: [{ rotate: giro.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] }) }] }]} />
-    <Animated.Image source={raios} fadeDuration={0} style={[posicao, { opacity: 0.38, transform: [{ rotate: giroInverso.interpolate({ inputRange: [0, 1], outputRange: ["140deg", "-220deg"] }) }] }]} />
+    <Brilho animate={animate} x={x} y={y} tamanho={size.height * 1.7} cor="#FFD98A" duration={7000} opacidades={[0.7, 0.95]} />
+    <Animated.Image source={raios} fadeDuration={0} style={[posicao, { opacity: 0.8, transform: [{ rotate: giro.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] }) }] }]} />
+    <Animated.Image source={raios} fadeDuration={0} style={[posicao, { opacity: 0.6, transform: [{ rotate: giroInverso.interpolate({ inputRange: [0, 1], outputRange: ["140deg", "-220deg"] }) }] }]} />
     <Brilho animate={animate} x={x} y={y} tamanho={size.height * 0.42} cor="#FFFDF2" duration={4300} opacidades={[0.8, 1]} />
     {/* Reflexo do sol correndo sobre os painéis. */}
     <Animated.View style={{ position: "absolute", top: size.height * 0.62, height: size.height * 0.38, width: size.width * 0.45, left: 0,
@@ -123,6 +123,11 @@ function Sol({ animate, size, x, y }: { animate: boolean; size: Tamanho; x: numb
       <LinearGradient colors={["rgba(255,246,214,0)", "rgba(255,246,214,.55)", "rgba(255,246,214,0)"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
     </Animated.View>
   </>;
+}
+
+/** Escurece o alto do céu, onde a foto noturna tem lua e estrelas. */
+function CeuFechado() {
+  return <LinearGradient colors={["rgba(17,24,41,.94)", "rgba(17,24,41,.82)", "rgba(17,24,41,0)"]} locations={[0, 0.55, 1]} style={{ position: "absolute", top: 0, left: 0, right: 0, height: "58%" }} />;
 }
 
 const estrelas = Array.from({ length: 34 }, (_, i) => ({ x: (i * 0.618 + 0.03) % 1, y: ((i * 0.755 + 0.11) % 1) ** 1.3 * 0.5, r: 0.9 + ((i * 0.43) % 1) ** 3 * 1.9, grupo: i % 4 }));
@@ -167,11 +172,15 @@ function WeatherScene({ tipo, noite = false, descricao = "", animate }: Props) {
   const naFoto = (fx: number, fy: number) => ({ x: fx * 1536 * escala - (1536 * escala - width) / 2, y: fy * 1024 * escala - (1024 * escala - height) / 2 });
   const trovoada = /trovoada/i.test(descricao);
   const nublada = /nublad/i.test(descricao);
+  // Em telas estreitas o sol da foto fica fora do corte: o brilho entra um pouco para dentro do card.
+  const solNaFoto = naFoto(0.12, 0.19);
+  const sol = { x: Math.max(solNaFoto.x, width * 0.12), y: solNaFoto.y };
   let cena: ReactNode = null;
   if (width > 0 && height > 0) {
     if (tipo === "chuva") {
       const cor = noite ? "#1B2436" : trovoada ? "#39424F" : "#67727F";
       cena = <>
+        {noite ? <CeuFechado /> : null}
         <Nuvens animate={animate} source={densas} largura={width * 2.1} proporcao={0.3} topo={-height * 0.12} opacity={0.6} duration={62_000} inicio={0.15} cor={cor} />
         <Nuvens animate={animate} source={densas} largura={width * 1.5} proporcao={0.36} topo={-height * 0.2} opacity={0.75} duration={34_000} inicio={0.6} cor={cor} />
         {trovoada ? <Relampagos animate={animate} size={size} /> : null}
@@ -188,22 +197,23 @@ function WeatherScene({ tipo, noite = false, descricao = "", animate }: Props) {
       cena = <>
         {nublada ? null : <Estrelas animate={animate} size={size} />}
         {nublada ? null : <EstrelaCadente animate={animate} size={size} />}
-        <Brilho animate={animate} x={lua.x} y={lua.y} tamanho={height * 0.75} cor="#BFD3FF" duration={8200} opacidades={nublada ? [0.18, 0.28] : [0.32, 0.5]} />
-        {nublada ? <Nuvens animate={animate} source={densas} largura={width * 2} proporcao={0.32} topo={-height * 0.1} opacity={0.8} duration={58_000} inicio={0.3} cor="#1C2842" /> : null}
-        <Nuvens animate={animate} source={esparsas} largura={width * 1.7} proporcao={0.3} topo={height * 0.04} opacity={nublada ? 0.7 : 0.4} duration={72_000} inicio={0.55} cor="#33415F" />
+        {nublada ? null : <Brilho animate={animate} x={lua.x} y={lua.y} tamanho={height * 0.75} cor="#BFD3FF" duration={8200} opacidades={[0.32, 0.5]} />}
+        {nublada ? <CeuFechado /> : null}
+        {nublada ? <Nuvens animate={animate} source={densas} largura={width * 2} proporcao={0.32} topo={-height * 0.1} opacity={0.8} duration={58_000} inicio={0.3} cor="#2A3856" /> : null}
+        <Nuvens animate={animate} source={esparsas} largura={width * 1.7} proporcao={0.3} topo={height * 0.04} opacity={nublada ? 0.7 : 0.4} duration={72_000} inicio={0.55} cor="#4A5A7C" />
       </>;
     } else if (tipo === "nublado") {
       const parcial = /parcial/i.test(descricao);
       cena = <>
-        <Nuvens animate={animate} source={parcial ? esparsas : densas} largura={width * 2.2} proporcao={0.28} topo={-height * 0.04} opacity={0.5} duration={85_000} inicio={0.2} />
-        <Nuvens animate={animate} source={densas} largura={width * 1.8} proporcao={0.36} topo={-height * 0.14} opacity={parcial ? 0.45 : 0.75} duration={52_000} inicio={0.65} />
-        {parcial ? null : <Nuvens animate={animate} source={densas} largura={width * 1.4} proporcao={0.34} topo={-height * 0.2} opacity={0.55} duration={31_000} inicio={0.4} cor="#7D8894" />}
+        {parcial ? <Sol animate={animate} size={size} x={sol.x} y={sol.y} /> : null}
+        <Nuvens animate={animate} source={parcial ? esparsas : densas} largura={width * 2.2} proporcao={0.28} topo={height * 0.06} opacity={parcial ? 0.9 : 0.5} duration={70_000} inicio={0.2} />
+        <Nuvens animate={animate} source={densas} largura={width * 1.8} proporcao={0.36} topo={-height * 0.1} opacity={0.85} duration={42_000} inicio={0.65} />
+        {parcial ? null : <Nuvens animate={animate} source={densas} largura={width * 1.4} proporcao={0.34} topo={-height * 0.2} opacity={0.55} duration={26_000} inicio={0.4} cor="#7D8894" />}
       </>;
     } else {
-      const sol = naFoto(0.12, 0.19);
       cena = <>
         <Sol animate={animate} size={size} x={sol.x} y={sol.y} />
-        <Nuvens animate={animate} source={esparsas} largura={width * 1.9} proporcao={0.3} topo={height * 0.06} opacity={0.6} duration={80_000} inicio={0.45} />
+        <Nuvens animate={animate} source={esparsas} largura={width * 1.9} proporcao={0.3} topo={height * 0.06} opacity={0.8} duration={64_000} inicio={0.45} />
       </>;
     }
   }
