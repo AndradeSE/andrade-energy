@@ -229,6 +229,8 @@ export default function Faturas() {
           const paga = exibicao.paga;
           const vencida = estaVencida(item);
           const valor = item.valor_total_unificado ?? item.valor_total;
+          // Conta paga direto à Cemig: a lista não oferece fatura nem cálculo da Andrade.
+          const somenteCemig = !IS_GERADOR_APP && item.cobranca_status === "CEMIG";
           const referenciaArquivo = String(item.referencia ?? item.id).replace(/[^a-zA-Z0-9_-]/g, "-");
           return (
             <TouchableOpacity
@@ -245,11 +247,11 @@ export default function Faturas() {
               <View style={styles.invoiceDivider} />
               <View style={styles.invoiceBottom}>
                 <View><Text style={styles.metaLabel}>{paga ? "PAGAMENTO" : "VENCIMENTO"}</Text><Text style={styles.metaValue}>{paga ? formatarDataBrasileira(item.cobrancas?.[0]?.pago_em || item.data_pagamento, "Confirmado") : formatarDataBrasileira(item.vencimento)}</Text></View>
-                <View style={styles.documentType}><Text style={styles.documentLabel}>FATURA ANDRADE ENERGY</Text><Text numberOfLines={1} style={styles.documentCode}>{item.numero_instalacao || item.id}</Text></View>
+                <View style={styles.documentType}><Text style={styles.documentLabel}>{somenteCemig ? "SOMENTE CONTA DA CEMIG" : "FATURA ANDRADE ENERGY"}</Text><Text numberOfLines={1} style={styles.documentCode}>{item.numero_instalacao || item.id}</Text></View>
               </View>
               <View style={styles.downloads}>
                 <DownloadLink label="Concessionária" available={Boolean(item.pdf_cemig_url)} loading={baixando === `cemig-${item.id}`} onPress={() => baixarDocumentoDaFatura(item, "pdf_cemig_url", `concessionaria-${referenciaArquivo}.pdf`, `cemig-${item.id}`)} />
-                <DownloadLink
+                {!somenteCemig && <DownloadLink
                   label={item.fatura_somente_andrade ? "Fatura Andrade" : "Fatura unificada"}
                   available={Boolean(item.pdf_unificada_url)}
                   loading={baixando === `andrade-${item.id}`}
@@ -258,9 +260,9 @@ export default function Faturas() {
                     `${item.fatura_somente_andrade ? "fatura-andrade" : "fatura-unificada"}-${referenciaArquivo}.pdf`,
                     `andrade-${item.id}`,
                   )}
-                />
+                />}
               </View>
-              <TouchableOpacity
+              {!somenteCemig && <TouchableOpacity
                 accessibilityLabel={`Memória de cálculo da fatura ${item.referencia || ""}`}
                 disabled={baixando === `relatorio-${item.id}`}
                 onPress={(event) => { event.stopPropagation(); void baixarRelatorio(item, referenciaArquivo); }}
@@ -269,7 +271,7 @@ export default function Faturas() {
                 <Ionicons name={baixando === `relatorio-${item.id}` ? "hourglass-outline" : "document-text-outline"} size={18} color={Colors.primary} />
                 <Text style={styles.reportDownloadText}>{baixando === `relatorio-${item.id}` ? "Preparando relatório..." : "Memória de cálculo"}</Text>
                 <Ionicons name="download-outline" size={17} color={Colors.primary} />
-              </TouchableOpacity>
+              </TouchableOpacity>}
               {proprietario ? <TouchableOpacity
                 accessibilityLabel={`Excluir fatura ${item.referencia || ""}`}
                 disabled={excluindo === String(item.id)}
