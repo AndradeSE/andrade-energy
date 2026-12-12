@@ -1,5 +1,6 @@
 import { clientDetailsReply } from "./assistant-client-details";
 import { asksContractDetails, contractDetailsReply } from "./assistant-contract-details";
+import { asksContractClause, contractClauseSearch, contractClientTarget } from "./assistant-contract-clause";
 import { requestedUnitDetails, unitDetailsReply } from "./assistant-unit-details";
 import { appReleaseSummary } from "./app-release-notes";
 import { resumoContaConcessionaria, resumoUltimoConsumo, selecionarFaturasConsumo } from "./assistant-invoice-summary";
@@ -130,20 +131,22 @@ export async function executeAssistantTool(intent: AssistantIntent, ctx: Assista
     return { text: averageConsumptionReply(selected), actions: selected.length === 1 && ctx.generator ? [action("Ver configuração da UC", "/unidades/editar", { id: selected[0].id, numero: selected[0].numero ?? "", clienteId: selected[0].cliente_id ?? "" })] : [] };
   }
   const ucPdf = contractUnitDigits(pedido);
-  const alvoPdf = pedido.match(/\bcontrato\s+(?:do|da|de)\s+(?:cliente\s+)?(.+?)[.!?]*$/)?.[1]?.trim();
+  const alvoPdf = contractClientTarget(pedido);
   if (intent.module === "contratos" && !intent.review && !asksContractDetails(question) && ctx.generator && (alvoPdf || ucPdf) &&
-      /\b(qual|quanto|quando|clausula|texto|escrito|diz|consta)\b/.test(pedido)) {
+      asksContractClause(pedido)) {
     if (!ctx.plantId) return { text: "Selecione a usina para consultar o contrato." };
     const contratos = onlyArray(await listarContratosDaEmpresa(ctx.plantId));
-    const encontrados = contratos.filter(contrato => {
+    const doCliente = contratos.filter(contrato => {
       const nome = normalizeCapabilityText(scalar(contrato.clientes?.nome, ""));
       return ucPdf ? matchesContractUnit(contrato, ucPdf) : Boolean(alvoPdf && nome.includes(alvoPdf));
     });
+    const vigentes = doCliente.filter(contrato => String(contrato.status ?? "").toUpperCase() === "VIGENTE");
+    const encontrados = doCliente.length > 1 && vigentes.length === 1 ? vigentes : doCliente;
     if (encontrados.length !== 1) {
       return { text: encontrados.length ? "Encontrei mais de um contrato. Abra a lista para identificar o documento." : "Não encontrei contrato para esse cliente na usina selecionada.", actions: [action("Contratos do cliente", "/contratos", ucPdf ? { solarUcFinal: ucPdf } : { solarCliente: alvoPdf ?? "" })] };
     }
     const id = String(encontrados[0].id);
-    const pergunta = pedido.slice(0, 500);
+    const pergunta = contractClauseSearch(pedido, alvoPdf);
     const { data } = await api.post<{ trechos: string[]; temTexto: boolean }>(
       `/contratos/${encodeURIComponent(id)}/documento/trechos`, { pergunta },
     );

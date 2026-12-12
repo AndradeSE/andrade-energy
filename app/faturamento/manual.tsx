@@ -40,8 +40,8 @@ export default function FaturamentoManual() {
       setLendo(true);
       const dados = await analisarFatura(item.uri, item.name, tentandoNovamente ? senhaPdf : "");
       setAnalise(dados);
+      // A confirmação reenvia o mesmo PDF; a senha só sai da memória ao trocar de arquivo ou concluir.
       setSolicitarSenhaPdf(false);
-      setSenhaPdf("");
     } catch (erro: any) {
       if (erro?.response?.data?.code === "PDF_PASSWORD_REQUIRED") setSolicitarSenhaPdf(true);
       Alert.alert("Não foi possível ler a fatura", erro?.response?.data?.message ?? erro?.message ?? "Confira o PDF.");
@@ -78,8 +78,10 @@ export default function FaturamentoManual() {
         Alert.alert("Fatura já processada", "Esta competência já foi faturada para a unidade.");
         return;
       }
+      setSenhaPdf("");
       Alert.alert("Faturamento concluído", "A cobrança foi gerada e o envio foi colocado na fila para o e-mail cadastrado.", [{ text: "OK", onPress: () => router.back() }]);
     } catch (erro: any) {
+      if (erro?.response?.data?.code === "PDF_PASSWORD_REQUIRED") { setSenhaPdf(""); setSolicitarSenhaPdf(true); }
       Alert.alert("Não foi possível faturar", erro?.response?.data?.message ?? erro?.message ?? "Confira os dados e tente novamente.");
     } finally { setFaturando(false); }
   }

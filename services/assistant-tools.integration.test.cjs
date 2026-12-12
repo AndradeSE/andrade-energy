@@ -18,6 +18,7 @@ function fixture() {
     { id: 'f2', cliente_id: 'c2', unidade_consumidora_id: 'u2', numero_instalacao: '999999001899', referencia: '11/2026', consumo_kwh: 900, status: 'EMITIDA', pdf_cemig_url: 'https://example.com/outra.pdf' },
     { id: 'f1', cliente_id: client.id, unidade_consumidora_id: unit.id, numero_instalacao: unit.numero, referencia: '10/2026', consumo_kwh: 420, status: 'EMITIDA', pdf_cemig_url: 'https://example.com/cemig.pdf', valor_total: 200 },
   ];
+  let contracts = [{ id: 'k1', clientes: client, status: 'VIGENTE' }];
   const fn = (name, value) => async (...args) => { calls.push([name, args]); return typeof value === 'function' ? value(...args) : value; };
   const stubs = {
     './app-release-notes': { appReleaseSummary: () => 'Solar · revisão de teste · atualização disponível' },
@@ -30,7 +31,7 @@ function fixture() {
       listarFaturasAnexadasCliente: fn('listarFaturasAnexadasCliente', [{ id: 'a1', nome: 'Conta anexada', url: 'https://example.com/anexo.pdf' }]),
     },
     './faturas.service': { listarFaturas: fn('listarFaturas', invoices), buscarFatura: fn('buscarFatura', id => invoices.find(f => f.id === id)), obterRelatorioCalculoFatura: fn('obterRelatorioCalculoFatura', 'https://example.com/calculo.pdf') },
-    './contratos.service': { listarContratosDaEmpresa: fn('listarContratosDaEmpresa', [{ id: 'k1', clientes: client, status: 'VIGENTE' }]), buscarContratoDaUnidade: fn('buscarContratoDaUnidade', contract), baixarPropostaDaUnidade: fn('baixarPropostaDaUnidade', '/proposta.pdf') },
+    './contratos.service': { listarContratosDaEmpresa: fn('listarContratosDaEmpresa', () => contracts), buscarContratoDaUnidade: fn('buscarContratoDaUnidade', contract), baixarPropostaDaUnidade: fn('baixarPropostaDaUnidade', '/proposta.pdf') },
     './cotas-servicos.service': { listServiceQuotas: fn('listServiceQuotas', { servicos: [{ servico: 'render', rotulo: 'Render', unidade: 'horas', leitura: { usado: 5, limite: 10, restante: 5 } }] }) },
     './auth.service': { me: fn('me', client), listarMeusPedidosDePrivacidade: fn('listarMeusPedidosDePrivacidade', [{ detalhes: { tipo: 'ACESSO', status: 'RECEBIDO' } }]) },
     './dashboard.service': { buscarDashboard: fn('buscarDashboard', { economiaMes: 80, economiaAcumulada: 800, saldoAtual: 100, ultimaFatura: { energiaCompensada: 300 } }) },
@@ -67,7 +68,7 @@ function fixture() {
     ...load(path.join(__dirname, 'assistant-live-account.ts')),
     ...load(path.join(__dirname, 'assistant-unit-query.ts')),
     ...load(path.join(__dirname, 'assistant-economy-calculator.ts')),
-    reloadHistory: () => { const file = path.join(__dirname, 'assistant-chat-history.ts'); cache.delete(file); return load(file); }, calls, unit, contract,
+    reloadHistory: () => { const file = path.join(__dirname, 'assistant-chat-history.ts'); cache.delete(file); return load(file); }, calls, unit, contract, setContracts: list => { contracts = list; },
     ctx: { generator: true, plantId: 'p1', unitId: unit.id, unitNumber: unit.numero, clientId: client.id, role: 'ADMIN' } };
 }
 
@@ -338,4 +339,44 @@ test('habilitacao da autoleitura nao e confundida com UC ativa nem com protocolo
 test('ação de leituras no Gerador aponta para o painel de envio', async () => {
  const f=fixture();const reply=await f.queryLiveAccount('consulte histórico de leituras da UC final 1898',f.ctx);
  assert.equal(reply.actions?.[0]?.route,'/operacao/leituras');
+});
+
+for (const [phrase, contracts] of [
+  ['Quais são as taxas de juros e multa especificadas no contrato do cliente Rodrigo?', [{ id: 'k9', clientes: { nome: 'Rodrigo Henrique Pereira' }, status: 'VIGENTE' }]],
+  ['Consulte as cláusulas sobre juros e multa do contrato vigente de Rodrigo Henrique Pereira.', [{ id: 'k8', clientes: { nome: 'Rodrigo Henrique Pereira' }, status: 'CANCELADO' }, { id: 'k9', clientes: { nome: 'Rodrigo Henrique Pereira' }, status: 'VIGENTE' }]],
+]) test('cláusula do contrato é lida no PDF do cliente: ' + phrase.slice(0, 24), async () => {
+  const f = fixture();
+  f.setContracts([{ id: 'k1', clientes: { nome: 'Outro Cliente' }, status: 'VIGENTE' }, ...contracts]);
+  const reply = await f.queryLiveAccount(phrase, f.ctx);
+  assert.match(reply.text, /Cláusula de teste/);
+  const [, [url, body]] = f.calls.find(([name]) => name === 'post');
+  assert.equal(url, '/contratos/k9/documento/trechos');
+  assert.match(body.pergunta, /juros multa/);
+  assert.doesNotMatch(body.pergunta, /rodrigo|henrique|pereira|quais|taxas/);
+});
+
+test('listar contratos de um cliente continua sem ler o PDF', async () => {
+  const f = fixture();
+  await f.queryLiveAccount('contratos', f.ctx);
+  assert.equal(f.calls.some(([name]) => name === 'post'), false);
+});
+
+test('histórico mantém resposta longa inteira e não mistura sobras ao encolher', async () => {
+  const f = fixture(); const history = f.reloadHistory();
+  const long = 'Explicação '.repeat(300).trim();
+  history.saveChatHistory('conta', [{ from: 'user', text: 'pergunta' }, { from: 'assistant', text: long }]);
+  assert.equal((await f.reloadHistory().loadChatHistory('conta')).length >= 0, true);
+  await new Promise(resolve => setTimeout(resolve, 20));
+  assert.equal((await f.reloadHistory().loadChatHistory('conta'))[1].text, long);
+  history.saveChatHistory('conta', [{ from: 'user', text: 'curta' }]);
+  await new Promise(resolve => setTimeout(resolve, 20));
+  assert.deepEqual((await f.reloadHistory().loadChatHistory('conta')).map(turn => turn.text), ['curta']);
+});
+
+test('histórico muito grande descarta as mensagens antigas e guarda as recentes', async () => {
+  const f = fixture(); const history = f.reloadHistory();
+  history.saveChatHistory('conta', Array.from({ length: 20 }, (_, i) => ({ from: 'assistant', text: i + ':' + 'a'.repeat(3000) })));
+  await new Promise(resolve => setTimeout(resolve, 20));
+  const saved = await f.reloadHistory().loadChatHistory('conta');
+  assert.ok(saved.length >= 6); assert.match(saved.at(-1).text, /^19:/);
 });
