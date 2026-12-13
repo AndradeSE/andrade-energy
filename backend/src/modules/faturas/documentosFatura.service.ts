@@ -1,5 +1,5 @@
 import { estimarTotalCemigSemAndrade, prepararHistoricoFatura } from "./historicoFatura.policy";
-import { chaveDemonstrativoConcessionaria, gerarDemonstrativoConcessionaria, deveGerarDemonstrativoConcessionaria } from "./demonstrativoConcessionaria";
+import { chaveDemonstrativoConcessionaria, gerarDemonstrativoConcessionaria, deveGerarDemonstrativoConcessionaria, VERSAO_DEMONSTRATIVO_CONCESSIONARIA, referenciaDaContaCemig } from "./demonstrativoConcessionaria";
 import { demonstrativoCompensacao } from "./descontoCompensacao.policy";
 import PDFDocument from "pdfkit";
 import { PDFDocument as PdfOriginal } from "@cantoo/pdf-lib";
@@ -921,6 +921,43 @@ function projetarPagamentoCemig(fatura: any) {
   };
 }
 
+/** Cópia da conta CEMIG sem código de barras/Pix, com a referência no topo.
+ * Devolve o caminho no storage, ou null (nunca o original) quando não for possível. */
+export async function prepararDemonstrativoConcessionaria(fatura: any): Promise<string | null> {
+  if (!fatura?.pdf_cemig_url || !fatura.empresa_id || !fatura.id) return null;
+  const caminho = `${fatura.empresa_id}/${fatura.id}/cemig-original-sem-pagamento-${VERSAO_DEMONSTRATIVO_CONCESSIONARIA}-${chaveDemonstrativoConcessionaria(fatura)}.pdf`;
+  return prepararDemonstrativoDeArquivo(String(fatura.pdf_cemig_url), caminho, fatura, await senhasDaContaCemig(fatura));
+}
+
+/** 4 primeiros dígitos do CPF do titular da UC e do cliente (senha das contas CEMIG). */
+async function senhasDaContaCemig(fatura: any): Promise<string[]> {
+  try {
+    const [{ data: unidade }, { data: cliente }] = await Promise.all([
+      fatura.unidade_consumidora_id ? supabase.from("unidades_consumidoras").select("cpf_titular").eq("id", fatura.unidade_consumidora_id).eq("empresa_id", fatura.empresa_id).maybeSingle() : Promise.resolve({ data: null }),
+      fatura.cliente_id ? supabase.from("clientes").select("cpf").eq("id", fatura.cliente_id).eq("empresa_id", fatura.empresa_id).maybeSingle() : Promise.resolve({ data: null }),
+    ]);
+    return [(unidade as any)?.cpf_titular, (cliente as any)?.cpf].map(valor => String(valor ?? "").replace(/\D/g, "").slice(0, 4)).filter(valor => valor.length === 4);
+  } catch {
+    return [];
+  }
+}
+
+/** Igual ao anterior para qualquer conta CEMIG guardada (ex.: faturas anexadas ao cliente). */
+export async function prepararDemonstrativoDeArquivo(pdfOriginal: string, caminho: string, dados: { numero_instalacao?: unknown; referencia?: unknown; vencimento?: unknown; data_leitura_atual?: unknown }, senhas: string[] = []): Promise<string | null> {
+  try {
+    const existente = await supabase.storage.from(BUCKET).createSignedUrl(caminho, 300);
+    if (!existente.error && existente.data?.signedUrl) return caminho;
+    const origem = caminhoDocumentoPrivado(pdfOriginal, BUCKET, String(process.env.SUPABASE_URL ?? ""));
+    const { data, error } = await supabase.storage.from(BUCKET).download(origem);
+    if (error || !data) throw new Error("Fatura original indisponível.");
+    await enviarPdf(caminho, await gerarDemonstrativoConcessionaria(dados, Buffer.from(await data.arrayBuffer()), senhas));
+    return caminho;
+  } catch {
+    console.warn("Demonstrativo da concessionária indisponível; original preservado e não exposto ao consumidor.");
+    return null;
+  }
+}
+
 export async function incluirLinksTemporarios(fatura: any, consumidor = false) {
   const somenteOriginal = consumidor && somenteOriginalParaConsumidor(fatura);
   fatura = projetarPagamentoCemig(fatura);
@@ -938,27 +975,8 @@ export async function incluirLinksTemporarios(fatura: any, consumidor = false) {
     };
   }
   const demonstrativo = !pagamentoDiretoCemig(fatura) && deveGerarDemonstrativoConcessionaria(fatura, consumidor);
-  let caminhoCemig = fatura.pdf_cemig_url;
-  if (demonstrativo) {
-    // Never publish the original payment slip to a unified-bill consumer.
-    caminhoCemig = null;
-    if (fatura.empresa_id && fatura.id) {
-      const caminho = `${fatura.empresa_id}/${fatura.id}/cemig-original-sem-pagamento-v3-${chaveDemonstrativoConcessionaria(fatura)}.pdf`;
-      try {
-        const existente = await supabase.storage.from(BUCKET).createSignedUrl(caminho, 300);
-        if (!existente.error && existente.data?.signedUrl) caminhoCemig = existente.data.signedUrl;
-        else {
-          const origem = caminhoDocumentoPrivado(String(fatura.pdf_cemig_url), BUCKET, String(process.env.SUPABASE_URL ?? ""));
-          const { data, error } = await supabase.storage.from(BUCKET).download(origem);
-          if (error || !data) throw new Error("Fatura original indisponível.");
-          await enviarPdf(caminho, await gerarDemonstrativoConcessionaria(fatura, Buffer.from(await data.arrayBuffer())));
-          caminhoCemig = caminho;
-        }
-      } catch {
-        console.warn("Demonstrativo da concessionária indisponível; original preservado e não exposto ao consumidor.");
-      }
-    }
-  }
+  // Never publish the original payment slip (barcode/Pix) to a unified-bill consumer.
+  const caminhoCemig = demonstrativo ? await prepararDemonstrativoConcessionaria(fatura) : fatura.pdf_cemig_url;
   const [cemig, usina, unificada, boleto] = await Promise.all([
     criarLinkTemporario(caminhoCemig),
     criarLinkTemporario(fatura.pdf_usina_url),
@@ -968,6 +986,7 @@ export async function incluirLinksTemporarios(fatura: any, consumidor = false) {
   return {
     ...fatura,
     pdf_cemig_demonstrativo: demonstrativo,
+    referencia_conta_cemig: referenciaDaContaCemig(fatura),
     pdf_cemig_url: cemig,
     pdf_usina_url: usina,
     pdf_unificada_url: unificada,

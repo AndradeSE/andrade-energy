@@ -6,8 +6,34 @@ import { PNG } from "pngjs";
 export function deveGerarDemonstrativoConcessionaria(fatura: any, consumidor: boolean) {
   return consumidor && fatura.fatura_somente_andrade !== true && Boolean(fatura.pdf_cemig_url);
 }
+/** v4: cabeçalho passa a mostrar o mês de referência; versões antigas são regeradas. */
+export const VERSAO_DEMONSTRATIVO_CONCESSIONARIA = "v4";
 export function chaveDemonstrativoConcessionaria(fatura: any) {
-  return createHash("sha256").update(JSON.stringify([fatura.pdf_cemig_url, fatura.updated_at ?? fatura.atualizado_em, fatura.referencia])).digest("hex").slice(0, 24);
+  return createHash("sha256").update(JSON.stringify([fatura.pdf_cemig_url, fatura.updated_at ?? fatura.atualizado_em, fatura.referencia, fatura.vencimento])).digest("hex").slice(0, 24);
+}
+
+const MESES = ["JAN", "FEV", "MAR", "ABR", "MAI", "JUN", "JUL", "AGO", "SET", "OUT", "NOV", "DEZ"];
+function mesDeData(valor: unknown): string | null {
+  const m = /^(\d{4})-(\d{2})(?:-(\d{2}))?/.exec(String(valor ?? "").trim());
+  if (!m || Number(m[2]) < 1 || Number(m[2]) > 12) return null;
+  return `${MESES[Number(m[2]) - 1]}/${m[1]}`;
+}
+/** Mês de referência da conta CEMIG no formato "NOV/2026".
+ * Usa a referência gravada; se vier vazia, a data da leitura e, por último, o vencimento. */
+export function referenciaDaContaCemig(fatura: any): string | null {
+  const texto = String(fatura?.referencia ?? "").trim().toUpperCase();
+  const abreviada = /^([A-ZÇ]{3})\s*\/\s*(\d{4})$/.exec(texto);
+  if (abreviada && MESES.includes(abreviada[1])) return `${abreviada[1]}/${abreviada[2]}`;
+  const numerica = /^(\d{1,2})\s*\/\s*(\d{4})$/.exec(texto);
+  if (numerica && Number(numerica[1]) >= 1 && Number(numerica[1]) <= 12) return `${MESES[Number(numerica[1]) - 1]}/${numerica[2]}`;
+  const iso = mesDeData(texto);
+  if (iso) return iso;
+  const dados = fatura?.dados_extraidos ?? {};
+  for (const candidato of [dados.referencia, dados.mes_referencia, dados.competencia]) {
+    const derivada = candidato && candidato !== fatura?.referencia ? referenciaDaContaCemig({ referencia: candidato }) : null;
+    if (derivada) return derivada;
+  }
+  return mesDeData(fatura?.data_leitura_atual ?? dados.data_leitura_atual ?? dados.leitura_atual_data) ?? mesDeData(fatura?.vencimento);
 }
 
 /** PDFium C API, pinned wrapper 3.0.0. Geometry is in original PDF points. */
@@ -60,19 +86,23 @@ function inicioPagamento(page: any, altura: number, numeroUc?: unknown): number 
  * The source document is never overwritten or embedded as a hidden attachment. */
 let fila: Promise<unknown> = Promise.resolve();
 let pendentes = 0;
-export async function gerarDemonstrativoConcessionaria(fatura: any, original: Buffer): Promise<Buffer> {
+export async function gerarDemonstrativoConcessionaria(fatura: any, original: Buffer, senhas: string[] = []): Promise<Buffer> {
   if (pendentes >= 8) throw new Error("Visualização protegida em preparação. Tente novamente.");
   pendentes++;
-  const trabalho = fila.then(() => gerarCopiaOriginal(original, fatura.numero_instalacao));
+  const trabalho = fila.then(() => gerarCopiaOriginal(original, fatura.numero_instalacao, referenciaDaContaCemig(fatura), senhas));
   fila = trabalho.catch(() => undefined);
   try { return await trabalho; } finally { pendentes--; }
 }
-async function gerarCopiaOriginal(original: Buffer, numeroUc?: unknown): Promise<Buffer> {
+async function gerarCopiaOriginal(original: Buffer, numeroUc?: unknown, referencia?: string | null, senhas: string[] = []): Promise<Buffer> {
   if (!original || original.length > 10 * 1024 * 1024) throw new Error("Fatura original indisponível.");
   const library = await PDFiumLibrary.init();
   let documento: Awaited<ReturnType<typeof library.loadDocument>> | undefined;
   try {
-    documento = await library.loadDocument(original);
+    // Contas da CEMIG costumam vir protegidas pelos 4 primeiros dígitos do CPF.
+    for (const senha of [...new Set(["", ...senhas.filter(Boolean)])]) {
+      try { documento = await library.loadDocument(original, senha || undefined); break; } catch { /* tenta a próxima */ }
+    }
+    if (!documento) throw new Error("Fatura protegida por senha desconhecida.");
     if (documento.getPageCount() < 1 || documento.getPageCount() > 6) throw new Error("Quantidade de páginas não suportada.");
     const paginas: Array<{ imagem: Buffer; largura: number; altura: number }> = [];
     let removeu = false, pixels = 0;
@@ -97,15 +127,20 @@ async function gerarCopiaOriginal(original: Buffer, numeroUc?: unknown): Promise
     }
     if (!removeu) throw new Error("Área de pagamento não localizada com segurança.");
     return await new Promise<Buffer>((resolve, reject) => {
-      const pdf = new PDFDocument({ autoFirstPage: false, margin: 0, info: { Title: "Fatura CEMIG - demonstrativa, sem pagamento" } });
+      const pdf = new PDFDocument({ autoFirstPage: false, margin: 0, info: { Title: `Fatura CEMIG${referencia ? ` ${referencia}` : ""} - demonstrativa, sem pagamento` } });
       const partes: Buffer[] = [];
       pdf.on("data", parte => partes.push(parte)); pdf.on("error", reject);
       pdf.on("end", () => resolve(Buffer.concat(partes)));
       for (const pagina of paginas) {
         pdf.addPage({ size: [pagina.largura, pagina.altura + 48], margin: 0 });
         pdf.rect(0, 0, pagina.largura, 48).fill("#E8F6F0");
-        pdf.fillColor("#07533D").font("Helvetica-Bold").fontSize(11).text("FATURA CEMIG DEMONSTRATIVA - NÃO PAGAR", 16, 9, { width: pagina.largura - 32 });
-        pdf.font("Helvetica").fontSize(9).text("Você optou pela fatura unificada. Pague somente a fatura Andrade Energy.", 16, 27, { width: pagina.largura - 32 });
+        const larguraTexto = pagina.largura - 32 - (referencia ? 118 : 0);
+        pdf.fillColor("#07533D").font("Helvetica-Bold").fontSize(11).text("FATURA CEMIG DEMONSTRATIVA - NÃO PAGAR", 16, 9, { width: larguraTexto, lineBreak: false });
+        pdf.font("Helvetica").fontSize(9).text("Incluída na sua fatura unificada. Pague somente a fatura Andrade Energy.", 16, 27, { width: larguraTexto, lineBreak: false });
+        if (referencia) {
+          pdf.font("Helvetica").fontSize(8).text("Mês de referência", pagina.largura - 134, 9, { width: 118, align: "right", lineBreak: false });
+          pdf.font("Helvetica-Bold").fontSize(14).text(referencia, pagina.largura - 134, 21, { width: 118, align: "right", lineBreak: false });
+        }
         pdf.image(pagina.imagem, 0, 48, { width: pagina.largura, height: pagina.altura });
       }
       pdf.end();

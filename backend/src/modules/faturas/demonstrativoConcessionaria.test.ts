@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import PDFDocument from "pdfkit";
 import { PDFiumLibrary } from "@hyzyla/pdfium";
-import { gerarDemonstrativoConcessionaria, deveGerarDemonstrativoConcessionaria } from "./demonstrativoConcessionaria";
+import { gerarDemonstrativoConcessionaria, deveGerarDemonstrativoConcessionaria, referenciaDaContaCemig } from "./demonstrativoConcessionaria";
 
 async function exemplo(comPagamento = true, cabecalhoSelecionavel = true) {
  return new Promise<Buffer>(resolve => {
@@ -49,4 +49,27 @@ for(const cabecalhoSelecionavel of [true,false]) test(`conserva original e remov
 });
 test("não inventa um novo documento se a área de pagamento não for identificada", async () => {
  await assert.rejects(gerarDemonstrativoConcessionaria({},await exemplo(false)),/não localizada/);
+});
+
+test("mês de referência da conta CEMIG vem da referência ou de datas da fatura", () => {
+ assert.equal(referenciaDaContaCemig({referencia:'NOV/2026'}),'NOV/2026');
+ assert.equal(referenciaDaContaCemig({referencia:'2026-11'}),'NOV/2026');
+ assert.equal(referenciaDaContaCemig({referencia:'11/2026'}),'NOV/2026');
+ assert.equal(referenciaDaContaCemig({referencia:'',data_leitura_atual:'2026-10-28'}),'OUT/2026');
+ assert.equal(referenciaDaContaCemig({referencia:null,vencimento:'2026-12-17'}),'DEZ/2026');
+ assert.equal(referenciaDaContaCemig({}),null);
+});
+test("cópia demonstrativa mostra o mês de referência no topo", async () => {
+ const copia=await gerarDemonstrativoConcessionaria({numero_instalacao:'1131082701880',referencia:'OUT/2026'},await exemplo(true,true));
+ const library=await PDFiumLibrary.init();const b=await library.loadDocument(copia);
+ try { const texto=b.getPage(0).getText(); assert.match(texto,/Mês de referência/); assert.match(texto,/OUT\/2026/); assert.match(texto,/NÃO PAGAR/); }
+ finally { b.destroy(); library.destroy(); }
+});
+test("abre conta CEMIG protegida pela senha do CPF", async () => {
+ const protegida=await new Promise<Buffer>(resolve=>{const doc=new PDFDocument({size:'A4',margin:0,userPassword:'1234',pdfVersion:'1.7'});const chunks:Buffer[]=[];doc.on('data',c=>chunks.push(c));doc.on('end',()=>resolve(Buffer.concat(chunks)));
+  doc.fontSize(12).text('UC 1131082701880 - OUT/2026',30,110);doc.fontSize(11).text('Código de Débito Automático',100,740);for(let x=30;x<550;x+=4)doc.rect(x,795,2,25).fill('#000000');doc.end();});
+ await assert.rejects(gerarDemonstrativoConcessionaria({numero_instalacao:'1131082701880'},protegida),/senha/);
+ const copia=await gerarDemonstrativoConcessionaria({numero_instalacao:'1131082701880',referencia:'OUT/2026'},protegida,['9999','1234']);
+ const library=await PDFiumLibrary.init();const b=await library.loadDocument(copia);
+ try { assert.match(b.getPage(0).getText(),/OUT\/2026/); } finally { b.destroy(); library.destroy(); }
 });
