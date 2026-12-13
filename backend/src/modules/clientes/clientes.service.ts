@@ -224,7 +224,7 @@ export async function listarFaturasAnexadasDoCliente(clienteId: string, usuario:
     // Quem paga a fatura unificada não deve ver o código de barras/Pix da CEMIG.
     const demonstrativo = Boolean(unificadas?.has(uc)) && !unificadas?.get(uc)?.has(String(referencia ?? ""));
     const caminho = demonstrativo
-      ? await prepararDemonstrativoDeArquivo(String(anexo.caminho_pdf), `${empresaId}/anexos/${anexo.id}/cemig-sem-pagamento-${VERSAO_DEMONSTRATIVO_CONCESSIONARIA}.pdf`, dados)
+      ? await prepararDemonstrativoDeArquivo(String(anexo.caminho_pdf), `${empresaId}/anexos/${anexo.id}/cemig-sem-pagamento-${VERSAO_DEMONSTRATIVO_CONCESSIONARIA}.pdf`, dados, [cpfLimpo(cliente?.cpf).slice(0, 4), cpfLimpo(dadosFatura?.cpfParcial).slice(0, 4)].filter(senha => senha.length === 4))
       : String(anexo.caminho_pdf);
     if (!caminho) return { id: anexo.id, nome: anexo.arquivo_nome, dadosFatura, criadoEm: anexo.criado_em, referencia, demonstrativo, url: null };
     const { data, error } = await supabase.storage.from("faturas").createSignedUrl(caminho, 5 * 60);
