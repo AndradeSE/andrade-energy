@@ -1,5 +1,16 @@
 [
   {
+    "numero": "OTA 20261213-180000",
+    "data": "13/12/2026",
+    "variant": "consumidor",
+    "audience": "clients",
+    "melhorias": [
+      "Quem paga a fatura unificada vê a conta da CEMIG sem código de barras e sem Pix, com o aviso de que ela já está incluída na fatura Andrade Energy",
+      "A conta da CEMIG mostra o mês de referência no título e no topo do PDF",
+      "A conta da CEMIG fica no botão dentro de cada fatura, sem a aba separada"
+    ]
+  },
+  {
     "numero": "OTA 20261212-150000",
     "data": "12/12/2026",
     "variant": "consumidor",

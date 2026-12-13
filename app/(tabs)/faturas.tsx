@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { BackHandler, Linking, RefreshControl, StyleSheet, Text, View } from "react-native";
+import { BackHandler, RefreshControl, StyleSheet, Text, View } from "react-native";
 import { TouchableOpacity } from "../../components/assistant/AssistantNativeControls";
 
 import { AppHeader, ElasticFlatList as FlatList, EmptyState, Screen } from "../../components/ui";
@@ -10,8 +10,7 @@ import TabDataPending from "../../components/ui/TabDataPending";
 import { IS_GERADOR_APP } from "../../config/appVariant";
 import { useAuth } from "../../contexts/AuthContext";
 import { useFaturas } from "../../hooks/useFaturas";
-import { FaturaAnexadaCliente, listarFaturasAnexadasCliente } from "../../services/clientes.service";
-import { formatarCompetenciaBrasileira, formatarDataBrasileira, referenciaContaCemig } from "../../services/faturas.service";
+import { formatarCompetenciaBrasileira, formatarDataBrasileira } from "../../services/faturas.service";
 import { Colors, Radius, Spacing, Typography } from "../../theme";
 import { ordenarFaturasRecentes } from "../../services/ordem-faturas";
 import { invoiceDisplayStatus } from "../../services/invoice-display-status";
@@ -39,55 +38,8 @@ export default function Faturas() {
   useEffect(() => {
     if (["todas", "abertas", "vencidas", "pagas"].includes(String(solarFiltro))) setFiltro(solarFiltro as Filtro);
   }, [solarFiltro]);
-  const [categoria, setCategoria] = useState<"andrade" | "cemig">("andrade");
-  const [anexadas, setAnexadas] = useState<FaturaAnexadaCliente[]>([]);
   const [atualizando, setAtualizando] = useState(false);
   const faturas = useMemo(() => data ?? [], [data]);
-
-  useFocusEffect(useCallback(() => {
-    if (proprietario || !user?.cliente_id) return;
-    let ativo = true;
-    listarFaturasAnexadasCliente(String(user.cliente_id))
-      .then((itens) => { if (ativo) setAnexadas(itens); })
-      .catch(() => { if (ativo) setAnexadas([]); });
-    return () => { ativo = false; };
-  }, [proprietario, user?.cliente_id]));
-
-  const faturasCemig = useMemo(() => {
-    const urls = new Set<string>();
-    const itens = [
-      ...faturas.filter((item: any) => item.pdf_cemig_url).map((item: any) => {
-        const referencia = referenciaContaCemig(item);
-        const uc = String(item.numero_instalacao || unidadeSelecionada?.numero || "");
-        return {
-          id: `fatura-${item.id}`,
-          chave: referencia && uc ? `${uc.replace(/\D/g, "")}:${referencia}` : "",
-          url: String(item.pdf_cemig_url),
-          titulo: `Conta CEMIG · ${referencia ? `Referência ${referencia}` : formatarCompetenciaBrasileira(item.referencia)}`,
-          detalhe: `UC ${uc || "não informada"}${item.pdf_cemig_demonstrativo ? " · demonstrativa, já incluída na fatura Andrade Energy" : ""}`,
-        };
-      }),
-      ...anexadas.map((item) => {
-        const referencia = referenciaContaCemig({ referencia_conta_cemig: item.referencia, referencia: item.dadosFatura?.referencia, vencimento: item.dadosFatura?.vencimento });
-        const uc = String(item.dadosFatura?.uc ?? item.dadosFatura?.numero_instalacao ?? "");
-        return {
-          id: `anexo-${item.id}`,
-          chave: referencia && uc ? `${uc.replace(/\D/g, "")}:${referencia}` : "",
-          url: item.url,
-          titulo: referencia ? `Conta CEMIG · Referência ${referencia}` : item.nome || "Conta CEMIG anexada",
-          detalhe: `UC ${uc || "não informada"}${item.demonstrativo ? " · demonstrativa, já incluída na fatura Andrade Energy" : ""}`,
-        };
-      }),
-    ];
-    const chaves = new Set<string>();
-    return itens.filter((item) => {
-      // A mesma conta pode chegar pela fatura e como anexo: mostra uma vez só.
-      if (!item.url || urls.has(item.url) || (item.chave && chaves.has(item.chave))) return false;
-      urls.add(item.url);
-      if (item.chave) chaves.add(item.chave);
-      return true;
-    });
-  }, [anexadas, faturas, unidadeSelecionada?.numero]);
 
   const lista = useMemo(() => ordenarFaturasRecentes(faturas).filter((item: any) => {
     if (filtro === "pagas") return estaPaga(item);
@@ -116,7 +68,7 @@ export default function Faturas() {
         overScrollMode="always"
         refreshControl={<RefreshControl refreshing={atualizando} onRefresh={atualizarPagina} tintColor={Colors.primary} colors={[Colors.primary]} />}
         contentContainerStyle={styles.content}
-        data={proprietario || categoria === "andrade" ? lista : []}
+        data={lista}
         keyExtractor={(item) => item.id}
         showsVerticalScrollIndicator={false}
         ListHeaderComponent={<>
@@ -127,28 +79,14 @@ export default function Faturas() {
             <View><Text style={styles.title}>{proprietario ? "Todas as faturas" : "Faturas"}</Text>{proprietario ? <Text style={styles.subtitle}>Acompanhe as cobranças de toda a carteira.</Text> : null}</View>
           </View>
 
-          {!proprietario ? <View style={styles.categoryTabs}>
-            <TouchableOpacity accessibilityRole="tab" accessibilityState={{ selected: categoria === "andrade" }} onPress={() => setCategoria("andrade")} style={[styles.categoryButton, categoria === "andrade" && styles.categoryButtonActive]}><Text style={[styles.categoryText, categoria === "andrade" && styles.categoryTextActive]}>Andrade Energy</Text></TouchableOpacity>
-            <TouchableOpacity accessibilityRole="tab" accessibilityState={{ selected: categoria === "cemig" }} onPress={() => setCategoria("cemig")} style={[styles.categoryButton, categoria === "cemig" && styles.categoryButtonActive]}><Text style={[styles.categoryText, categoria === "cemig" && styles.categoryTextActive]}>CEMIG</Text></TouchableOpacity>
-          </View> : null}
-          {categoria === "cemig" && !proprietario ? <View>
-            <Text style={styles.categoryHint}>Contas originais da concessionária. Cobranças e pagamentos Andrade Energy ficam na outra categoria.</Text>
-            {faturasCemig.map((item) => <TouchableOpacity key={item.id} accessibilityLabel={`Abrir ${item.titulo}`} onPress={() => void Linking.openURL(item.url)} style={styles.cemigCard}>
-              <Ionicons name="document-text-outline" size={25} color={Colors.primary} />
-              <View style={styles.cemigCopy}><Text style={styles.cemigTitle}>{item.titulo}</Text><Text style={styles.cemigDetail}>{item.detalhe}</Text></View>
-              <Ionicons name="open-outline" size={19} color={Colors.primary} />
-            </TouchableOpacity>)}
-            {!faturasCemig.length ? <EmptyState icon="document-outline" title="Nenhuma conta CEMIG" subtitle="As contas recebidas ou anexadas aparecerão aqui." /> : null}
-            <TouchableOpacity onPress={() => router.push({ pathname: "/clientes/faturas-anexadas" as never, params: { clienteId: String(user?.cliente_id ?? "") } })} style={styles.anexarConta}><Ionicons name="add-circle-outline" size={19} color={Colors.primary} /><Text style={styles.anexarContaText}>Ver ou anexar conta CEMIG</Text></TouchableOpacity>
-          </View> : null}
-          {categoria === "andrade" || proprietario ? <View style={styles.filterTabs}>
+          <View style={styles.filterTabs}>
             <FilterButton active={filtro === "todas"} label="Todas" onPress={() => setFiltro("todas")} />
             <FilterButton active={filtro === "abertas"} label="Abertas" onPress={() => setFiltro("abertas")} />
             <FilterButton active={filtro === "vencidas"} label="Vencidas" onPress={() => setFiltro("vencidas")} />
             <FilterButton active={filtro === "pagas"} label="Pagas" onPress={() => setFiltro("pagas")} />
-          </View> : null}
+          </View>
         </>}
-        ListEmptyComponent={categoria === "cemig" && !proprietario ? null : <View style={styles.empty}>
+        ListEmptyComponent={<View style={styles.empty}>
           <EmptyState
             icon={error ? "alert-circle-outline" : "receipt-outline"}
             title={error ? "Não foi possível carregar as faturas" : `0 faturas ${filtro === "todas" ? "" : filtro}`.trim()}
