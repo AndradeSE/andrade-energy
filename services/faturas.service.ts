@@ -26,6 +26,26 @@ export function formatarCompetenciaBrasileira(valor: unknown, fallback = "Perío
   return formatarDataBrasileira(texto, fallback);
 }
 
+/** Mês de referência da conta CEMIG ("nov/2026"): usa o informado pela API,
+ * depois a competência da fatura e, se faltar, a leitura ou o vencimento. */
+export function referenciaContaCemig(fatura: any): string | null {
+  for (const valor of [fatura?.referencia_conta_cemig, fatura?.referencia]) {
+    const texto = String(valor ?? "").trim().toUpperCase();
+    const abreviada = /^([A-ZÇ]{3})\s*\/\s*(\d{4})$/.exec(texto);
+    if (abreviada && MESES_ABREVIADOS.includes(abreviada[1])) return `${abreviada[1].toLowerCase()}/${abreviada[2]}`;
+    const iso = /^(\d{4})-(\d{2})$/.exec(texto);
+    const barra = /^(\d{1,2})\/(\d{4})$/.exec(texto);
+    const ano = iso?.[1] ?? barra?.[2];
+    const mes = Number(iso?.[2] ?? barra?.[1] ?? 0);
+    if (ano && mes >= 1 && mes <= 12) return `${MESES_ABREVIADOS[mes - 1].toLowerCase()}/${ano}`;
+  }
+  for (const data of [fatura?.data_leitura_atual, fatura?.vencimento]) {
+    const iso = /^(\d{4})-(\d{2})-\d{2}/.exec(String(data ?? ""));
+    if (iso && Number(iso[2]) >= 1 && Number(iso[2]) <= 12) return `${MESES_ABREVIADOS[Number(iso[2]) - 1].toLowerCase()}/${iso[1]}`;
+  }
+  return null;
+}
+
 function numeroDaFatura(valor: unknown) {
   if (typeof valor === "number") return Number.isFinite(valor) ? valor : 0;
   const texto = String(valor ?? "").trim();

@@ -6,7 +6,7 @@ import { ActivityIndicator, Alert, RefreshControl, StyleSheet, Text, View } from
 import { TouchableOpacity } from "../../components/assistant/AssistantNativeControls";
 
 import { Badge, AppHeader, Button, Card, Divider, ElasticScrollView as ScrollView, EmptyState, Loading, Screen } from "../../components/ui";
-import { registrarBaixaFatura, formatarCompetenciaBrasileira } from "../../services/faturas.service";
+import { registrarBaixaFatura, formatarCompetenciaBrasileira, referenciaContaCemig } from "../../services/faturas.service";
 import { IS_GERADOR_APP } from "../../config/appVariant";
 import { buscarFatura, confirmarFaturaRascunho, excluirFatura, formatarDataBrasileira, gerarCobrancaAsaas, obterRelatorioCalculoFatura, regenerarDocumentosFatura } from "../../services/faturas.service";
 import { Colors, Radius, Spacing, Typography } from "../../theme";
@@ -174,6 +174,7 @@ export default function DetalheFatura() {
   const valorSemAndrade = Math.max(0, valorTotalDoMes + economiaReal);
   const clienteFatura = fatura.clientes ?? {};
   const unidadeFatura = fatura.unidades_consumidoras ?? {};
+  const referenciaCemig = referenciaContaCemig(fatura);
   const enderecoFatura = unidadeFatura.endereco ?? clienteFatura.endereco ?? "Endereço não informado";
   const possuiCustosGD2 =
     String(fatura.modalidade_faturamento ?? "").toUpperCase() === "COMPENSACAO" &&
@@ -405,7 +406,8 @@ export default function DetalheFatura() {
           ) : null}
           <DownloadButton
             available={Boolean(fatura.pdf_cemig_url)}
-            label="Conta original da CEMIG"
+            label={`${fatura.pdf_cemig_demonstrativo ? "Conta CEMIG demonstrativa" : "Conta original da CEMIG"}${referenciaCemig ? ` · ${referenciaCemig}` : ""}`}
+            detail={fatura.pdf_cemig_demonstrativo ? "Já incluída na fatura unificada. Sem código de barras ou Pix: não pague a CEMIG." : undefined}
             loading={documentoBaixando === `cemig-${referenciaArquivo}.pdf`}
             onPress={() => baixarDocumento(fatura.pdf_cemig_url, `cemig-${referenciaArquivo}.pdf`)}
           />
@@ -585,11 +587,13 @@ function EnergyMetric({ icon, label, value, highlight = false }: { icon: keyof t
 function DownloadButton({
   available,
   label,
+  detail,
   loading,
   onPress,
 }: {
   available: boolean;
   label: string;
+  detail?: string;
   loading: boolean;
   onPress: () => void;
 }) {
@@ -612,7 +616,7 @@ function DownloadButton({
         <Text style={styles.downloadLabel}>
           {loading ? "Baixando PDF..." : label}
         </Text>
-        {!available ? <Text style={styles.downloadStatus}>Em preparação</Text> : null}
+        {!available ? <Text style={styles.downloadStatus}>Em preparação</Text> : detail ? <Text style={styles.downloadStatus}>{detail}</Text> : null}
       </View>
       <Ionicons
         name="chevron-forward"

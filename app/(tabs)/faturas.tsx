@@ -11,7 +11,7 @@ import { IS_GERADOR_APP } from "../../config/appVariant";
 import { useAuth } from "../../contexts/AuthContext";
 import { useFaturas } from "../../hooks/useFaturas";
 import { FaturaAnexadaCliente, listarFaturasAnexadasCliente } from "../../services/clientes.service";
-import { formatarCompetenciaBrasileira, formatarDataBrasileira } from "../../services/faturas.service";
+import { formatarCompetenciaBrasileira, formatarDataBrasileira, referenciaContaCemig } from "../../services/faturas.service";
 import { Colors, Radius, Spacing, Typography } from "../../theme";
 import { ordenarFaturasRecentes } from "../../services/ordem-faturas";
 import { invoiceDisplayStatus } from "../../services/invoice-display-status";
@@ -56,22 +56,35 @@ export default function Faturas() {
   const faturasCemig = useMemo(() => {
     const urls = new Set<string>();
     const itens = [
-      ...faturas.filter((item: any) => item.pdf_cemig_url).map((item: any) => ({
-        id: `fatura-${item.id}`,
-        url: String(item.pdf_cemig_url),
-        titulo: `Conta CEMIG · ${formatarCompetenciaBrasileira(item.referencia)}`,
-        detalhe: `UC ${item.numero_instalacao || unidadeSelecionada?.numero || "não informada"}`,
-      })),
-      ...anexadas.map((item) => ({
-        id: `anexo-${item.id}`,
-        url: item.url,
-        titulo: item.nome || "Conta CEMIG anexada",
-        detalhe: `UC ${item.dadosFatura?.uc ?? item.dadosFatura?.numero_instalacao ?? "não informada"}`,
-      })),
+      ...faturas.filter((item: any) => item.pdf_cemig_url).map((item: any) => {
+        const referencia = referenciaContaCemig(item);
+        const uc = String(item.numero_instalacao || unidadeSelecionada?.numero || "");
+        return {
+          id: `fatura-${item.id}`,
+          chave: referencia && uc ? `${uc.replace(/\D/g, "")}:${referencia}` : "",
+          url: String(item.pdf_cemig_url),
+          titulo: `Conta CEMIG · ${referencia ? `Referência ${referencia}` : formatarCompetenciaBrasileira(item.referencia)}`,
+          detalhe: `UC ${uc || "não informada"}${item.pdf_cemig_demonstrativo ? " · demonstrativa, já incluída na fatura Andrade Energy" : ""}`,
+        };
+      }),
+      ...anexadas.map((item) => {
+        const referencia = referenciaContaCemig({ referencia_conta_cemig: item.referencia, referencia: item.dadosFatura?.referencia, vencimento: item.dadosFatura?.vencimento });
+        const uc = String(item.dadosFatura?.uc ?? item.dadosFatura?.numero_instalacao ?? "");
+        return {
+          id: `anexo-${item.id}`,
+          chave: referencia && uc ? `${uc.replace(/\D/g, "")}:${referencia}` : "",
+          url: item.url,
+          titulo: referencia ? `Conta CEMIG · Referência ${referencia}` : item.nome || "Conta CEMIG anexada",
+          detalhe: `UC ${uc || "não informada"}${item.demonstrativo ? " · demonstrativa, já incluída na fatura Andrade Energy" : ""}`,
+        };
+      }),
     ];
+    const chaves = new Set<string>();
     return itens.filter((item) => {
-      if (!item.url || urls.has(item.url)) return false;
+      // A mesma conta pode chegar pela fatura e como anexo: mostra uma vez só.
+      if (!item.url || urls.has(item.url) || (item.chave && chaves.has(item.chave))) return false;
       urls.add(item.url);
+      if (item.chave) chaves.add(item.chave);
       return true;
     });
   }, [anexadas, faturas, unidadeSelecionada?.numero]);

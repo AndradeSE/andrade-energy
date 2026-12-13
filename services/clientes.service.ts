@@ -101,6 +101,9 @@ export type FaturaAnexadaCliente = {
   dadosFatura: Record<string, any>;
   criadoEm: string;
   url: string;
+  /** Mês de referência ("NOV/2026") e se é a cópia sem código de pagamento. */
+  referencia?: string | null;
+  demonstrativo?: boolean;
   unidade?: { id: string; numero: string; usina_id?: string | null; ja_existia?: boolean };
 };
 
