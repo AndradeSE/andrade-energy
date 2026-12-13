@@ -65,3 +65,11 @@ test("cópia demonstrativa mostra o mês de referência no topo", async () => {
  try { const texto=b.getPage(0).getText(); assert.match(texto,/Mês de referência/); assert.match(texto,/OUT\/2026/); assert.match(texto,/NÃO PAGAR/); }
  finally { b.destroy(); library.destroy(); }
 });
+test("abre conta CEMIG protegida pela senha do CPF", async () => {
+ const protegida=await new Promise<Buffer>(resolve=>{const doc=new PDFDocument({size:'A4',margin:0,userPassword:'1234',pdfVersion:'1.7'});const chunks:Buffer[]=[];doc.on('data',c=>chunks.push(c));doc.on('end',()=>resolve(Buffer.concat(chunks)));
+  doc.fontSize(12).text('UC 1131082701880 - OUT/2026',30,110);doc.fontSize(11).text('Código de Débito Automático',100,740);for(let x=30;x<550;x+=4)doc.rect(x,795,2,25).fill('#000000');doc.end();});
+ await assert.rejects(gerarDemonstrativoConcessionaria({numero_instalacao:'1131082701880'},protegida),/senha/);
+ const copia=await gerarDemonstrativoConcessionaria({numero_instalacao:'1131082701880',referencia:'OUT/2026'},protegida,['9999','1234']);
+ const library=await PDFiumLibrary.init();const b=await library.loadDocument(copia);
+ try { assert.match(b.getPage(0).getText(),/OUT\/2026/); } finally { b.destroy(); library.destroy(); }
+});

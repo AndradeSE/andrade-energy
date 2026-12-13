@@ -86,19 +86,23 @@ function inicioPagamento(page: any, altura: number, numeroUc?: unknown): number 
  * The source document is never overwritten or embedded as a hidden attachment. */
 let fila: Promise<unknown> = Promise.resolve();
 let pendentes = 0;
-export async function gerarDemonstrativoConcessionaria(fatura: any, original: Buffer): Promise<Buffer> {
+export async function gerarDemonstrativoConcessionaria(fatura: any, original: Buffer, senhas: string[] = []): Promise<Buffer> {
   if (pendentes >= 8) throw new Error("Visualização protegida em preparação. Tente novamente.");
   pendentes++;
-  const trabalho = fila.then(() => gerarCopiaOriginal(original, fatura.numero_instalacao, referenciaDaContaCemig(fatura)));
+  const trabalho = fila.then(() => gerarCopiaOriginal(original, fatura.numero_instalacao, referenciaDaContaCemig(fatura), senhas));
   fila = trabalho.catch(() => undefined);
   try { return await trabalho; } finally { pendentes--; }
 }
-async function gerarCopiaOriginal(original: Buffer, numeroUc?: unknown, referencia?: string | null): Promise<Buffer> {
+async function gerarCopiaOriginal(original: Buffer, numeroUc?: unknown, referencia?: string | null, senhas: string[] = []): Promise<Buffer> {
   if (!original || original.length > 10 * 1024 * 1024) throw new Error("Fatura original indisponível.");
   const library = await PDFiumLibrary.init();
   let documento: Awaited<ReturnType<typeof library.loadDocument>> | undefined;
   try {
-    documento = await library.loadDocument(original);
+    // Contas da CEMIG costumam vir protegidas pelos 4 primeiros dígitos do CPF.
+    for (const senha of [...new Set(["", ...senhas.filter(Boolean)])]) {
+      try { documento = await library.loadDocument(original, senha || undefined); break; } catch { /* tenta a próxima */ }
+    }
+    if (!documento) throw new Error("Fatura protegida por senha desconhecida.");
     if (documento.getPageCount() < 1 || documento.getPageCount() > 6) throw new Error("Quantidade de páginas não suportada.");
     const paginas: Array<{ imagem: Buffer; largura: number; altura: number }> = [];
     let removeu = false, pixels = 0;
