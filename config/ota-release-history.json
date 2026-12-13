@@ -1,5 +1,23 @@
 [
   {
+    "numero": "OTA 20261213-172444",
+    "data": "13/12/2026",
+    "variant": "consumidor",
+    "audience": "clients",
+    "melhorias": [
+      "O aviso Está sem luz? volta a aparecer no Início para as unidades atendidas pela Cemig"
+    ]
+  },
+  {
+    "numero": "OTA 20261213-164707",
+    "data": "13/12/2026",
+    "variant": "consumidor",
+    "audience": "internal",
+    "melhorias": [
+      "O aviso Está sem luz? volta a aparecer no Início para as unidades atendidas pela Cemig"
+    ]
+  },
+  {
     "numero": "OTA 20261212-150000",
     "data": "12/12/2026",
     "variant": "consumidor",
