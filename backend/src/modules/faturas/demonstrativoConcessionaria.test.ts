@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import PDFDocument from "pdfkit";
 import { PDFiumLibrary } from "@hyzyla/pdfium";
-import { gerarDemonstrativoConcessionaria, deveGerarDemonstrativoConcessionaria } from "./demonstrativoConcessionaria";
+import { gerarDemonstrativoConcessionaria, deveGerarDemonstrativoConcessionaria, referenciaDaContaCemig } from "./demonstrativoConcessionaria";
 
 async function exemplo(comPagamento = true, cabecalhoSelecionavel = true) {
  return new Promise<Buffer>(resolve => {
@@ -49,4 +49,19 @@ for(const cabecalhoSelecionavel of [true,false]) test(`conserva original e remov
 });
 test("não inventa um novo documento se a área de pagamento não for identificada", async () => {
  await assert.rejects(gerarDemonstrativoConcessionaria({},await exemplo(false)),/não localizada/);
+});
+
+test("mês de referência da conta CEMIG vem da referência ou de datas da fatura", () => {
+ assert.equal(referenciaDaContaCemig({referencia:'NOV/2026'}),'NOV/2026');
+ assert.equal(referenciaDaContaCemig({referencia:'2026-11'}),'NOV/2026');
+ assert.equal(referenciaDaContaCemig({referencia:'11/2026'}),'NOV/2026');
+ assert.equal(referenciaDaContaCemig({referencia:'',data_leitura_atual:'2026-10-28'}),'OUT/2026');
+ assert.equal(referenciaDaContaCemig({referencia:null,vencimento:'2026-12-17'}),'DEZ/2026');
+ assert.equal(referenciaDaContaCemig({}),null);
+});
+test("cópia demonstrativa mostra o mês de referência no topo", async () => {
+ const copia=await gerarDemonstrativoConcessionaria({numero_instalacao:'1131082701880',referencia:'OUT/2026'},await exemplo(true,true));
+ const library=await PDFiumLibrary.init();const b=await library.loadDocument(copia);
+ try { const texto=b.getPage(0).getText(); assert.match(texto,/Mês de referência/); assert.match(texto,/OUT\/2026/); assert.match(texto,/NÃO PAGAR/); }
+ finally { b.destroy(); library.destroy(); }
 });

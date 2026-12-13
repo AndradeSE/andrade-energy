@@ -23,6 +23,9 @@ import { supabase } from "../../config/supabase";
 import { recalcularAlocacaoUsina, sincronizarParticipacaoClienteUsina } from "../usinas/usinas.service";
 import { extrairTextoDoBuffer, extrairTextoPDF } from "../../services/ocr/ocr.service";
 import { interpretarFatura } from "../../services/ocr/parser.service";
+import { prepararDemonstrativoDeArquivo } from "../faturas/documentosFatura.service";
+import { referenciaDaContaCemig, VERSAO_DEMONSTRATIVO_CONCESSIONARIA } from "../faturas/demonstrativoConcessionaria";
+import { pagamentoDiretoCemig } from "../faturas/pagamentoCemig.policy";
 import { chaveFaturaAnexada, faturasAnexadasUnicas } from "./faturaAnexadaDuplicada";
 import { gerarToken } from "../../utils/token";
 import { readFile, unlink } from "node:fs/promises";
@@ -211,12 +214,45 @@ export async function listarFaturasAnexadasDoCliente(clienteId: string, usuario:
     listarFaturasAnexadasClienteNoBanco(clienteId, empresaId),
     buscarCliente(clienteId, empresaId),
   ]);
+  const consumidor = usuario?.perfil === "LEITURA";
+  const unificadas = consumidor ? await ucsComFaturaUnificada(clienteId, empresaId) : null;
   return Promise.all(faturasAnexadasUnicas(anexos).map(async (anexo: any) => {
-    const dadosFatura = await completarDadosDaFaturaAnexada(anexo, cliente?.cpf);
-    const { data, error } = await supabase.storage.from("faturas").createSignedUrl(String(anexo.caminho_pdf), 5 * 60);
+    const dadosFatura: Record<string, any> = await completarDadosDaFaturaAnexada(anexo, cliente?.cpf);
+    const uc = String(dadosFatura?.uc ?? dadosFatura?.numero_instalacao ?? "").replace(/\D/g, "");
+    const dados = { numero_instalacao: uc, referencia: dadosFatura?.referencia ?? dadosFatura?.mesReferencia, vencimento: dadosFatura?.vencimento, data_leitura_atual: dadosFatura?.data_leitura_atual ?? dadosFatura?.leituraAtualData };
+    const referencia = referenciaDaContaCemig(dados);
+    // Quem paga a fatura unificada não deve ver o código de barras/Pix da CEMIG.
+    const demonstrativo = Boolean(unificadas?.has(uc)) && !unificadas?.get(uc)?.has(String(referencia ?? ""));
+    const caminho = demonstrativo
+      ? await prepararDemonstrativoDeArquivo(String(anexo.caminho_pdf), `${empresaId}/anexos/${anexo.id}/cemig-sem-pagamento-${VERSAO_DEMONSTRATIVO_CONCESSIONARIA}.pdf`, dados)
+      : String(anexo.caminho_pdf);
+    if (!caminho) return { id: anexo.id, nome: anexo.arquivo_nome, dadosFatura, criadoEm: anexo.criado_em, referencia, demonstrativo, url: null };
+    const { data, error } = await supabase.storage.from("faturas").createSignedUrl(caminho, 5 * 60);
     if (error) throw error;
-    return { id: anexo.id, nome: anexo.arquivo_nome, dadosFatura, criadoEm: anexo.criado_em, url: data.signedUrl };
+    return { id: anexo.id, nome: anexo.arquivo_nome, dadosFatura, criadoEm: anexo.criado_em, referencia, demonstrativo, url: data.signedUrl };
   }));
+}
+
+/** UCs do cliente faturadas no formato unificado, com as competências em que
+ * a conta foi paga direto na CEMIG (sem parcela solar), que mantêm o original. */
+async function ucsComFaturaUnificada(clienteId: string, empresaId: string) {
+  const [{ data: unidades, error }, { data: faturas, error: erroFaturas }] = await Promise.all([
+    supabase.from("unidades_consumidoras").select("numero, fatura_somente_andrade").eq("cliente_id", clienteId).eq("empresa_id", empresaId),
+    supabase.from("faturas").select("numero_instalacao, referencia, fatura_somente_andrade, valor_cemig, valor_total_unificado, valor_total, valor_usina").eq("cliente_id", clienteId).eq("empresa_id", empresaId),
+  ]);
+  if (error) throw error;
+  if (erroFaturas) throw erroFaturas;
+  const mapa = new Map<string, Set<string>>();
+  for (const unidade of unidades ?? []) {
+    if (unidade.fatura_somente_andrade === true) continue;
+    mapa.set(String(unidade.numero ?? "").replace(/\D/g, ""), new Set());
+  }
+  for (const fatura of faturas ?? []) {
+    const uc = String(fatura.numero_instalacao ?? "").replace(/\D/g, "");
+    const referencia = referenciaDaContaCemig(fatura);
+    if (mapa.has(uc) && referencia && pagamentoDiretoCemig(fatura)) mapa.get(uc)!.add(referencia);
+  }
+  return mapa;
 }
 
 export async function anexarFaturaAoCliente(

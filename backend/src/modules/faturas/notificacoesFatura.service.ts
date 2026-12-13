@@ -1,10 +1,11 @@
-import { AVISO_CONTA_CEMIG, somenteOriginalParaConsumidor } from "./pagamentoCemig.policy";
+import { AVISO_CONTA_CEMIG, pagamentoDiretoCemig, somenteOriginalParaConsumidor } from "./pagamentoCemig.policy";
+import { referenciaDaContaCemig } from "./demonstrativoConcessionaria";
 import { supabase } from "../../config/supabase";
 import {
   enviarEmailMicrosoft,
   microsoftEmailConfigurado,
 } from "../email/microsoftEmail.service";
-import { VERSAO_RELATORIO_CALCULO } from "./documentosFatura.service";
+import { prepararDemonstrativoConcessionaria, VERSAO_RELATORIO_CALCULO } from "./documentosFatura.service";
 import { criarNotificacaoApp } from "../notificacoes/push.service";
 import { emailDestinatarioPermitido } from "../email/destinatariosPermitidos";
 
@@ -145,8 +146,14 @@ async function enviarEmail(item: any) {
   // O demonstrativo e a fatura unificada repetem a mesma cobrança para o
   // cliente. Enviamos somente o documento de pagamento, a conta original e a
   // memória de cálculo; o demonstrativo continua acessível no aplicativo.
+  // Na fatura unificada o cliente paga só a Andrade: a conta CEMIG vai como
+  // cópia demonstrativa, sem código de barras nem Pix, e com o mês de referência.
+  const referencia = referenciaDaContaCemig(fatura);
+  const sufixo = referencia ? `-${referencia.replace("/", "-").toLowerCase()}` : "";
+  const unificada = !somenteAndrade && !pagamentoDiretoCemig(fatura);
+  const caminhoCemig = unificada ? await prepararDemonstrativoConcessionaria(fatura) : fatura.pdf_cemig_url;
   const documentosDaCobranca = [
-    [fatura.pdf_cemig_url, "fatura-concessionaria.pdf"],
+    ...(caminhoCemig ? [[caminhoCemig, unificada ? `conta-cemig-demonstrativa${sufixo}.pdf` : `conta-cemig${sufixo}.pdf`]] : []),
     ...(!somenteOriginal ? [[fatura.pdf_unificada_url, nomeDocumento]] : []),
   ];
   const anexosFatura = await Promise.all(
@@ -160,7 +167,9 @@ async function enviarEmail(item: any) {
   const anexos = relatorio ? [...anexosFatura, relatorio] : anexosFatura;
   const assunto = `Sua fatura Andrade Energy — ${fatura.referencia}`;
   const avisoSeparado = somenteAndrade ? "<p><strong>Atenção:</strong> a conta da concessionária permanece separada e também deve ser paga.</p>" : "";
-  const descricaoAnexos = `A conta da concessionária e a ${tituloDocumento} estão anexadas${relatorio ? ", junto com a memória de cálculo" : ""}.`;
+  const descricaoAnexos = unificada
+    ? `A ${tituloDocumento} está anexada${caminhoCemig ? ", junto com a conta CEMIG demonstrativa" : ""}${relatorio ? " e a memória de cálculo" : ""}. A conta CEMIG já está incluída no total: pague somente a fatura Andrade Energy.`
+    : `A conta da concessionária e a ${tituloDocumento} estão anexadas${relatorio ? ", junto com a memória de cálculo" : ""}.`;
   const html = `<h2>Sua ${tituloDocumento} está pronta</h2><p>${rotuloValor}: <strong>${moeda(fatura.valor_total_unificado)}</strong></p><p>Vencimento: <strong>${fatura.vencimento}</strong></p><p>Economia real: <strong>${moeda(fatura.economia_real)}</strong> (${Number(fatura.desconto_real_percentual ?? 0).toFixed(2)}%)</p>${avisoSeparado}<p>${descricaoAnexos}</p>`;
 
   if (await microsoftEmailConfigurado()) {
