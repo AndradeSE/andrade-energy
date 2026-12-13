@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { classifyRenderService, observeRenderForContingency,lastRenderReserveObservation } from './contingencyAutomatic';
+import { classifyRenderService, observeRenderForContingency,lastRenderReserveObservation,primaryServedCommit } from './contingencyAutomatic';
 const env = { API_RUNTIME: 'serverless', BACKGROUND_JOBS_ENABLED: 'false', CONTINGENCY_ENVIRONMENT: 'preview', NETLIFY_FULL_VALIDATION_ENABLED: 'true', NETLIFY_DURABLE_JOBS_ENABLED: 'true', SUPABASE_URL: 'https://qqhcjieymypowunkixmk.supabase.co', RENDER_MONITOR_API_KEY: 'fixture', COMMIT_REF: 'validated-fixture' };
 const service = { id: 'srv-das0mmfpn0mc73ec00hg', type: 'web_service', serviceDetails: { url: 'https://andrade-energy-api-homologacao.onrender.com', plan: 'free' }, suspended: 'suspended', suspenders: ['billing'] };
 test('automatic contingency requires the exact free service and billing-only suspension', () => {
@@ -18,7 +18,9 @@ test('an unavailable provider, invalid key or missing response is never a suspen
   await observeRenderForContingency({ ...env, RENDER_MONITOR_API_KEY: '' }, store, (async () => { assert.fail('no request without a key'); }) as typeof fetch);
   assert.deepEqual(states, Array(5).fill('INDETERMINADO'));
   await observeRenderForContingency(env, store, (async (url, options) => {
-    assert.equal(url, `https://api.render.com/v1/services/${service.id}`); assert.equal(options?.redirect, 'error'); assert.equal(options?.method ?? 'GET', 'GET');
+    assert.equal(options?.redirect, 'error'); assert.equal(options?.method ?? 'GET', 'GET');
+    if (String(url).endsWith('/deploys?limit=10')) return new Response('[]', { status: 200 });
+    assert.equal(url, `https://api.render.com/v1/services/${service.id}`);
     return new Response(JSON.stringify(service), { status: 200 });
   }) as typeof fetch);
   assert.equal(states.at(-1), 'BILLING');
@@ -55,4 +57,28 @@ test('production reserve monitors only the production primary',async()=>{
     return new Response(JSON.stringify(productionService));
   }) as typeof fetch);
   assert.equal(calls,1);
+});
+
+test('the release the primary was serving comes from its latest live or deactivated deploy', () => {
+  const a='a'.repeat(40), b='b'.repeat(40);
+  assert.equal(primaryServedCommit([{deploy:{status:'build_failed',commit:{id:b}}},{deploy:{status:'live',commit:{id:a}}}]),a);
+  assert.equal(primaryServedCommit([{deploy:{status:'deactivated',commit:{id:a}}},{deploy:{status:'deactivated',commit:{id:b}}}]),a);
+  assert.equal(primaryServedCommit([{deploy:{status:'canceled',commit:{id:a}}}]),null);
+  assert.equal(primaryServedCommit([{deploy:{status:'live',commit:{id:'short'}}}]),null);
+  assert.equal(primaryServedCommit({}),null);
+});
+
+test('on billing, Netlify sends the primary release so the same release is accepted automatically', async () => {
+  const commit='c'.repeat(40); const calls:any[]=[];
+  const store = { from: () => ({ select() { return this; }, eq() { return this; }, single: async () => ({ data: { ativa: true, render_service_id: service.id }, error: null }) }), rpc: async (name: string, args: any) => { calls.push({name,args}); return { data: 'OBSERVADO', error: null }; } };
+  await observeRenderForContingency({...env,COMMIT_REF:commit}, store, (async (url) => String(url).endsWith('/deploys?limit=10')
+    ? new Response(JSON.stringify([{deploy:{status:'live',commit:{id:commit}}}]))
+    : new Response(JSON.stringify(service))) as typeof fetch);
+  assert.equal(calls[0].name,'observar_render_contingencia');
+  assert.equal(calls[0].args.p_commit_principal,commit);
+  assert.equal(calls[0].args.p_commit,commit);
+  // An active primary needs no deploy lookup.
+  const active:string[]=[];
+  await observeRenderForContingency(env, store, (async (url) => { active.push(String(url)); return new Response(JSON.stringify({...service,suspended:'not_suspended',suspenders:[]})); }) as typeof fetch);
+  assert.equal(active.length,1); assert.equal(calls[1].args.p_commit_principal,null);
 });
