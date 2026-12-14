@@ -90,17 +90,27 @@ export function SlidingTabs({ children, hasHome, activeIndex = -1 }: {
   const homeWidth = hasHome ? Math.max(64, width / 5) : 0;
   const tabs = children.slice(hasHome ? 1 : 0);
   const viewport = width - homeWidth;
-  const step = Math.max(82, viewport / Math.min(3.55, Math.max(1, tabs.length)));
+  const visible = Math.min(Math.max(1, tabs.length), Math.max(1, Math.floor(viewport / 90)));
+  const step = viewport / visible;
+  const offset = useRef(0);
   useEffect(() => {
-    if (activeIndex < 0) return;
-    const center = (activeIndex - Number(hasHome) + 0.5) * step;
-    scroll.current?.scrollTo({ x: Math.max(0, center - viewport / 2), animated: true });
-  }, [activeIndex, hasHome, step, viewport]);
+    const index = activeIndex - Number(hasHome);
+    if (index < 0) return;
+    const first = Math.round(offset.current / step);
+    const next = Math.min(first, index);
+    const target = Math.max(next, index - visible + 1) * step;
+    if (Math.abs(target - offset.current) > 1) {
+      scroll.current?.scrollTo({ x: target, animated: true });
+    }
+  }, [activeIndex, hasHome, step, tabs.length, visible]);
 
   return (
     <AppTabBarFrame>
       {hasHome && <View style={{ width: homeWidth }}>{children[0]}</View>}
       <ScrollView ref={scroll} horizontal showsHorizontalScrollIndicator={false}
+        snapToInterval={step} decelerationRate="fast" bounces={false} overScrollMode="never"
+        onScroll={event => { offset.current = event.nativeEvent.contentOffset.x; }}
+        scrollEventThrottle={32}
         style={{ flex: 1, height: APP_TAB_BAR_METRICS.itemMinHeight }} contentContainerStyle={{ alignItems: "flex-start" }}>
         {tabs.map(tab => <View key={tab.key} style={{ width: step, height: APP_TAB_BAR_METRICS.itemMinHeight }}>{tab}</View>)}
       </ScrollView>
