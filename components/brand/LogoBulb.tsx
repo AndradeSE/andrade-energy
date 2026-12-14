@@ -3,13 +3,11 @@ import { Defs, G, LinearGradient, Path, RadialGradient, Rect, Stop } from "react
 // Lâmpada da marca em vetor (coordenadas do logo 790x220). O soquete termina em
 // (630, 158), onde chega o fio amarelo que sai do ENERGY, à mesma distância do texto
 // que a linha da esquerda (20 unidades).
-export const LOGO_CORD = "M560 180 H612 C624 180 630 172 630 164 L630 158";
+export const LOGO_CORD = "M511 180 H612 C624 180 630 172 630 164 L630 158";
 // Desloca o desenho para a direita para a marca ficar centralizada na caixa 790x220.
 export const LOGO_VIEWBOX = "-40 0 790 220";
 export const LOGO_SHIFT = 40;
-// Larguras fixas dos textos: o espaçamento fica igual em qualquer celular.
-export const WORD_LENGTH = 310;
-export const ENERGY_LENGTH = 202;
+// No Android o ENERGY (35, espaçamento 15) termina perto de x=491: o fio começa 20 depois.
 
 export default function LogoBulb({ id }: { id: string }) {
   const glass = `${id}-glass`;
