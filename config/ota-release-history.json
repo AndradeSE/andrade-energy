@@ -1,5 +1,15 @@
 [
   {
+    "numero": "OTA 20261214-122331",
+    "data": "14/12/2026",
+    "variant": "gerador",
+    "audience": "clients",
+    "melhorias": [
+      "O Acesso rápido do Início voltou a ser um carrossel: deslize para o lado para ver todos os atalhos",
+      "Avisos abertos pela notificação do celular agora ficam marcados como lidos no sino"
+    ]
+  },
+  {
     "numero": "OTA 20261212-173000",
     "data": "12/12/2026",
     "variant": "gerador",
