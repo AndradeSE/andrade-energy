@@ -1,6 +1,6 @@
 import { LinearGradient } from "expo-linear-gradient";
-import type { PropsWithChildren } from "react";
-import { StyleSheet, View } from "react-native";
+import { useRef, useEffect, type ReactElement, type PropsWithChildren } from "react";
+import { ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 
@@ -79,3 +79,31 @@ const styles = StyleSheet.create({
     borderTopRightRadius: APP_TAB_BAR_METRICS.radius,
   },
 });
+
+export function SlidingTabs({ children, hasHome, activeIndex = -1 }: {
+  children: ReactElement[];
+  hasHome: boolean;
+  activeIndex?: number;
+}) {
+  const scroll = useRef<ScrollView>(null);
+  const { width } = useWindowDimensions();
+  const homeWidth = hasHome ? Math.max(64, width / 5) : 0;
+  const tabs = children.slice(hasHome ? 1 : 0);
+  const viewport = width - homeWidth;
+  const step = Math.max(82, viewport / Math.min(3.55, Math.max(1, tabs.length)));
+  useEffect(() => {
+    if (activeIndex < 0) return;
+    const center = (activeIndex - Number(hasHome) + 0.5) * step;
+    scroll.current?.scrollTo({ x: Math.max(0, center - viewport / 2), animated: true });
+  }, [activeIndex, hasHome, step, viewport]);
+
+  return (
+    <AppTabBarFrame>
+      {hasHome && <View style={{ width: homeWidth }}>{children[0]}</View>}
+      <ScrollView ref={scroll} horizontal showsHorizontalScrollIndicator={false}
+        style={{ flex: 1, height: APP_TAB_BAR_METRICS.itemMinHeight }} contentContainerStyle={{ alignItems: "flex-start" }}>
+        {tabs.map(tab => <View key={tab.key} style={{ width: step, height: APP_TAB_BAR_METRICS.itemMinHeight }}>{tab}</View>)}
+      </ScrollView>
+    </AppTabBarFrame>
+  );
+}

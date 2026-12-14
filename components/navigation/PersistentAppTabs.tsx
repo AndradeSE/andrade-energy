@@ -1,15 +1,13 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router, useGlobalSearchParams, useSegments } from "expo-router";
-import { Text } from "react-native";
-import { Pressable } from "../assistant/AssistantNativeControls";
+import { Text, Pressable } from "react-native";
 
 import { IS_GERADOR_APP } from "../../config/appVariant";
 import AppTabIcon from "./AppTabIcon";
 import { useAuth } from "../../contexts/AuthContext";
 import CommercialTabs, { CommercialTab } from "../commercial/CommercialTabs";
-import AppTabBarFrame, { appTabBarStyles as styles } from "./AppTabBarFrame";
+import { SlidingTabs, appTabBarStyles as styles } from "./AppTabBarFrame";
 import { generatorTabAllowed } from "../../services/collaborator-navigation";
-import { orderHomeTab } from "../../utils/home-tab-order";
 import { useNavigationEnvironment } from "../../hooks/useNavigationEnvironment";
 
 type TabItem = {
@@ -78,13 +76,12 @@ export default function PersistentAppTabs({ loggedIn }: { loggedIn: boolean }) {
   const baseTabs = IS_GERADOR_APP
       ? generatorTabs
       : consumerTabs;
-  const colaborador = String(user?.papel_empresa ?? "").startsWith("COLABORADOR_");
   const routeNames: Record<string, string> = { Clientes: "clientes", Colaboradores: "equipe", Operação: "operacao", Home: "index", Faturamento: "faturamento", Financeiro: "financeiro", Contrato: "contrato" };
   const tabs = IS_GERADOR_APP ? baseTabs.filter(tab => generatorTabAllowed(routeNames[tab.label] ?? tab.label, user?.papel_empresa, user?.permissoes)) : baseTabs;
 
   return (
-    <AppTabBarFrame>
-      {orderHomeTab(tabs, tab => tab.label === "Home").map((tab) => {
+    <SlidingTabs hasHome={tabs.some(tab => tab.label === "Home")}>
+      {[...tabs.filter(t => t.label === "Home"), ...tabs.filter(t => t.label !== "Home")].map((tab) => {
         const featured = tab.label === "Home";
         return (
         <Pressable
@@ -101,13 +98,13 @@ export default function PersistentAppTabs({ loggedIn }: { loggedIn: boolean }) {
             size={22}
           />
           <Text
-            numberOfLines={1}
+            numberOfLines={1} adjustsFontSizeToFit
             style={styles.label}
           >
             {tab.label}
           </Text>
         </Pressable>
       )})}
-    </AppTabBarFrame>
+    </SlidingTabs>
   );
 }

@@ -22,11 +22,10 @@ type Props = {
   shortcuts?: Item[];
   items: Item[];
   storageKey?: string;
-  customizeSignal?: number;
   pinnedIds?: string[];
 };
 
-export default function QuickAccessCarousel({ shortcuts, items: supplied, storageKey = "geral", customizeSignal = 0, pinnedIds = [] }: Props) {
+export default function QuickAccessCarousel({ shortcuts, items: supplied, storageKey = "geral", pinnedIds = [] }: Props) {
   const items = useMemo(() => {
     if (!shortcuts?.length) return supplied;
     const primary = shortcuts.map(item => ({
@@ -42,9 +41,6 @@ export default function QuickAccessCarousel({ shortcuts, items: supplied, storag
   const chaveSelecao = `andrade.quick-access.${storageKey}.selection.v1`;
   const itemId = (item: Item) => item.id ?? item.label;
 
-  useEffect(() => {
-    if (customizeSignal > 0) setPersonalizando(true);
-  }, [customizeSignal]);
 
   useEffect(() => {
     let ativo = true;
@@ -119,7 +115,10 @@ export default function QuickAccessCarousel({ shortcuts, items: supplied, storag
       {width>0 && <ScrollView horizontal nestedScrollEnabled disallowInterruption shouldActivateOnStart={false} showsHorizontalScrollIndicator={false} style={{width:"100%",height:64}} contentContainerStyle={{gap:8,width:step*buttons.length-8}}>
         {buttons.map((item,index)=><ShortcutButton key={itemId(item)+"-"+index} accessibilityRole="button" accessibilityLabel={item.label}
           onPress={index===buttons.length-1?item.onPress:()=>abrir(item)}
-          style={({pressed})=>({width:step-8,flexShrink:0,height:64,alignItems:"center",justifyContent:"center",borderRadius:13,gap:3,paddingHorizontal:2,backgroundColor:pressed?"#9CE8BC":"#C8F3D4"})}>
+          style={({pressed})=>({width:step-8,flexShrink:0,height:64,alignItems:"center",justifyContent:"center",borderRadius:13,gap:3,paddingHorizontal:2,backgroundColor:pressed?"#9CE8BC":"#C8F3D4",
+            ...(index === buttons.length - 1 ? styles.editIcon : {}),
+            opacity: pressed && index === buttons.length - 1 ? 0.8 : 1,
+          })}>
           <Ionicons name={item.icon} size={23} color="#042E23"/>
           <Text numberOfLines={2} adjustsFontSizeToFit style={{color:"#042E23",fontWeight:"700",fontSize:12,lineHeight:14,textAlign:"center"}}>{item.label}</Text>
         </ShortcutButton>)}
