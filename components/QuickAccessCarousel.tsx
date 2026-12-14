@@ -26,7 +26,15 @@ type Props = {
   pinnedIds?: string[];
 };
 
-export default function QuickAccessCarousel({ shortcuts, items, storageKey = "geral", customizeSignal = 0, pinnedIds = [] }: Props) {
+export default function QuickAccessCarousel({ shortcuts, items: supplied, storageKey = "geral", customizeSignal = 0, pinnedIds = [] }: Props) {
+  const items = useMemo(() => {
+    if (!shortcuts?.length) return supplied;
+    const primary = shortcuts.map(item => ({
+      ...item,
+      id: item.label === "Rateio" ? "rateio-mensal" : item.label === "Faturar" ? "Faturar via PDF" : item.label,
+    }));
+    return [...primary, ...supplied.filter(item => !primary.some(p=>p.id===(item.id??item.label) || p.label===item.label))];
+  }, [shortcuts,supplied]);
   const [ultimoUsado, setUltimoUsado] = useState<string | null>(null);
   const [selecionados, setSelecionados] = useState<string[] | null>(null);
   const [personalizando, setPersonalizando] = useState(false);
@@ -58,7 +66,10 @@ export default function QuickAccessCarousel({ shortcuts, items, storageKey = "ge
   }, [chaveSelecao]);
 
   const disponiveis = useMemo(() => items.map(itemId), [items]);
-  const selecaoValida = selecionados?.map((valor) => items.find((item) => itemId(item) === valor || item.label === valor)).filter((item): item is Item => Boolean(item)).map(itemId);
+  const selecaoAnterior = selecionados?.map((valor) => items.find((item) => itemId(item) === valor || item.label === valor)).filter((item): item is Item => Boolean(item)).map(itemId);
+  const selecaoValida = shortcuts?.length && selecaoAnterior && !selecaoAnterior.some(id=>id==="Clientes" || id==="Carteira" || id==="home-personalizada")
+    && !selecionados?.includes("home-personalizada")
+    ? [...new Set([...disponiveis.slice(0,4), ...selecaoAnterior])] : selecaoAnterior;
   const ativos = [...new Set([...(selecaoValida?.length ? selecaoValida : disponiveis), ...pinnedIds.filter(id => disponiveis.includes(id))])];
 
   const itensOrdenados = useMemo(() => {
@@ -74,8 +85,9 @@ export default function QuickAccessCarousel({ shortcuts, items, storageKey = "ge
   ];
 
   function salvarSelecao(proxima: string[]) {
-    setSelecionados(proxima);
-    void AsyncStorage.setItem(chaveSelecao, JSON.stringify(proxima)).catch(() => undefined);
+    const saved=shortcuts?.length ? [...proxima,"home-personalizada"] : proxima;
+    setSelecionados(saved);
+    void AsyncStorage.setItem(chaveSelecao, JSON.stringify(saved)).catch(() => undefined);
   }
 
   function alternar(id: string) {
@@ -100,13 +112,13 @@ export default function QuickAccessCarousel({ shortcuts, items, storageKey = "ge
   }
 
   const [width,setWidth] = useState(0);
-  if (shortcuts) {
+  const compactRow = () => {
     const step = (width+8)/4;
-    const buttons = [...shortcuts, ...opcoesOrdenadas.filter(item=>!shortcuts.length || !["Rateio","Faturar via PDF","Clientes","Carteira"].includes(item.label))];
+    const buttons:Item[] = [...ativos.map(id=>items.find(item=>itemId(item)===id)!),{icon:"options-outline",label:"Personalizar",onPress:()=>setPersonalizando(true)}];
     return <View onLayout={e=>setWidth(e.nativeEvent.layout.width)} style={{height:64,marginBottom:10}}>
       {width>0 && <ScrollView horizontal nestedScrollEnabled disallowInterruption shouldActivateOnStart={false} showsHorizontalScrollIndicator={false} style={{width:"100%",height:64}} contentContainerStyle={{gap:8,width:step*buttons.length-8}}>
         {buttons.map((item,index)=><ShortcutButton key={itemId(item)+"-"+index} accessibilityRole="button" accessibilityLabel={item.label}
-          onPress={index<shortcuts.length?item.onPress:()=>abrir(item)}
+          onPress={index===buttons.length-1?item.onPress:()=>abrir(item)}
           style={({pressed})=>({width:step-8,flexShrink:0,height:64,alignItems:"center",justifyContent:"center",borderRadius:13,gap:3,paddingHorizontal:2,backgroundColor:pressed?"#9CE8BC":"#C8F3D4"})}>
           <Ionicons name={item.icon} size={23} color="#042E23"/>
           <Text numberOfLines={2} adjustsFontSizeToFit style={{color:"#042E23",fontWeight:"700",fontSize:12,lineHeight:14,textAlign:"center"}}>{item.label}</Text>
@@ -116,6 +128,7 @@ export default function QuickAccessCarousel({ shortcuts, items, storageKey = "ge
   }
 
   return (<>
+    {shortcuts ? compactRow() : <>
     <ScrollView
       horizontal
       alwaysBounceHorizontal={false}
@@ -140,6 +153,7 @@ export default function QuickAccessCarousel({ shortcuts, items, storageKey = "ge
         <Text numberOfLines={2} style={styles.label}>Personalizar</Text>
       </Pressable>
     </ScrollView>
+    </>}
     <Modal visible={personalizando} transparent animationType="slide" onRequestClose={() => setPersonalizando(false)}>
       <View style={styles.backdrop}>
         <View style={styles.sheet}>

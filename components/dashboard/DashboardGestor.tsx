@@ -26,7 +26,6 @@ import {
   EmptyState,
   Metric,
   Screen,
-  Section,
 } from "../ui";
 import QuickAccessCarousel from "../QuickAccessCarousel";
 import { floatingHidden, loadFloatingPreference, setFloatingHidden, subscribeFloatingHidden } from "../../services/assistant-floating-preference";
@@ -94,6 +93,7 @@ export default function DashboardGestor() {
   const overdueTotal = overdue.reduce((total, fatura) => total + Number(fatura.valor_total_unificado ?? fatura.valor_total ?? 0), 0);
   const assistantHidden = useSyncExternalStore(subscribeFloatingHidden, floatingHidden);
   useEffect(() => { if (usuario?.id) void loadFloatingPreference(String(usuario.id)); }, [usuario?.id]);
+  const [editSignal,setEditSignal] = useState(0);
   const [more,setMore]=useState<{text:string;go:()=>void}[]|null>(null);
   useFocusEffect(useCallback(()=>{
     const listener=DeviceEventEmitter.addListener("home:mais",setMore);
@@ -257,7 +257,7 @@ export default function DashboardGestor() {
   const meses = ["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"];
   const ultimo = meses.findIndex(m=>m.toLowerCase()===historicoGeracao.at(-1)?.label.slice(0,3).toLowerCase());
   const renderShortcuts = (compact:boolean) => (
-          <QuickAccessCarousel shortcuts={compact ? (colaborador ? [] : [
+          <QuickAccessCarousel customizeSignal={editSignal} shortcuts={compact ? (colaborador ? [] : [
               {icon:"people-outline",label:"Clientes",onPress:()=>router.push("/(tabs)/clientes")},
               {icon:"document-text-outline",label:"Faturar",onPress:()=>router.push("/faturamento/manual" as any)},
               {icon:"share-social-outline",label:"Rateio",onPress:()=>router.push("/operacao/rateio" as any)},
@@ -364,9 +364,7 @@ export default function DashboardGestor() {
             <View style={{backgroundColor:"white",padding:20,borderTopLeftRadius:24,borderTopRightRadius:24,paddingBottom:40}}>
               <Text style={{color:"#003528",fontSize:21,fontWeight:"800"}}>Mais</Text>
               {more.map(item=><Pressable key={item.text} onPress={()=>{setMore(null);item.go()}} style={{paddingVertical:13}}><Text style={{fontSize:16,color:"#014232"}}>{item.text}</Text></Pressable>)}
-        <Section title="Acesso rápido" framed={false}>
-          {renderShortcuts(false)}
-        </Section>
+        <Pressable onPress={()=>{setMore(null);setEditSignal(n=>n+1)}} style={{paddingVertical:14}}><Text style={{fontSize:16,color:"#014232"}}>Personalizar acesso rápido</Text></Pressable>
             </View>
           </Pressable>
         </Modal>}
