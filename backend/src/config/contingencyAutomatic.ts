@@ -62,7 +62,7 @@ export async function observeRenderForContingency(env: NodeJS.ProcessEnv, store:
   if(renderReserve) reserveObservation={state,checkedAt:new Date().toISOString()};
   const args: Record<string, unknown> = { p_servico: services[environment], p_estado: state, p_commit: contingencyCommit(env) };
   if (!renderReserve) args.p_commit_principal = primaryCommit;
-  const result = await store.rpc(renderReserve?'observar_render_reserva_contingencia':'observar_render_contingencia', args);
+  const result = await store.rpc(renderReserve?'observar_render_reserva_contingencia':'observar_render_contingencia_v2', args);
   if (result.error) throw new Error('A observação do reserva não pôde ser registrada.');
   return result.data;
 }

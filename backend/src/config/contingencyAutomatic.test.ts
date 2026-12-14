@@ -74,7 +74,7 @@ test('on billing, Netlify sends the primary release so the same release is accep
   await observeRenderForContingency({...env,COMMIT_REF:commit}, store, (async (url) => String(url).endsWith('/deploys?limit=10')
     ? new Response(JSON.stringify([{deploy:{status:'live',commit:{id:commit}}}]))
     : new Response(JSON.stringify(service))) as typeof fetch);
-  assert.equal(calls[0].name,'observar_render_contingencia');
+  assert.equal(calls[0].name,'observar_render_contingencia_v2');
   assert.equal(calls[0].args.p_commit_principal,commit);
   assert.equal(calls[0].args.p_commit,commit);
   // An active primary needs no deploy lookup.

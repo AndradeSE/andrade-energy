@@ -6,8 +6,7 @@
 -- validada; requisições do principal iniciadas antes da suspensão são encerradas com
 -- auditoria; e o retorno aceita a mesma versão em uso no reserva ou no principal.
 
-drop function if exists public.observar_render_contingencia(text,text,text);
-create or replace function public.observar_render_contingencia(p_servico text,p_estado text,p_commit text,p_commit_principal text default null)
+create or replace function public.observar_render_contingencia_v2(p_servico text,p_estado text,p_commit text,p_commit_principal text)
 returns text language plpgsql security definer set search_path='' as $$
 declare controle public.contingencia_controle; monitor public.contingencia_automacao; agora timestamptz:=clock_timestamp();
   resultado text; trabalhos_em_revisao text[]; orfas jsonb;
@@ -81,8 +80,15 @@ begin
     observacoes_billing=monitor.observacoes_billing,ultimo_resultado=resultado,atualizado_em=agora where id=true;
   return resultado;
 end $$;
-revoke all on function public.observar_render_contingencia(text,text,text,text) from public,anon,authenticated;
-grant execute on function public.observar_render_contingencia(text,text,text,text) to service_role;
+revoke all on function public.observar_render_contingencia_v2(text,text,text,text) from public,anon,authenticated;
+grant execute on function public.observar_render_contingencia_v2(text,text,text,text) to service_role;
+-- Versões antigas do reserva continuam chamando a assinatura de 3 parâmetros.
+create or replace function public.observar_render_contingencia(p_servico text,p_estado text,p_commit text)
+returns text language sql security definer set search_path='' as $$
+  select public.observar_render_contingencia_v2(p_servico,p_estado,p_commit,null);
+$$;
+revoke all on function public.observar_render_contingencia(text,text,text) from public,anon,authenticated;
+grant execute on function public.observar_render_contingencia(text,text,text) to service_role;
 
 create or replace function public.observar_retorno_render(p_servico text,p_saudavel boolean,p_commit text)
 returns text language plpgsql security definer set search_path='' as $$
