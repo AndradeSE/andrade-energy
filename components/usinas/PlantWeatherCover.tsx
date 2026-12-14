@@ -47,11 +47,11 @@ export default function PlantWeatherCover({ usinaId, unidadeId, source, photoUri
   const climate = query.data;
   const fresh = climate?.disponivel === true && Number.isFinite(climate.temperatura) && ["sol", "nublado", "chuva", "noite"].includes(climate.tipo ?? "") && Boolean(climate.referencia) && Math.abs(now - Date.parse(climate.referencia!)) < 70 * 60_000;
   useEffect(() => {
-    if (compact || !focused || !active || reduced || !fresh) { phase.stopAnimation(); phase.setValue(0); return; }
+    if (!focused || !active || reduced || !fresh) { phase.stopAnimation(); phase.setValue(0); return; }
     const loop = Animated.loop(Animated.timing(phase, { toValue: 1, duration: 24_000, easing: Easing.linear, useNativeDriver: true }));
     loop.start();
     return () => { loop.stop(); phase.setValue(0); };
-  }, [compact, focused, active, reduced, fresh, phase]);
+  }, [focused, active, reduced, fresh, phase]);
   const night = fresh && climate?.noite;
   const rain = fresh && climate?.tipo === "chuva";
   const cloudy = fresh && climate?.tipo === "nublado";
@@ -71,7 +71,7 @@ export default function PlantWeatherCover({ usinaId, unidadeId, source, photoUri
   return <ImageBackground source={compact && !night && !rain ? source : background} imageStyle={styles.image} style={[styles.cover, compact && {minHeight: 162, borderRadius: 16}]}>
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
       <LinearGradient colors={night ? ["rgba(4,13,48,.08)", "rgba(3,18,40,.14)"] : ["transparent", "rgba(2,25,18,.08)"]} style={StyleSheet.absoluteFill} />
-      {fresh && !compact ? <WeatherScene tipo={climate!.tipo!} noite={climate?.noite} descricao={climate?.descricao} animate={focused && active && !reduced} /> : null}
+      {fresh ? <WeatherScene tipo={climate!.tipo!} noite={climate?.noite} descricao={climate?.descricao} animate={focused && active && !reduced} /> : null}
     </View>
     <LinearGradient colors={compact ? ["transparent","transparent","rgba(0,23,17,.80)"] : ["rgba(2,25,18,.08)", "rgba(2,25,18,.88)"]} style={[styles.shade,compact&&{padding:12}]}>
       <Pressable accessibilityRole="button" accessibilityLabel={fresh ? `${climate?.descricao}, ${climate?.temperatura} graus em ${climate?.regiao}. Ver detalhes do clima.` : "Clima indisponível. Ver detalhes."} onPress={event => { event.stopPropagation(); details(); }} style={[styles.weather,compact&&{alignSelf:"flex-end",backgroundColor:"rgba(0,30,55,.28)",paddingVertical:3}]}>

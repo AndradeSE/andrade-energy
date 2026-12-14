@@ -302,8 +302,17 @@ export default function DashboardGestor() {
     const leitura=historicoGeracao.find(h=>h.label.slice(0,3).toLowerCase()===label.toLowerCase());
     return {label,value:leitura?.value??-1};
   });
-  const teto = Math.max(5,Math.ceil(Math.max(0,...barras.map(x=>x.value))/500)*500);
   const mediaProducao = Number(data.usina?.geracao_media);
+  const mediaValida = Number.isFinite(mediaProducao) && mediaProducao > 0;
+  const teto = Math.max(5,Math.ceil(Math.max(0,...barras.map(x=>x.value),mediaValida?mediaProducao:0)/500)*500);
+  const competenciaCartao = (() => {
+    const texto = String(data.competencia ?? "").trim();
+    const iso = /^(\d{4})-(\d{2})/.exec(texto);
+    const br = /^(\d{1,2})\/(\d{4})$/.exec(texto);
+    const ano = iso ? Number(iso[1]) : br ? Number(br[2]) : 0;
+    const mes = iso ? Number(iso[2]) : br ? Number(br[1]) : 0;
+    return ano && mes >= 1 && mes <= 12 ? meses[mes - 1].toLowerCase() + "/" + ano : texto;
+  })();
   const ocupacao = Number(data.ocupacao);
   const energiaLivre = Number(data.energiaDisponivel);
   const capacidade = Number.isFinite(mediaProducao) && mediaProducao > 0
@@ -357,7 +366,7 @@ export default function DashboardGestor() {
         ) : null}
         {!colaborador && Number.isFinite(faturado) && Number.isFinite(recebido) ? (
           <HomeBalance
-            title="Receita faturada"
+            title={competenciaCartao ? `Receita faturada · ${competenciaCartao}` : "Receita faturada"}
             value={formatarMoeda(faturado)}
             progress={faturado > 0 ? recebido / faturado : 0}
             details={[
@@ -377,6 +386,7 @@ export default function DashboardGestor() {
               <Text style={{width:40,fontSize:9,color:"#35534A"}}>{(teto*(5-i)/5).toLocaleString("pt-BR")}</Text>
               <View style={{flex:1,height:0.6,backgroundColor:"#DDE5E1"}}/>
             </View>)}
+            {mediaValida ? <View pointerEvents="none" accessible accessibilityLabel={"Média mensal "+formatarEnergia(mediaProducao)} style={{position:"absolute",left:40,right:0,top:86-80*mediaProducao/teto,borderTopWidth:1.5,borderStyle:"dashed",borderColor:"#C77D00"}}/> : null}
             <View style={{flexDirection:"row",gap:8,alignItems:"flex-end",height:102,marginLeft:40,paddingHorizontal:10}}>
             {barras.map((it,i)=><View key={i} accessible accessibilityLabel={it.label+" "+(it.value<0?"sem leitura":formatarEnergia(it.value))} style={{flex:1,alignItems:"center",gap:4}}>
               {it.value<0 ? <Text accessibilityLabel="Sem leitura" style={{color:"#70877E"}}>—</Text> : <BarGradient colors={i===barras.length-1?["#128D50","#28AA73"]:["#A7E7B2","#59C98B"]} style={{width:"98%",borderTopLeftRadius:5,borderTopRightRadius:5,height:Math.max(1,80*it.value/teto)}}/>}
@@ -384,6 +394,7 @@ export default function DashboardGestor() {
             </View>)}
             </View>
           </View>:<Text>Sem histórico de geração</Text>}
+          {barras.length && mediaValida ? <Text style={{marginTop:6,fontSize:12,color:"#8A5A00",fontWeight:"700"}}>- - -  Média mensal da usina: {formatarEnergia(mediaProducao)}</Text> : null}
         </View>
         {overdue.length > 0 ? <Pressable accessibilityRole="button" accessibilityLabel="Conferir faturas vencidas desta usina" onPress={() => router.push({ pathname: "/(tabs)/faturas", params: { solarFiltro: "vencidas" } })} style={{ marginBottom: Spacing.lg, padding: 16, borderRadius: 16, backgroundColor: "#FFF1F2", borderWidth: 1, borderColor: "#FDA4AF", gap: 6 }}>
           <Text style={{ color: "#9F1239", fontSize: 17, fontWeight: "700" }}>{overdue.length} {overdue.length === 1 ? "fatura vencida" : "faturas vencidas"} · {overdueClients} {overdueClients === 1 ? "cliente" : "clientes"}</Text>
