@@ -26,7 +26,6 @@ import { ElasticScrollView as ScrollView } from "../ui/ElasticScroll";
 
 import ClienteHeader from "./ClienteHeader";
 import EconomiaChart from "./EconomiaChart";
-import EnergyFlowCard from "./EnergyFlowCard";
 import QuickAccessCarousel from "../QuickAccessCarousel";
 import { floatingHidden, loadFloatingPreference, setFloatingHidden, subscribeFloatingHidden } from "../../services/assistant-floating-preference";
 import { isAssistantEnabled as isPreviewEnvironment } from "../../config/environment";
@@ -252,9 +251,27 @@ export default function ClienteHome() {
           <TouchableOpacity onPress={()=>faturaDoMes ? router.push(`/faturas/${faturaDoMes.fatura.id}`) : router.push("/faturas")} style={{alignItems:"center",paddingTop:12,paddingBottom:3}}><Text style={{color:"#00563D",fontWeight:"700"}}>{faturaDoMes?"Ver fatura":"Ver faturas"}</Text></TouchableOpacity>
         </View>
         <View style={styles.paper}>
-          <Text style={styles.ink}>Minha energia</Text>
+          <View style={{flexDirection:"row",alignItems:"center",gap:6}}>
+            <Text style={[styles.ink,{flex:1}]}>Minha energia</Text>
+            {data.ultimaFatura?.competencia ? <Text style={styles.energyPeriod}>{data.ultimaFatura.competencia}</Text> : null}
+          </View>
           <Image resizeMode="contain" style={{width:larguraMinhaEnergia,height:larguraMinhaEnergia/3,alignSelf:"center",marginVertical:6}} source={require("../../assets/images/minha-energia.jpg")}/>
           <Text style={{backgroundColor:"#DEF4E5",borderRadius:10,textAlign:"center",padding:9,color:"#00362A",fontWeight:"700"}}>{Number(data.consumo)>0 && data.ultimaFatura?.energiaCompensada!=null ? compensacao+"% do consumo compensado":"Aguardando dados de consumo"}</Text>
+          <View style={styles.energyGrid}>
+            {([
+              ["flash-outline", "Consumo", energia(consumo), undefined],
+              ["home-outline", "Compensada", energia(energiaCompensada), undefined],
+              ["sunny-outline", "Injetada", energia(Number(data.ultimaFatura?.energiaInjetada ?? 0)), undefined],
+              ["battery-charging-outline", "Saldo acumulado", saldoAtual !== null && Number.isFinite(saldoAtual) ? `${saldoAtual.toLocaleString("pt-BR",{maximumFractionDigits:2})} kWh` : "Não informado", data.competenciaSaldo ? `Ref. ${formatarCompetenciaBrasileira(data.competenciaSaldo)}` : undefined],
+            ] as const).map(([icone, rotulo, valor, nota]) => (
+              <View key={rotulo} style={styles.energyTile}>
+                <Ionicons name={icone} size={17} color={Colors.primary} />
+                <Text style={styles.energyTileLabel}>{rotulo}</Text>
+                <Text adjustsFontSizeToFit minimumFontScale={0.6} numberOfLines={1} style={styles.energyTileValue}>{valor}</Text>
+                {nota ? <Text numberOfLines={1} style={styles.energyTileNote}>{nota}</Text> : null}
+              </View>
+            ))}
+          </View>
         </View>
         <EconomiaChart
           historico={Array.isArray(data.historico) ? data.historico : []}
@@ -326,32 +343,6 @@ export default function ClienteHome() {
           ]}
         />
 
-        <View style={styles.overviewHeader}>
-          <Text style={styles.overviewTitle}>Visão geral</Text>
-          <Text style={styles.overviewHint}>{data.ultimaFatura?.competencia ? `Competência ${data.ultimaFatura.competencia}` : "Aguardando a primeira leitura"}</Text>
-        </View>
-        <View style={styles.metricsGrid}>
-          <View style={styles.metricCard}>
-            <View style={styles.metricIcon}>
-              <Ionicons name="flash-outline" size={19} color={Colors.primary} />
-            </View>
-            <Text style={styles.metricLabel}>Consumo</Text>
-            <Text style={styles.metricValue}>{energia(consumo)}</Text>
-          </View>
-          <View style={styles.metricCard}>
-            <View style={styles.metricIcon}>
-              <Ionicons name="battery-charging-outline" size={19} color={Colors.primary} />
-            </View>
-            <Text style={styles.metricLabel}>Saldo acumulado</Text>
-            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={styles.metricValue}>
-              {saldoAtual !== null && Number.isFinite(saldoAtual) ? `${saldoAtual.toLocaleString("pt-BR",{maximumFractionDigits:2})} kWh` : "Não informado"}
-            </Text>
-            <Text numberOfLines={1} style={styles.metricNote}>
-              {data.competenciaSaldo ? `Referência: ${formatarCompetenciaBrasileira(data.competenciaSaldo)}` : "Aguardando leitura da UC"}
-            </Text>
-          </View>
-        </View>
-
         {quantidadeEmAberto > (pagamento ? 1 : 0) ? <>
         <View style={styles.invoiceSectionHeader}>
           <Text style={styles.invoiceSectionTitle}>Faturas pendentes</Text>
@@ -396,10 +387,6 @@ export default function ClienteHome() {
         </TouchableOpacity>
         </> : null}
 
-        <EnergyFlowCard
-          injecao={data.ultimaFatura?.energiaInjetada ?? 0}
-          compensacao={data.ultimaFatura?.energiaCompensada ?? 0}
-        />
 
 
       </ScrollView>
@@ -410,6 +397,12 @@ export default function ClienteHome() {
 const styles = StyleSheet.create({
   paper:{borderRadius:16,backgroundColor:"white",padding:15,marginBottom:11,borderWidth:1,borderColor:"#E1EAE5",elevation:2},
   ink:{color:"#002F25",fontSize:18,fontWeight:"800"},
+  energyPeriod:{fontSize:12,color:"#00563D",fontWeight:"700",paddingHorizontal:10,paddingVertical:4,borderRadius:14,backgroundColor:"#DEF4E5"},
+  energyGrid:{flexDirection:"row",flexWrap:"wrap",gap:8,marginTop:10},
+  energyTile:{flexBasis:"47%",flexGrow:1,padding:10,borderRadius:12,backgroundColor:"#F2F8F4",borderWidth:1,borderColor:"#E0ECE5"},
+  energyTileLabel:{marginTop:4,color:"#577268",fontSize:12,fontWeight:"600"},
+  energyTileValue:{marginTop:2,color:"#002F25",fontSize:16,fontWeight:"900"},
+  energyTileNote:{marginTop:1,color:"#7A9086",fontSize:11},
   screen: {
     flex: 1,
     backgroundColor: Colors.background,

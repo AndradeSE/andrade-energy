@@ -120,13 +120,13 @@ export default function QuickAccessCarousel({ items, storageKey = "geral", custo
       {itensOrdenados.map((item) => (
         <Pressable accessibilityLabel={item.label} key={itemId(item)} onPress={() => abrir(item)} style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}>
           {item.badge ? <View style={styles.badge}><Text style={styles.badgeText}>NOVO</Text></View> : null}
-          <View style={[styles.icon, item.image ? styles.imageIcon : undefined]}>{item.image ? <Image source={item.image} style={styles.shortcutImage} resizeMode="contain" /> : <Ionicons name={item.icon} size={27} color="#FFFFFF" />}</View>
-          <Text numberOfLines={2} style={styles.label}>{item.label}</Text>
+          <View style={[styles.icon, item.image ? styles.imageIcon : undefined]}>{item.image ? <Image source={item.image} style={styles.shortcutImage} resizeMode="contain" /> : <Ionicons name={item.icon} size={24} color="#042E23" />}</View>
+          <Text adjustsFontSizeToFit numberOfLines={2} style={styles.label}>{item.label}</Text>
           {item.value ? <Text numberOfLines={1} style={styles.value}>{item.value}</Text> : null}
         </Pressable>
       ))}
-      <Pressable accessibilityLabel="Personalizar acesso rápido" onPress={() => setPersonalizando(true)} style={styles.card}>
-        <View style={[styles.icon, styles.editIcon]}><Ionicons name="options-outline" size={27} color={Colors.primary} /></View>
+      <Pressable accessibilityLabel="Personalizar acesso rápido" onPress={() => setPersonalizando(true)} style={[styles.card, styles.editCard]}>
+        <View style={[styles.icon, styles.editIcon]}><Ionicons name="options-outline" size={24} color={Colors.primary} /></View>
         <Text numberOfLines={2} style={styles.label}>Personalizar</Text>
       </Pressable>
     </ScrollView>
@@ -162,17 +162,18 @@ export default function QuickAccessCarousel({ items, storageKey = "geral", custo
 
 const styles = StyleSheet.create({
   scroll: { marginHorizontal: -Spacing.lg },
-  content: { gap: Spacing.md, paddingHorizontal: Spacing.lg, paddingVertical: 3 },
-  card: { width: 86, minHeight: 104, alignItems: "center", justifyContent: "flex-start", paddingTop: 2 },
+  content: { gap: 8, paddingHorizontal: Spacing.lg, paddingVertical: 3 },
+  card: { width: 86, height: 76, alignItems: "center", justifyContent: "center", gap: 4, paddingHorizontal: 4, borderRadius: 14, backgroundColor: "#C8F3D4" },
+  editCard: { backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#9CE8BC" },
   cardPressed: { opacity: 0.68, transform: [{ scale: 0.96 }] },
   badge: { position: "absolute", top: -2, right: 1, zIndex: 2, paddingHorizontal: 6, paddingVertical: 3, borderRadius: Radius.round, backgroundColor: "#E11D48" },
   badgeText: { color: "#FFFFFF", fontSize: 12, fontWeight: "900", letterSpacing: 0.5 },
-  icon: { width: 62, height: 62, alignItems: "center", justifyContent: "center", borderRadius: 31, backgroundColor: Colors.primary, shadowColor: Colors.primaryDark, shadowOpacity: 0.16, shadowRadius: 7, shadowOffset: { width: 0, height: 4 }, elevation: 4 },
-  imageIcon: { backgroundColor: "transparent", elevation: 0, shadowOpacity: 0 },
-  shortcutImage: { width: 62, height: 62 },
-  label: { marginTop: 8, color: Colors.text, fontSize: 12, lineHeight: 16, fontWeight: "700", textAlign: "center" },
+  icon: { width: 30, height: 30, alignItems: "center", justifyContent: "center" },
+  imageIcon: {},
+  shortcutImage: { width: 30, height: 30 },
+  label: { color: "#042E23", fontSize: 12, lineHeight: 14, fontWeight: "700", textAlign: "center" },
   value: { marginTop: 2, color: Colors.primary, fontSize: 12, fontWeight: "800" },
-  editIcon: { backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.primary },
+  editIcon: {},
   backdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.45)" },
   sheet: { maxHeight: "80%", padding: Spacing.lg, borderTopLeftRadius: Radius.lg, borderTopRightRadius: Radius.lg, backgroundColor: Colors.surface },
   sheetTitle: { color: Colors.text, fontSize: Typography.card, fontWeight: "800" },
