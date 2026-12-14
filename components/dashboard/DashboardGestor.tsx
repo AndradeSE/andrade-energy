@@ -350,7 +350,7 @@ export default function DashboardGestor() {
       >
         {usinaSelecionada?.id ? (
           <View style={{marginBottom: 9}}>
-            <PlantWeatherCover compact usinaId={usinaSelecionada.id} source={{uri:"data:image/png;base64,HOMEASSETcapa-usinaENDPNG"}}>
+            <PlantWeatherCover compact usinaId={usinaSelecionada.id} source={require("../../assets/images/capa-usina.jpg")}>
               <Text onPress={()=>router.push("/selecionar-unidade")} numberOfLines={2} style={{color:"white", fontWeight:"800", fontSize:20}}>{usinaSelecionada.nome}</Text>
             </PlantWeatherCover>
           </View>
