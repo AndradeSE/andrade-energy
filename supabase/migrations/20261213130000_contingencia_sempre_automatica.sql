@@ -133,3 +133,28 @@ begin
 end $$;
 revoke all on function public.observar_retorno_render(text,boolean,text) from public,anon,authenticated;
 grant execute on function public.observar_retorno_render(text,boolean,text) to service_role;
+
+-- Regra do proprietário (14/12/2026): servidores sempre atualizados automaticamente.
+-- O reserva Netlify registra a própria versão quando ela é o head do ramo revisado do
+-- ambiente (conferido na API do GitHub). O principal faz deploy do mesmo ramo, então a
+-- mesma versão também vale para o retorno automático.
+create or replace function public.registrar_versao_ramo_contingencia(p_commit text,p_ramo_head text,p_ramo text)
+returns text language plpgsql security definer set search_path='' as $$
+declare c public.contingencia_controle; m public.contingencia_automacao; agora timestamptz:=clock_timestamp();
+begin
+  if p_commit is null or p_commit !~ '^[a-f0-9]{40}$' or p_commit is distinct from p_ramo_head
+     or p_ramo not in ('codex/render-reserva-producao-20261024','codex/render-reserva-preview-20261024') then
+    raise exception 'Versão fora do ramo revisado';
+  end if;
+  select * into c from public.contingencia_controle where id=true for update;
+  select * into m from public.contingencia_automacao where id=true;
+  if c.commit_validado=p_commit and c.validado_em is not null then return 'EM_DIA'; end if;
+  update public.contingencia_controle set commit_validado=p_commit,validado_em=agora,
+    render_principal_commit_validado=p_commit,render_principal_validado_em=agora where id=true;
+  insert into public.auditoria_seguranca(empresa_id,usuario_id,acao,recurso,detalhes)
+    values('00000000-0000-4000-8000-000000000001',m.ativado_por,'CONTINGENCIA_VERSAO_AUTOVALIDADA','contingencia_controle',
+      jsonb_build_object('commit',p_commit,'anterior',c.commit_validado,'fonte','head do ramo no GitHub','ramo',p_ramo,'executor',c.executor));
+  return 'REGISTRADA';
+end $$;
+revoke all on function public.registrar_versao_ramo_contingencia(text,text,text) from public,anon,authenticated;
+grant execute on function public.registrar_versao_ramo_contingencia(text,text,text) to service_role;
