@@ -1,5 +1,16 @@
 [
   {
+    "numero": "OTA 20261214-203000",
+    "data": "14/12/2026",
+    "variant": "gerador",
+    "audience": "clients",
+    "melhorias": [
+      "Novo visual do Início: receita do mês em destaque, atalhos em blocos e gráficos no mesmo padrão",
+      "Lista de usinas, escolha de ambiente e Gestão comercial no visual novo",
+      "Logo nova com animação de abertura e assistente Solar maior e atualizado"
+    ]
+  },
+  {
     "numero": "OTA 20261214-131500",
     "data": "14/12/2026",
     "variant": "gerador",
