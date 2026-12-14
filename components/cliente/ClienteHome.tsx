@@ -250,7 +250,7 @@ export default function ClienteHome() {
         </View>
         <View style={styles.paper}>
           <Text style={styles.ink}>Minha energia</Text>
-          <Image resizeMode="contain" style={{width:"100%",aspectRatio:3}} source={({uri:"data:image/png;base64,HOMEASSETminha-energiaENDPNG"})}/>
+          <Image resizeMode="contain" style={{width:"100%",aspectRatio:3}} source={require("../../assets/images/minha-energia.jpg")}/>
           <Text style={{backgroundColor:"#DEF4E5",borderRadius:10,textAlign:"center",padding:9,color:"#00362A",fontWeight:"700"}}>{Number(data.consumo)>0 && data.ultimaFatura?.energiaCompensada!=null ? compensacao+"% do consumo compensado":"Aguardando dados de consumo"}</Text>
         </View>
         <EconomiaChart
