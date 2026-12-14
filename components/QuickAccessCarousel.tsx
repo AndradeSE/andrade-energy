@@ -121,7 +121,7 @@ export default function QuickAccessCarousel({ items, storageKey = "geral", custo
         <Pressable accessibilityLabel={item.label} key={itemId(item)} onPress={() => abrir(item)} style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}>
           {item.badge ? <View style={styles.badge}><Text style={styles.badgeText}>NOVO</Text></View> : null}
           <View style={[styles.icon, item.image ? styles.imageIcon : undefined]}>{item.image ? <Image source={item.image} style={styles.shortcutImage} resizeMode="contain" /> : <Ionicons name={item.icon} size={24} color="#042E23" />}</View>
-          <Text adjustsFontSizeToFit numberOfLines={2} style={styles.label}>{item.label}</Text>
+          <Text numberOfLines={3} style={styles.label}>{item.label}</Text>
           {item.value ? <Text numberOfLines={1} style={styles.value}>{item.value}</Text> : null}
         </Pressable>
       ))}
@@ -163,7 +163,7 @@ export default function QuickAccessCarousel({ items, storageKey = "geral", custo
 const styles = StyleSheet.create({
   scroll: { marginHorizontal: -Spacing.lg },
   content: { gap: 8, paddingHorizontal: Spacing.lg, paddingVertical: 3 },
-  card: { width: 86, height: 76, alignItems: "center", justifyContent: "center", gap: 4, paddingHorizontal: 4, borderRadius: 14, backgroundColor: "#C8F3D4" },
+  card: { width: 86, height: 80, alignItems: "center", justifyContent: "center", gap: 4, paddingHorizontal: 4, borderRadius: 14, backgroundColor: "#C8F3D4" },
   editCard: { backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#9CE8BC" },
   cardPressed: { opacity: 0.68, transform: [{ scale: 0.96 }] },
   badge: { position: "absolute", top: -2, right: 1, zIndex: 2, paddingHorizontal: 6, paddingVertical: 3, borderRadius: Radius.round, backgroundColor: "#E11D48" },
@@ -171,7 +171,7 @@ const styles = StyleSheet.create({
   icon: { width: 30, height: 30, alignItems: "center", justifyContent: "center" },
   imageIcon: {},
   shortcutImage: { width: 30, height: 30 },
-  label: { color: "#042E23", fontSize: 12, lineHeight: 14, fontWeight: "700", textAlign: "center" },
+  label: { color: "#042E23", fontSize: 11.5, lineHeight: 13, fontWeight: "700", textAlign: "center" },
   value: { marginTop: 2, color: Colors.primary, fontSize: 12, fontWeight: "800" },
   editIcon: {},
   backdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.45)" },

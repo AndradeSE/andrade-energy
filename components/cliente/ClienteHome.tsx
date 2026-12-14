@@ -253,7 +253,7 @@ export default function ClienteHome() {
         <View style={styles.paper}>
           <View style={{flexDirection:"row",alignItems:"center",gap:6}}>
             <Text style={[styles.ink,{flex:1}]}>Minha energia</Text>
-            {data.ultimaFatura?.competencia ? <Text style={styles.energyPeriod}>{data.ultimaFatura.competencia}</Text> : null}
+            {data.ultimaFatura?.competencia ? <Text style={styles.energyPeriod}>{formatarCompetenciaBrasileira(data.ultimaFatura.competencia)}</Text> : null}
           </View>
           <Image resizeMode="contain" style={{width:larguraMinhaEnergia,height:larguraMinhaEnergia/3,alignSelf:"center",marginVertical:6}} source={require("../../assets/images/minha-energia.jpg")}/>
           <Text style={{backgroundColor:"#DEF4E5",borderRadius:10,textAlign:"center",padding:9,color:"#00362A",fontWeight:"700"}}>{Number(data.consumo)>0 && data.ultimaFatura?.energiaCompensada!=null ? compensacao+"% do consumo compensado":"Aguardando dados de consumo"}</Text>
@@ -261,7 +261,7 @@ export default function ClienteHome() {
             {([
               ["flash-outline", "Consumo", energia(consumo), undefined],
               ["home-outline", "Compensada", energia(energiaCompensada), undefined],
-              ["sunny-outline", "Injetada", energia(Number(data.ultimaFatura?.energiaInjetada ?? 0)), undefined],
+              ...(Number(data.ultimaFatura?.energiaInjetada ?? 0) > 0 ? [["sunny-outline", "Injetada", energia(Number(data.ultimaFatura?.energiaInjetada ?? 0)), undefined] as const] : []),
               ["battery-charging-outline", "Saldo acumulado", saldoAtual !== null && Number.isFinite(saldoAtual) ? `${saldoAtual.toLocaleString("pt-BR",{maximumFractionDigits:2})} kWh` : "Não informado", data.competenciaSaldo ? `Ref. ${formatarCompetenciaBrasileira(data.competenciaSaldo)}` : undefined],
             ] as const).map(([icone, rotulo, valor, nota]) => (
               <View key={rotulo} style={styles.energyTile}>
