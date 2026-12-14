@@ -5,12 +5,12 @@ import Svg, { Path } from "react-native-svg";
 
 // Texturas geradas por scripts/gerar-texturas-clima.cjs. Elas são compartilhadas por todos os
 // cards e só a posição/opacidade é animada, na thread nativa.
-const densas = require("../../assets/images/weather/nuvens-densas.png");
-const esparsas = require("../../assets/images/weather/nuvens-esparsas.png");
-const chuvaFundo = require("../../assets/images/weather/chuva-fundo.png");
-const chuvaFrente = require("../../assets/images/weather/chuva-frente.png");
-const brilho = require("../../assets/images/weather/brilho.png");
-const raios = require("../../assets/images/weather/raios.png");
+const densas = ({uri:"data:image/png;base64,HOMEASSETnuvens-densasENDPNG"});
+const esparsas = ({uri:"data:image/png;base64,HOMEASSETnuvens-esparsasENDPNG"});
+const chuvaFundo = ({uri:"data:image/png;base64,HOMEASSETchuva-fundoENDPNG"});
+const chuvaFrente = ({uri:"data:image/png;base64,HOMEASSETchuva-frenteENDPNG"});
+const brilho = ({uri:"data:image/png;base64,HOMEASSETbrilhoENDPNG"});
+const raios = ({uri:"data:image/png;base64,HOMEASSETraiosENDPNG"});
 
 type Tamanho = { width: number; height: number };
 

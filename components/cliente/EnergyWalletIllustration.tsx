@@ -23,7 +23,7 @@ export default function EnergyWalletIllustration({
         <Ionicons
           name="home"
           size={64}
-          color="#16A34A"
+          color="#008758"
         />
       </View>
 
@@ -89,7 +89,7 @@ const styles = StyleSheet.create({
   },
 
   title:{
-    color:"#64748B",
+    color:"#486359",
     fontSize:16,
   },
 

@@ -1,4 +1,5 @@
-import { IndicatorGradient } from "../ui/IndicatorGradient";
+import HomeBalance from "../ui/HomeBalance";
+import { Image } from "react-native";
 import { Alert, RefreshControl, StatusBar, StyleSheet, Text, View } from "react-native";
 import { TouchableOpacity } from "../assistant/AssistantNativeControls";
 import * as Clipboard from "expo-clipboard";
@@ -200,7 +201,7 @@ export default function ClienteHome() {
 
   return (
     <SafeAreaView edges={["left", "right", "bottom"]} style={styles.screen}>
-      <StatusBar backgroundColor="#006B3C" barStyle="light-content" />
+      <StatusBar backgroundColor="#F7F9F7" barStyle="dark-content" />
       <ClienteHeader
         cliente={data.cliente}
         uc={data.uc}
@@ -225,62 +226,36 @@ export default function ClienteHome() {
         }
         contentContainerStyle={styles.content}
       >
-        <View style={styles.overviewHero}>
-          <IndicatorGradient radius={Radius.xl} />
-          {faturaDoMes ? (
-            <>
-              <Text style={styles.overviewEyebrow}>FATURA DO MÊS · {competenciaAtual}</Text>
-              <TouchableOpacity
-                accessibilityRole="button"
-                accessibilityHint="Abre os detalhes desta fatura"
-                onPress={() => router.push(`/faturas/${faturaDoMes.fatura.id}`)}
-                activeOpacity={0.82}
-                style={styles.invoiceSummaryRow}
-              >
-                <Text style={[styles.overviewValue, styles.invoiceSummaryValue]} numberOfLines={1} adjustsFontSizeToFit>
-                  {valorFaturaDisponivel ? moeda(Number(valorFatura)) : "Valor indisponível"}
-                </Text>
-                <Text style={[styles.invoiceSummaryStatus, faturaDoMes.status.vencida ? styles.invoiceSummaryOverdue : faturaDoMes.status.label === "Nada a pagar" ? styles.invoiceSummaryPaid : styles.invoiceSummaryOpen]}>
-                  {faturaDoMes.status.label}
-                </Text>
-                <Ionicons name="chevron-forward" size={17} color="#CDEBDE" />
-              </TouchableOpacity>
-              {pagamento ? <View style={styles.payActions}>
-                {pagamento.pix ? <TouchableOpacity
-                  accessibilityRole="button"
-                  accessibilityLabel="Copiar código Pix da fatura do mês"
-                  activeOpacity={0.84}
-                  onPress={() => void copiarPix(pagamento.pix!)}
-                  style={styles.payPrimary}
-                >
-                  <Ionicons name="copy-outline" size={18} color="#063E31" />
-                  <Text style={styles.payPrimaryText}>Copiar Pix</Text>
-                </TouchableOpacity> : null}
-                <TouchableOpacity
-                  accessibilityRole="button"
-                  accessibilityLabel={pagamento.cemig ? "Ver como pagar a conta da Cemig" : "Pagar a fatura do mês"}
-                  activeOpacity={0.84}
-                  onPress={() => router.push(`/faturas/${faturaDoMes.fatura.id}`)}
-                  style={pagamento.pix ? styles.paySecondary : styles.payPrimary}
-                >
-                  <Text style={pagamento.pix ? styles.paySecondaryText : styles.payPrimaryText}>{pagamento.cemig ? "Ver como pagar" : "Pagar fatura"}</Text>
-                </TouchableOpacity>
-              </View> : null}
-            </>
-          ) : faturas.isError ? <Text style={styles.overviewCaption}>Não foi possível consultar a fatura.</Text> : null}
-          <View style={faturaDoMes ? styles.monthSummary : styles.monthSummaryWithoutInvoice}>
-            <Text style={styles.overviewEyebrow}>RESUMO DO MÊS</Text>
-            {resumoDoMesDisponivel ? <View style={styles.monthSummaryRow}>
-              <Text style={styles.monthSavingText}>{moeda(economiaMes)} de economia</Text>
-              <Text style={styles.monthSavingText}>{compensacao}% compensado</Text>
-            </View> : <Text style={styles.overviewCaption}>Indicadores da competência ainda indisponíveis.</Text>}
+        <HomeBalance
+          title="Economia do mês"
+          badge={resumoDoMesDisponivel && faturaDoMes?.fatura.desconto_real_percentual != null && Number.isFinite(Number(faturaDoMes.fatura.desconto_real_percentual)) ? Number(faturaDoMes.fatura.desconto_real_percentual).toLocaleString("pt-BR",{maximumFractionDigits:1})+"%" : undefined}
+          value={resumoDoMesDisponivel && data.economiaMes != null ? moeda(economiaMes) : "Aguardando leitura"}
+          details={[
+            {label:"Economia acumulada", value:data.economiaAcumulada != null ? moeda(economiaAcumulada) : "Indisponível"},
+          ]}
+        />
+        <View style={styles.paper}>
+          <View style={{flexDirection:"row",alignItems:"center",gap:6}}>
+            <Text style={[styles.ink,{flex:1}]}>Fatura de {new Intl.DateTimeFormat("pt-BR",{month:"long",timeZone:"America/Sao_Paulo"}).format(new Date())}</Text>
+            {faturaDoMes && <Text style={{fontSize:12,color:"#6C4100",paddingHorizontal:10,paddingVertical:4,borderRadius:14,backgroundColor:faturaDoMes.status.vencida?"#FFD8CC":"#FFE6B6"}}>{faturaDoMes.status.label}</Text>}
           </View>
-          <View style={styles.accumulatedSaving}>
-            <Text style={styles.overviewEyebrow}>ECONOMIA ACUMULADA</Text>
-            <Text style={styles.monthSavingText}>{moeda(economiaAcumulada)}</Text>
-          </View>
+          {faturaDoMes ? <>
+            <Text style={[styles.ink,{fontSize:29,marginTop:6}]}>{valorFaturaDisponivel ? moeda(Number(valorFatura)) : "Valor indisponível"}</Text>
+            {faturaDoMes.fatura.vencimento && <Text>Vence em {String(faturaDoMes.fatura.vencimento).slice(0,10).split("-").reverse().join("/")}</Text>}
+            {pagamento && <TouchableOpacity onPress={()=>pagamento.pix ? void copiarPix(pagamento.pix) : router.push(`/faturas/${faturaDoMes.fatura.id}`)} style={{backgroundColor:"#00563D",alignItems:"center",padding:12,borderRadius:11,marginTop:12}}>
+              <Text style={{color:"white",fontWeight:"700",fontSize:16}}>{pagamento.pix ? "❖  Pagar com Pix" : pagamento.cemig ? "Ver como pagar" : "Ver opções de pagamento"}</Text>
+            </TouchableOpacity>}
+          </> : <Text style={{marginTop:10}}>{faturas.isError?"Não foi possível consultar a fatura.":faturas.isLoading?"Consultando…":"Nenhuma fatura em aberto nesta competência."}</Text>}
+          <TouchableOpacity onPress={()=>faturaDoMes ? router.push(`/faturas/${faturaDoMes.fatura.id}`) : router.push("/faturas")} style={{alignItems:"center",paddingTop:12,paddingBottom:3}}><Text style={{color:"#00563D",fontWeight:"700"}}>{faturaDoMes?"Ver fatura":"Ver faturas"}</Text></TouchableOpacity>
         </View>
-
+        <View style={styles.paper}>
+          <Text style={styles.ink}>Minha energia</Text>
+          <Image resizeMode="contain" style={{width:"100%",aspectRatio:3}} source={({uri:"data:image/png;base64,HOMEASSETminha-energiaENDPNG"})}/>
+          <Text style={{backgroundColor:"#DEF4E5",borderRadius:10,textAlign:"center",padding:9,color:"#00362A",fontWeight:"700"}}>{Number(data.consumo)>0 && data.ultimaFatura?.energiaCompensada!=null ? compensacao+"% do consumo compensado":"Aguardando dados de consumo"}</Text>
+        </View>
+        <EconomiaChart
+          historico={Array.isArray(data.historico) ? data.historico : []}
+        />
         {unidadeAtualId && unidadeComChamados === unidadeAtualId ? (
           <TouchableOpacity
             accessibilityRole="button"
@@ -423,15 +398,15 @@ export default function ClienteHome() {
           compensacao={data.ultimaFatura?.energiaCompensada ?? 0}
         />
 
-        <EconomiaChart
-          historico={Array.isArray(data.historico) ? data.historico : []}
-        />
+
       </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  paper:{borderRadius:16,backgroundColor:"white",padding:15,marginBottom:11,borderWidth:1,borderColor:"#E1EAE5",elevation:2},
+  ink:{color:"#002F25",fontSize:18,fontWeight:"800"},
   screen: {
     flex: 1,
     backgroundColor: Colors.background,
@@ -448,7 +423,7 @@ const styles = StyleSheet.create({
   },
 
   content: {
-    padding: Spacing.lg,
+    paddingHorizontal:11,paddingTop:4,
     paddingBottom: Spacing.xxl * 3,
   },
   overviewHero: {
@@ -465,7 +440,7 @@ const styles = StyleSheet.create({
   invoiceSummaryOverdue: { color: "#7F1D1D", backgroundColor: "#FECACA" },
   invoiceSummaryPaid: { color: "#14532D", backgroundColor: "#BBF7D0" },
   payActions: { flexDirection: "row", gap: Spacing.sm, marginTop: Spacing.md },
-  payPrimary: { flex: 1, minHeight: 46, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, borderRadius: Radius.md, backgroundColor: "#F6CC32" },
+  payPrimary: { flex: 1, minHeight: 46, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, borderRadius: Radius.md, backgroundColor: "#D1FF83" },
   payPrimaryText: { color: "#063E31", fontSize: Typography.small, fontWeight: "900" },
   paySecondary: { flex: 1, minHeight: 46, alignItems: "center", justifyContent: "center", borderRadius: Radius.md, borderWidth: 1, borderColor: "#FFFFFF80" },
   paySecondaryText: { color: "#FFFFFF", fontSize: Typography.small, fontWeight: "900" },

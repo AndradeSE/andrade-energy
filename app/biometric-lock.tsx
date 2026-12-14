@@ -276,7 +276,7 @@ const styles =
       borderRadius: 56,
 
       backgroundColor:
-        "#DCFCE7",
+        "#CEF6D8",
 
       alignItems:
         "center",

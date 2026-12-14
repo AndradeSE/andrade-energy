@@ -276,7 +276,7 @@ export default function HomeComercial() {
                   </Text>
                 </View>
                 <View style={styles.financeIcon}>
-                  <Ionicons name="trending-up" size={23} color="#F6CC32" />
+                  <Ionicons name="trending-up" size={23} color="#D1FF83" />
                 </View>
               </View>
               <View style={styles.financeFooter}>
@@ -496,7 +496,7 @@ const styles = StyleSheet.create({
   environmentLabel: { color: "#D8F0E3", fontSize: 12, fontWeight: "700" },
   environmentAction: {
     marginRight: 4,
-    color: "#F6CC32",
+    color: "#D1FF83",
     fontSize: 12,
     fontWeight: "900",
   },
@@ -635,7 +635,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: "rgba(255,255,255,.16)",
   },
-  financeFooterText: { color: "#D1FAE5", fontSize: 12, fontWeight: "700" },
+  financeFooterText: { color: "#C8F3D4", fontSize: 12, fontWeight: "700" },
   walletCard: {
     padding: Spacing.md,
     borderWidth: 1,
@@ -709,7 +709,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.08)",
   },
   summaryValue: {
-    color: "#F6CC32",
+    color: "#D1FF83",
     fontSize: 25,
     fontWeight: "900",
     textAlign: "center",

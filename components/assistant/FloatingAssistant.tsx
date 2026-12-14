@@ -81,12 +81,7 @@ export default function FloatingAssistant() {
     animated.setValue({ x, y });
   }, [animated, height, width]);
   useEffect(() => {
-    const float = Animated.loop(Animated.sequence([
-      Animated.timing(breathe, { toValue: 1, duration: 1500, useNativeDriver: true }),
-      Animated.timing(breathe, { toValue: 0, duration: 1500, useNativeDriver: true }),
-    ]));
-    float.start();
-    return () => float.stop();
+    breathe.setValue(0);
   }, [breathe]);
   const acionar = useCallback(() => {
     if (conversationOpen) { setWakeWordPaused(true); closeFloatingConversation(); }

@@ -345,7 +345,7 @@ export default function DashboardGestor() {
               </View> : null}
             </View>
             <View style={styles.generationIcon}>
-              <Ionicons name="sunny" size={27} color="#F6CC32" />
+              <Ionicons name="sunny" size={27} color="#D1FF83" />
             </View>
           </View>
           <View style={styles.generationFooter}>
@@ -579,7 +579,7 @@ const styles = StyleSheet.create({
   },
   generationCaption: { marginTop: 3, color: "#CDEBDE", fontSize: 12 },
   generationAutoBadge: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 5, marginTop: Spacing.sm, paddingHorizontal: Spacing.sm, paddingVertical: 5, borderRadius: Radius.round, backgroundColor: "rgba(255,255,255,.12)" },
-  generationAutoText: { color: "#D1FAE5", fontSize: 12, fontWeight: "700" },
+  generationAutoText: { color: "#C8F3D4", fontSize: 12, fontWeight: "700" },
   generationActions: { flexDirection: "row", gap: Spacing.sm, marginTop: Spacing.lg },
   generationAction: { flex: 1, minWidth: 0, minHeight: 96, alignItems: "flex-start", justifyContent: "center", padding: Spacing.sm, borderRadius: Radius.md },
   generationActionPrimary: { backgroundColor: "#E5F8ED" },
@@ -587,7 +587,7 @@ const styles = StyleSheet.create({
   generationActionTitle: { marginTop: 5, color: "#0A513E", fontSize: 12, fontWeight: "900" },
   generationActionTitleSecondary: { color: "#FFFFFF" },
   generationActionSubtitle: { marginTop: 2, color: "#305C4C", fontSize: 12 },
-  generationActionSubtitleSecondary: { color: "#D1FAE5" },
+  generationActionSubtitleSecondary: { color: "#C8F3D4" },
   generationIcon: {
     width: 50,
     height: 50,
@@ -605,11 +605,11 @@ const styles = StyleSheet.create({
   },
   generationOccupancyTitle: { color: "#FFFFFF", fontSize: 14, fontWeight: "800" },
   generationProgress: { height: 9, borderRadius: Radius.round, backgroundColor: "rgba(255,255,255,.24)", overflow: "hidden" },
-  generationProgressFill: { height: "100%", borderRadius: Radius.round, backgroundColor: "#F6CC32" },
+  generationProgressFill: { height: "100%", borderRadius: Radius.round, backgroundColor: "#D1FF83" },
   generationLegend: { flexDirection: "row", justifyContent: "space-between", gap: Spacing.sm },
   generationLegendItem: { flex: 1, gap: 4 },
   generationLegendRight: { alignItems: "flex-end" },
-  generationFooterText: { color: "#D1FAE5", fontSize: 12, fontWeight: "700" },
+  generationFooterText: { color: "#C8F3D4", fontSize: 12, fontWeight: "700" },
   walletSummary: {
     marginBottom: Spacing.xl,
     padding: Spacing.lg,
@@ -651,7 +651,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: "rgba(255,255,255,.16)",
   },
-  walletFooterText: { color: "#D1FAE5", fontSize: 12, fontWeight: "700" },
+  walletFooterText: { color: "#C8F3D4", fontSize: 12, fontWeight: "700" },
   overviewCard: {
     marginBottom: Spacing.xl,
     padding: Spacing.md,

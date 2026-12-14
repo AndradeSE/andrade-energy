@@ -25,7 +25,7 @@ export default function EnergyCard({
     >
       <Text
         style={{
-          color: "#64748B",
+          color: "#486359",
           marginBottom: 8,
         }}
       >
@@ -36,7 +36,7 @@ export default function EnergyCard({
         style={{
           fontSize: 24,
           fontWeight: "bold",
-          color: "#0F172A",
+          color: "#042F26",
         }}
       >
         {valor}

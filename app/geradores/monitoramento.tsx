@@ -99,9 +99,9 @@ export default function MonitoramentoGeradores() {
 
   return (
     <Screen edges={["top", "left", "right"]}>
-      <StatusBar backgroundColor="#082F26" barStyle="light-content" />
+      <StatusBar backgroundColor="#002F23" barStyle="light-content" />
       <LinearGradient
-        colors={["#082F26", "#0B4A39", "#0A5B43"]}
+        colors={["#002F23", "#004332", "#0A5B43"]}
         style={[
           styles.header,
           { marginTop: -insets.top, paddingTop: insets.top + Spacing.sm },

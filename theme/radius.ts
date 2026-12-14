@@ -2,11 +2,11 @@ const Radius={
 
 sm:10,
 
-md:18,
+md:12,
 
-lg:26,
+lg:16,
 
-xl:34,
+xl:18,
 
 round:999,
 

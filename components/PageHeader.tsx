@@ -23,7 +23,7 @@ export default function PageHeader({
         style={{
           fontSize: 30,
           fontWeight: 'bold',
-          color: '#0f172a',
+          color: '#042F26',
         }}
       >
         {titulo}
@@ -32,7 +32,7 @@ export default function PageHeader({
       {subtitulo ? (
         <Text
           style={{
-            color: '#64748b',
+            color: '#486359',
             fontSize: 16,
             marginTop: 6,
           }}

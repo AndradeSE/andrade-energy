@@ -23,7 +23,7 @@ export default function RevenueChart({ previsto, recebido, competencia }: Props)
           <Text style={styles.eyebrow}>RECEITA DA COMPETÊNCIA{competencia ? ` · ${competencia}` : ""}</Text>
           <Text style={styles.title}>Evolução dos recebimentos</Text>
         </View>
-        <View style={styles.icon}><Ionicons name="stats-chart" size={21} color="#F6CC32" /></View>
+        <View style={styles.icon}><Ionicons name="stats-chart" size={21} color="#D1FF83" /></View>
       </View>
       <View style={styles.heroRow}>
         <View>
@@ -55,17 +55,17 @@ const styles = StyleSheet.create({
   heroRow: { marginTop: Spacing.xl, flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between" },
   heroLabel: { color: "#B9D8CC", fontSize: Typography.small },
   heroValue: { marginTop: 4, color: "#FFFFFF", fontSize: 27, fontWeight: "900" },
-  percentBadge: { paddingHorizontal: 11, paddingVertical: 7, borderRadius: Radius.round, backgroundColor: "#F6CC32" },
+  percentBadge: { paddingHorizontal: 11, paddingVertical: 7, borderRadius: Radius.round, backgroundColor: "#D1FF83" },
   percentText: { color: "#153B2F", fontSize: Typography.small, fontWeight: "900" },
   track: { position: "relative", height: 12, marginTop: Spacing.lg, overflow: "hidden", borderRadius: Radius.round, backgroundColor: "rgba(255,255,255,.14)" },
   progress: { height: "100%", minWidth: 3, borderRadius: Radius.round, backgroundColor: "#22C875" },
-  glow: { position: "absolute", top: 2, width: 8, height: 8, borderRadius: 4, backgroundColor: "#F6CC32" },
+  glow: { position: "absolute", top: 2, width: 8, height: 8, borderRadius: 4, backgroundColor: "#D1FF83" },
   legend: { flexDirection: "row", marginTop: Spacing.lg, paddingVertical: Spacing.md, borderTopWidth: 1, borderBottomWidth: 1, borderColor: "rgba(255,255,255,.12)" },
   legendItem: { flex: 1, flexDirection: "row", alignItems: "center", gap: Spacing.sm },
   divider: { width: 1, marginHorizontal: Spacing.sm, backgroundColor: "rgba(255,255,255,.12)" },
   dot: { width: 10, height: 10, borderRadius: 5 },
   receivedDot: { backgroundColor: "#22C875" },
-  pendingDot: { backgroundColor: "#F6CC32" },
+  pendingDot: { backgroundColor: "#D1FF83" },
   legendLabel: { color: "#A7CABE", fontSize: 12 },
   legendValue: { marginTop: 2, color: "#FFFFFF", fontSize: Typography.caption, fontWeight: "800" },
   goal: { marginTop: Spacing.md, flexDirection: "row", alignItems: "center", gap: Spacing.xs },
