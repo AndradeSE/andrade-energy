@@ -200,7 +200,7 @@ const styles = StyleSheet.create({
   connectorLine: {
     width: "100%",
     height: 2,
-    backgroundColor: "#D1FAE5",
+    backgroundColor: "#C8F3D4",
   },
   connectorIcon: {
     position: "absolute",

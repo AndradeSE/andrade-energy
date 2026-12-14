@@ -321,7 +321,7 @@ function RootNavigator() {
    * Enquanto recuperamos a sessão,
    * mantemos o Stack montado.
    */
-  if (sessionError && session?.user?.id) return <View style={{ flex: 1, justifyContent: "center", padding: 28, gap: 20 }}><Text style={{ fontSize: 18 }}>Não foi possível confirmar suas permissões. Confira a conexão e tente novamente.</Text><Pressable accessibilityRole="button" onPress={() => setSessionAttempt(value => value + 1)}><Text style={{ fontSize: 18, color: "#087A46" }}>Tentar novamente</Text></Pressable><Pressable accessibilityRole="button" onPress={() => void signOut()}><Text style={{ fontSize: 18 }}>Sair da conta</Text></Pressable></View>;
+  if (sessionError && session?.user?.id) return <View style={{ flex: 1, justifyContent: "center", padding: 28, gap: 20 }}><Text style={{ fontSize: 18 }}>Não foi possível confirmar suas permissões. Confira a conexão e tente novamente.</Text><Pressable accessibilityRole="button" onPress={() => setSessionAttempt(value => value + 1)}><Text style={{ fontSize: 18, color: "#00583D" }}>Tentar novamente</Text></Pressable><Pressable accessibilityRole="button" onPress={() => void signOut()}><Text style={{ fontSize: 18 }}>Sair da conta</Text></Pressable></View>;
   // A tela de seleção já prepara os dados antes de navegar. Trocar a seleção
   // não pode desmontar o Stack enquanto o próprio seletor aguarda esse preparo.
   const preparandoEntrada = !startupComplete || isLoading || Boolean(session?.user?.id && readyUserId !== String(session.user.id));
@@ -673,6 +673,6 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
     zIndex: 100,
   },
-  entryOverlay: { ...StyleSheet.absoluteFillObject, zIndex: 99, backgroundColor: "#DFE8E3" },
+  entryOverlay: { ...StyleSheet.absoluteFillObject, zIndex: 99, backgroundColor: "#F7F9F7" },
 
 });

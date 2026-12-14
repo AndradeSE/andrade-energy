@@ -6,7 +6,7 @@ export default function GeradorLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: "#16A34A",
+        tabBarActiveTintColor: "#008758",
       }}
     >
       <Tabs.Screen

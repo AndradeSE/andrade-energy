@@ -155,7 +155,7 @@ export default function ClienteHome() {
 
   return (
     <SafeAreaView edges={["left", "right", "bottom"]} style={styles.screen}>
-      <StatusBar backgroundColor="#006B3C" barStyle="light-content" />
+      <StatusBar backgroundColor="#00583D" barStyle="light-content" />
       <ClienteHeader
         cliente={data.cliente}
         uc={data.uc}

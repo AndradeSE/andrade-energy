@@ -177,7 +177,7 @@ export default function MinhaAssinatura() {
         {assinatura ? (
           <>
             <View style={styles.hero}>
-              <Ionicons name="shield-checkmark" size={30} color="#F6CC32" />
+              <Ionicons name="shield-checkmark" size={30} color="#D1FF83" />
               <View style={styles.grow}>
                 <Text style={styles.eyebrow}>PLANO ATUAL</Text>
                 <Text style={styles.title}>
@@ -403,12 +403,12 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
     padding: Spacing.lg,
     borderRadius: Radius.xl,
-    backgroundColor: "#0B4A39",
+    backgroundColor: "#004332",
     ...Shadows.card,
   },
   grow: { flex: 1 },
   eyebrow: {
-    color: "#F6CC32",
+    color: "#D1FF83",
     fontSize: 12,
     fontWeight: "900",
     letterSpacing: 1,
@@ -429,8 +429,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 6,
     borderRadius: Radius.round,
-    color: "#0B4A39",
-    backgroundColor: "#F6CC32",
+    color: "#004332",
+    backgroundColor: "#D1FF83",
     fontSize: 12,
     fontWeight: "900",
     textAlign: "center",

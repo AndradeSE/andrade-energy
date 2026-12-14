@@ -687,7 +687,7 @@ const styles = StyleSheet.create({
   unitInviteTextPrimary: { color: Colors.surface, fontSize: Typography.small },
   unitAccessHint: { marginTop: 2, color: Colors.subtitle, fontSize: 12, lineHeight: 16, textAlign: "center" },
   contractStatus: { alignSelf: "flex-start", marginTop: Spacing.sm, paddingHorizontal: 8, paddingVertical: 4, borderRadius: Radius.round, backgroundColor: "#FEF3C7" },
-  contractStatusSigned: { backgroundColor: "#DCFCE7" },
+  contractStatusSigned: { backgroundColor: "#CEF6D8" },
   contractStatusCanceled: { backgroundColor: "#FEE2E2" },
   contractStatusText: { color: "#92400E", fontSize: 12, fontWeight: "800" },
   contractStatusTextSigned: { color: "#166534" },

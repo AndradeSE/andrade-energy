@@ -22,7 +22,7 @@ export default function AndradeBarChart({
   title,
   subtitle,
   data,
-  color = "#16A34A",
+  color = "#008758",
   height = 220,
   totalLabel = "Total",
   formatTotal = (value) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }),
@@ -48,7 +48,7 @@ export default function AndradeBarChart({
           style={{
             fontSize: 18,
             fontWeight: "bold",
-            color: "#0F172A",
+            color: "#042F26",
           }}
         >
           {title}
@@ -60,7 +60,7 @@ export default function AndradeBarChart({
           style={{
             marginTop: 4,
             marginBottom: 18,
-            color: "#64748B",
+            color: "#486359",
           }}
         >
           {subtitle}
@@ -90,11 +90,11 @@ export default function AndradeBarChart({
         rulesColor="#DCE8E1"
         isAnimated
         xAxisLabelTextStyle={{
-          color: "#64748B",
+          color: "#486359",
           fontSize: 12,
         }}
         yAxisTextStyle={{
-          color: "#64748B",
+          color: "#486359",
           fontSize: 12,
         }}
       />
@@ -110,7 +110,7 @@ export default function AndradeBarChart({
       >
         <Text
           style={{
-            color: "#64748B",
+            color: "#486359",
           }}
         >
           {totalLabel}

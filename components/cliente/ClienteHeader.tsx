@@ -263,8 +263,8 @@ export default function ClienteHeader({
     <>
       <LinearGradient
         colors={[
-          "#082F26",
-          "#0B4A39",
+          "#002F23",
+          "#004332",
           "#0A5B43",
         ]}
         end={{
@@ -391,10 +391,10 @@ export default function ClienteHeader({
           </TouchableOpacity>
         </View>
         <TouchableOpacity accessibilityLabel="Ocultar detalhes" onPress={alternarDetalhes} style={styles.detailsAction}>
-          <Text style={styles.detailsActionText}>Ocultar</Text><Ionicons name="chevron-up" size={15} color="#F6CC32" />
+          <Text style={styles.detailsActionText}>Ocultar</Text><Ionicons name="chevron-up" size={15} color="#D1FF83" />
         </TouchableOpacity>
         </View> : <TouchableOpacity accessibilityLabel="Abrir detalhes" onPress={alternarDetalhes} style={styles.detailsToggle}>
-          <Text style={styles.detailsActionText}>Detalhes</Text><Ionicons name="chevron-down" size={15} color="#F6CC32" />
+          <Text style={styles.detailsActionText}>Detalhes</Text><Ionicons name="chevron-down" size={15} color="#D1FF83" />
         </TouchableOpacity>}
       </LinearGradient>
 
@@ -681,7 +681,7 @@ const styles =
       paddingHorizontal: Spacing.sm,
     },
     detailsActionText: {
-      color: "#F6CC32",
+      color: "#D1FF83",
       fontSize: 12,
       fontWeight: "900",
     },

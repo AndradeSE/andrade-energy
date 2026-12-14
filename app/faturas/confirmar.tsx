@@ -141,7 +141,7 @@ export default function ConfirmarImportacao() {
             disabled={loading}
             onPress={confirmar}
             style={{
-              backgroundColor: "#16A34A",
+              backgroundColor: "#008758",
               padding: 16,
               borderRadius: 12,
               marginTop: 20,

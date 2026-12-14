@@ -1,3 +1,4 @@
+import HomeTop from "./HomeTop";
 import { mascaraUcCemig } from "../../utils/input-masks";
 import { notificationRoute } from "../../services/notification-route";
 import { useNotificationRefresh } from "../../hooks/useNotificationRefresh";
@@ -37,7 +38,7 @@ import { canViewServiceQuotas } from "../../utils/service-quota-access";
 
 function escurecerCor(hex: string, fator = 0.62) {
   const limpa = hex.replace("#", "");
-  if (!/^[0-9a-f]{6}$/i.test(limpa)) return "#082F26";
+  if (!/^[0-9a-f]{6}$/i.test(limpa)) return "#002F23";
   const canais = [0, 2, 4].map((inicio) => Math.round(parseInt(limpa.slice(inicio, inicio + 2), 16) * fator));
   return `#${canais.map((canal) => canal.toString(16).padStart(2, "0")).join("")}`;
 }
@@ -80,7 +81,7 @@ export default function AppHeader({
   const { logout, usuario, usinaSelecionada, unidadeSelecionada } = useAuth();
   const navigationEnvironment = useNavigationEnvironment();
   const { empresa } = useEmpresa();
-  const corPrincipal = empresa.cor_primaria || Colors.primary;
+  const corPrincipal = empresa.identidade_personalizada && empresa.cor_primaria || Colors.primary;
   const corEscura = escurecerCor(corPrincipal);
   const [menuAberto, setMenuAberto] = useState(false);
   const [avisosPassoAPasso, setAvisosPassoAPasso] = useState(true);
@@ -203,6 +204,7 @@ export default function AppHeader({
     ]);
   }
 
+  const home = title === "Início" && contextTitle.startsWith("Olá");
   if (variant === "subpage") {
     return (
       <LinearGradient colors={[corEscura, corPrincipal]} end={{ x: 1, y: 0.8 }} start={{ x: 0, y: 0 }} style={[styles.subpageHeader, { marginTop: -insets.top, paddingTop: insets.top + 8 }]}>
@@ -211,7 +213,7 @@ export default function AppHeader({
           <Ionicons name="chevron-back" size={24} color="#FFF" />
         </TouchableOpacity>
         <View style={[styles.subpageIcon, { backgroundColor: "rgba(255,255,255,.14)" }]}>
-          <Ionicons name={icon} size={20} color={empresa.cor_secundaria || "#F7D75C"} />
+          <Ionicons name={icon} size={20} color={empresa.cor_secundaria || "#D1FF83"} />
         </View>
         <View style={styles.subpageCopy}>
           <Text numberOfLines={1} style={styles.subpageTitle}>{title}</Text>
@@ -222,7 +224,8 @@ export default function AppHeader({
   }
 
   return (
-    <LinearGradient colors={[corEscura, corPrincipal, corPrincipal]} end={{ x: 1, y: 0.85 }} start={{ x: 0, y: 0 }} style={[styles.container, proprietario && styles.ownerContainer, { marginTop: -insets.top, paddingTop: insets.top + Spacing.sm }]}>
+    <LinearGradient colors={home ? ["#F7F9F7","#F7F9F7"] : [corEscura, corPrincipal, corPrincipal]} end={{ x: 1, y: 0.85 }} start={{ x: 0, y: 0 }} style={home ? {marginTop:-insets.top,paddingTop:insets.top} : [styles.container, proprietario && styles.ownerContainer, { marginTop: -insets.top, paddingTop: insets.top + Spacing.sm }]}>
+      {home ? <HomeTop details={alternarContextoUsina} expanded={contextoUsinaExpandido} greeting={contextTitle} photo={fotoPerfil} menu={()=>setMenuAberto(true)} profile={()=>router.push("/perfil")} bell={()=>setNotificacoesAbertas(true)} count={notificacoesNaoLidas.length} search={onSearch}/> : <>
       <StatusBar backgroundColor={corEscura} barStyle="light-content" />
       <View style={styles.top}>
         <TouchableOpacity
@@ -260,6 +263,7 @@ export default function AppHeader({
 
 
 
+      </>}
       <NotificationSideSheet visible={notificacoesAbertas} onClose={() => setNotificacoesAbertas(false)}>
         <NotificationInbox onClear={confirmarLimpeza} items={notificacoes} readIds={leituras.ids} ready={leituras.ready} onMark={leituras.markMany} onClose={() => setNotificacoesAbertas(false)} onOpen={(aviso) => {
           if (!leituras.ids.includes(String(aviso.id))) void marcarNotificacaoComoLida(String(aviso.id));
@@ -277,7 +281,33 @@ export default function AppHeader({
         </Pressable>
       </Modal>
 
-      {mostrarContextoUsina || podeAlternarPerfil || podeTrocarUsina || podeTrocarUnidade ? contextoUsinaExpandido ? <View>
+      {home && contextoUsinaExpandido && <View style={{backgroundColor:"#004934",marginHorizontal:12,borderRadius:16,padding:10}}><Text style={{color:"white",fontWeight:"700"}}>{contextSubtitle}</Text><View>
+        {mostrarContextoUsina && usinaSelecionada ? <View style={styles.plantBar}>
+          <View style={styles.plantLogo}>
+            {empresa.identidade_personalizada && empresa.logo_url
+              ? <Image resizeMode="contain" source={{ uri: empresa.logo_url }} style={styles.companyLogo} />
+              : <PortalBrandLogo height={30} width={90} />}
+          </View>
+          <View style={styles.plantText}>
+            <View style={styles.plantTitleRow}><Text numberOfLines={1} style={styles.plantName}>{/^usina\b/i.test(usinaSelecionada.nome.trim()) ? usinaSelecionada.nome : `Usina ${usinaSelecionada.nome}`}</Text></View>
+            {usinaSelecionada.numero_instalacao ? <Text style={styles.plantAutonomy}>UC {mascaraUcCemig(usinaSelecionada.numero_instalacao)}</Text> : null}
+            <Text numberOfLines={3} style={styles.plantAutonomy}>{autonomia ? `Capacidade livre ${autonomia.percentual.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}% · ${autonomia.disponivel.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} kWh não distribuídos` : "Consultando capacidade..."}</Text>
+          </View>
+        </View> : null}
+        {podeAlternarPerfil || podeTrocarUsina || podeTrocarUnidade ? <View style={styles.contextSwitches}>
+          {podeAlternarPerfil ? <TouchableOpacity accessibilityLabel="Trocar ambiente de gestão" activeOpacity={0.82} onPress={() => router.replace("/admin/escolher-area" as any)} style={[styles.environmentSwitch, styles.contextSwitchButton]}>
+            <Ionicons name="layers-outline" size={17} color="#FFFFFF" /><Text numberOfLines={1} style={styles.contextSwitchText}>Trocar ambiente</Text>
+          </TouchableOpacity> : null}
+          {podeTrocarUsina ? <TouchableOpacity accessibilityLabel="Trocar de usina" activeOpacity={0.82} onPress={() => router.replace("/selecionar-unidade" as any)} style={[styles.environmentSwitch, styles.contextSwitchButton]}>
+            <Ionicons name="grid-outline" size={17} color="#FFFFFF" /><Text numberOfLines={1} style={styles.contextSwitchText}>Trocar usina</Text>
+          </TouchableOpacity> : null}
+          {podeTrocarUnidade ? <TouchableOpacity accessibilityLabel="Trocar unidade consumidora" activeOpacity={0.82} onPress={() => router.push("/selecionar-unidade" as any)} style={[styles.environmentSwitch, styles.contextSwitchButton]}>
+            <Ionicons name="layers-outline" size={17} color="#FFFFFF" /><Text numberOfLines={1} style={styles.contextSwitchText}>Trocar unidade</Text>
+          </TouchableOpacity> : null}
+        </View> : null}
+        
+      </View></View>}
+      {!home && (mostrarContextoUsina || podeAlternarPerfil || podeTrocarUsina || podeTrocarUnidade) ? contextoUsinaExpandido ? <View>
         {mostrarContextoUsina && usinaSelecionada ? <View style={styles.plantBar}>
           <View style={styles.plantLogo}>
             {empresa.identidade_personalizada && empresa.logo_url
@@ -301,8 +331,8 @@ export default function AppHeader({
             <Ionicons name="layers-outline" size={17} color="#FFFFFF" /><Text numberOfLines={1} style={styles.contextSwitchText}>Trocar unidade</Text>
           </TouchableOpacity> : null}
         </View> : null}
-        <TouchableOpacity accessibilityLabel="Ocultar detalhes" onPress={alternarContextoUsina} style={styles.plantToggle}><Text style={styles.plantToggleText}>Ocultar</Text><Ionicons name="chevron-up" size={15} color="#F6CC32" /></TouchableOpacity>
-      </View> : <TouchableOpacity accessibilityLabel="Abrir detalhes" activeOpacity={0.8} onPress={alternarContextoUsina} style={styles.plantDetailsToggle}><Text style={styles.plantToggleText}>Detalhes</Text><Ionicons name="chevron-down" size={15} color="#F6CC32" /></TouchableOpacity> : null}
+        <TouchableOpacity accessibilityLabel="Ocultar detalhes" onPress={alternarContextoUsina} style={styles.plantToggle}><Text style={styles.plantToggleText}>Ocultar</Text><Ionicons name="chevron-up" size={15} color="#D1FF83" /></TouchableOpacity>
+      </View> : <TouchableOpacity accessibilityLabel="Abrir detalhes" activeOpacity={0.8} onPress={alternarContextoUsina} style={styles.plantDetailsToggle}><Text style={styles.plantToggleText}>Detalhes</Text><Ionicons name="chevron-down" size={15} color="#D1FF83" /></TouchableOpacity> : null}
 
       <Modal animationType="slide" transparent visible={menuAberto} onRequestClose={() => setMenuAberto(false)}>
         <Pressable style={[styles.backdrop, proprietario && styles.ownerMenuBackdrop]} onPress={() => setMenuAberto(false)}>
@@ -401,7 +431,7 @@ const styles = StyleSheet.create({
   },
   environmentCurrent: { flex: 1, flexDirection: "row", alignItems: "center", gap: 6 },
   environmentLabel: { color: "#D8F0E3", fontSize: 12, fontWeight: "700" },
-  environmentAction: { marginRight: 3, color: "#F6CC32", fontSize: 12, fontWeight: "900" },
+  environmentAction: { marginRight: 3, color: "#D1FF83", fontSize: 12, fontWeight: "900" },
 
   profileButton: {
     flex: 1,
@@ -471,7 +501,7 @@ const styles = StyleSheet.create({
   plantSwitchText: { color: Colors.surface, fontSize: 12, fontWeight: "800" },
   plantAutonomy: { marginTop: 1, color: "rgba(255,255,255,0.78)", fontSize: 12 },
   plantToggle: { width: "100%", minHeight: 24, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 2, marginTop: 5 },
-  plantToggleText: { color: "#F6CC32", fontSize: 12, fontWeight: "900" },
+  plantToggleText: { color: "#D1FF83", fontSize: 12, fontWeight: "900" },
   plantDetailsToggle: { minHeight: 22, flexDirection: "row", alignSelf: "center", alignItems: "center", gap: 2, marginTop: 3, paddingHorizontal: Spacing.sm },
   contextSwitches: { flexDirection: "row", flexWrap: "wrap", alignItems: "stretch", marginTop: Spacing.sm, gap: Spacing.xs },
   contextSwitchButton: { flex: 1, minWidth: 132 },
@@ -487,7 +517,7 @@ const styles = StyleSheet.create({
   menuScrollContent: { flexGrow: 1 },
   notificationPanel: { flex: 1, width: "100%", paddingHorizontal: Spacing.lg, paddingTop: Spacing.lg, backgroundColor: Colors.surface },
   notificationItem: { minHeight: 66, flexDirection: "row", alignItems: "center", borderBottomWidth: 1, borderBottomColor: Colors.border },
-  notificationItemRead: { opacity: 0.68, backgroundColor: "#F7FAF8" },
+  notificationItemRead: { opacity: 0.68, backgroundColor: "#FFFFFF" },
   notificationDot: { width: 10, height: 10, marginRight: Spacing.sm, borderRadius: Radius.round, backgroundColor: Colors.secondary },
   notificationDotHigh: { backgroundColor: Colors.danger },
   notificationDotRead: { backgroundColor: Colors.border },
@@ -517,6 +547,6 @@ const styles = StyleSheet.create({
   contextBadgeSuccess: { backgroundColor: "rgba(22,163,74,0.28)" },
   contextBadgeDanger: { backgroundColor: "rgba(220,38,38,0.30)" },
   contextBadgeText: { color: Colors.surface, fontSize: 12, fontWeight: "800" },
-  contextBadgeTextSuccess: { color: "#DCFCE7" },
+  contextBadgeTextSuccess: { color: "#CEF6D8" },
   contextBadgeTextDanger: { color: "#FEE2E2" },
 });

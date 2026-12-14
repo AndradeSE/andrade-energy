@@ -915,7 +915,7 @@ const styles = StyleSheet.create({
   periodTrack: {
     flex: 1,
     height: 2,
-    backgroundColor: "#D1FAE5",
+    backgroundColor: "#C8F3D4",
   },
   securityNote: {
     flexDirection: "row",

@@ -1,15 +1,14 @@
 import { LinearGradient } from "expo-linear-gradient";
-import type { PropsWithChildren } from "react";
-import { StyleSheet, View } from "react-native";
+import { useRef, useEffect, type ReactElement, type PropsWithChildren } from "react";
+import { ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Colors } from "../../theme";
 
 export const APP_TAB_BAR_METRICS = {
   height: 66,
-  paddingTop: 5,
+  paddingTop: 7,
   paddingBottom: 3,
-  radius: 24,
+  radius: 29,
   itemMinHeight: 52,
 } as const;
 
@@ -19,7 +18,7 @@ export default function AppTabBarFrame({ children }: PropsWithChildren) {
     <View style={[styles.cornerFill, { paddingBottom: insets.bottom }]}>
       <View style={styles.bar}>
         <LinearGradient
-          colors={["#FFFFFF", "#DCE3DF"]}
+          colors={["#004B3B", "#00382F"]}
           locations={[0, 1]}
           pointerEvents="none"
           style={styles.background}
@@ -35,25 +34,26 @@ export const appTabBarStyles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     minHeight: APP_TAB_BAR_METRICS.itemMinHeight,
-    paddingHorizontal: 0,
+    marginHorizontal: 4,
     paddingVertical: 1,
     alignItems: "center",
     justifyContent: "center",
   },
   label: {
-    color: Colors.subtitle,
-    fontSize: 8,
-    lineHeight: 10,
+    color: "#E0F3EB",
+    fontSize: 10,
+    lineHeight: 13,
     fontWeight: "700",
     marginBottom: 0,
     textAlign: "center",
   },
-  labelActive: { color: Colors.primary },
+  activeMark: { position: "absolute", bottom: 1, height: 3, width: 24, borderRadius: 2, backgroundColor: "#72E6B7" },
+  labelActive: { color: "#FFFFFF", fontWeight: "800" },
 });
 
 const styles = StyleSheet.create({
   cornerFill: {
-    backgroundColor: "#DFE8E3",
+    backgroundColor: "#F7F9F7",
     overflow: "visible",
   },
   bar: {
@@ -66,7 +66,7 @@ const styles = StyleSheet.create({
     borderTopRightRadius: APP_TAB_BAR_METRICS.radius,
     borderTopWidth: 1,
     borderTopColor: "#E2E8F0",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: "#004B3B",
     overflow: "visible",
     elevation: 15,
     shadowColor: "#000000",
@@ -80,3 +80,41 @@ const styles = StyleSheet.create({
     borderTopRightRadius: APP_TAB_BAR_METRICS.radius,
   },
 });
+
+export function SlidingTabs({ children, hasHome, activeIndex = -1 }: {
+  children: ReactElement[];
+  hasHome: boolean;
+  activeIndex?: number;
+}) {
+  const scroll = useRef<ScrollView>(null);
+  const { width } = useWindowDimensions();
+  const homeWidth = hasHome ? Math.min(104, width / Math.max(3, Math.floor(width / 90))) : 0;
+  const tabs = children.slice(hasHome ? 1 : 0);
+  const viewport = width - homeWidth;
+  const visible = Math.min(Math.max(1, tabs.length), Math.max(1, Math.floor(viewport / 90)));
+  const step = viewport / visible;
+  const offset = useRef(0);
+  useEffect(() => {
+    const index = activeIndex - Number(hasHome);
+    if (index < 0) return;
+    const first = Math.round(offset.current / step);
+    const next = Math.min(first, index);
+    const target = Math.max(next, index - visible + 1) * step;
+    if (Math.abs(target - offset.current) > 1) {
+      scroll.current?.scrollTo({ x: target, animated: true });
+    }
+  }, [activeIndex, hasHome, step, tabs.length, visible]);
+
+  return (
+    <AppTabBarFrame>
+      {hasHome && <View style={{ width: homeWidth }}>{children[0]}</View>}
+      <ScrollView ref={scroll} horizontal showsHorizontalScrollIndicator={false}
+        snapToInterval={step} decelerationRate="fast" bounces={false} overScrollMode="never"
+        onScroll={event => { offset.current = event.nativeEvent.contentOffset.x; }}
+        scrollEventThrottle={32}
+        style={{ flex: 1, height: APP_TAB_BAR_METRICS.itemMinHeight }} contentContainerStyle={{ alignItems: "flex-start" }}>
+        {tabs.map(tab => <View key={tab.key} style={{ width: step, height: APP_TAB_BAR_METRICS.itemMinHeight }}>{tab}</View>)}
+      </ScrollView>
+    </AppTabBarFrame>
+  );
+}

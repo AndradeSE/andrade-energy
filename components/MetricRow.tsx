@@ -22,7 +22,7 @@ export default function MetricRow({
     >
       <Text
         style={{
-          color: '#64748b',
+          color: '#486359',
           fontSize: 15,
         }}
       >
@@ -31,7 +31,7 @@ export default function MetricRow({
 
       <Text
         style={{
-          color: '#0f172a',
+          color: '#042F26',
           fontSize: 20,
           fontWeight: 'bold',
         }}

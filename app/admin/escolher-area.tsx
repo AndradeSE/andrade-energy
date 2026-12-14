@@ -13,7 +13,7 @@ export default function EscolherAreaAdmin() {
   const insets = useSafeAreaInsets();
   const { usuario, logout, exigirEscolhaUsina, usinaSelecionada, selecionarUsina } = useAuth();
   const { empresa } = useEmpresa();
-  const principal = empresa.cor_primaria || "#087A46";
+  const principal = empresa.cor_primaria || "#00583D";
   const colaborador = String(usuario?.papel_empresa ?? "").startsWith("COLABORADOR_");
   if ((colaborador ? usuario?.permissoes?.ambientes_gerador !== true : usuario?.perfil !== "ADMIN")) { router.replace("/selecionar-unidade"); return null; }
   async function abrirUsinas() {
@@ -26,7 +26,7 @@ export default function EscolherAreaAdmin() {
   }
   return <SafeAreaView style={styles.screen}>
     <StatusBar backgroundColor={principal} barStyle="light-content" />
-    <LinearGradient colors={[principal, principal, "#082F26"]} style={[styles.hero, { marginTop: -insets.top, paddingTop: insets.top + Spacing.xl }]}>
+    <LinearGradient colors={[principal, principal, "#002F23"]} style={[styles.hero, { marginTop: -insets.top, paddingTop: insets.top + Spacing.xl }]}>
       {empresa.identidade_personalizada && empresa.logo_url ? null : <PortalBrandLogo height={58} width={208} />}
       {empresa.identidade_personalizada && empresa.logo_url ? <Text style={styles.companyName}>{empresa.nome}</Text> : null}
       <Text style={styles.eyebrow}>ACESSO ADMINISTRATIVO</Text><Text style={styles.title}>Qual área você deseja acessar?</Text><Text style={styles.subtitle}>Os ambientes comercial e operacional permanecem separados.</Text>

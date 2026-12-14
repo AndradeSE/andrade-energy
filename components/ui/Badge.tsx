@@ -23,7 +23,7 @@ export default function Badge({
   variant = "info",
 }: Props) {
   const background = {
-    success: "#DCFCE7",
+    success: "#CEF6D8",
     warning: "#FEF3C7",
     danger: "#FEE2E2",
     info: "#DBEAFE",

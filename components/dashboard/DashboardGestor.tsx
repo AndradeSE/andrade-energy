@@ -1,3 +1,6 @@
+import { LinearGradient as BarGradient } from "expo-linear-gradient";
+import HomeBalance from "../ui/HomeBalance";
+import PlantWeatherCover from "../usinas/PlantWeatherCover";
 import { IndicatorGradient } from "../ui/IndicatorGradient";
 import { INVERTER_INTEGRATIONS_ENABLED } from "../../config/appVariant";
 import { canViewServiceQuotas } from "../../utils/service-quota-access";
@@ -27,13 +30,11 @@ import {
   ElasticScrollView as ScrollView,
   EmptyState,
   Screen,
-  Section,
 } from "../ui";
 import QuickAccessCarousel from "../QuickAccessCarousel";
 import { floatingHidden, loadFloatingPreference, setFloatingHidden, subscribeFloatingHidden } from "../../services/assistant-floating-preference";
 import { isAssistantEnabled as isPreviewEnvironment } from "../../config/environment";
 import TabDataPending from "../ui/TabDataPending";
-import AndradeBarChart from "../charts/AndradeBarChart";
 import RevenueChart from "./RevenueChart";
 import { useQuery } from "@tanstack/react-query";
 import { DesempenhoUsinaCard } from "./DesempenhoUsinaCard";
@@ -235,86 +236,24 @@ export default function DashboardGestor() {
       </Screen>
     );
 
-  const historicoGeracao = (Array.isArray(data.historico) ? data.historico : [])
+  const historicoGeracao: {label:string;value:number}[] = (Array.isArray(data.historico) ? data.historico : [])
     .slice(0, 12)
     .reverse()
     .map((item: any) => ({
       label: rotuloCompetencia(item.competencia),
       value: Math.max(0, Number(item.energiaGerada ?? item.energia_gerada ?? 0)),
     }));
-  const mediaProducao = Number(data.usina?.geracao_media);
-  const ocupacao = Number(data.ocupacao);
-  const energiaLivre = Number(data.energiaDisponivel);
-  const capacidade = Number.isFinite(mediaProducao) && mediaProducao > 0
-    && data.ocupacao != null && Number.isFinite(ocupacao)
-    && data.energiaDisponivel != null && Number.isFinite(energiaLivre)
-    ? { ocupacao: Math.max(0, Math.min(100, ocupacao)), livre: Math.max(0, Math.min(mediaProducao, energiaLivre)) }
-    : null;
-  const recebimentoProducaoAtivo = data.unidadeGeradora?.recebimento_email_ativo === true;
-  const abrirRecebimentoProducao = () => {
-    const unidadeGeradoraId = data.unidadeGeradora?.id;
-    if (unidadeGeradoraId) {
-      router.push({ pathname: "/unidades/recebimento-email", params: { unidadeId: unidadeGeradoraId, finalidade: "PRODUCAO_USINA" } });
-      return;
-    }
-    const usinaId = usinaSelecionada?.id ?? usuario?.usina_id;
-    if (usinaId) router.push({ pathname: "/usinas/[id]", params: { id: usinaId } });
-  };
-
-  return (
-    <Screen>
-      <AppHeader
-        contextSubtitle={`Competência ${data.competencia}`}
-        contextTitle="Visão geral da operação"
-        icon="sunny-outline"
-        subtitle="Sua energia em um só lugar"
-        title="Início"
-        onSearch={() => router.push({ pathname: "/pesquisa", params: { perfil: "usinas" } } as any)}
-      />
-      <ScrollView
-        bounces
-        alwaysBounceVertical
-        overScrollMode="always"
-        refreshControl={
-          <RefreshControl
-            refreshing={atualizando}
-            onRefresh={atualizarPagina}
-            tintColor={Colors.primary}
-            colors={[Colors.primary]}
-          />
-        }
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.content}
-      >
-        <View style={styles.overviewCard}>
-          <IndicatorGradient radius={Radius.xl} />
-          <View style={styles.overviewHeading}>
-            <Text accessibilityRole="header" style={styles.overviewTitle}>Visão geral</Text>
-            {data.competencia ? <Text style={styles.overviewPeriod}>{data.competencia}</Text> : null}
-          </View>
-          <View style={styles.overviewGrid}>
-            {([
-              ["sunny-outline", "Geração no mês", formatarEnergia(data.energiaGerada)],
-              ["people-outline", clientesQuery.data === undefined ? "Clientes cadastrados" : "Clientes ativos", clientesQuery.data ?? data.clientes],
-              ["wallet-outline", "Receita prevista", formatarMoeda(data.receitaPrevista)],
-            ] as const).map(([icon, label, value]) => (
-              <View key={label} style={styles.overviewMetric}>
-                <Ionicons name={icon} size={20} color="#9BE8B2" />
-                <View style={styles.overviewMetricCopy}>
-                  <Text style={styles.overviewLabel}>{label}</Text>
-                  <Text style={styles.overviewValue}>{value}</Text>
-                </View>
-              </View>
-            ))}
-          </View>
-        </View>
-        {overdue.length > 0 ? <Pressable accessibilityRole="button" accessibilityLabel="Conferir faturas vencidas desta usina" onPress={() => router.push({ pathname: "/(tabs)/faturas", params: { solarFiltro: "vencidas" } })} style={{ marginBottom: Spacing.lg, padding: 16, borderRadius: 16, backgroundColor: "#FFF1F2", borderWidth: 1, borderColor: "#FDA4AF", gap: 6 }}>
-          <Text style={{ color: "#9F1239", fontSize: 17, fontWeight: "700" }}>{overdue.length} {overdue.length === 1 ? "fatura vencida" : "faturas vencidas"} · {overdueClients} {overdueClients === 1 ? "cliente" : "clientes"}</Text>
-          <Text style={{ color: "#881337" }}>Valor das faturas: {formatarMoeda(overdueTotal)}</Text>
-          <Text style={{ color: "#881337" }}>Toque para conferir os pagamentos registrados e as cobranças desta usina.</Text>
-        </Pressable> : overdueQuery.isError ? <Text accessibilityRole="alert" style={{ color: "#9F1239" }}>Não foi possível conferir as faturas vencidas. Atualize a página para tentar novamente.</Text> : null}
-        <Section title="Acesso rápido" framed={false}>
-          <QuickAccessCarousel
+  const faturado = Number(data.desempenho?.faturadoMes ?? data.receitaPrevista);
+  const recebido = Number(data.desempenho?.recebidoMes ?? data.receitaRealizada);
+  const meses = ["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"];
+  const ultimo = meses.findIndex(m=>m.toLowerCase()===historicoGeracao.at(-1)?.label.slice(0,3).toLowerCase());
+  const renderShortcuts = (compact:boolean) => (
+          <QuickAccessCarousel shortcuts={compact ? (colaborador ? [] : [
+              {icon:"people-outline",label:"Clientes",onPress:()=>router.push("/(tabs)/clientes")},
+              {icon:"document-text-outline",label:"Faturar",onPress:()=>router.push("/faturamento/manual" as any)},
+              {icon:"share-social-outline",label:"Rateio",onPress:()=>router.push("/operacao/rateio" as any)},
+              {icon:"wallet-outline",label:"Carteira",onPress:()=>void abrirCarteira()},
+            ]) : undefined}
             addedItemIds={["envio-leituras", "falta-de-energia", "Trocar usina", ...(podeTrocarAmbiente ? ["trocar-ambiente"] : [])]}
             storageKey={`gestor-home-${usuario?.id ?? "anonimo"}`}
             pinnedIds={["simular-economia", "rateio-mensal", "envio-leituras", "compartilhar-app-gerador", ...(canViewServiceQuotas(usuario) ? ["cotas-servicos"] : []), ...(isPreviewEnvironment && assistantHidden ? ["mostrar-assistente"] : [])]}
@@ -357,7 +296,123 @@ export default function DashboardGestor() {
               },
             ]}
           />
-        </Section>
+  );
+  const barras = ultimo<0 ? historicoGeracao.slice(-6) : Array.from({length:6},(_,i)=>{
+    const label=meses[(ultimo+7+i)%12];
+    const leitura=historicoGeracao.find(h=>h.label.slice(0,3).toLowerCase()===label.toLowerCase());
+    return {label,value:leitura?.value??-1};
+  });
+  const teto = Math.max(5,Math.ceil(Math.max(0,...barras.map(x=>x.value))/500)*500);
+  const mediaProducao = Number(data.usina?.geracao_media);
+  const ocupacao = Number(data.ocupacao);
+  const energiaLivre = Number(data.energiaDisponivel);
+  const capacidade = Number.isFinite(mediaProducao) && mediaProducao > 0
+    && data.ocupacao != null && Number.isFinite(ocupacao)
+    && data.energiaDisponivel != null && Number.isFinite(energiaLivre)
+    ? { ocupacao: Math.max(0, Math.min(100, ocupacao)), livre: Math.max(0, Math.min(mediaProducao, energiaLivre)) }
+    : null;
+  const recebimentoProducaoAtivo = data.unidadeGeradora?.recebimento_email_ativo === true;
+  const abrirRecebimentoProducao = () => {
+    const unidadeGeradoraId = data.unidadeGeradora?.id;
+    if (unidadeGeradoraId) {
+      router.push({ pathname: "/unidades/recebimento-email", params: { unidadeId: unidadeGeradoraId, finalidade: "PRODUCAO_USINA" } });
+      return;
+    }
+    const usinaId = usinaSelecionada?.id ?? usuario?.usina_id;
+    if (usinaId) router.push({ pathname: "/usinas/[id]", params: { id: usinaId } });
+  };
+
+  return (
+    <Screen>
+      <AppHeader
+        contextSubtitle={`Competência ${data.competencia}`}
+        contextTitle={usuario?.nome?.trim() ? "Olá, " + usuario.nome.trim().split(/\s+/)[0] : "Visão geral da operação"}
+        icon="sunny-outline"
+        subtitle="Sua energia em um só lugar"
+        title="Início"
+        onSearch={() => router.push({ pathname: "/pesquisa", params: { perfil: "usinas" } } as any)}
+      />
+      <ScrollView
+        removeClippedSubviews
+        bounces
+        alwaysBounceVertical
+        overScrollMode="always"
+        refreshControl={
+          <RefreshControl
+            refreshing={atualizando}
+            onRefresh={atualizarPagina}
+            tintColor={Colors.primary}
+            colors={[Colors.primary]}
+          />
+        }
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.content}
+      >
+        {usinaSelecionada?.id ? (
+          <View style={{marginBottom: 9}}>
+            <PlantWeatherCover compact usinaId={usinaSelecionada.id} source={{uri:"data:image/png;base64,HOMEASSETcapa-usinaENDPNG"}}>
+              <Text onPress={()=>router.push("/selecionar-unidade")} numberOfLines={2} style={{color:"white", fontWeight:"800", fontSize:20}}>{usinaSelecionada.nome}</Text>
+            </PlantWeatherCover>
+          </View>
+        ) : null}
+        {!colaborador && Number.isFinite(faturado) && Number.isFinite(recebido) ? (
+          <HomeBalance
+            title="Receita faturada"
+            value={formatarMoeda(faturado)}
+            progress={faturado > 0 ? recebido / faturado : 0}
+            details={[
+              {label:"Recebido", value:formatarMoeda(recebido)},
+              {label:"A receber", value:formatarMoeda(Math.max(0, faturado - recebido))},
+            ]}
+          />
+        ) : null}
+        {renderShortcuts(true)}
+        <View style={{borderWidth:1,borderColor:"#DDE7E1",borderRadius:16,overflow:"hidden",elevation:2,backgroundColor:"white",padding:10,marginBottom:13}}>
+          <View style={{flexDirection:"row",justifyContent:"space-between",flexWrap:"wrap",marginBottom:10}}>
+            <Text style={{fontWeight:"800",fontSize:16,color:"#002F24"}}>Geração mensal</Text>
+            <Text style={{color:"#00653F",fontSize:15,fontWeight:"800"}}>ϟ {formatarEnergia(data.energiaGerada)}</Text>
+          </View>
+          {barras.length ? <View style={{height:108,marginTop:4,overflow:"hidden"}}>
+            {[0,1,2,3,4,5].map(i=><View key={i} style={{position:"absolute",top:i*16,left:0,right:0,flexDirection:"row",alignItems:"center"}}>
+              <Text style={{width:40,fontSize:9,color:"#35534A"}}>{(teto*(5-i)/5).toLocaleString("pt-BR")}</Text>
+              <View style={{flex:1,height:0.6,backgroundColor:"#DDE5E1"}}/>
+            </View>)}
+            <View style={{flexDirection:"row",gap:8,alignItems:"flex-end",height:102,marginLeft:40,paddingHorizontal:10}}>
+            {barras.map((it,i)=><View key={i} accessible accessibilityLabel={it.label+" "+(it.value<0?"sem leitura":formatarEnergia(it.value))} style={{flex:1,alignItems:"center",gap:4}}>
+              {it.value<0 ? <Text accessibilityLabel="Sem leitura" style={{color:"#70877E"}}>—</Text> : <BarGradient colors={i===barras.length-1?["#128D50","#28AA73"]:["#A7E7B2","#59C98B"]} style={{width:"98%",borderTopLeftRadius:5,borderTopRightRadius:5,height:Math.max(1,80*it.value/teto)}}/>}
+              <Text numberOfLines={1} style={{fontSize:10,height:13}}>{it.label.slice(0,3)}</Text>
+            </View>)}
+            </View>
+          </View>:<Text>Sem histórico de geração</Text>}
+        </View>
+        {overdue.length > 0 ? <Pressable accessibilityRole="button" accessibilityLabel="Conferir faturas vencidas desta usina" onPress={() => router.push({ pathname: "/(tabs)/faturas", params: { solarFiltro: "vencidas" } })} style={{ marginBottom: Spacing.lg, padding: 16, borderRadius: 16, backgroundColor: "#FFF1F2", borderWidth: 1, borderColor: "#FDA4AF", gap: 6 }}>
+          <Text style={{ color: "#9F1239", fontSize: 17, fontWeight: "700" }}>{overdue.length} {overdue.length === 1 ? "fatura vencida" : "faturas vencidas"} · {overdueClients} {overdueClients === 1 ? "cliente" : "clientes"}</Text>
+          <Text style={{ color: "#881337" }}>Valor das faturas: {formatarMoeda(overdueTotal)}</Text>
+          <Text style={{ color: "#881337" }}>Toque para conferir os pagamentos registrados e as cobranças desta usina.</Text>
+        </Pressable> : overdueQuery.isError ? <Text accessibilityRole="alert" style={{ color: "#9F1239" }}>Não foi possível conferir as faturas vencidas. Atualize a página para tentar novamente.</Text> : null}
+        <View style={styles.overviewCard}>
+          <IndicatorGradient radius={Radius.xl} />
+          <View style={styles.overviewHeading}>
+            <Text accessibilityRole="header" style={styles.overviewTitle}>Visão geral</Text>
+            {data.competencia ? <Text style={styles.overviewPeriod}>{data.competencia}</Text> : null}
+          </View>
+          <View style={styles.overviewGrid}>
+            {([
+              ["sunny-outline", "Geração no mês", formatarEnergia(data.energiaGerada)],
+              ["people-outline", clientesQuery.data === undefined ? "Clientes cadastrados" : "Clientes ativos", clientesQuery.data ?? data.clientes],
+
+            ] as const).map(([icon, label, value]) => (
+              <View key={label} style={styles.overviewMetric}>
+                <Ionicons name={icon} size={20} color="#9BE8B2" />
+                <View style={styles.overviewMetricCopy}>
+                  <Text style={styles.overviewLabel}>{label}</Text>
+                  <Text style={styles.overviewValue}>{value}</Text>
+                </View>
+              </View>
+            ))}
+          </View>
+        </View>
+
 
         <View style={styles.generationSummary}><IndicatorGradient radius={Radius.xl} />
           <View style={styles.generationSummaryTop}>
@@ -370,7 +425,7 @@ export default function DashboardGestor() {
               </View> : null}
             </View>
             <View style={styles.generationIcon}>
-              <Ionicons name="sunny" size={27} color="#F6CC32" />
+              <Ionicons name="sunny" size={27} color="#D1FF83" />
             </View>
           </View>
           <View style={styles.generationFooter}>
@@ -410,18 +465,7 @@ export default function DashboardGestor() {
           </View>
         </View>
 
-        {historicoGeracao.length ? (
-          <AndradeBarChart
-            title="Desempenho da geração"
-            referenceValue={Number(data.usina?.geracao_media ?? 0)}
-            referenceLabel="Produção média mensal"
-            subtitle="Produção real processada por competência"
-            data={historicoGeracao}
-            color={Colors.primary}
-            totalLabel="Produção no período"
-            formatTotal={formatarEnergia}
-          />
-        ) : null}
+
 
         <RevenueChart
           previsto={data.receitaPrevista}
@@ -441,7 +485,7 @@ export default function DashboardGestor() {
 }
 
 const styles = StyleSheet.create({
-  content: { padding: Spacing.lg, paddingBottom: Spacing.xxl * 3 },
+  content: { paddingHorizontal:11,paddingTop:4, backgroundColor:"#F7F9F7", paddingBottom: Spacing.xxl * 3 },
   errorContent: { flex: 1, justifyContent: "center", padding: Spacing.lg },
   errorActions: { gap: Spacing.md, marginTop: Spacing.md },
   disabled: { opacity: 0.65 },
@@ -460,7 +504,7 @@ const styles = StyleSheet.create({
   generationTitle: { color: "#FFFFFF", fontSize: Typography.card, fontWeight: "900" },
   generationCaption: { marginTop: 3, color: "#CDEBDE", fontSize: 12 },
   generationAutoBadge: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 5, marginTop: Spacing.sm, paddingHorizontal: Spacing.sm, paddingVertical: 5, borderRadius: Radius.round, backgroundColor: "rgba(255,255,255,.12)" },
-  generationAutoText: { color: "#D1FAE5", fontSize: 12, fontWeight: "700" },
+  generationAutoText: { color: "#C8F3D4", fontSize: 12, fontWeight: "700" },
   generationActions: { flexDirection: "row", gap: Spacing.sm, marginTop: Spacing.lg },
   generationAction: { flex: 1, minWidth: 0, minHeight: 96, alignItems: "flex-start", justifyContent: "center", padding: Spacing.sm, borderRadius: Radius.md },
   generationActionPrimary: { backgroundColor: "#E5F8ED" },
@@ -468,7 +512,7 @@ const styles = StyleSheet.create({
   generationActionTitle: { marginTop: 5, color: "#0A513E", fontSize: 12, fontWeight: "900" },
   generationActionTitleSecondary: { color: "#FFFFFF" },
   generationActionSubtitle: { marginTop: 2, color: "#305C4C", fontSize: 12 },
-  generationActionSubtitleSecondary: { color: "#D1FAE5" },
+  generationActionSubtitleSecondary: { color: "#C8F3D4" },
   generationIcon: {
     width: 50,
     height: 50,
@@ -486,11 +530,11 @@ const styles = StyleSheet.create({
   },
   generationOccupancyTitle: { color: "#FFFFFF", fontSize: 14, fontWeight: "800" },
   generationProgress: { height: 9, borderRadius: Radius.round, backgroundColor: "rgba(255,255,255,.24)", overflow: "hidden" },
-  generationProgressFill: { height: "100%", borderRadius: Radius.round, backgroundColor: "#F6CC32" },
+  generationProgressFill: { height: "100%", borderRadius: Radius.round, backgroundColor: "#D1FF83" },
   generationLegend: { flexDirection: "row", justifyContent: "space-between", gap: Spacing.sm },
   generationLegendItem: { flex: 1, gap: 4 },
   generationLegendRight: { alignItems: "flex-end" },
-  generationFooterText: { color: "#D1FAE5", fontSize: 12, fontWeight: "700" },
+  generationFooterText: { color: "#C8F3D4", fontSize: 12, fontWeight: "700" },
   overviewCard: {
     marginBottom: Spacing.lg,
     padding: Spacing.md,
