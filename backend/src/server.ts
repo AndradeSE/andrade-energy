@@ -13,6 +13,7 @@ import { consultaSessaoAutenticada } from "./modules/auth/authRateLimit.policy";
 import clientesRoutes from "./modules/clientes/clientes.routes";
 import contratosRoutes from "./modules/contratos/contratos.routes";
 import { avisarContratosProximosDoVencimento } from "./modules/contratos/vencimentoContrato.service";
+import { avisarGeradorPagarContasCemig } from "./modules/faturas/lembretePagamentoCemig.service";
 import { avisarFaturasProximasDoVencimento } from "./modules/faturas/lembreteVencimento.service";
 import {processarRateiosAutomaticos} from "./modules/usinas/rateioAutomatico.service";
 import creditosRoutes from "./modules/creditos/creditos.routes";
@@ -366,7 +367,10 @@ async function iniciarServidor() {
     const avisarVencimentos = () => void avisarContratosProximosDoVencimento().catch(erro => console.error("Falha ao avisar vencimentos:", erro.message));
     avisarVencimentos();
     setInterval(avisarVencimentos, 60 * 60_000);
-    const avisarFaturas = () => void avisarFaturasProximasDoVencimento().catch(erro => console.error("Falha ao avisar vencimento das faturas:", erro.message));
+    const avisarFaturas = () => {
+      void avisarFaturasProximasDoVencimento().catch(erro => console.error("Falha ao avisar vencimento das faturas:", erro.message));
+      void avisarGeradorPagarContasCemig().catch(erro => console.error("Falha ao avisar o Gerador sobre contas Cemig:", erro.message));
+    };
     avisarFaturas();
     const avisarAutoleituras = () => void enfileirarLembretesAutoleitura().catch(() => console.error("Falha ao enfileirar lembretes de autoleitura."));
     avisarAutoleituras();
