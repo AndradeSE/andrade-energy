@@ -38,13 +38,53 @@ const CAMINHOS_LOGO_WEB = [
   resolve(process.cwd(), "assets/images/andrade-portal-logo-final.png"),
 ];
 
-function cpfFormatado(valor: unknown) {
-  const texto = String(valor ?? "").trim();
-  const digitos = texto.replace(/\D/g, "");
-  return digitos.length === 11
-    ? digitos.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, "$1.$2.$3-$4")
-    : texto || "não informado";
+/** Na fatura o CPF aparece mascarado (LGPD); CNPJ é público e sai completo. */
+function documentoMascarado(valor: unknown) {
+  const digitos = String(valor ?? "").replace(/\D/g, "");
+  if (digitos.length === 11) return `CPF ***.${digitos.slice(3, 6)}.${digitos.slice(6, 9)}-**`;
+  if (digitos.length === 14) return `CNPJ ${cnpjFormatado(digitos)}`;
+  return "CPF não informado";
 }
+
+function cnpjFormatado(valor: unknown) {
+  const digitos = String(valor ?? "").replace(/\D/g, "");
+  return digitos.length === 14 ? digitos.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, "$1.$2.$3/$4-$5") : null;
+}
+
+function telefoneFormatado(valor: unknown) {
+  const digitos = String(valor ?? "").replace(/\D/g, "").replace(/^55(?=\d{10,11}$)/, "");
+  if (digitos.length === 11) return `(${digitos.slice(0, 2)}) ${digitos.slice(2, 7)}-${digitos.slice(7)}`;
+  if (digitos.length === 10) return `(${digitos.slice(0, 2)}) ${digitos.slice(2, 6)}-${digitos.slice(6)}`;
+  return null;
+}
+
+/** Só imprime e-mails com domínio plausível, para não espalhar um endereço digitado errado. */
+function emailValido(valor: unknown) {
+  const texto = String(valor ?? "").trim().toLowerCase();
+  return /^[^@\s]+@[^@\s]+\.(com|net|org|br|com\.br|net\.br|org\.br|eng\.br|ind\.br)$/.test(texto) ? texto : null;
+}
+
+/** Linha digitável em blocos, como nos boletos impressos. */
+function linhaDigitavelEmBlocos(valor: unknown) {
+  const d = String(valor ?? "").replace(/\D/g, "");
+  if (d.length === 47) {
+    return `${d.slice(0, 5)}.${d.slice(5, 10)} ${d.slice(10, 15)}.${d.slice(15, 21)} ${d.slice(21, 26)}.${d.slice(26, 32)} ${d.slice(32, 33)} ${d.slice(33)}`;
+  }
+  if (d.length === 48) return [0, 12, 24, 36].map((i) => `${d.slice(i, i + 11)}-${d.slice(i + 11, i + 12)}`).join(" ");
+  return String(valor ?? "");
+}
+
+function ordemCompetencia(valor: unknown) {
+  const meses = ["JAN", "FEV", "MAR", "ABR", "MAI", "JUN", "JUL", "AGO", "SET", "OUT", "NOV", "DEZ"];
+  const texto = String(valor ?? "").trim().toUpperCase();
+  const nominal = /^([A-Z]{3})\/(\d{4})$/.exec(texto);
+  if (nominal && meses.includes(nominal[1])) return Number(nominal[2]) * 12 + meses.indexOf(nominal[1]);
+  const brasileira = /^(\d{1,2})\/(\d{4})$/.exec(texto);
+  if (brasileira) return Number(brasileira[2]) * 12 + Number(brasileira[1]) - 1;
+  const iso = /^(\d{4})-(\d{1,2})$/.exec(texto);
+  return iso ? Number(iso[1]) * 12 + Number(iso[2]) - 1 : null;
+}
+
 function moeda(valor: unknown) {
   return Number(valor ?? 0).toLocaleString("pt-BR", {
     style: "currency",
@@ -116,20 +156,6 @@ function dataIso(valor: unknown) {
   return brasileira ? `${brasileira[3]}-${brasileira[2]}-${brasileira[1]}` : texto || null;
 }
 
-function pontoPolar(cx: number, cy: number, raio: number, angulo: number) {
-  const radianos = ((angulo - 90) * Math.PI) / 180;
-  return { x: cx + raio * Math.cos(radianos), y: cy + raio * Math.sin(radianos) };
-}
-
-function caminhoRosca(cx: number, cy: number, raioExterno: number, raioInterno: number, inicio: number, fim: number) {
-  const externoInicio = pontoPolar(cx, cy, raioExterno, fim);
-  const externoFim = pontoPolar(cx, cy, raioExterno, inicio);
-  const internoInicio = pontoPolar(cx, cy, raioInterno, inicio);
-  const internoFim = pontoPolar(cx, cy, raioInterno, fim);
-  const arcoGrande = fim - inicio <= 180 ? 0 : 1;
-  return `M ${externoInicio.x} ${externoInicio.y} A ${raioExterno} ${raioExterno} 0 ${arcoGrande} 0 ${externoFim.x} ${externoFim.y} L ${internoInicio.x} ${internoInicio.y} A ${raioInterno} ${raioInterno} 0 ${arcoGrande} 1 ${internoFim.x} ${internoFim.y} Z`;
-}
-
 function temGD2(fatura: any) {
   return String(fatura.modalidade_faturamento ?? "").toUpperCase() === "COMPENSACAO" && (
     numero(fatura.custo_disponibilidade) > 0 ||
@@ -182,8 +208,18 @@ async function incluirDadosDaUCNaFatura(fatura: any) {
     });
   }
 
+  // Quem emite a fatura (CNPJ e contato do atendimento) vai no rodapé.
+  let empresaEmissora: any = fatura.empresa_emissora ?? null;
+  if (!empresaEmissora && fatura.empresa_id) {
+    const { data } = await supabase.from("empresas")
+      .select("nome,razao_social,documento,telefone_suporte,email_suporte")
+      .eq("id", fatura.empresa_id).maybeSingle();
+    empresaEmissora = data ?? null;
+  }
+
   return {
     ...fatura,
+    empresa_emissora: empresaEmissora,
     clientes: cliente,
     unidades_consumidoras: unidade,
     historico_economia: historicoComAtual.slice(0, 6).reverse(),
@@ -290,7 +326,6 @@ export async function gerarPdfFatura(fatura: any, tipo: "USINA" | "UNIFICADA") {
     const valorTotalDoMes = documentoUnificado ? valorTotal : valorCemigOriginal + valorUsina;
     const totalCemigSemAndrade = estimarTotalCemigSemAndrade(fatura);
     const valorSemAndrade = totalCemigSemAndrade ?? Math.max(0, valorTotalDoMes + economiaReal);
-    const descontoContratado = numero(fatura.desconto_contratado_percentual ?? fatura.desconto_percentual);
     const descontoReal = numero(fatura.desconto_real_percentual);
     const consumoKwh = numero(fatura.consumo_kwh ?? fatura.consumo);
     const energiaInjetada = numero(fatura.energia_injetada);
@@ -305,7 +340,7 @@ export async function gerarPdfFatura(fatura: any, tipo: "USINA" | "UNIFICADA") {
     // Mantemos na Andrade os mesmos dados que identificam a conta CEMIG:
     // titular, documento, UC, concessionária e endereço da unidade.
     const titular = cliente.nome || "Cliente não informado";
-    const documento = cpfFormatado(cliente.cpf);
+    const documento = documentoMascarado(cliente.cpf);
     const endereco = unidade.endereco ?? cliente.endereco ?? "Endereço não informado";
     const possuiGD2 = temGD2(fatura);
     const disponibilidadeComposicao = numero(fatura.custo_disponibilidade_repassado) || (!energiaCompensada ? numero(fatura.custo_disponibilidade) : 0);
@@ -322,37 +357,40 @@ export async function gerarPdfFatura(fatura: any, tipo: "USINA" | "UNIFICADA") {
     // A fatura separada cobra exclusivamente a Andrade. Componentes que
     // permanecem na concessionária não podem aparecer no gráfico dessa
     // cobrança, ainda que tenham sido usados no cálculo comparativo.
+    // Paleta única: tons de verde da marca, cinzas e um único amarelo de contraste.
     const composicaoTarifaria = (documentoUnificado
       ? [
           { rotulo: "Energia da usina", valor: valorUsina, cor: VERDE, complemento: energia(energiaCobrada) },
-          { rotulo: "Energia e encargos", valor: energiaEEncargos, cor: "#0EA5B7", complemento: null },
-          { rotulo: "Disponibilidade", valor: disponibilidadeComposicao, cor: "#F59E0B", complemento: null },
-          { rotulo: "Fio B", valor: fioBComposicao, cor: "#376BC7", complemento: null },
-          { rotulo: "Iluminação pública", valor: iluminacaoPublica, cor: "#8B5CF6", complemento: null },
-          { rotulo: "Bandeira tarifária", valor: bandeiraComposicao, cor: "#E65A17", complemento: null },
-          { rotulo: "Impostos", valor: impostos, cor: "#D94B22", complemento: null },
+          { rotulo: "Taxa de uso da rede (Fio B)", valor: fioBComposicao, cor: "#4E8B74", complemento: null },
+          { rotulo: "Outros itens da conta Cemig", valor: energiaEEncargos, cor: "#86BBA3", complemento: null },
+          { rotulo: "Custo mínimo da Cemig", valor: disponibilidadeComposicao, cor: "#B5D3C4", complemento: null },
+          { rotulo: "Iluminação pública", valor: iluminacaoPublica, cor: "#9AA8A1", complemento: null },
+          { rotulo: "Bandeira tarifária", valor: bandeiraComposicao, cor: "#E2B53B", complemento: null },
+          { rotulo: "Impostos", valor: impostos, cor: "#6F7F78", complemento: null },
         ]
       : [
           { rotulo: "Cobrado pela Andrade", valor: valorTotal, cor: VERDE, complemento: energia(energiaCobrada) },
         ]).filter((item) => item.valor > 0);
     const totalComposicao = composicaoTarifaria.reduce((soma, item) => soma + item.valor, 0);
-    const rotuloCentroGrafico = documentoUnificado ? "FATURA UNIFICADA" : "FATURA ANDRADE";
-    const valorCentroGrafico = documentoUnificado ? valorTotalDoMes : valorTotal;
-    const y = { cabecalho: 0, dados: 132, total: 244, aviso: 362, composicao: 424, inferior: 508, creditos: 657 };
+    const y = { dados: 124, total: 240, aviso: 356, composicao: 412, inferior: 482, creditos: 660, graficos: 720, rodape: 804 };
     const verdeCabecalho = "#063C25";
+    const AMARELO = "#F6CC32";
     const desenharCartao = (x: number, top: number, largura: number, altura: number, fundo = "#FFFFFF") => {
       pdf.roundedRect(x, top, largura, altura, 7).fill(fundo);
       pdf.roundedRect(x, top, largura, altura, 7).strokeColor(BORDA).lineWidth(0.7).stroke();
     };
+    const empresa = fatura.empresa_emissora ?? {};
+    const numeroFatura = String(fatura.id ?? "").replace(/-/g, "").slice(0, 8).toUpperCase();
+    const emissao = fatura.emissao ?? fatura.data_emissao ?? fatura.created_at;
 
     // Cabeçalho compacto do modelo aprovado.
     pdf.rect(0, 0, 595, 842).fill("#E9F1ED");
-    pdf.rect(0, 0, 595, 116).fill(verdeCabecalho);
+    pdf.rect(0, 0, 595, 112).fill(verdeCabecalho);
     // Usa a mesma arte clara do cabeçalho web, preservando sua proporção.
     const caminhoLogoFatura = CAMINHOS_LOGO_WEB.find((caminho) => existsSync(caminho))
       ?? CAMINHOS_LOGO.find((caminho) => caminho.includes("andrade-fatura-logo") && existsSync(caminho));
     if (caminhoLogoFatura) {
-      pdf.image(caminhoLogoFatura, 30, 23, { fit: [255, 70] });
+      pdf.image(caminhoLogoFatura, 30, 21, { fit: [255, 70] });
     } else {
       pdf.fillColor("#FFFFFF").font("Helvetica-Bold").fontSize(23).text("ANDRADE", 54, 36);
       pdf.fillColor("#EAF6EF").font("Helvetica-Bold").fontSize(7.2).text("E N E R G Y", 86, 70);
@@ -363,71 +401,89 @@ export async function gerarPdfFatura(fatura: any, tipo: "USINA" | "UNIFICADA") {
       pdf.moveTo(x + 4, top - 2).lineTo(x + 4, top + 3).stroke();
       pdf.moveTo(x + 12, top - 2).lineTo(x + 12, top + 3).stroke();
     };
-    desenharCalendario(342, 45);
-    desenharCalendario(467, 45);
-    pdf.fillColor("#D8F0E3").font("Helvetica-Bold").fontSize(7).text("REFERÊNCIA", 365, 43);
-    pdf.fillColor("#FFFFFF").font("Helvetica-Bold").fontSize(11).text(fatura.referencia ?? "Não informada", 365, 55);
-    pdf.strokeColor("#6BA18A").lineWidth(0.6).moveTo(449, 44).lineTo(449, 67).stroke();
-    pdf.fillColor("#D8F0E3").font("Helvetica-Bold").fontSize(7).text("VENCIMENTO", 490, 43, { width: 88, lineBreak: false });
-    pdf.fillColor("#FFFFFF").font("Helvetica-Bold").fontSize(11).text(dataBrasileira(fatura.vencimento), 490, 55, { width: 88, lineBreak: false });
+    desenharCalendario(342, 37);
+    desenharCalendario(467, 37);
+    pdf.fillColor("#D8F0E3").font("Helvetica-Bold").fontSize(7).text("REFERÊNCIA", 365, 35);
+    pdf.fillColor("#FFFFFF").font("Helvetica-Bold").fontSize(11).text(fatura.referencia ?? "Não informada", 365, 47);
+    pdf.strokeColor("#6BA18A").lineWidth(0.6).moveTo(449, 36).lineTo(449, 59).stroke();
+    pdf.fillColor("#D8F0E3").font("Helvetica-Bold").fontSize(7).text("VENCIMENTO", 490, 35, { width: 88, lineBreak: false });
+    pdf.fillColor("#FFFFFF").font("Helvetica-Bold").fontSize(11).text(dataBrasileira(fatura.vencimento), 490, 47, { width: 88, lineBreak: false });
+    const identificacao = [numeroFatura ? `Fatura nº ${numeroFatura}` : null, emissao ? `Emitida em ${dataBrasileira(String(emissao).slice(0, 10))}` : null].filter(Boolean).join("  ·  ");
+    pdf.fillColor("#D8F0E3").font("Helvetica").fontSize(7.5).text(identificacao, 330, 78, { width: 216, align: "right", lineBreak: false });
 
     // Identificação do titular e da unidade.
-    desenharCartao(48, y.dados - 8, 220, 112, "#FBF7EC");
-    desenharCartao(288, y.dados - 8, 258, 112, "#F2F7F3");
-    pdf.strokeColor(BORDA).lineWidth(0.7).moveTo(278, y.dados).lineTo(278, 255).stroke();
-    pdf.circle(59, y.dados + 8, 7).fill(VERDE_ESCURO);
-    pdf.fillColor("#FFFFFF").font("Helvetica-Bold").fontSize(7).text("i", 57.4, y.dados + 4);
-    pdf.fillColor(VERDE_ESCURO).font("Helvetica-Bold").fontSize(7).text("DADOS DO CLIENTE", 72, y.dados + 3);
-    pdf.fillColor(TEXTO).font("Helvetica-Bold").fontSize(10).text(textoCurto(titular, 39).toUpperCase(), 62, y.dados + 22, { width: 196 });
-    pdf.fillColor(TEXTO).font("Helvetica").fontSize(7.5).text(textoCurto(endereco, 62), 62, y.dados + 49, { width: 196, height: 24, lineGap: 2, ellipsis: true });
-    pdf.fillColor(TEXTO_SECUNDARIO).font("Helvetica").fontSize(7.3).text(documento ? `CPF ${documento}` : "CPF não informado", 62, y.dados + 78);
-    pdf.circle(307, y.dados + 8, 7).fill(VERDE_ESCURO);
-    pdf.fillColor("#FFFFFF").font("Helvetica-Bold").fontSize(7).text("•", 305.5, y.dados + 4);
-    pdf.fillColor(VERDE_ESCURO).font("Helvetica-Bold").fontSize(7).text("UNIDADE CONSUMIDORA (UC)", 320, y.dados + 3);
-    pdf.fillColor(TEXTO).font("Helvetica").fontSize(7.6).text(`UC: ${fatura.numero_instalacao ?? unidade.numero ?? "Não informada"}`, 298, y.dados + 22);
-    pdf.fillColor(TEXTO).font("Helvetica").fontSize(7.4).text(`Classificação: ${fatura.classificacao ?? unidade.classificacao ?? "Não informada"}`, 298, y.dados + 36);
+    desenharCartao(48, y.dados, 230, 106, "#FBF7EC");
+    desenharCartao(288, y.dados, 258, 106, "#F2F7F3");
+    pdf.fillColor(VERDE_ESCURO).font("Helvetica-Bold").fontSize(7.5).text("DADOS DO CLIENTE", 62, y.dados + 12);
+    pdf.fillColor(TEXTO).font("Helvetica-Bold").fontSize(10).text(textoCurto(titular, 40).toUpperCase(), 62, y.dados + 27, { width: 206, height: 14, ellipsis: true });
+    pdf.fillColor(TEXTO).font("Helvetica").fontSize(7.5).text(textoCurto(endereco, 140), 62, y.dados + 45, { width: 206, height: 36, lineGap: 2, ellipsis: true });
+    pdf.fillColor(TEXTO_SECUNDARIO).font("Helvetica").fontSize(7.5).text(documento, 62, y.dados + 86);
+    pdf.fillColor(VERDE_ESCURO).font("Helvetica-Bold").fontSize(7.5).text("UNIDADE CONSUMIDORA (UC)", 302, y.dados + 12);
+    pdf.fillColor(TEXTO).font("Helvetica-Bold").fontSize(9).text(`UC ${fatura.numero_instalacao ?? unidade.numero ?? "não informada"}`, 302, y.dados + 27);
+    pdf.fillColor(TEXTO).font("Helvetica").fontSize(7.5).text(textoCurto(`Classificação: ${fatura.classificacao ?? unidade.classificacao ?? "Não informada"}`, 64), 302, y.dados + 42, { width: 232, lineBreak: false });
     const tensao = fatura.tensao ?? unidade.tensao;
     const tipoLigacao = String(fatura.tipo_ligacao ?? "").toLowerCase();
     const ligacao = tipoLigacao ? `${tipoLigacao.charAt(0).toUpperCase()}${tipoLigacao.slice(1)}` : "Não informada";
-    pdf.fillColor(TEXTO).font("Helvetica").fontSize(7.4).text(tensao ? `Tensão: ${tensao}` : `Ligação: ${ligacao}`, 298, y.dados + 49);
-    pdf.fillColor(TEXTO).font("Helvetica").fontSize(7.4).text(`Leitura atual: ${fatura.leitura_atual ?? "Não informada"}`, 298, y.dados + 62);
-    pdf.fillColor(TEXTO).font("Helvetica").fontSize(7.4).text(`Leitura anterior: ${fatura.leitura_anterior ?? "Não informada"}`, 298, y.dados + 75);
-    pdf.fillColor(TEXTO).font("Helvetica-Bold").fontSize(7.4).text(`Consumo faturado: ${energia(consumoKwh)}`, 298, y.dados + 89);
+    pdf.fillColor(TEXTO).font("Helvetica").fontSize(7.5).text(tensao ? `Tensão: ${tensao}` : `Ligação: ${ligacao}`, 302, y.dados + 55);
+    const leituraAnterior = fatura.leitura_anterior;
+    const leituraAtual = fatura.leitura_atual;
+    const fator = numero(fatura.fator_multiplicacao) || 1;
+    const leituraConhecida = leituraAnterior != null && leituraAtual != null;
+    pdf.fillColor(TEXTO).font("Helvetica").fontSize(7.5).text(
+      leituraConhecida ? `Leitura anterior ${leituraAnterior}  ·  leitura atual ${leituraAtual}` : "Leituras não informadas",
+      302, y.dados + 68,
+    );
+    pdf.fillColor(TEXTO).font("Helvetica-Bold").fontSize(8).text(`Consumo do mês: ${energia(consumoKwh)}`, 302, y.dados + 83);
+    if (leituraConhecida && fator > 1) {
+      pdf.fillColor(TEXTO_SECUNDARIO).font("Helvetica").fontSize(7).text(`(${leituraAtual} - ${leituraAnterior}) × fator do medidor ${numero(fator).toLocaleString("pt-BR")}`, 302, y.dados + 94);
+    }
 
-    // Painel principal: total domina, comparação fica secundária.
-    desenharCartao(48, y.total, LARGURA, 112, VERDE_ESCURO);
-    pdf.strokeColor("#4D8A76").moveTo(297, y.total + 20).lineTo(297, y.total + 95).stroke();
-    pdf.fillColor("#F6CC32").font("Helvetica-Bold").fontSize(8.5).text("TOTAL A PAGAR", 67, y.total + 17);
-    pdf.fillColor("#FFFFFF").font("Helvetica-Bold").fontSize(29).text(moeda(valorTotal), 67, y.total + 31);
-    pdf.fillColor("#D8EEE6").font("Helvetica").fontSize(6.8).text(documentoUnificado ? "Fatura Unificada Andrade Energy." : "Valor referente à Andrade Energy.", 67, y.total + 66);
-    pdf.fillColor("#F6CC32").font("Helvetica-Bold").fontSize(6.1).text(`kWh cheio: ${tarifaKwh(tarifaCheia)}`, 67, y.total + 82);
-    pdf.fillColor("#D8EEE6").font("Helvetica-Bold").fontSize(6.1).text(`kWh Andrade: ${tarifaKwh(tarifaAndrade)}`, 172, y.total + 82);
-    pdf.fillOpacity(0.09).roundedRect(310, y.total + 12, 221, 88, 7).fill("#FFFFFF").fillOpacity(1);
-    pdf.fillColor("#D8EEE6").font("Helvetica-Bold").fontSize(8).text(totalCemigSemAndrade === null ? "SEM ANDRADE ENERGY · COM IMPOSTOS" : "CONTA CEMIG SEM ANDRADE · ESTIMATIVA", 326, y.total + 19);
-    pdf.fillColor("#FFFFFF").font("Helvetica-Bold").fontSize(18).text(moeda(valorSemAndrade), 326, y.total + 33);
-    pdf.fillColor("#F6CC32").font("Helvetica-Bold").fontSize(7).text(`Economia: ${moeda(economiaReal)}`, 326, y.total + 58);
-    pdf.fillColor("#D8EEE6").font("Helvetica").fontSize(6.2).text(fatura.meta_desconto_real_percentual != null
-      ? `Desconto real contratado: ${percentual(numero(fatura.meta_desconto_real_percentual))}`
-      : `Desconto real do mês: ${fatura.desconto_real_percentual == null ? "Não informado" : percentual(descontoReal)}`, 326, y.total + 69);
-    pdf.fillColor("#D8EEE6").font("Helvetica-Bold").fontSize(6.2).text(`Desconto aplicado na tarifa: ${fatura.desconto_contratado_percentual == null && fatura.desconto_percentual == null ? "Não informado" : percentual(descontoContratado)}`, 326, y.total + 79);
+    // Painel principal: total à esquerda, economia em destaque à direita.
+    desenharCartao(48, y.total, LARGURA, 108, VERDE_ESCURO);
+    pdf.strokeColor("#4D8A76").moveTo(297, y.total + 18).lineTo(297, y.total + 90).stroke();
+    pdf.fillColor(AMARELO).font("Helvetica-Bold").fontSize(8.5).text("TOTAL A PAGAR", 67, y.total + 16);
+    pdf.fillColor("#FFFFFF").font("Helvetica-Bold").fontSize(29).text(moeda(valorTotal), 67, y.total + 30);
+    pdf.fillColor("#D8EEE6").font("Helvetica").fontSize(7.5).text(documentoUnificado ? "Fatura unificada: a conta Cemig já está incluída." : "Valor referente somente à Andrade Energy.", 67, y.total + 65, { width: 222 });
+    pdf.fillColor("#D8EEE6").font("Helvetica").fontSize(7).text(`Preço Cemig ${tarifaKwh(tarifaCheia)}  ·  Preço Andrade ${tarifaKwh(tarifaAndrade)}`, 67, y.total + 82, { width: 222 });
+    pdf.fillColor(AMARELO).font("Helvetica-Bold").fontSize(8.5).text("VOCÊ ECONOMIZOU ESTE MÊS", 316, y.total + 16);
+    pdf.fillColor(AMARELO).font("Helvetica-Bold").fontSize(24).text(moeda(economiaReal), 316, y.total + 30);
+    pdf.fillColor("#D8EEE6").font("Helvetica").fontSize(7.5).text(
+      `Sem a Andrade, a conta Cemig seria ${moeda(valorSemAndrade)}${totalCemigSemAndrade === null ? "" : " (estimativa)"}.`,
+      316, y.total + 60, { width: 220 },
+    );
+    pdf.fillColor("#D8EEE6").font("Helvetica").fontSize(7).text(`Desconto na energia compensável: ${fatura.desconto_real_percentual == null ? "não informado" : percentual(descontoReal)}`, 316, y.total + 73, { width: 220 });
+    // Economia somada das competências já emitidas desta UC (sem repetir refaturamentos).
+    const economiasPorMes = new Map<string, number>();
+    const ordemAtual = ordemCompetencia(fatura.referencia);
+    for (const item of [...(fatura.historico_economia ?? [])].reverse()) {
+      const chave = String(item.referencia ?? "").toUpperCase();
+      const ordem = ordemCompetencia(chave);
+      // Ao regerar um mês antigo, meses posteriores não entram na soma.
+      if (ordemAtual !== null && ordem !== null && ordem > ordemAtual) continue;
+      if (chave && !economiasPorMes.has(chave)) economiasPorMes.set(chave, numero(item.economia_real ?? item.economia));
+    }
+    economiasPorMes.set(String(fatura.referencia ?? "").toUpperCase(), economiaReal);
+    if (economiasPorMes.size > 1) {
+      const acumulada = [...economiasPorMes.values()].reduce((soma, valor) => soma + valor, 0);
+      pdf.fillColor("#FFFFFF").font("Helvetica-Bold").fontSize(7.5).text(`Economia nos últimos ${economiasPorMes.size} meses: ${moeda(acumulada)}`, 316, y.total + 86, { width: 220 });
+    }
 
-    pdf.roundedRect(48, y.aviso, LARGURA, 40, 6).fill(faturaSomenteAndrade ? "#FFF0D8" : "#FFF7E7");
-    pdf.roundedRect(48, y.aviso, LARGURA, 40, 6).strokeColor(faturaSomenteAndrade ? "#DC8A00" : "#F0C36C").lineWidth(faturaSomenteAndrade ? 1.1 : 0.7).stroke();
+    pdf.roundedRect(48, y.aviso, LARGURA, 44, 6).fill(faturaSomenteAndrade ? "#FFF0D8" : "#FFF7E7");
+    pdf.roundedRect(48, y.aviso, LARGURA, 44, 6).strokeColor(faturaSomenteAndrade ? "#DC8A00" : "#F0C36C").lineWidth(faturaSomenteAndrade ? 1.1 : 0.7).stroke();
     const avisoCustos = faturaSomenteAndrade
-      ? "ATENÇÃO: PAGUE TAMBÉM A FATURA DA CONCESSIONÁRIA. ESTA COBRANÇA É SOMENTE DA ANDRADE ENERGY."
+      ? "ATENÇÃO: PAGUE TAMBÉM A CONTA DA CEMIG. ESTA COBRANÇA É SOMENTE DA ANDRADE ENERGY."
       : possuiGD2
-        ? "GD II: custos obrigatórios da rede permanecem na conta da concessionária."
-        : "Custos obrigatórios da rede permanecem na conta da concessionária.";
-    pdf.fillColor(faturaSomenteAndrade ? "#9A4F00" : "#A36500").font("Helvetica-Bold").fontSize(faturaSomenteAndrade ? 7 : 6.1).text(avisoCustos, 64, y.aviso + 6, { width: 465, align: "center", lineGap: 1 });
-    pdf.fillColor("#855B18").font("Helvetica").fontSize(5.6).text("Multas, iluminação pública, bandeiras e encargos extraordinários não são considerados para mensurar o desconto real.", 64, y.aviso + 24, { width: 465, align: "center", lineGap: 1 });
+        ? "Pague somente esta fatura. A taxa de uso da rede (Fio B) e os demais custos obrigatórios da Cemig já estão no total."
+        : "Pague somente esta fatura. Os custos obrigatórios da Cemig já estão no total.";
+    pdf.fillColor(faturaSomenteAndrade ? "#9A4F00" : "#A36500").font("Helvetica-Bold").fontSize(7.5).text(avisoCustos, 64, y.aviso + 9, { width: 466, align: "center", lineGap: 1 });
+    pdf.fillColor("#855B18").font("Helvetica").fontSize(7).text("Multas, iluminação pública, bandeiras e encargos extraordinários não entram no cálculo do desconto.", 64, y.aviso + 27, { width: 466, align: "center", lineGap: 1 });
 
-    pdf.fillColor(VERDE_ESCURO).font("Helvetica-Bold").fontSize(8.5).text(documentoUnificado ? "COMO CHEGAMOS AO TOTAL UNIFICADO" : "COMO CHEGAMOS À COBRANÇA", 48, y.composicao - 14);
-    const rotuloCemig = "VALOR DA FATURA\nCEMIG";
+    pdf.fillColor(VERDE_ESCURO).font("Helvetica-Bold").fontSize(8.5).text(documentoUnificado ? "COMO CHEGAMOS AO TOTAL" : "COMO CHEGAMOS À COBRANÇA", 48, y.composicao - 4);
     const cards = documentoUnificado
-      ? [["1", rotuloCemig, moeda(valorCemig)], ["2", `ENERGIA ANDRADE\n(${energia(energiaCobrada)})`, moeda(valorUsina)], ["3", "TOTAL UNIFICADO", moeda(valorTotal)]]
+      ? [["1", "CONTA CEMIG", moeda(valorCemig)], ["2", `ENERGIA ANDRADE (${energia(energiaCobrada)})`, moeda(valorUsina)], ["3", "TOTAL A PAGAR", moeda(valorTotal)]]
       : [
-          ["1", `${energia(energiaCobrada)} ×\n${tarifaKwh(tarifaCheia)}`, moeda(valorEnergiaCheia)],
-          ["2", "TARIFA ANDRADE\nNESTA COMPETÊNCIA", tarifaKwh(tarifaAndrade)],
+          ["1", `${energia(energiaCobrada)} × ${tarifaKwh(tarifaCheia)}`, moeda(valorEnergiaCheia)],
+          ["2", "PREÇO ANDRADE NESTE MÊS", tarifaKwh(tarifaAndrade)],
           ["3", "TOTAL ANDRADE ENERGY", moeda(valorTotal)],
         ];
     cards.forEach(([ordem, titulo, valor], indice) => {
@@ -435,141 +491,136 @@ export async function gerarPdfFatura(fatura: any, tipo: "USINA" | "UNIFICADA") {
       const espaco = 18;
       const larguraCard = (LARGURA - espaco * (quantidade - 1)) / quantidade;
       const x = 48 + indice * (larguraCard + espaco);
-      desenharCartao(x, y.composicao, larguraCard, 78, indice === 1 ? "#F2F7F3" : "#FBFAF4");
-      pdf.circle(x + 17, y.composicao + 17, 10).fill(VERDE_ESCURO);
-      pdf.fillColor("#FFFFFF").font("Helvetica-Bold").fontSize(8).text(ordem, x + 14.5, y.composicao + 13);
-      pdf.fillColor(TEXTO_SECUNDARIO).font("Helvetica-Bold").fontSize(6.4).text(titulo, x + 34, y.composicao + 10, { width: larguraCard - 42, height: 30, ellipsis: true });
-      pdf.fillColor(VERDE_ESCURO).font("Helvetica-Bold").fontSize(12).text(valor, x + 10, y.composicao + 51, { width: larguraCard - 20, align: "center" });
+      const topo = y.composicao + 8;
+      desenharCartao(x, topo, larguraCard, 56, indice === 1 ? "#F2F7F3" : "#FBFAF4");
+      pdf.circle(x + 16, topo + 16, 9).fill(VERDE_ESCURO);
+      pdf.fillColor("#FFFFFF").font("Helvetica-Bold").fontSize(8).text(ordem, x + 13.6, topo + 12.2);
+      pdf.fillColor(TEXTO_SECUNDARIO).font("Helvetica-Bold").fontSize(7).text(titulo, x + 31, topo + 9, { width: larguraCard - 38, height: 18, ellipsis: true });
+      pdf.fillColor(VERDE_ESCURO).font("Helvetica-Bold").fontSize(13).text(valor, x + 10, topo + 33, { width: larguraCard - 20, align: "center" });
       if (indice < quantidade - 1) {
         const centroOperador = x + larguraCard + espaco / 2;
-        pdf.circle(centroOperador, y.composicao + 39, 10).fill("#D6EEE3");
+        pdf.circle(centroOperador, topo + 28, 8.5).fill("#D6EEE3");
         const operador = documentoUnificado ? (indice === 0 ? "+" : "=") : "›";
-        pdf.fillColor(VERDE_ESCURO).font("Helvetica-Bold").fontSize(13).text(operador, centroOperador - 4, y.composicao + 31);
+        pdf.fillColor(VERDE_ESCURO).font("Helvetica-Bold").fontSize(12).text(operador, centroOperador - 3.6, topo + 21.5);
       }
     });
 
     // Composição da cobrança e área de pagamento lado a lado.
-    desenharCartao(48, y.inferior, 238, 143, "#F7F1DF");
-    desenharCartao(305, y.inferior, 241, 143, "#F2F7F3");
+    const alturaInferior = 170;
+    desenharCartao(48, y.inferior, 238, alturaInferior, "#F7F1DF");
+    desenharCartao(296, y.inferior, 250, alturaInferior, "#F2F7F3");
     pdf.fillColor(VERDE_ESCURO).font("Helvetica-Bold").fontSize(8).text("COMPOSIÇÃO DA FATURA", 61, y.inferior + 12);
-    pdf.fillColor(VERDE_ESCURO).font("Helvetica-Bold").fontSize(8).text("PAGAMENTO", 318, y.inferior + 12);
-    if (totalComposicao > 0) {
-      let angulo = 0;
-      composicaoTarifaria.forEach((item) => {
-        const abertura = (item.valor / totalComposicao) * 360;
-        const separacao = abertura > 5 ? 1.5 : 0;
-        pdf.path(caminhoRosca(111, y.inferior + 81, 45, 28, angulo + separacao, angulo + abertura - separacao)).fill(item.cor);
-        angulo += abertura;
-      });
-    }
-    pdf.fillColor(TEXTO_SECUNDARIO).font("Helvetica-Bold").fontSize(4.5).text(rotuloCentroGrafico, 72, y.inferior + 72, { width: 78, align: "center" });
-    pdf.fillColor(VERDE_ESCURO).font("Helvetica-Bold").fontSize(7.5).text(moeda(valorCentroGrafico), 69, y.inferior + 82, { width: 84, align: "center" });
+    pdf.fillColor(VERDE_ESCURO).font("Helvetica-Bold").fontSize(8).text("PAGAMENTO", 309, y.inferior + 12);
+    // Barras horizontais: cada item ocupa uma linha legível, sem legenda separada.
+    const passoComposicao = Math.min(24, 124 / Math.max(1, composicaoTarifaria.length));
     composicaoTarifaria.forEach((item, indice) => {
-      const top = y.inferior + 28 + indice * 14;
+      const topo = y.inferior + 30 + indice * passoComposicao;
       const proporcao = totalComposicao > 0 ? item.valor / totalComposicao * 100 : 0;
-      pdf.roundedRect(166, top + 1, 7, 11, 2).fill(item.cor);
-      pdf.fillColor(TEXTO).font("Helvetica-Bold").fontSize(4.8);
-      const larguraRotulo = 62;
-      const fonteRotulo = Math.min(4.8, 4.8 * larguraRotulo / Math.max(larguraRotulo, pdf.widthOfString(item.rotulo)));
-      pdf.fontSize(fonteRotulo).text(item.rotulo, 179, top, { width: larguraRotulo, lineBreak: false });
-      pdf.fillColor(VERDE_ESCURO).font("Helvetica-Bold").fontSize(5.2).text(`${item.complemento ? `${item.complemento} · ` : ""}${moeda(item.valor)}`, 179, top + 6.5, { width: 89 });
-      pdf.fillColor(TEXTO_SECUNDARIO).font("Helvetica-Bold").fontSize(4.3).text(percentual(proporcao), 242, top + 1, { width: 29, align: "right" });
+      pdf.fillColor(TEXTO).font("Helvetica-Bold").fontSize(7).text(item.rotulo, 61, topo, { width: 130, lineBreak: false, ellipsis: true });
+      pdf.fillColor(VERDE_ESCURO).font("Helvetica-Bold").fontSize(7).text(moeda(item.valor), 186, topo, { width: 86, align: "right", lineBreak: false });
+      pdf.roundedRect(61, topo + 9.5, 211, 4, 2).fill("#E9E2CB");
+      pdf.roundedRect(61, topo + 9.5, Math.max(2, 211 * proporcao / 100), 4, 2).fill(item.cor);
     });
-    pdf.fillColor(TEXTO_SECUNDARIO).font("Helvetica").fontSize(4.5).text("Tributos podem estar embutidos nas tarifas; percentuais consideram os itens detalhados.", 61, y.inferior + 130, { width: 210, align: "center" });
+    pdf.fillColor(TEXTO_SECUNDARIO).font("Helvetica").fontSize(6.5).text(`Total: ${moeda(documentoUnificado ? valorTotalDoMes : valorTotal)}. Tributos podem estar embutidos nas tarifas.`, 61, y.inferior + alturaInferior - 15, { width: 211 });
     if (diretoCemig) {
       pdf.fillColor(VERDE_ESCURO).font("Helvetica-Bold").fontSize(9)
-        .text("Pagamento direto à CEMIG", 322, y.inferior + 35, { width: 207 });
+        .text("Pagamento direto à CEMIG", 313, y.inferior + 35, { width: 216 });
       pdf.fillColor(TEXTO).font("Helvetica").fontSize(8)
-        .text("Use o Pix ou o código de barras da conta original da CEMIG. Consulte a conta ao final deste PDF ou abra a conta original no portal.", 322, y.inferior + 54, { width: 200, lineGap: 3 });
+        .text("Use o Pix ou o código de barras da conta original da CEMIG. Consulte a conta ao final deste PDF ou abra a conta original no portal.", 313, y.inferior + 54, { width: 216, lineGap: 3 });
     } else {
-      pdf.fillColor(VERDE_ESCURO).font("Helvetica-Bold").fontSize(6.2).text("PAGUE COM PIX", 322, y.inferior + 28);
-      pdf.roundedRect(322, y.inferior + 40, 70, 70, 3).fill("#FFFFFF");
+      pdf.fillColor(VERDE_ESCURO).font("Helvetica-Bold").fontSize(7).text("PIX", 309, y.inferior + 27);
+      pdf.roundedRect(309, y.inferior + 38, 72, 72, 3).fill("#FFFFFF");
       if (imagemQrCode) {
-        pdf.image(imagemQrCode, 325, y.inferior + 43, { fit: [64, 64], align: "center", valign: "center" });
+        pdf.image(imagemQrCode, 312, y.inferior + 41, { fit: [66, 66], align: "center", valign: "center" });
+        pdf.fillColor(VERDE_ESCURO).font("Helvetica-Bold").fontSize(7).text("PIX COPIA E COLA", 389, y.inferior + 27);
+        pdf.fillColor(TEXTO).font("Courier").fontSize(5.6).text(codigoPix, 389, y.inferior + 38, { width: 146, height: 72, lineGap: 0.5, ellipsis: true });
       } else {
-        pdf.roundedRect(322, y.inferior + 40, 70, 70, 3).strokeColor("#9DB5AA").dash(2, { space: 2 }).stroke().undash();
-        pdf.fillColor(TEXTO_SECUNDARIO).font("Helvetica-Bold").fontSize(6.4).text("PIX disponível\napós a emissão", 330, y.inferior + 65, { width: 54, align: "center" });
+        pdf.roundedRect(309, y.inferior + 38, 72, 72, 3).strokeColor("#9DB5AA").dash(2, { space: 2 }).stroke().undash();
+        pdf.fillColor(TEXTO_SECUNDARIO).font("Helvetica-Bold").fontSize(6.5).text("PIX disponível\napós a emissão", 316, y.inferior + 64, { width: 58, align: "center" });
       }
-      pdf.fillColor(VERDE_ESCURO).font("Helvetica-Bold").fontSize(6.2).text("BOLETO", 405, y.inferior + 28);
+      pdf.fillColor(VERDE_ESCURO).font("Helvetica-Bold").fontSize(7).text("BOLETO", 309, y.inferior + 116);
       if (imagemCodigoBarras) {
-        pdf.image(imagemCodigoBarras, 405, y.inferior + 44, { fit: [126, 43], align: "center", valign: "center" });
-        pdf.fillColor(TEXTO).font("Helvetica").fontSize(4.8).text(linhaDigitavel, 402, y.inferior + 92, { width: 132, align: "center" });
+        pdf.image(imagemCodigoBarras, 309, y.inferior + 126, { fit: [226, 22], valign: "center" });
+        pdf.fillColor(TEXTO).font("Helvetica-Bold").fontSize(7.2).text(linhaDigitavelEmBlocos(linhaDigitavel), 305, y.inferior + 152, { width: 234, align: "center", lineBreak: false });
       } else {
-        pdf.roundedRect(405, y.inferior + 44, 126, 48, 3).fill("#F6F8F7");
-        pdf.fillColor(TEXTO_SECUNDARIO).font("Helvetica-Bold").fontSize(6.2).text("Código de barras disponível\napós a emissão", 414, y.inferior + 59, { width: 108, align: "center" });
+        pdf.fillColor(TEXTO_SECUNDARIO).font("Helvetica-Bold").fontSize(7).text("Código de barras disponível após a emissão.", 309, y.inferior + 132, { width: 226 });
       }
-      pdf.roundedRect(318, y.inferior + 128, 215, 11, 4).fill("#E3F0E8");
-      pdf.fillColor(VERDE_ESCURO).font("Helvetica").fontSize(5.6).text("Após o vencimento, encargos poderão ser aplicados.", 327, y.inferior + 131);
     }
 
-    const miniCards = [["ENERGIA\nCOMPENSADA", energia(energiaCompensada)], ["ENERGIA\nINJETADA (MÊS)", energia(energiaInjetada)], ["SALDO ATUAL\nDE ENERGIA", energia(saldoCreditos)], ["CONSUMO\nDA UC (MÊS)", energia(fatura.consumo_kwh ?? fatura.consumo)], ["PRÓXIMA\nLEITURA", fatura.proxima_leitura ? dataBrasileira(fatura.proxima_leitura) : "Não identificada"]];
-    const espacamentoMiniCards = 5;
-    const larguraEnergia = (238 - espacamentoMiniCards * 2) / 3;
-    const posicoesMiniCards = [
-      { x: 48, largura: larguraEnergia },
-      { x: 48 + larguraEnergia + espacamentoMiniCards, largura: larguraEnergia },
-      { x: 48 + (larguraEnergia + espacamentoMiniCards) * 2, largura: larguraEnergia },
-      { x: 305, largura: 116.5 },
-      { x: 429.5, largura: 116.5 },
+    // Energia do mês: cada número aparece uma única vez na página.
+    const miniCards = [
+      ["ENERGIA INJETADA\nPELA USINA", energia(energiaInjetada)],
+      ["ENERGIA\nCOMPENSADA", energia(energiaCompensada)],
+      ["SALDO DE\nENERGIA", energia(saldoCreditos)],
+      ["PRÓXIMA\nLEITURA", fatura.proxima_leitura ? dataBrasileira(fatura.proxima_leitura) : "Não identificada"],
     ];
+    const larguraMini = (LARGURA - 8 * 3) / 4;
     miniCards.forEach(([titulo, valor], indice) => {
-      const { x, largura: larguraMiniCard } = posicoesMiniCards[indice];
-      desenharCartao(x, y.creditos, larguraMiniCard, 60, indice % 2 === 0 ? "#F2F8F4" : "#FBF8EE");
-      pdf.fillColor(VERDE_ESCURO).font("Helvetica-Bold").fontSize(6.2).text(titulo, x + 8, y.creditos + 10, {
-        width: larguraMiniCard - 16,
-        height: 24,
-        lineGap: 1,
-        align: "center",
-      });
-      pdf.fillColor(VERDE_ESCURO).font("Helvetica-Bold").fontSize(8.5).text(valor, x + 7, y.creditos + 37, {
-        width: larguraMiniCard - 14,
-        height: 14,
-        align: "center",
-        lineBreak: false,
-      });
+      const x = 48 + indice * (larguraMini + 8);
+      desenharCartao(x, y.creditos, larguraMini, 52, indice % 2 === 0 ? "#F2F8F4" : "#FBF8EE");
+      pdf.fillColor(TEXTO_SECUNDARIO).font("Helvetica-Bold").fontSize(7).text(titulo, x + 8, y.creditos + 8, { width: larguraMini - 16, height: 20, lineGap: 1, align: "center" });
+      pdf.fillColor(VERDE_ESCURO).font("Helvetica-Bold").fontSize(10).text(valor, x + 6, y.creditos + 32, { width: larguraMini - 12, align: "center", lineBreak: false });
     });
+
     const historicoFatura = fatura.historico_fatura ?? [];
-    const top = 725;
-    for (const [x, largura, titulo] of [[48,238,"EXCEDENTE DO PERÍODO · kWh"],[305,241,"HISTÓRICO DE CONTAS · R$"]] as const) {
-      desenharCartao(x,top,largura,76,"#F7FBF8");
-      pdf.fillColor(VERDE_ESCURO).font("Helvetica-Bold").fontSize(7).text(titulo,x+12,top+8,{width:largura-24});
-      const contas=x===305;
-      const max=Math.max(1, ...historicoFatura.flatMap((h: any) => contas ? [h.sem ?? 0, h.com ?? 0] : [h.excedente ?? 0]));
-      for (const linha of [0,0.5,1]) {
-        const yy=top+55-linha*29;
-        pdf.moveTo(x+12,yy).lineTo(x+largura-12,yy).strokeColor("#D5E1D9").lineWidth(0.4).stroke();
-      }
-      historicoFatura.forEach((h: any,i: number)=>{
-        const centro=x+37+i*(largura-40)/4;
-        const barras=contas ? [[h.sem,"#EF8C1B",centro-15],[h.com,"#75AC32",centro+2]] : [[h.excedente,"#1899AD",centro-8]];
-        barras.forEach(([v,cor,bx])=>{
-          if (v === null) { pdf.fillColor(TEXTO_SECUNDARIO).font("Helvetica").fontSize(5).text("—",Number(bx),top+48,{width:14,align:"center"}); return; }
-          const valor=Number(v), xx=Number(bx), altura=29*valor/max;
-          if (altura > 0) pdf.roundedRect(xx,top+55-altura,contas?14:18,altura,Math.min(2,altura/2)).fill(String(cor));
-          const rotulo = valor.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
-          const larguraRotulo = contas ? 17 : 34;
-          const centroBarra = xx + (contas ? 7 : 9);
-          pdf.fillColor(TEXTO).font("Helvetica-Bold").fontSize(5.2);
-          const fonteRotulo = Math.min(5.2, 5.2 * larguraRotulo / Math.max(larguraRotulo, pdf.widthOfString(rotulo)));
-          pdf.fontSize(fonteRotulo).text(rotulo,centroBarra-larguraRotulo/2,top+47-altura,{width:larguraRotulo,align:"center",lineBreak:false});
+    const top = y.graficos;
+    const kwh = (valor: number) => valor.toLocaleString("pt-BR", { maximumFractionDigits: 0 });
+    const reais = (valor: number) => valor.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    for (const [x, largura, titulo] of [[48, 238, "SOBRA DO MÊS PARA O SALDO · kWh"], [296, 250, "SUA CONTA SEM E COM A ANDRADE · R$"]] as const) {
+      desenharCartao(x, top, largura, 78, "#F7FBF8");
+      pdf.fillColor(VERDE_ESCURO).font("Helvetica-Bold").fontSize(7).text(titulo, x + 12, top + 8, { width: largura - 24 });
+      const contas = x === 296;
+      const max = Math.max(1, ...historicoFatura.flatMap((h: any) => contas ? [h.sem ?? 0, h.com ?? 0] : [h.excedente ?? 0]));
+      const base = top + 58;
+      if (!contas) pdf.fillColor(TEXTO_SECUNDARIO).font("Helvetica").fontSize(6.3).text("Energia injetada que passou da compensada e foi para o saldo.", x + 12, top + 18, { width: largura - 24, lineBreak: false });
+      pdf.moveTo(x + 12, base).lineTo(x + largura - 12, base).strokeColor("#D5E1D9").lineWidth(0.5).stroke();
+      // As barras se distribuem pela quantidade real de meses, sem espaço vazio.
+      const slot = (largura - 24) / Math.max(1, historicoFatura.length);
+      historicoFatura.forEach((h: any, i: number) => {
+        const centro = x + 12 + slot * (i + 0.5);
+        const larguraBarra = contas ? 16 : 20;
+        const barras = contas
+          ? [[h.sem, "#B7C3BD", centro - 21], [h.com, VERDE, centro + 5]]
+          : [[h.excedente, "#4E8B74", centro - larguraBarra / 2]];
+        barras.forEach(([v, cor, bx]) => {
+          const xx = Number(bx);
+          if (v === null || v === undefined) {
+            pdf.fillColor(TEXTO_SECUNDARIO).font("Helvetica").fontSize(6).text("—", xx, base - 9, { width: larguraBarra, align: "center" });
+            return;
+          }
+          const valor = Number(v), altura = 24 * valor / max;
+          if (altura > 0) pdf.roundedRect(xx, base - altura, larguraBarra, altura, Math.min(2, altura / 2)).fill(String(cor));
+          const rotulo = contas ? reais(valor) : kwh(valor);
+          const larguraRotulo = contas ? Math.min(slot / 2 - 1, 25) : Math.min(slot, 44);
+          const centroBarra = xx + larguraBarra / 2;
+          pdf.fillColor(TEXTO).font("Helvetica-Bold").fontSize(6);
+          const fonteRotulo = Math.min(6, 6 * larguraRotulo / Math.max(larguraRotulo, pdf.widthOfString(rotulo)));
+          pdf.fontSize(fonteRotulo).text(rotulo, centroBarra - larguraRotulo / 2, base - altura - 8, { width: larguraRotulo, align: "center", lineBreak: false });
         });
-        pdf.fillColor(TEXTO_SECUNDARIO).font("Helvetica-Bold").fontSize(5).text(h.mes,centro-18,top+59,{width:40,align:"center"});
+        pdf.fillColor(TEXTO_SECUNDARIO).font("Helvetica-Bold").fontSize(6.5).text(h.mes, centro - 20, base + 3, { width: 40, align: "center" });
       });
-      if (!historicoFatura.length) pdf.fillColor(TEXTO_SECUNDARIO).font("Helvetica").fontSize(6).text("Histórico indisponível",x+12,top+38,{width:largura-24,align:"center"});
+      if (!historicoFatura.length) pdf.fillColor(TEXTO_SECUNDARIO).font("Helvetica").fontSize(7).text("Histórico indisponível", x + 12, top + 38, { width: largura - 24, align: "center" });
       if (contas) {
-        const centroLegenda = top + 70.5;
-        for (const [deslocamento, cor, legenda] of [[16, "#EF8C1B", "Sem Andrade"], [125, "#75AC32", "Com Andrade"]] as const) {
+        const centroLegenda = top + 70;
+        for (const [deslocamento, cor, legenda] of [[60, "#B7C3BD", "Sem Andrade"], [140, VERDE, "Com Andrade"]] as const) {
           pdf.roundedRect(x + deslocamento, centroLegenda - 2.5, 5, 5, 1).fill(cor);
-          pdf.fillColor(TEXTO).font("Helvetica").fontSize(5.5).text(legenda, x + deslocamento + 9, centroLegenda, {
-            width: 80,
-            lineBreak: false,
-            baseline: "middle",
-          });
+          pdf.fillColor(TEXTO).font("Helvetica").fontSize(6.5).text(legenda, x + deslocamento + 8, centroLegenda, { width: 70, lineBreak: false, baseline: "middle" });
         }
       }
     }
-    pdf.rect(48, 805, LARGURA, 14).fill("#EFF6F1");
-    pdf.fillColor(VERDE_ESCURO).font("Helvetica").fontSize(5.8).text("Você escolhe economia. O planeta agradece.    |    Atendimento Andrade Energy", 61, 809, { width: 470, align: "center" });
+
+    // Rodapé com quem emite e como falar com o atendimento. Fica abaixo da
+    // margem inferior padrão; sem zerá-la o PDFKit criaria páginas extras.
+    pdf.page.margins.bottom = 0;
+    pdf.roundedRect(48, y.rodape, LARGURA, 28, 5).fill("#DCEBE3");
+    const contato = [
+      empresa.razao_social || empresa.nome || "Andrade Energy",
+      cnpjFormatado(empresa.documento) ? `CNPJ ${cnpjFormatado(empresa.documento)}` : null,
+      telefoneFormatado(empresa.telefone_suporte) ? `WhatsApp ${telefoneFormatado(empresa.telefone_suporte)}` : null,
+      emailValido(empresa.email_suporte),
+    ].filter(Boolean).join("   ·   ");
+    pdf.fillColor(VERDE_ESCURO).font("Helvetica-Bold").fontSize(7).text(contato, 56, y.rodape + 6, { width: LARGURA - 16, align: "center", lineBreak: false });
+    pdf.fillColor(TEXTO_SECUNDARIO).font("Helvetica").fontSize(6.5).text("Você escolhe economia. O planeta agradece.", 56, y.rodape + 17, { width: LARGURA - 16, align: "center", lineBreak: false });
 
     pdf.end();
   });
@@ -645,7 +696,7 @@ export async function gerarPdfRelatorioCalculo(fatura: any) {
     cartao(48, 128, 498, 72, "#FFFFFF");
     pdf.fillColor(VERDE_ESCURO).font("Helvetica-Bold").fontSize(8).text("IDENTIFICAÇÃO", 62, 143);
     pdf.fillColor(TEXTO).font("Helvetica-Bold").fontSize(11).text(cliente.nome || "Cliente não informado", 62, 158, { width: 280 });
-    pdf.fillColor(TEXTO_SECUNDARIO).font("Helvetica").fontSize(8).text(`UC ${fatura.numero_instalacao ?? unidade.numero ?? "-"} · CPF ${cpfFormatado(cliente.cpf)}`, 62, 177);
+    pdf.fillColor(TEXTO_SECUNDARIO).font("Helvetica").fontSize(8).text(`UC ${fatura.numero_instalacao ?? unidade.numero ?? "-"} · ${documentoMascarado(cliente.cpf)}`, 62, 177);
     pdf.fillColor(TEXTO_SECUNDARIO).font("Helvetica").fontSize(8).text(`Vencimento ${dataBrasileira(fatura.vencimento)}`, 390, 158, { width: 138, align: "right" });
     pdf.fillColor(TEXTO_SECUNDARIO).font("Helvetica").fontSize(8).text(`Emissão ${dataBrasileira(fatura.data_emissao ?? fatura.created_at)}`, 390, 175, { width: 138, align: "right" });
 
