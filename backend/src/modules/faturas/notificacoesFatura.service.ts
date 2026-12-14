@@ -133,6 +133,16 @@ async function baixarAnexo(caminho: string, filename: string) {
   };
 }
 
+/** Datas e percentuais no formato brasileiro (o banco guarda 2027-01-17 e 26.1228). */
+function dataBrasileira(valor: unknown) {
+  const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(valor ?? "").trim());
+  return iso ? `${iso[3]}/${iso[2]}/${iso[1]}` : String(valor ?? "");
+}
+
+function percentualBr(valor: unknown) {
+  return `${Number(valor ?? 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;
+}
+
 async function enviarEmail(item: any) {
   if (!emailDestinatarioPermitido(item.destinatario)) {
     throw new Error("Envio de e-mail bloqueado pela lista de destinatários permitidos.");
@@ -172,7 +182,7 @@ async function enviarEmail(item: any) {
   const descricaoAnexos = unificada
     ? `A ${tituloDocumento} está anexada${caminhoCemig ? ", junto com a conta CEMIG demonstrativa" : ""}${relatorio ? " e a memória de cálculo" : ""}. A conta CEMIG já está incluída no total: pague somente a fatura Andrade Energy.`
     : `A conta da concessionária e a ${tituloDocumento} estão anexadas${relatorio ? ", junto com a memória de cálculo" : ""}.`;
-  const html = `<h2>Sua ${tituloDocumento} está pronta</h2><p>${rotuloValor}: <strong>${moeda(fatura.valor_total_unificado)}</strong></p><p>Vencimento: <strong>${fatura.vencimento}</strong></p><p>Economia real: <strong>${moeda(fatura.economia_real)}</strong> (${Number(fatura.desconto_real_percentual ?? 0).toFixed(2)}%)</p>${avisoSeparado}<p>${descricaoAnexos}</p>`;
+  const html = `<h2>Sua ${tituloDocumento} está pronta</h2><p>${rotuloValor}: <strong>${moeda(fatura.valor_total_unificado)}</strong></p><p>Vencimento: <strong>${dataBrasileira(fatura.vencimento)}</strong></p><p>Economia real: <strong>${moeda(fatura.economia_real)}</strong> (${percentualBr(fatura.desconto_real_percentual)})</p>${avisoSeparado}<p>${descricaoAnexos}</p>`;
 
   if (await microsoftEmailConfigurado()) {
     return await enviarEmailMicrosoft({ destinatario: item.destinatario, assunto, html, anexos }) ? {provedor:'MICROSOFT',id:null} : false;
@@ -264,8 +274,8 @@ async function enviarWhatsapp(item: any) {
             parameters: [
               { type: "text", text: String(fatura.referencia) },
               { type: "text", text: moeda(fatura.valor_total_unificado) },
-              { type: "text", text: String(fatura.vencimento) },
-              { type: "text", text: `${Number(fatura.desconto_real_percentual ?? 0).toFixed(2)}%` },
+              { type: "text", text: dataBrasileira(fatura.vencimento) },
+              { type: "text", text: percentualBr(fatura.desconto_real_percentual) },
             ],
           },
         ],
