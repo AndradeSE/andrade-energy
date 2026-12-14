@@ -141,6 +141,42 @@ function percentualBr(valor: unknown) {
   return `${Number(valor ?? 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;
 }
 
+function escaparHtml(valor: string) {
+  return valor.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+/** E-mail da fatura com estilos inline (compatível com Gmail e Outlook). */
+function htmlEmailFatura(dados: {
+  titulo: string; referencia: string; rotuloValor: string; valor: string; vencimento: string;
+  economia: string; desconto: string; aviso: string | null; anexos: string;
+}) {
+  const e = (valor: string) => escaparHtml(valor);
+  return `<div style="background:#E9F1ED;padding:24px 12px;font-family:Arial,Helvetica,sans-serif;color:#17312A">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;background:#FFFFFF;border-radius:12px;overflow:hidden">
+<tr><td style="background:#063C25;padding:20px 24px;color:#FFFFFF">
+<div style="font-size:20px;font-weight:bold;letter-spacing:1px">ANDRADE ENERGY</div>
+<div style="font-size:13px;color:#D8F0E3;margin-top:4px">${e(dados.titulo)}${dados.referencia ? ` · ${e(dados.referencia)}` : ""}</div>
+</td></tr>
+<tr><td style="padding:24px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+<td style="background:#07533D;border-radius:10px;padding:16px;color:#FFFFFF;width:50%;vertical-align:top">
+<div style="font-size:11px;font-weight:bold;color:#F6CC32">${e(dados.rotuloValor.toUpperCase())}</div>
+<div style="font-size:24px;font-weight:bold;margin-top:4px">${e(dados.valor)}</div>
+<div style="font-size:12px;color:#D8EEE6;margin-top:6px">Vencimento: <strong>${e(dados.vencimento)}</strong></div>
+</td><td style="width:12px"></td>
+<td style="background:#F2F7F3;border-radius:10px;padding:16px;width:50%;vertical-align:top">
+<div style="font-size:11px;font-weight:bold;color:#07533D">VOCÊ ECONOMIZOU</div>
+<div style="font-size:24px;font-weight:bold;color:#107C5C;margin-top:4px">${e(dados.economia)}</div>
+<div style="font-size:12px;color:#5C6B65;margin-top:6px">Desconto real: ${e(dados.desconto)}</div>
+</td></tr></table>
+${dados.aviso ? `<div style="background:#FFF7E7;border:1px solid #F0C36C;border-radius:8px;padding:12px;margin-top:16px;font-size:13px;font-weight:bold;color:#A36500">${e(dados.aviso)}</div>` : ""}
+<p style="font-size:13px;line-height:1.5;margin:16px 0 0">${e(dados.anexos)}</p>
+<p style="font-size:13px;line-height:1.5;margin:8px 0 0">Na fatura em PDF você encontra o Pix copia e cola e o código de barras. Também é possível pagar pelo aplicativo Andrade Energy.</p>
+</td></tr>
+<tr><td style="background:#DCEBE3;padding:12px 24px;font-size:11px;color:#5C6B65;text-align:center">Você escolhe economia. O planeta agradece.</td></tr>
+</table></div>`;
+}
+
 async function enviarEmail(item: any) {
   if (!emailDestinatarioPermitido(item.destinatario)) {
     throw new Error("Envio de e-mail bloqueado pela lista de destinatários permitidos.");
@@ -176,11 +212,22 @@ async function enviarEmail(item: any) {
   ).catch(() => null);
   const anexos = relatorio ? [...anexosFatura, relatorio] : anexosFatura;
   const assunto = `Sua fatura Andrade Energy — ${fatura.referencia}`;
-  const avisoSeparado = somenteAndrade ? "<p><strong>Atenção:</strong> a conta da concessionária permanece separada e também deve ser paga.</p>" : "";
   const descricaoAnexos = unificada
     ? `A ${tituloDocumento} está anexada${caminhoCemig ? ", junto com a conta CEMIG demonstrativa" : ""}${relatorio ? " e a memória de cálculo" : ""}. A conta CEMIG já está incluída no total: pague somente a fatura Andrade Energy.`
     : `A conta da concessionária e a ${tituloDocumento} estão anexadas${relatorio ? ", junto com a memória de cálculo" : ""}.`;
-  const html = `<h2>Sua ${tituloDocumento} está pronta</h2><p>${rotuloValor}: <strong>${moeda(fatura.valor_total_unificado)}</strong></p><p>Vencimento: <strong>${dataBrasileira(fatura.vencimento)}</strong></p><p>Economia real: <strong>${moeda(fatura.economia_real)}</strong> (${percentualBr(fatura.desconto_real_percentual)})</p>${avisoSeparado}<p>${descricaoAnexos}</p>`;
+  const html = htmlEmailFatura({
+    titulo: `Sua ${tituloDocumento} está pronta`,
+    referencia: String(fatura.referencia ?? ""),
+    rotuloValor,
+    valor: moeda(fatura.valor_total_unificado),
+    vencimento: dataBrasileira(fatura.vencimento),
+    economia: moeda(fatura.economia_real),
+    desconto: percentualBr(fatura.desconto_real_percentual),
+    aviso: somenteAndrade
+      ? "Atenção: a conta da concessionária permanece separada e também deve ser paga."
+      : unificada ? "Pague somente a fatura Andrade Energy. A conta CEMIG anexa é apenas demonstrativa e já está incluída no total." : null,
+    anexos: descricaoAnexos,
+  });
 
   if (await microsoftEmailConfigurado()) {
     return enviarEmailMicrosoft({ destinatario: item.destinatario, assunto, html, anexos });
