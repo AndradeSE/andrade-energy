@@ -46,3 +46,14 @@ test('active primary does not self-ping and consume free compute unnecessarily',
     rpc:async()=>assert.fail('no repeated return')};
   assert.equal(await observePrimaryReturn(env,store,(async()=>assert.fail('no keepalive')) as typeof fetch),'PRINCIPAL_ATIVO');
 });
+
+test('return accepts the release the active reserve is serving, without manual validation',()=>{
+  const commit='d'.repeat(40);
+  const env={CONTINGENCY_ROUTING_ENABLED:'true',DURABLE_SCHEDULER_ENABLED:'true',BACKGROUND_JOBS_ENABLED:'true',
+    SUPABASE_URL:'https://ehnkyrsseisvvtbkwrvu.supabase.co',RENDER_GIT_COMMIT:commit};
+  const at='2026-12-13T12:30:00Z';
+  assert.equal(primaryReadyForReturn(env,{executor:'NETLIFY',commit_validado:commit,validado_em:at,render_principal_commit_validado:'e'.repeat(40),render_principal_validado_em:at}),true);
+  assert.equal(primaryReadyForReturn(env,{executor:'NETLIFY',commit_validado:'e'.repeat(40),validado_em:at}),false);
+  assert.equal(primaryReadyForReturn(env,{executor:'RENDER_RESERVA',render_reserva_commit_validado:commit,render_reserva_validado_em:at}),true);
+  assert.equal(primaryReadyForReturn(env,{executor:'RENDER',commit_validado:commit,validado_em:at}),false);
+});

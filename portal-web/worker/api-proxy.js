@@ -1,6 +1,31 @@
 const COOKIE = "__Secure-andrade_web_session";
 const SESSION_MARKER = "cookie-session";
-const UPSTREAMS = new Set(["https://andrade-energy-api-vda.onrender.com", "https://andrade-energy-api-homologacao.onrender.com"]);
+const PRIMARY = "https://andrade-energy-api-vda.onrender.com";
+const UPSTREAMS = new Set([PRIMARY, "https://andrade-energy-api-homologacao.onrender.com"]);
+// Same routing the apps use: the reserve publishes which server owns production right now.
+const ROUTING = {
+  control: "https://andrade-energy-api-reserva-producao.onrender.com/api/contingencia/estado",
+  NETLIFY: "https://andrade-energy-api-reserva.netlify.app",
+  RENDER_RESERVA: "https://andrade-energy-api-reserva-producao.onrender.com",
+};
+let routed = { origin: PRIMARY, until: 0 };
+export function resolveRoutedOrigin(body) {
+  if (!body || body.environment !== "production" || !Number.isSafeInteger(body.revision) || body.revision < 1) return null;
+  if (body.executor === "RENDER") return PRIMARY;
+  if ((body.executor === "NETLIFY" || body.executor === "RENDER_RESERVA") && body.contingency?.readyForFailover === true) return ROUTING[body.executor];
+  return null;
+}
+async function productionOrigin(upstreamFetch, now = Date.now()) {
+  if (now < routed.until) return routed.origin;
+  try {
+    const response = await upstreamFetch(ROUTING.control, { cache: "no-store", signal: AbortSignal.timeout(20_000) });
+    const origin = response.ok ? resolveRoutedOrigin(await response.json()) : null;
+    // Keep the last confirmed owner when the control cannot be read; never switch on a timeout.
+    routed = origin ? { origin, until: now + 60_000 } : { origin: routed.origin, until: now + 5_000 };
+  } catch { routed = { origin: routed.origin, until: now + 5_000 }; }
+  return routed.origin;
+}
+export function resetRouting() { routed = { origin: PRIMARY, until: 0 }; }
 const TOKEN = /^[a-f0-9]{64}$/;
 function json(data, status = 200, cookie) {
   const headers = { "Content-Type": "application/json", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" };
@@ -21,8 +46,9 @@ export async function proxyApi(request, env = {}, upstreamFetch = fetch) {
   const origin = request.headers.get("Origin");
   if ((origin && origin !== url.origin) || request.headers.get("Sec-Fetch-Site") === "cross-site") return json({ message: "Origem não autorizada." }, 403);
   if (!["GET", "HEAD"].includes(request.method) && origin !== url.origin) return json({ message: "Origem necessária para esta operação." }, 403);
-  const upstreamOrigin = env.ANDRADE_API_ORIGIN ?? "https://andrade-energy-api-vda.onrender.com";
-  if (!UPSTREAMS.has(upstreamOrigin)) return json({ message: "Servidor do portal não configurado." }, 503);
+  const configuredOrigin = env.ANDRADE_API_ORIGIN ?? PRIMARY;
+  if (!UPSTREAMS.has(configuredOrigin)) return json({ message: "Servidor do portal não configurado." }, 503);
+  const upstreamOrigin = configuredOrigin === PRIMARY ? await productionOrigin(upstreamFetch) : configuredOrigin;
   let token = sessionToken(request);
   const sessionBridge = url.pathname === "/api/auth/session";
   if (sessionBridge) {

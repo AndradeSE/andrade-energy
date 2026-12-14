@@ -11,10 +11,14 @@ export function primaryEnvironment(env: NodeJS.ProcessEnv): 'preview' | 'product
   return null;
 }
 
+/** Same rule as observar_retorno_render: the approved primary release, or the release the active reserve is serving. */
 export function primaryReadyForReturn(env: NodeJS.ProcessEnv, control: any): boolean {
   const commit = contingencyCommit(env);
-  return !!primaryEnvironment(env) && /^[a-f0-9]{40}$/.test(commit ?? '') &&
-    control?.render_principal_commit_validado === commit && !!control?.render_principal_validado_em;
+  if (!primaryEnvironment(env) || !/^[a-f0-9]{40}$/.test(commit ?? '')) return false;
+  if (control?.render_principal_commit_validado === commit && !!control?.render_principal_validado_em) return true;
+  if (control?.executor === 'NETLIFY') return control?.commit_validado === commit && !!control?.validado_em;
+  if (control?.executor === 'RENDER_RESERVA') return control?.render_reserva_commit_validado === commit && !!control?.render_reserva_validado_em;
+  return false;
 }
 
 /** Runs on the recovered primary, independently of the reserve and job ownership. */
