@@ -1,9 +1,9 @@
 import { Defs, G, LinearGradient, Path, RadialGradient, Rect, Stop } from "react-native-svg";
 
 // Lâmpada da marca em vetor (coordenadas do logo 790x220). O soquete termina em
-// (630, 158), onde chega o fio amarelo que sai do ENERGY, à mesma distância do texto
+// (652, 158), onde chega o fio amarelo que sai do ENERGY, à mesma distância do texto
 // que a linha da esquerda (20 unidades).
-export const LOGO_CORD = "M511 180 H612 C624 180 630 172 630 164 L630 158";
+export const LOGO_CORD = "M511 180 H634 C646 180 652 172 652 164 L652 158";
 // Desloca o desenho para a direita para a marca ficar centralizada na caixa 790x220.
 export const LOGO_VIEWBOX = "-40 0 790 220";
 export const LOGO_SHIFT = 40;
@@ -13,7 +13,7 @@ export default function LogoBulb({ id }: { id: string }) {
   const glass = `${id}-glass`;
   const metal = `${id}-metal`;
   return (
-    <G transform="translate(630 158) scale(1.1) translate(-672 -158)">
+    <G transform="translate(652 158) scale(1.1) translate(-672 -158)">
       <Defs>
         <RadialGradient id={glass} cx="0.4" cy="0.35" r="0.75">
           <Stop offset="0" stopColor="#FFF8C4" />
