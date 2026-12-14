@@ -352,21 +352,21 @@ export default function SelecionarUnidade() {
       }
     >
       <StatusBar
-        backgroundColor={corPrincipal}
-        barStyle="light-content"
+        backgroundColor="#F7F9F7"
+        barStyle="dark-content"
       />
 
       <LinearGradient
-        colors={[corPrincipal, "#002F23"]}
+        colors={["#F7F9F7", "#F7F9F7"]}
         start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.85 }}
         style={[styles.header, { paddingTop: insets.top + Spacing.sm }]}
       >
         <View style={[styles.headerTop, gestor && styles.headerTopGerador]}>
           <TouchableOpacity accessibilityLabel="Opções da conta" onPress={() => setMenuAberto(true)} style={[styles.menuButton, gestor && styles.menuButtonGerador]}>
-            <Ionicons name="menu" size={27} color="#FFFFFF" />
+            <Ionicons name="menu" size={27} color="#042F26" />
           </TouchableOpacity>
           <View pointerEvents={gestor ? "none" : "auto"} style={[styles.logoBox, gestor && styles.logoBoxGerador]}>
-            <PortalBrandLogo height={44} width={158} />
+            <PortalBrandLogo height={44} light={false} width={158} />
           </View>
           {gestor && usuario?.perfil === "ADMIN" ? (
             <TouchableOpacity
@@ -376,7 +376,7 @@ export default function SelecionarUnidade() {
               style={styles.environmentButton}
             >
               <View style={styles.environmentButtonCircle}>
-                <Ionicons name="grid-outline" size={23} color="#FFFFFF" />
+                <Ionicons name="grid-outline" size={23} color={corPrincipal} />
               </View>
               <Text style={styles.environmentButtonLabel}>Trocar ambiente</Text>
             </TouchableOpacity>
@@ -559,58 +559,64 @@ export default function SelecionarUnidade() {
                     <View style={styles.plantCoverMetrics}><View style={styles.plantCoverMetric}><Text style={styles.plantCoverMetricLabel}>MÉDIA MENSAL</Text><Text style={styles.plantCoverMetricValue}>{energia(producaoMedia)}</Text></View><View style={styles.plantCoverDivider} /><View style={styles.plantCoverMetric}><Text style={styles.plantCoverMetricLabel}>ACUMULADA</Text><Text style={styles.plantCoverMetricValue}>{energia(geracaoTotal)}</Text></View></View>
                 </PlantWeatherCover>
                 <View style={styles.plantBody}>
-                <View style={styles.plantHeading}>
-                  <View style={[styles.plantIcon, { backgroundColor: "#FFFFFF" }]}>
-                    <Image resizeMode="contain" source={require("../assets/images/android-icon-gerador-safe.png")} style={styles.plantAppIcon} />
+                  <View style={styles.plantHeading}>
+                    <View style={styles.plantIcon}>
+                      <Image resizeMode="contain" source={require("../assets/images/android-icon-gerador-safe.png")} style={styles.plantAppIcon} />
+                    </View>
+                    <View style={styles.plantIdentity}>
+                      <Text numberOfLines={2} style={styles.plantName}>{usina.nome}</Text>
+                      <View style={styles.plantStatusRow}>
+                        <View style={[styles.plantStatusPill, inativa && styles.plantStatusPillInactive]}>
+                          <View style={[styles.plantStatusDot, inativa && styles.plantInactive]} />
+                          <Text style={[styles.plantStatusText, inativa && styles.plantStatusTextInactive]}>{inativa ? "Inativa" : usina.status === "ATIVA" ? "Ativa" : "Cadastrada"}</Text>
+                        </View>
+                        {usina.distribuidora ? <Text numberOfLines={1} style={styles.plantUtility}>{usina.distribuidora}</Text> : null}
+                      </View>
+                    </View>
                   </View>
-                  <View style={styles.plantIdentity}>
-                    <Text style={styles.plantEyebrow}>USINA GERADORA</Text>
-                    <Text style={styles.plantName}>{usina.nome}</Text>
+                  <View style={styles.plantTiles}>
+                    <View style={styles.plantTile}>
+                      <Ionicons name="people-outline" size={17} color={corPrincipal} />
+                      <Text style={styles.plantTileValue}>{Number((usina as any).quantidade_clientes ?? 0)}</Text>
+                      <Text style={styles.plantTileLabel}>{Number((usina as any).quantidade_clientes ?? 0) === 1 ? "cliente" : "clientes"}</Text>
+                    </View>
+                    <View style={styles.plantTile}>
+                      <Ionicons name="battery-half-outline" size={17} color={corPrincipal} />
+                      <Text style={styles.plantTileValue}>{autonomia === null ? "—" : `${autonomia.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`}</Text>
+                      <Text style={styles.plantTileLabel}>capacidade livre</Text>
+                    </View>
+                    {usina.numero_instalacao ? (
+                      <View style={styles.plantTile}>
+                        <Ionicons name="flash-outline" size={17} color={corPrincipal} />
+                        <Text adjustsFontSizeToFit numberOfLines={1} style={styles.plantTileValue}>{usina.numero_instalacao}</Text>
+                        <Text style={styles.plantTileLabel}>instalação</Text>
+                      </View>
+                    ) : null}
                   </View>
-                </View>
-                <View style={styles.plantStatusRow}>
-                  <View style={[styles.plantStatusDot, inativa && styles.plantInactive]} />
-                  <Text style={styles.plantStatusText}>{inativa ? "Inativa" : usina.status === "ATIVA" ? "Ativa" : "Cadastrada"}</Text>
-                  {usina.distribuidora ? <Text style={styles.plantUtility}>{usina.distribuidora}</Text> : null}
-                </View>
-                {usina.numero_instalacao ? (
-                  <View style={styles.plantDetail}>
-                    <Ionicons name="flash-outline" size={16} color="#577268" />
-                    <Text style={styles.plantDetailText}>Instalação {usina.numero_instalacao}</Text>
+                  {usina.endereco ? (
+                    <View style={styles.plantDetail}>
+                      <Ionicons name="location-outline" size={16} color="#577268" />
+                      <Text numberOfLines={2} style={styles.plantDetailText}>{usina.endereco}</Text>
+                    </View>
+                  ) : null}
+                  <View style={styles.plantFooter}>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Editar dados da usina ${usina.nome}`}
+                      onPress={(event) => {
+                        event.stopPropagation();
+                        router.push({ pathname: "/usinas/editar", params: { id: usina.id } });
+                      }}
+                      style={styles.plantEditButton}
+                    >
+                      <Ionicons name="create-outline" size={18} color={corPrincipal} />
+                      <Text style={[styles.plantEditText, { color: corPrincipal }]}>Editar</Text>
+                    </Pressable>
+                    <View style={[styles.plantPrimary, { backgroundColor: corPrincipal }]}>
+                      <Text style={styles.plantPrimaryText}>Acessar gestão</Text>
+                      <Ionicons name="arrow-forward" size={18} color="#FFFFFF" />
+                    </View>
                   </View>
-                ) : null}
-                {usina.endereco ? (
-                  <View style={styles.plantDetail}>
-                    <Ionicons name="location-outline" size={16} color="#577268" />
-                    <Text style={styles.plantDetailText}>{usina.endereco}</Text>
-                  </View>
-                ) : null}
-                <View style={styles.plantDetail}>
-                  <Ionicons name="battery-half-outline" size={16} color="#577268" />
-                  <Text style={styles.plantDetailText}>Capacidade livre para novas UCs: {autonomia === null ? "indisponível" : `${autonomia.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`}</Text>
-                </View>
-                <View style={styles.plantDetail}>
-                  <Ionicons name="people-outline" size={16} color="#577268" />
-                  <Text style={styles.plantDetailText}>{Number((usina as any).quantidade_clientes ?? 0)} {Number((usina as any).quantidade_clientes ?? 0) === 1 ? "cliente" : "clientes"}</Text>
-                </View>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`Editar dados da usina ${usina.nome}`}
-                  onPress={(event) => {
-                    event.stopPropagation();
-                    router.push({ pathname: "/usinas/editar", params: { id: usina.id } });
-                  }}
-                  style={styles.plantEditButton}
-                >
-                  <Ionicons name="create-outline" size={18} color={corPrincipal} />
-                  <Text style={[styles.plantEditText, { color: corPrincipal }]}>Editar dados da usina</Text>
-                </Pressable>
-                <View style={styles.plantFooter}>
-                  <Text style={styles.plantAction}>Acessar gestão da usina</Text>
-                  <View style={[styles.plantArrow, { backgroundColor: corPrincipal }]}>
-                    <Ionicons name="arrow-forward" size={19} color="#FFFFFF" />
-                  </View>
-                </View>
                 </View>
               </Pressable>
             );
@@ -1153,26 +1159,32 @@ const styles =
     plantCoverMetricLabel: { color: "rgba(255,255,255,.68)", fontSize: 12, fontWeight: "800" },
     plantCoverMetricValue: { marginTop: 3, color: "#FFF", fontSize: Typography.small, fontWeight: "900" },
     plantCoverDivider: { width: 1, height: 28, backgroundColor: "rgba(255,255,255,.3)" },
-    plantBody: { padding: 20 },
+    plantBody: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 16 },
     plantPressed: { opacity: 0.85, backgroundColor: "#F1F8F4" },
-    plantHeading: { flexDirection: "row", alignItems: "center", gap: 14 },
-    plantIcon: { width: 66, height: 66, overflow: "hidden", borderRadius: 19, alignItems: "center", justifyContent: "center" },
-    plantAppIcon: { width: 78, height: 78 },
+    plantHeading: { flexDirection: "row", alignItems: "center", gap: 12 },
+    plantIcon: { width: 52, height: 52, overflow: "hidden", borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E3EEE8" },
+    plantAppIcon: { width: 62, height: 62 },
     plantIdentity: { flex: 1, minWidth: 0 },
-    plantEyebrow: { color: "#577268", fontSize: 12, fontWeight: "700", letterSpacing: 1.2 },
-    plantName: { color: "#173D30", fontSize: 21, fontWeight: "800", marginTop: 5 },
-    plantStatusRow: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 7, marginTop: 18, marginBottom: 10 },
+    plantName: { color: "#042F26", fontSize: 19, fontWeight: "800" },
+    plantStatusRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 6 },
+    plantStatusPill: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, backgroundColor: "#E3F4EA" },
+    plantStatusPillInactive: { backgroundColor: "#FFF4D6" },
     plantStatusDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: "#169B63" },
     plantInactive: { backgroundColor: "#947329" },
-    plantStatusText: { fontSize: 12, color: "#38594B", fontWeight: "600" },
-    plantUtility: { fontSize: 12, color: "#577268", marginLeft: 7, flexShrink: 1 },
-    plantDetail: { flexDirection: "row", alignItems: "flex-start", gap: 8, marginTop: 6 },
+    plantStatusText: { fontSize: 12, color: "#0D6B43", fontWeight: "800" },
+    plantStatusTextInactive: { color: "#7A5A12" },
+    plantUtility: { fontSize: 12, color: "#577268", fontWeight: "700", flexShrink: 1 },
+    plantTiles: { flexDirection: "row", gap: 8, marginTop: 14 },
+    plantTile: { flex: 1, minWidth: 0, paddingHorizontal: 10, paddingVertical: 10, borderRadius: 14, backgroundColor: "#F2F8F4", borderWidth: 1, borderColor: "#E0ECE5" },
+    plantTileValue: { marginTop: 6, color: "#042F26", fontSize: 16, fontWeight: "900" },
+    plantTileLabel: { marginTop: 1, color: "#577268", fontSize: 12, fontWeight: "600" },
+    plantDetail: { flexDirection: "row", alignItems: "flex-start", gap: 8, marginTop: 12 },
     plantDetailText: { flex: 1, color: "#577268", fontSize: 13, lineHeight: 19 },
-    plantFooter: { borderTopWidth: 1, borderTopColor: "#E7EFEA", paddingTop: 14, marginTop: 17, flexDirection: "row", alignItems: "center", gap: 12 },
-    plantEditButton: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 8, marginTop: 14, paddingVertical: 8, paddingRight: 12 },
-    plantEditText: { fontSize: 14, fontWeight: "700" },
-    plantAction: { flex: 1, color: "#173D30", fontSize: 14, fontWeight: "700" },
-    plantArrow: { width: 36, height: 36, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+    plantFooter: { marginTop: 14, flexDirection: "row", alignItems: "center", gap: 10 },
+    plantEditButton: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, height: 44, paddingHorizontal: 16, borderRadius: 14, backgroundColor: "#E3F4EA" },
+    plantEditText: { fontSize: 14, fontWeight: "800" },
+    plantPrimary: { flex: 1, height: 44, borderRadius: 14, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
+    plantPrimaryText: { color: "#FFFFFF", fontSize: 15, fontWeight: "800" },
     screen: {
       flex: 1,
       backgroundColor:
@@ -1247,12 +1259,9 @@ const styles =
 
     welcome: {
       marginTop: Spacing.xs,
-      color:
-        "#FFFFFF",
-      fontSize:
-        Typography.body,
-      fontWeight:
-        "700",
+      color: "#042F26",
+      fontSize: 20,
+      fontWeight: "800",
     },
 
     logoBox: {
@@ -1284,38 +1293,28 @@ const styles =
       width: 48,
       height: 48,
       borderRadius: 24,
-      backgroundColor: "rgba(255,255,255,0.18)",
+      backgroundColor: "#E3F4EA",
       alignItems: "center",
       justifyContent: "center",
     },
 
     environmentButtonLabel: {
       marginTop: 3,
-      color: "#FFFFFF",
+      color: "#042F26",
       fontSize: 12,
       fontWeight: "800",
       textAlign: "center",
     },
 
     intro: {
-      alignItems:
-        "center",
-      paddingTop:
-        Spacing.lg,
-      paddingBottom:
-        Spacing.lg,
+      paddingTop: Spacing.md,
+      paddingBottom: Spacing.sm,
     },
 
     title: {
-      maxWidth: 330,
-      color:
-        Colors.text,
-      fontSize:
-        Typography.title,
-      fontWeight:
-        "800",
-      textAlign:
-        "center",
+      color: Colors.text,
+      fontSize: 18,
+      fontWeight: "800",
     },
 
     actions: {
