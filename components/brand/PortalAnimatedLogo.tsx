@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, Animated, Easing, View } from "react-native";
 import Svg, { G, Path, Text as SvgText } from "react-native-svg";
-import LogoBulb, { LOGO_CORD } from "./LogoBulb";
+import LogoBulb, { ENERGY_LENGTH, LOGO_CORD, LOGO_SHIFT, LOGO_VIEWBOX, WORD_LENGTH } from "./LogoBulb";
 import LogoLeaf from "./LogoLeaf";
 import { LEAF_FRAMES, LEAF_PATH, LEAF_REST, leafPoseAt } from "./leafShape";
 
@@ -71,20 +71,20 @@ export default function PortalAnimatedLogo({ animate = true, onReady }: { animat
   return <View accessibilityLabel="Andrade Energy" style={{ width: 280, height: 78 }}>
     <Animated.View style={{ width: 790, height: 220, position: "absolute", left: (280-790)/2, top: (78-220)/2,
       opacity: entrance, transform: [{ scale: 280/790 }, { translateX: entrance.interpolate({ inputRange: [0,.65,1], outputRange: [-24,4,0] }) }] }}>
-      <Svg viewBox="0 0 790 220" width={790} height={220}>
+      <Svg viewBox={LOGO_VIEWBOX} width={790} height={220}>
         <Path d="M26 179 C35 72 96 31 153 34 C202 36 229 72 235 127" fill="none" stroke="#FFD43B" strokeLinecap="round" strokeWidth={17} />
         <Path d="M45 190 L142 18 L237 190 L194 190 L142 94 L89 190 Z" fill="#06255A" />
-        <SvgText fill="#06255A" fontSize={88} fontWeight="800" letterSpacing={-4} x={255} y={132}>NDRADE</SvgText>
-        <SvgText fill="#25D17F" fontSize={35} fontWeight="700" letterSpacing={15} x={338} y={191}>ENERGY</SvgText>
+        <SvgText fill="#06255A" fontSize={88} fontWeight="800" lengthAdjust="spacing" textLength={WORD_LENGTH} x={255} y={132}>NDRADE</SvgText>
+        <SvgText fill="#25D17F" fontSize={35} fontWeight="700" lengthAdjust="spacing" textLength={ENERGY_LENGTH} x={338} y={191}>ENERGY</SvgText>
         <AnimatedGroup opacity={lighting}>
           <Path d={"M258 180 H318 " + LOGO_CORD} fill="none" stroke="#FFD43B" strokeLinecap="round" strokeLinejoin="round" strokeWidth={7} />
         </AnimatedGroup>
       </Svg>
-      <Animated.View style={[{ position: "absolute", left: 0, top: 100, width: 290, height: 120 }, { opacity: leaf.interpolate({ inputRange: frames, outputRange: LEAF_PATH.opacity }), transform: leafTransform }]}>
+      <Animated.View style={[{ position: "absolute", left: LOGO_SHIFT, top: 100, width: 290, height: 120 }, { opacity: leaf.interpolate({ inputRange: frames, outputRange: LEAF_PATH.opacity }), transform: leafTransform }]}>
         <MovingLeaf progress={shape} />
       </Animated.View>
       <Animated.View style={[canvas, { opacity: bulb, transform: [{ translateY: bulb.interpolate({ inputRange: [0,1], outputRange: [7,0] }) }] }]}>
-        <Svg viewBox="0 0 790 220" width={790} height={220}>
+        <Svg viewBox={LOGO_VIEWBOX} width={790} height={220}>
           <AnimatedGroup opacity={lighting}><LogoBulb id="startupBulb" /></AnimatedGroup>
         </Svg>
       </Animated.View>
