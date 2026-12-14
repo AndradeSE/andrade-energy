@@ -7,7 +7,7 @@ export type LeafPaths = { top: string; bottom: string; rib: string; veins: strin
 const BASE = { x: 27, y: 184 };
 const ANGLE = (-7.6 * Math.PI) / 180;
 const LENGTH = 252;
-const WIDTH = 23;
+const WIDTH = 28;
 const N = 10;
 
 const f = (n: number) => (Math.abs(n) < 0.005 ? "0" : n.toFixed(2));
@@ -26,7 +26,7 @@ function frame(pose: LeafPose) {
     const nx = (b.y - a.y) / len, ny = -(b.x - a.x) / len; // normal apontando para cima
     const m = local(t);
     // Base arredondada, barriga perto de 40% e ponta fina.
-    const perfil = Math.pow(Math.sin(Math.PI * Math.pow(t, 0.72)), 0.85) * (1 - 0.12 * t);
+    const perfil = Math.pow(Math.sin(Math.PI * Math.pow(t, 0.62)), 0.78) * (1 - 0.14 * t);
     const lado = side > 0 ? (pose.curl >= 0 ? 1 - pose.curl : 1 - 0.35 * pose.curl) : (pose.curl >= 0 ? 1 + 0.35 * pose.curl : 1 + pose.curl);
     const w = WIDTH * perfil * lado * side;
     return world({ x: m.x + nx * w, y: m.y + ny * w });
@@ -61,7 +61,7 @@ export function leafPaths(pose: LeafPose): LeafPaths {
     return `M${f(a.x)} ${f(a.y)} Q${f(m.x)} ${f(m.y)} ${f(b.x)} ${f(b.y)}`;
   })).join(" ");
   const s0 = fr.world(fr.local(0));
-  const stem = `M${f(s0.x - 15)} ${f(s0.y + 7)} Q${f(s0.x - 7)} ${f(s0.y + 1)} ${f(s0.x + 2)} ${f(s0.y)}`;
+  const stem = `M${f(s0.x - 22)} ${f(s0.y + 11)} Q${f(s0.x - 9)} ${f(s0.y + 2)} ${f(s0.x + 3)} ${f(s0.y)}`;
   return {
     top: smooth(top) + smooth(ribBack, false).replace(/^/, "") + " Z",
     bottom: smooth(rib) + smooth([...bottom].reverse(), false) + " Z",
@@ -73,7 +73,7 @@ export function leafPaths(pose: LeafPose): LeafPaths {
 }
 
 // Pose final (folha parada).
-export const LEAF_REST: LeafPose = { bend: 13, wave: 3, curl: 0.08 };
+export const LEAF_REST: LeafPose = { bend: 12, wave: 0, curl: 0.06 };
 
 // Movimento contínuo de folha caindo ao vento: nasce pequenina lá longe (atrás das
 // montanhas do fundo), balança como pêndulo com amplitude cada vez menor enquanto se
@@ -96,7 +96,7 @@ export function leafMotionAt(p: number) {
     y: by - amp * 0.32 * (1 - Math.cos(2 * phi)) / 2,
     rotate: 26 * resto(p) * Math.cos(phi),
     scale: 0.05 + 0.95 * easeOut(p),
-    squash: 1 - 0.22 * resto(p) * Math.pow(Math.sin(phi), 2),
+    squash: 1 - 0.45 * resto(p) * Math.pow(Math.sin(phi), 2),
     opacity: Math.min(1, p / 0.07),
   };
 }
@@ -105,9 +105,10 @@ export function leafPoseAt(p: number): LeafPose {
   const r = resto(Math.max(0, Math.min(1, p)));
   const phi = fase(p);
   return {
-    bend: LEAF_REST.bend + 20 * r * Math.sin(phi + 0.9),
-    wave: LEAF_REST.wave + 7 * r * Math.sin(2 * phi + 0.4),
-    curl: LEAF_REST.curl + 0.38 * r * Math.cos(phi),
+    // Folha não ondula como peixe: só curva um pouco e vira a face ao balançar.
+    bend: LEAF_REST.bend + 7 * r * Math.sin(phi + 0.9),
+    wave: 0,
+    curl: LEAF_REST.curl + 0.3 * r * Math.cos(phi),
   };
 }
 
