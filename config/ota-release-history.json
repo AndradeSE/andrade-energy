@@ -1,5 +1,16 @@
 [
   {
+    "numero": "OTA 20261214-203000",
+    "data": "14/12/2026",
+    "variant": "consumidor",
+    "audience": "clients",
+    "melhorias": [
+      "Novo visual do Início: economia do mês em destaque e Minha energia com consumo, compensação e saldo",
+      "Gráficos no mesmo padrão e atalhos em blocos",
+      "Logo nova com animação de abertura e assistente Solar maior e atualizado"
+    ]
+  },
+  {
     "numero": "OTA 20261214-131500",
     "data": "14/12/2026",
     "variant": "consumidor",
