@@ -129,6 +129,9 @@ module.exports = {
         },
       ],
 
+      // Precisa vir depois do expo-web-browser: corrige a atividade que ele gera.
+      "./plugins/with-notification-launcher-extras",
+
       [
         "expo-build-properties",
         {
