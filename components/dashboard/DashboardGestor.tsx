@@ -373,6 +373,7 @@ export default function DashboardGestor() {
               {label:"Recebido", value:formatarMoeda(recebido)},
               {label:"A receber", value:formatarMoeda(Math.max(0, faturado - recebido))},
             ]}
+            footer={carteira ? { label: "Disponível para transferência", value: formatarMoeda(Number(carteira.saldoDisponivel ?? 0)), action: "Financeiro", onPress: () => void abrirCarteira() } : undefined}
           />
         ) : null}
         {renderShortcuts(true)}
@@ -390,35 +391,11 @@ export default function DashboardGestor() {
           <Text style={{ color: "#881337" }}>Valor das faturas: {formatarMoeda(overdueTotal)}</Text>
           <Text style={{ color: "#881337" }}>Toque para conferir os pagamentos registrados e as cobranças desta usina.</Text>
         </Pressable> : overdueQuery.isError ? <Text accessibilityRole="alert" style={{ color: "#9F1239" }}>Não foi possível conferir as faturas vencidas. Atualize a página para tentar novamente.</Text> : null}
-        <View style={styles.overviewCard}>
-          <IndicatorGradient radius={Radius.xl} />
-          <View style={styles.overviewHeading}>
-            <Text accessibilityRole="header" style={styles.overviewTitle}>Visão geral</Text>
-            {data.competencia ? <Text style={styles.overviewPeriod}>{data.competencia}</Text> : null}
-          </View>
-          <View style={styles.overviewGrid}>
-            {([
-              ["sunny-outline", "Geração no mês", formatarEnergia(data.energiaGerada)],
-              ["people-outline", clientesQuery.data === undefined ? "Clientes cadastrados" : "Clientes ativos", clientesQuery.data ?? data.clientes],
-
-            ] as const).map(([icon, label, value]) => (
-              <View key={label} style={styles.overviewMetric}>
-                <Ionicons name={icon} size={20} color="#9BE8B2" />
-                <View style={styles.overviewMetricCopy}>
-                  <Text style={styles.overviewLabel}>{label}</Text>
-                  <Text style={styles.overviewValue}>{value}</Text>
-                </View>
-              </View>
-            ))}
-          </View>
-        </View>
-
-
         <View style={styles.generationSummary}><IndicatorGradient radius={Radius.xl} />
           <View style={styles.generationSummaryTop}>
             <View style={{ flex: 1 }}>
               <Text accessibilityRole="header" style={styles.generationTitle}>Ocupação da usina</Text>
-              <Text style={styles.generationCaption}>Quanto da produção já está distribuído entre as UCs</Text>
+              <Text style={styles.generationCaption}>{(clientesQuery.data ?? data.clientes) != null ? `${clientesQuery.data ?? data.clientes} ${clientesQuery.data === undefined ? "clientes cadastrados" : "clientes ativos"} · ` : ""}quanto da produção já está distribuído entre as UCs</Text>
               {recebimentoProducaoAtivo ? <View style={styles.generationAutoBadge}>
                 <Ionicons name="checkmark-circle" size={15} color="#A7F3D0" />
                 <Text style={styles.generationAutoText}>Dados automáticos ativados</Text>
@@ -467,14 +444,15 @@ export default function DashboardGestor() {
 
 
 
-        <RevenueChart
+        {/* Gerador e administrador veem a receita no cartão do topo; colaborador segue com este cartão. */}
+        {colaborador ? <RevenueChart
           previsto={data.receitaPrevista}
           recebido={data.receitaRealizada}
           competencia={data.competencia}
           desempenho={!colaborador ? data.desempenho : undefined}
           saldoDisponivel={carteira?.saldoDisponivel}
           onAbrirFinanceiro={carteira ? () => void abrirCarteira() : undefined}
-        />
+        /> : null}
 
         {/* O gerador quer o payback logo no Início (pedido de 12/12/2026). */}
         {!colaborador && data?.desempenho && <DesempenhoUsinaCard dados={data.desempenho} usinaId={usinaSelecionada?.id} />}

@@ -9,9 +9,10 @@ type Props = {
   value: string;
   details: { label: string; value: string }[];
   progress?: number;
+  footer?: { label: string; value: string; action: string; onPress: () => void };
 };
 
-export default function HomeBalance({ title, value, details, progress, badge }: Props) {
+export default function HomeBalance({ title, value, details, progress, badge, footer }: Props) {
   const single = details.length===1;
   const [hidden, setHidden] = useState(false);
   return (
@@ -37,6 +38,13 @@ export default function HomeBalance({ title, value, details, progress, badge }: 
           </View>
         ))}
       </View>
+      {footer ? (
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={footer.action} onPress={footer.onPress} style={s.footer}>
+          <View style={{flex:1}}><Text style={s.label}>{footer.label}</Text><Text numberOfLines={1} adjustsFontSizeToFit style={s.detail}>{hidden ? "•••••" : footer.value}</Text></View>
+          <Text style={s.footerAction}>{footer.action}</Text>
+          <Ionicons name="chevron-forward" size={18} color="white" />
+        </TouchableOpacity>
+      ) : null}
     </LinearGradient>
   );
 }
@@ -50,5 +58,7 @@ const s = StyleSheet.create({
   track:{height:10,borderRadius:4,backgroundColor:"#ffffff35",flex:1},
   fill:{height:10,borderRadius:4,backgroundColor:"#ABFAC8"},
   label:{color:"#D3F4E7",fontSize:13},
+  footer:{flexDirection:"row",alignItems:"center",gap:6,marginTop:10,paddingTop:10,borderTopWidth:0.7,borderColor:"#FFFFFF99"},
+  footerAction:{color:"white",fontSize:14,fontWeight:"800"},
   detail:{color:"white",fontSize:16,fontWeight:"700",marginTop:3},
 });
