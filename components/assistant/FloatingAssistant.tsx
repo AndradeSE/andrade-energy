@@ -13,7 +13,7 @@ import { useAuth } from "../../contexts/AuthContext";
 import { IS_GERADOR_APP } from "../../config/appVariant";
 import { assistantLauncherAvailable } from "../../services/assistant-launcher-visibility";
 
-const SIZE = 54;
+const SIZE = 64;
 const EDGE = 4;
 let savedPosition: { x: number; y: number } | undefined;
 
@@ -153,7 +153,7 @@ export default function FloatingAssistant() {
 const styles = StyleSheet.create({
   conversationPanel: { position: "absolute", left: 12, right: 12, zIndex: 80, elevation: 12, borderRadius: 22, backgroundColor: "transparent", shadowColor: "#102D21", shadowOpacity: 0.25, shadowRadius: 14 },
   button: { position: "absolute", left: 0, top: 0, zIndex: 90, width: SIZE, height: SIZE, alignItems: "center", justifyContent: "center", elevation: 15 },
-  chat: { width: 58, height: 58 },
+  chat: { width: 70, height: 70 },
   dotWave: { position: "absolute", left: 13, top: 19, flexDirection: "row", alignItems: "center", gap: 1 },
   dotBar: { width: 5, height: 5, borderRadius: 4, backgroundColor: "#FFF9E9" },
   halo: { position: "absolute", width: 38, height: 38, borderRadius: 19, backgroundColor: "#16B778", shadowColor: "#B6DB5C", shadowOpacity: 0.35, shadowRadius: 8, elevation: 3 },
