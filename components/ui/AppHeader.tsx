@@ -203,13 +203,13 @@ export default function AppHeader({
 
   if (variant === "subpage") {
     return (
-      <LinearGradient colors={[corEscura, corPrincipal]} end={{ x: 1, y: 0.8 }} start={{ x: 0, y: 0 }} style={[styles.subpageHeader, { marginTop: -insets.top, paddingTop: insets.top + 8 }]}>
-        <StatusBar backgroundColor={corEscura} barStyle="light-content" />
+      <LinearGradient colors={[FUNDO_CLARO, FUNDO_CLARO]} end={{ x: 1, y: 0.8 }} start={{ x: 0, y: 0 }} style={[styles.subpageHeader, { marginTop: -insets.top, paddingTop: insets.top + 8 }]}>
+        <StatusBar backgroundColor={FUNDO_CLARO} barStyle="dark-content" />
         <TouchableOpacity accessibilityLabel="Voltar" activeOpacity={0.75} onPress={onBack ?? (() => router.back())} style={styles.subpageBack}>
-          <Ionicons name="chevron-back" size={24} color="#FFF" />
+          <Ionicons name="chevron-back" size={24} color={TINTA} />
         </TouchableOpacity>
-        <View style={[styles.subpageIcon, { backgroundColor: "rgba(255,255,255,.14)" }]}>
-          <Ionicons name={icon} size={20} color={empresa.cor_secundaria || "#D1FF83"} />
+        <View style={styles.subpageIcon}>
+          <Ionicons name={icon} size={20} color={corPrincipal} />
         </View>
         <View style={styles.subpageCopy}>
           <Text numberOfLines={1} style={styles.subpageTitle}>{title}</Text>
@@ -220,8 +220,8 @@ export default function AppHeader({
   }
 
   return (
-    <LinearGradient colors={[corEscura, corPrincipal, corPrincipal]} end={{ x: 1, y: 0.85 }} start={{ x: 0, y: 0 }} style={[styles.container, proprietario && styles.ownerContainer, { marginTop: -insets.top, paddingTop: insets.top + Spacing.sm }]}>
-      <StatusBar backgroundColor={corEscura} barStyle="light-content" />
+    <LinearGradient colors={[FUNDO_CLARO, FUNDO_CLARO]} end={{ x: 1, y: 0.85 }} start={{ x: 0, y: 0 }} style={[styles.container, proprietario && styles.ownerContainer, { marginTop: -insets.top, paddingTop: insets.top + Spacing.sm }]}>
+      <StatusBar backgroundColor={FUNDO_CLARO} barStyle="dark-content" />
       <View style={styles.top}>
         <TouchableOpacity
           accessibilityLabel="Abrir menu"
@@ -229,12 +229,12 @@ export default function AppHeader({
           onPress={() => setMenuAberto(true)}
           style={[styles.action, proprietario && styles.ownerMenuAction]}
         >
-          <Ionicons name="menu-outline" size={30} color={Colors.surface} />
+          <Ionicons name="menu-outline" size={30} color={TINTA} />
         </TouchableOpacity>
 
         <View style={styles.profileButton}>
           <TouchableOpacity accessibilityLabel={fotoPerfil ? "Ampliar foto do perfil" : "Abrir perfil"} activeOpacity={0.8} onPress={() => fotoPerfil ? setFotoAberta(true) : router.push("/perfil")}>
-            <View style={[styles.avatar, { backgroundColor: corPrincipal }]}>{fotoPerfil ? <Image source={{ uri: fotoPerfil }} style={styles.profilePhoto} /> : <Ionicons name={icon} size={21} color={Colors.surface} />}</View>
+            <View style={styles.avatar}>{fotoPerfil ? <Image source={{ uri: fotoPerfil }} style={styles.profilePhoto} /> : <Ionicons name={icon} size={21} color={corPrincipal} />}</View>
           </TouchableOpacity>
           <TouchableOpacity accessibilityLabel="Abrir perfil" activeOpacity={0.8} onPress={() => router.push("/perfil")} style={styles.titleContent}>
             <View style={styles.contextTitleRow}>
@@ -248,10 +248,10 @@ export default function AppHeader({
         </View>
 
         {onSearch ? <TouchableOpacity accessibilityLabel="Pesquisar" hitSlop={{ top: 10, bottom: 10, left: 8, right: 8 }} activeOpacity={0.8} onPress={onSearch} style={[styles.action, !proprietario && styles.consumerSearchAction]}>
-          <Ionicons name="search-outline" size={24} color={Colors.surface} />
+          <Ionicons name="search-outline" size={24} color={TINTA} />
         </TouchableOpacity> : null}
         <TouchableOpacity accessibilityLabel={notificacoesNaoLidas.length ? `${notificacoesNaoLidas.length} notificações não lidas` : "Notificações"} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} activeOpacity={0.8} onPress={() => setNotificacoesAbertas(true)} style={styles.action}>
-          <Ionicons name={notificacoesNaoLidas.length ? "notifications" : "notifications-outline"} size={24} color={Colors.surface} />
+          <Ionicons name={notificacoesNaoLidas.length ? "notifications" : "notifications-outline"} size={24} color={TINTA} />
           {notificacoesNaoLidas.length ? <View style={styles.notificationBadge}><Text style={styles.notificationBadgeText}>{notificacoesNaoLidas.length > 9 ? "9+" : notificacoesNaoLidas.length}</Text></View> : null}
         </TouchableOpacity>
       </View>
@@ -275,7 +275,7 @@ export default function AppHeader({
         </Pressable>
       </Modal>
 
-      {mostrarContextoUsina || podeAlternarPerfil || podeTrocarUsina || podeTrocarUnidade ? contextoUsinaExpandido ? <View>
+      {mostrarContextoUsina || podeAlternarPerfil || podeTrocarUsina || podeTrocarUnidade ? contextoUsinaExpandido ? <View style={styles.contextCard}>
         {mostrarContextoUsina && usinaSelecionada ? <View style={styles.plantBar}>
           <View style={styles.plantLogo}>
             {empresa.identidade_personalizada && empresa.logo_url
@@ -300,7 +300,7 @@ export default function AppHeader({
           </TouchableOpacity> : null}
         </View> : null}
         <TouchableOpacity accessibilityLabel="Ocultar detalhes" onPress={alternarContextoUsina} style={styles.plantToggle}><Text style={styles.plantToggleText}>Ocultar</Text><Ionicons name="chevron-up" size={15} color="#D1FF83" /></TouchableOpacity>
-      </View> : <TouchableOpacity accessibilityLabel="Abrir detalhes" activeOpacity={0.8} onPress={alternarContextoUsina} style={styles.plantDetailsToggle}><Text style={styles.plantToggleText}>Detalhes</Text><Ionicons name="chevron-down" size={15} color="#D1FF83" /></TouchableOpacity> : null}
+      </View> : <TouchableOpacity accessibilityLabel="Abrir detalhes" activeOpacity={0.8} onPress={alternarContextoUsina} style={styles.plantDetailsToggle}><Text style={[styles.plantToggleText, styles.plantToggleTextLight]}>Detalhes</Text><Ionicons name="chevron-down" size={15} color={TINTA} /></TouchableOpacity> : null}
 
       <Modal animationType="slide" transparent visible={menuAberto} onRequestClose={() => setMenuAberto(false)}>
         <Pressable style={[styles.backdrop, proprietario && styles.ownerMenuBackdrop]} onPress={() => setMenuAberto(false)}>
@@ -341,7 +341,12 @@ function MenuLink({ icon, label, onPress, danger = false }: { icon: keyof typeof
   return <TouchableOpacity onPress={onPress} style={styles.menuLink}><Ionicons name={icon} size={22} color={danger ? Colors.danger : Colors.primary} /><Text style={[styles.menuLabel, danger && styles.menuDanger]}>{label}</Text><Ionicons name="chevron-forward" size={18} color={Colors.subtitle} /></TouchableOpacity>;
 }
 
+const FUNDO_CLARO = "#F7F9F7";
+const TINTA = "#042F26";
+
 const styles = StyleSheet.create({
+  contextCard: { marginTop: Spacing.sm, padding: Spacing.sm, borderRadius: 16, backgroundColor: "#004934" },
+  plantToggleTextLight: { color: "#00583D" },
   subpageHeader: {
     minHeight: 68,
     flexDirection: "row",
@@ -356,7 +361,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginRight: Spacing.xs,
     borderRadius: Radius.round,
-    backgroundColor: "rgba(255,255,255,.12)",
+    backgroundColor: "#DBF4E3",
   },
   subpageIcon: {
     width: 38,
@@ -365,11 +370,11 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginRight: Spacing.sm,
     borderRadius: Radius.md,
-    backgroundColor: Colors.primaryLight,
+    backgroundColor: "#DBF4E3",
   },
   subpageCopy: { flex: 1, minWidth: 0 },
-  subpageTitle: { color: "#FFF", fontSize: Typography.body, fontWeight: "800" },
-  subpageSubtitle: { marginTop: 2, color: "rgba(255,255,255,.78)", fontSize: Typography.small },
+  subpageTitle: { color: TINTA, fontSize: Typography.body, fontWeight: "800" },
+  subpageSubtitle: { marginTop: 2, color: Colors.subtitle, fontSize: Typography.small },
   container: {
     paddingHorizontal: Spacing.lg,
     paddingBottom: Spacing.sm,
@@ -413,7 +418,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.round,
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: Colors.primary,
+    backgroundColor: "#DBF4E3",
     overflow: "hidden",
   },
   profilePhoto: { width: "100%", height: "100%" },
@@ -432,14 +437,14 @@ const styles = StyleSheet.create({
 
   title: {
     flexShrink: 1,
-    color: Colors.surface,
-    fontSize: Typography.body,
-    fontWeight: "700",
+    color: TINTA,
+    fontSize: Typography.body + 2,
+    fontWeight: "900",
   },
 
   subtitle: {
     marginTop: 1,
-    color: "rgba(255,255,255,0.82)",
+    color: Colors.subtitle,
     fontSize: Typography.small,
   },
 
@@ -511,10 +516,10 @@ const styles = StyleSheet.create({
   menuPreferenceCopy: { flex: 1 }, menuPreferenceTitle: { color: Colors.text, fontSize: Typography.body, fontWeight: "600" },
   menuPreferenceHint: { marginTop: 2, color: Colors.subtitle, fontSize: 12 },
 
-  contextBadge: { marginLeft: Spacing.sm, paddingHorizontal: 8, paddingVertical: 3, borderRadius: Radius.round, backgroundColor: "rgba(255,255,255,0.16)" },
-  contextBadgeSuccess: { backgroundColor: "rgba(22,163,74,0.28)" },
-  contextBadgeDanger: { backgroundColor: "rgba(220,38,38,0.30)" },
-  contextBadgeText: { color: Colors.surface, fontSize: 12, fontWeight: "800" },
-  contextBadgeTextSuccess: { color: "#CEF6D8" },
-  contextBadgeTextDanger: { color: "#FEE2E2" },
+  contextBadge: { marginLeft: Spacing.sm, paddingHorizontal: 8, paddingVertical: 3, borderRadius: Radius.round, backgroundColor: "#E6EEEA" },
+  contextBadgeSuccess: { backgroundColor: "#CEF6D8" },
+  contextBadgeDanger: { backgroundColor: "#FEE2E2" },
+  contextBadgeText: { color: TINTA, fontSize: 12, fontWeight: "800" },
+  contextBadgeTextSuccess: { color: "#14532D" },
+  contextBadgeTextDanger: { color: "#991B1B" },
 });
