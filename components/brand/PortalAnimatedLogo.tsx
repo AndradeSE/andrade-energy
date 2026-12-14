@@ -50,9 +50,9 @@ export default function PortalAnimatedLogo({ animate = true, onReady }: { animat
       }
       animation = Animated.parallel([
         Animated.timing(entrance, { toValue: 1, duration: 900, easing: Easing.bezier(.2,.8,.2,1), useNativeDriver: true }),
-        Animated.sequence([Animated.delay(450), Animated.timing(leaf, { toValue: 1, duration: 3400, easing: Easing.out(Easing.quad), useNativeDriver: true })]),
-        Animated.sequence([Animated.delay(450), Animated.timing(shape, { toValue: 1, duration: 3400, easing: Easing.out(Easing.quad), useNativeDriver: false })]),
-        Animated.sequence([Animated.delay(3700), Animated.timing(bulb, { toValue: 1, duration: 600, easing: Easing.out(Easing.quad), useNativeDriver: true })]),
+        Animated.sequence([Animated.delay(450), Animated.timing(leaf, { toValue: 1, duration: 3600, easing: Easing.linear, useNativeDriver: true })]),
+        Animated.sequence([Animated.delay(450), Animated.timing(shape, { toValue: 1, duration: 3600, easing: Easing.linear, useNativeDriver: false })]),
+        Animated.sequence([Animated.delay(3900), Animated.timing(bulb, { toValue: 1, duration: 600, easing: Easing.out(Easing.quad), useNativeDriver: true })]),
       ]);
       animation.start(({ finished }) => { if (finished && active) startPulse(); });
     }).catch(() => { entrance.setValue(1); leaf.setValue(1); shape.setValue(1); bulb.setValue(1); if (active) ready.current?.(); });

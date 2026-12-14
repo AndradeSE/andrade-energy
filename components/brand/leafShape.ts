@@ -53,11 +53,11 @@ export function leafPaths(pose: LeafPose): LeafPaths {
   const bottom = ts.map(t => fr.point(t, -1));
   const rib = ts.map(t => fr.rib(t));
   const ribBack = [...rib].reverse();
-  const veinTs = [0.16, 0.3, 0.44, 0.58, 0.72, 0.85];
+  const veinTs = [0.12, 0.22, 0.32, 0.42, 0.52, 0.62, 0.72, 0.81, 0.89];
   const veins = [1, -1].flatMap(side => veinTs.map(t => {
     const a = fr.rib(t);
-    const b = fr.point(Math.min(0.97, t + 0.085), side * 0.84);
-    const m = fr.point(t + 0.03, side * 0.3);
+    const b = fr.point(Math.min(0.97, t + 0.11), side * 0.9);
+    const m = fr.point(t + 0.025, side * 0.45);
     return `M${f(a.x)} ${f(a.y)} Q${f(m.x)} ${f(m.y)} ${f(b.x)} ${f(b.y)}`;
   })).join(" ");
   const s0 = fr.world(fr.local(0));
@@ -72,40 +72,53 @@ export function leafPaths(pose: LeafPose): LeafPaths {
   };
 }
 
-// Pose final (folha parada) e as poses da entrada, uma para cada quadro da animação.
+// Pose final (folha parada).
 export const LEAF_REST: LeafPose = { bend: 13, wave: 3, curl: 0.08 };
-export const LEAF_FRAMES = [0, 0.14, 0.28, 0.42, 0.54, 0.66, 0.76, 0.86, 0.94, 1];
-// A folha vai flexionando a cada quadro: curva para um lado, enrola, volta, como uma folha
-// leve no vento, e assenta na pose final.
-export const LEAF_POSES: LeafPose[] = [
-  { bend: 6, wave: -9, curl: 0.6 },
-  { bend: 32, wave: 10, curl: -0.45 },
-  { bend: -14, wave: -10, curl: 0.6 },
-  { bend: 34, wave: 9, curl: -0.4 },
-  { bend: -10, wave: -9, curl: 0.55 },
-  { bend: 30, wave: 8, curl: -0.3 },
-  { bend: 0, wave: -6, curl: 0.4 },
-  { bend: 22, wave: 5, curl: -0.08 },
-  { bend: 11, wave: 2, curl: 0.12 },
-  LEAF_REST,
-];
-// Trajetória (espaço do logo 790x220): nasce pequenina lá longe, atrás das montanhas do
-// fundo, vem se aproximando e crescendo enquanto plana, desce pela esquerda do A e entra.
-export const LEAF_PATH = {
-  x: [170, 130, 70, -20, -140, -250, -230, -110, -14, 0],
-  y: [-440, -390, -320, -240, -160, -70, 6, 26, 4, 0],
-  scale: [0.05, 0.11, 0.2, 0.34, 0.52, 0.78, 1.04, 1.08, 1.01, 1],
-  squash: [1, 0.4, 1, 0.42, 1, 0.55, 1, 0.82, 1, 1],
-  rotate: ["12deg", "-20deg", "18deg", "-16deg", "14deg", "-12deg", "9deg", "-4deg", "1deg", "0deg"],
-  opacity: [0, 0.75, 0.9, 1, 1, 1, 1, 1, 1, 1],
-};
 
-// Pose num ponto da entrada (0 a 1), interpolando entre os quadros.
-export function leafPoseAt(value: number): LeafPose {
-  const v = Math.max(0, Math.min(1, value));
-  let i = 0;
-  while (i < LEAF_FRAMES.length - 2 && v > LEAF_FRAMES[i + 1]) i++;
-  const a = LEAF_POSES[i], b = LEAF_POSES[i + 1];
-  const k = (v - LEAF_FRAMES[i]) / (LEAF_FRAMES[i + 1] - LEAF_FRAMES[i] || 1);
-  return { bend: a.bend + (b.bend - a.bend) * k, wave: a.wave + (b.wave - a.wave) * k, curl: a.curl + (b.curl - a.curl) * k };
+// Movimento contínuo de folha caindo ao vento: nasce pequenina lá longe (atrás das
+// montanhas do fundo), balança como pêndulo com amplitude cada vez menor enquanto se
+// aproxima e cresce, e entra pela esquerda do A. Tudo sai de funções suaves de p (0 a 1).
+const easeInOut = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+const easeOut = (x: number) => 1 - Math.pow(1 - x, 3);
+const fase = (p: number) => 2 * Math.PI * 2.25 * p;
+const resto = (p: number) => Math.pow(1 - p, 1.4);
+
+export function leafMotionAt(p: number) {
+  const u = easeInOut(p);
+  // Curva de Bézier quadrática: lá do fundo, abre pela esquerda e chega no lugar.
+  const S = { x: 170, y: -430 }, C = { x: -380, y: -90 }, E = { x: 0, y: 0 };
+  const bx = (1 - u) * (1 - u) * S.x + 2 * (1 - u) * u * C.x + u * u * E.x;
+  const by = (1 - u) * (1 - u) * S.y + 2 * (1 - u) * u * C.y + u * u * E.y;
+  const amp = 95 * resto(p);
+  const phi = fase(p);
+  return {
+    x: bx + amp * Math.sin(phi),
+    y: by - amp * 0.32 * (1 - Math.cos(2 * phi)) / 2,
+    rotate: 26 * resto(p) * Math.cos(phi),
+    scale: 0.05 + 0.95 * easeOut(p),
+    squash: 1 - 0.22 * resto(p) * Math.pow(Math.sin(phi), 2),
+    opacity: Math.min(1, p / 0.07),
+  };
 }
+
+export function leafPoseAt(p: number): LeafPose {
+  const r = resto(Math.max(0, Math.min(1, p)));
+  const phi = fase(p);
+  return {
+    bend: LEAF_REST.bend + 20 * r * Math.sin(phi + 0.9),
+    wave: LEAF_REST.wave + 7 * r * Math.sin(2 * phi + 0.4),
+    curl: LEAF_REST.curl + 0.38 * r * Math.cos(phi),
+  };
+}
+
+// Amostras densas para o driver nativo interpolar sem quinas.
+export const LEAF_FRAMES = Array.from({ length: 49 }, (_, i) => i / 48);
+const amostras = LEAF_FRAMES.map(leafMotionAt);
+export const LEAF_PATH = {
+  x: amostras.map(m => m.x),
+  y: amostras.map(m => m.y),
+  rotate: amostras.map(m => `${m.rotate.toFixed(2)}deg`),
+  scale: amostras.map(m => m.scale),
+  squash: amostras.map(m => m.squash),
+  opacity: amostras.map(m => m.opacity),
+};
