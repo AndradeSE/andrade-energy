@@ -28,7 +28,8 @@ export const scheduledJobs: Record<ScheduledJob, { interval: number; run: () => 
   AVISOS_CONTRATOS: { interval: 3600, run: async () => (await import("../modules/contratos/vencimentoContrato.service.js")).avisarContratosProximosDoVencimento() },
   AVISOS_FATURAS: { interval: 3600, run: async () => {
     const { avisarFaturasProximasDoVencimento } = await import("../modules/faturas/lembreteVencimento.service.js");
-    const resultados = await Promise.allSettled([avisarFaturasProximasDoVencimento(), enfileirarLembretesAutoleitura()]);
+    const { avisarGeradorPagarContasCemig } = await import("../modules/faturas/lembretePagamentoCemig.service.js");
+    const resultados = await Promise.allSettled([avisarFaturasProximasDoVencimento(), enfileirarLembretesAutoleitura(), avisarGeradorPagarContasCemig()]);
     for (const resultado of resultados) if (resultado.status === "rejected") throw resultado.reason;
   } },
   RATEIOS: { interval: 60, run: async () => (await import("../modules/usinas/rateioAutomatico.service.js")).processarRateiosAutomaticos() },

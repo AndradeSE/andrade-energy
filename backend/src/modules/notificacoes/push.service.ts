@@ -38,7 +38,7 @@ export async function enviarPushDaNotificacao(notificacao: NovaNotificacaoApp & 
     .eq("ativo", true);
   // Versões do Consumidor que encerram a sessão apenas localmente mantêm tokens ativos.
   // Preserve a confirmação no histórico autenticado e restrinja o push de pagamento ao Gerador.
-  if (notificacao.tipo === "COTA_SERVICO" || notificacao.tipo === "FATURA_PAGA") {
+  if (notificacao.tipo === "COTA_SERVICO" || notificacao.tipo === "FATURA_PAGA" || notificacao.tipo === "PAGAR_CEMIG_GERADOR") {
     query = query.eq("app_variante", "gerador");
   }
   if (notificacao.tipo === "AUTOLEITURA") {
