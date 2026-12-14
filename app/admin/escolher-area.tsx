@@ -1,13 +1,26 @@
 import { Ionicons } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
+import { useEffect, useState } from "react";
 import { ScrollView, StatusBar, StyleSheet, Text, View } from "react-native";
 import { TouchableOpacity } from "../../components/assistant/AssistantNativeControls";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import PortalBrandLogo from "../../components/brand/PortalBrandLogo";
 import { useAuth } from "../../contexts/AuthContext";
 import { useEmpresa } from "../../contexts/EmpresaContext";
-import { Colors, Radius, Shadows, Spacing } from "../../theme";
+import { obterPainelComercial } from "../../services/comercial.service";
+import { listarEmpresas } from "../../services/empresas.service";
+import { listarUsinas } from "../../services/usinas.service";
+import { Colors, Spacing } from "../../theme";
+
+type AreaId = "comercial" | "usinas" | "empresas";
+const CHAVE_ULTIMA_AREA = "admin-ultima-area";
+const FUNDO = "#F7F9F7";
+const TINTA = "#042F26";
+
+const moeda = (valor: unknown) => Number(valor ?? 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+const energia = (valor: number) => `${valor.toLocaleString("pt-BR", { maximumFractionDigits: 0 })} kWh`;
 
 export default function EscolherAreaAdmin() {
   const insets = useSafeAreaInsets();
@@ -15,7 +28,23 @@ export default function EscolherAreaAdmin() {
   const { empresa } = useEmpresa();
   const principal = empresa.cor_primaria || "#00583D";
   const colaborador = String(usuario?.papel_empresa ?? "").startsWith("COLABORADOR_");
-  if ((colaborador ? usuario?.permissoes?.ambientes_gerador !== true : usuario?.perfil !== "ADMIN")) { router.replace("/selecionar-unidade"); return null; }
+  const permitido = colaborador ? usuario?.permissoes?.ambientes_gerador === true : usuario?.perfil === "ADMIN";
+  const veComercial = !colaborador || usuario?.papel_empresa === "COLABORADOR_COMERCIAL";
+  const [ultima, setUltima] = useState<AreaId | null>(null);
+
+  useEffect(() => {
+    void AsyncStorage.getItem(CHAVE_ULTIMA_AREA).then(valor => {
+      if (valor === "comercial" || valor === "usinas" || valor === "empresas") setUltima(valor);
+    }).catch(() => undefined);
+  }, []);
+
+  // Um número de cada ambiente; se a consulta falhar, o card só fica sem o número.
+  const comercial = useQuery({ queryKey: ["escolher-area", "comercial", usuario?.id], queryFn: obterPainelComercial, enabled: Boolean(permitido && veComercial), staleTime: 60_000, retry: false });
+  const usinas = useQuery({ queryKey: ["escolher-area", "usinas", usuario?.id], queryFn: listarUsinas, enabled: Boolean(permitido), staleTime: 60_000, retry: false });
+  const empresas = useQuery({ queryKey: ["escolher-area", "empresas", usuario?.id], queryFn: listarEmpresas, enabled: Boolean(permitido && !colaborador), staleTime: 60_000, retry: false });
+
+  if (!permitido) { router.replace("/selecionar-unidade"); return null; }
+
   async function abrirUsinas() {
     // Volta para a última usina usada; as abas conferem se ela ainda existe.
     if (usinaSelecionada?.id) {
@@ -24,24 +53,72 @@ export default function EscolherAreaAdmin() {
     exigirEscolhaUsina();
     router.replace("/selecionar-unidade");
   }
-  return <SafeAreaView style={styles.screen}>
-    <StatusBar backgroundColor={principal} barStyle="light-content" />
-    <LinearGradient colors={[principal, principal, "#002F23"]} style={[styles.hero, { marginTop: -insets.top, paddingTop: insets.top + Spacing.xl }]}>
-      {empresa.identidade_personalizada && empresa.logo_url ? null : <PortalBrandLogo height={58} width={208} />}
-      {empresa.identidade_personalizada && empresa.logo_url ? <Text style={styles.companyName}>{empresa.nome}</Text> : null}
-      <Text style={styles.eyebrow}>ACESSO ADMINISTRATIVO</Text><Text style={styles.title}>Qual área você deseja acessar?</Text><Text style={styles.subtitle}>Os ambientes comercial e operacional permanecem separados.</Text>
-    </LinearGradient>
+  const abrir = (area: AreaId) => {
+    void AsyncStorage.setItem(CHAVE_ULTIMA_AREA, area).catch(() => undefined);
+    if (area === "comercial") router.replace("/admin/comercial" as any);
+    else if (area === "usinas") void abrirUsinas();
+    else router.push("/admin/empresas" as any);
+  };
+
+  const listaUsinas: any[] = Array.isArray(usinas.data) ? usinas.data : [];
+  const geracao = listaUsinas.reduce((soma, usina) => soma + Math.max(0, Number(usina?.fechamento_atual?.energia_gerada ?? 0)), 0);
+  const quantidadeEmpresas = Array.isArray(empresas.data) ? empresas.data.length : Array.isArray((empresas.data as any)?.empresas) ? (empresas.data as any).empresas.length : null;
+  const areas: { id: AreaId; icon: keyof typeof Ionicons.glyphMap; color: string; title: string; description: string; metric?: string }[] = [
+    ...(veComercial ? [{ id: "comercial" as const, icon: "briefcase-outline" as const, color: "#075E45", title: "Gestão Comercial", description: "Planos, assinaturas, cobranças e contratos",
+      metric: comercial.data ? `${moeda(comercial.data.resumo?.receitaMensalPrevista)} previstos no mês` : undefined }] : []),
+    { id: "usinas", icon: "sunny-outline", color: "#A66A00", title: "Gestão de Usinas", description: "Usinas, clientes, produção, faturas e operação",
+      metric: usinas.data ? `${listaUsinas.length} ${listaUsinas.length === 1 ? "usina" : "usinas"}${geracao > 0 ? ` · ${energia(geracao)} no mês` : ""}` : undefined },
+    ...(!colaborador ? [{ id: "empresas" as const, icon: "layers-outline" as const, color: principal, title: "Empresas Parceiras", description: "Marcas, usuários e dados separados por empresa",
+      metric: quantidadeEmpresas != null ? `${quantidadeEmpresas} ${quantidadeEmpresas === 1 ? "empresa cadastrada" : "empresas cadastradas"}` : undefined }] : []),
+  ];
+  const continuar = areas.find(area => area.id === ultima);
+  const primeiroNome = String(usuario?.nome ?? "").trim().split(/\s+/)[0];
+
+  return <SafeAreaView edges={["left", "right", "bottom"]} style={styles.screen}>
+    <StatusBar backgroundColor={FUNDO} barStyle="dark-content" />
+    <View style={[styles.header, { paddingTop: insets.top + Spacing.sm }]}>
+      <View style={styles.headerTop}>
+        {empresa.identidade_personalizada && empresa.logo_url ? <Text numberOfLines={1} style={styles.companyName}>{empresa.nome}</Text> : <PortalBrandLogo height={44} light={false} width={158} />}
+        <TouchableOpacity accessibilityLabel="Sair da conta" hitSlop={10} onPress={() => void logout()} style={styles.logoutIcon}><Ionicons name="log-out-outline" size={22} color={Colors.danger} /></TouchableOpacity>
+      </View>
+      <Text numberOfLines={1} style={styles.hello}>{primeiroNome ? `Olá, ${primeiroNome}` : "Olá"}</Text>
+      <Text style={styles.helloSub}>Escolha o ambiente que deseja abrir</Text>
+    </View>
     <ScrollView contentContainerStyle={styles.content}>
-      <Area icon="briefcase-outline" color="#075E45" title="Gestão Comercial" description="Planos, assinaturas, cobranças, contratos e contas geradoras." onPress={() => router.replace("/admin/comercial" as any)} />
-      <Area icon="sunny-outline" color="#A66A00" title="Gestão de Usinas" description="Usinas, clientes, unidades, produção, faturas e operação." onPress={() => void abrirUsinas()} />
-      {!colaborador ? <Area icon="layers-outline" color={principal} title="Empresas Parceiras" description="Cadastre marcas e mantenha usuários, usinas, clientes e faturas separados por empresa." onPress={() => router.push("/admin/empresas" as any)} /> : null}
-      <TouchableOpacity onPress={() => void logout()} style={styles.logout}><Ionicons name="log-out-outline" size={19} color={Colors.danger} /><Text style={styles.logoutText}>Sair da conta</Text></TouchableOpacity>
+      {continuar ? <TouchableOpacity accessibilityRole="button" activeOpacity={0.86} onPress={() => abrir(continuar.id)} style={[styles.continue, { backgroundColor: principal }]}>
+        <Ionicons name="play-forward" size={20} color="#FFFFFF" />
+        <View style={{ flex: 1 }}><Text style={styles.continueLabel}>Continuar em</Text><Text style={styles.continueTitle}>{continuar.title}</Text></View>
+        <Ionicons name="arrow-forward" size={20} color="#FFFFFF" />
+      </TouchableOpacity> : null}
+      {areas.map(area => <TouchableOpacity key={area.id} accessibilityRole="button" activeOpacity={0.84} onPress={() => abrir(area.id)} style={styles.card}>
+        <View style={[styles.icon, { backgroundColor: area.color }]}><Ionicons name={area.icon} size={24} color="#FFF" /></View>
+        <View style={styles.copy}>
+          <Text style={styles.cardTitle}>{area.title}</Text>
+          <Text numberOfLines={1} style={styles.cardText}>{area.description}</Text>
+          {area.metric ? <Text numberOfLines={1} style={[styles.metric, { color: area.color }]}>{area.metric}</Text> : null}
+        </View>
+        <Ionicons name="chevron-forward" size={20} color={Colors.subtitle} />
+      </TouchableOpacity>)}
     </ScrollView>
   </SafeAreaView>;
 }
 
-function Area({ icon, color, title, description, onPress }: { icon: keyof typeof Ionicons.glyphMap; color: string; title: string; description: string; onPress: () => void }) {
-  return <TouchableOpacity accessibilityRole="button" activeOpacity={0.84} onPress={onPress} style={styles.card}><View style={[styles.icon, { backgroundColor: color }]}><Ionicons name={icon} size={30} color="#FFF" /></View><View style={styles.copy}><Text style={styles.cardTitle}>{title}</Text><Text style={styles.cardText}>{description}</Text><Text style={[styles.open, { color }]}>Acessar ambiente <Ionicons name="arrow-forward" size={14} /></Text></View></TouchableOpacity>;
-}
-
-const styles = StyleSheet.create({ screen:{flex:1,backgroundColor:Colors.background},hero:{alignItems:"center",paddingHorizontal:Spacing.xl,paddingTop:Spacing.xl,paddingBottom:Spacing.xxl,borderBottomLeftRadius:30,borderBottomRightRadius:30},companyName:{color:'#FFF',fontSize:28,fontWeight:'900'},eyebrow:{marginTop:Spacing.lg,color:"#A7F3D0",fontSize:12,fontWeight:"900",letterSpacing:1.2},title:{marginTop:7,color:"#FFF",fontSize:26,fontWeight:"900",textAlign:"center"},subtitle:{marginTop:7,color:"#CDEBDE",fontSize:14,lineHeight:20,textAlign:"center"},content:{padding:Spacing.lg,gap:Spacing.md},card:{minHeight:150,flexDirection:"row",alignItems:"center",padding:Spacing.lg,borderWidth:1,borderColor:Colors.border,borderRadius:Radius.xl,backgroundColor:Colors.surface,...Shadows.card},icon:{width:62,height:62,alignItems:"center",justifyContent:"center",borderRadius:Radius.lg},copy:{flex:1,marginLeft:Spacing.md},cardTitle:{color:Colors.text,fontSize:20,fontWeight:"900"},cardText:{marginTop:5,color:Colors.subtitle,fontSize:13,lineHeight:19},open:{marginTop:Spacing.sm,fontSize:12,fontWeight:"900"},logout:{minHeight:50,flexDirection:"row",alignItems:"center",justifyContent:"center",gap:7,marginTop:Spacing.sm},logoutText:{color:Colors.danger,fontWeight:"800"} });
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: FUNDO },
+  header: { paddingHorizontal: Spacing.lg, paddingBottom: Spacing.sm, backgroundColor: FUNDO },
+  headerTop: { minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  companyName: { flex: 1, color: TINTA, fontSize: 22, fontWeight: "900" },
+  logoutIcon: { width: 44, height: 44, alignItems: "center", justifyContent: "center", borderRadius: 22, backgroundColor: "#FDECEC" },
+  hello: { marginTop: Spacing.sm, color: TINTA, fontSize: 26, fontWeight: "900" },
+  helloSub: { marginTop: 2, color: Colors.subtitle, fontSize: 14 },
+  content: { padding: Spacing.lg, paddingTop: Spacing.sm, gap: 12 },
+  continue: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 14, borderRadius: 16 },
+  continueLabel: { color: "#CDEBDE", fontSize: 12, fontWeight: "700" },
+  continueTitle: { color: "#FFFFFF", fontSize: 17, fontWeight: "900" },
+  card: { flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 16, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E1EAE5", elevation: 2 },
+  icon: { width: 48, height: 48, alignItems: "center", justifyContent: "center", borderRadius: 14 },
+  copy: { flex: 1, minWidth: 0 },
+  cardTitle: { color: TINTA, fontSize: 17, fontWeight: "900" },
+  cardText: { marginTop: 2, color: Colors.subtitle, fontSize: 13 },
+  metric: { marginTop: 5, fontSize: 13, fontWeight: "800" },
+});
