@@ -1,10 +1,5 @@
-import { StyleSheet, Text, View } from "react-native";
-
-import { Colors, Radius, Spacing, Typography } from "../../theme";
-import { Card, EmptyState } from "../ui";
-
-const CORES_BARRAS = ["#00A86B", "#00A7A0", "#2F80ED", "#7C5CFC", "#FF8A00", "#F2C500"];
-
+import MonthlyBars from "../ui/MonthlyBars";
+import {EmptyState} from "../ui";
 type HistoricoItem = {
   competencia?: string;
   economia?: number;
@@ -47,116 +42,20 @@ export default function EconomiaChart({
   }
 
 
-  const maiorEconomia = Math.max(
-    ...itens.map((item) => Number(item.economia ?? 0)),
-    1
-  );
-
-  return (
-    <View style={styles.container}>
-      {mostrarTitulo ? (
-        <View style={styles.header}>
-          <Text style={styles.title}>Evolução da economia</Text>
-          <Text style={styles.subtitle}>Últimas seis competências</Text>
-        </View>
-      ) : null}
-
-      <Card style={styles.card}>
-        <View style={styles.chart}>
-          {itens.map((item, index) => {
-            const economia = Number(item.economia ?? 0);
-            const altura = Math.max((economia / maiorEconomia) * 112, 8);
-
-            return (
-              <View
-                key={`${item.competencia ?? "mes"}-${index}`}
-                style={styles.column}
-              >
-                <Text numberOfLines={1} style={[styles.value, { color: CORES_BARRAS[index % CORES_BARRAS.length] }]}>
-                  {economia.toLocaleString("pt-BR", {
-                    maximumFractionDigits: 0,
-                  })}
-                </Text>
-                <View style={styles.track}>
-                  <View style={[styles.bar, { height: altura, backgroundColor: CORES_BARRAS[index % CORES_BARRAS.length] }]} />
-                </View>
-                <Text style={styles.label}>
-                  {item.rotulo}
-                </Text>
-              </View>
-            );
-          })}
-        </View>
-        <Text style={styles.caption}>Economia em reais por competência</Text>
-      </Card>
-    </View>
-  );
+  const ultimo = itens[itens.length-1].ordem;
+  const barras = Array.from({length:6}, (_,i)=>{
+    const ordem=ultimo-5+i;
+    const mes=MESES[(ordem-1)%12];
+    const valor=itens.find(item=>item.ordem===ordem)?.economia;
+    return {
+      label: mes[0].toUpperCase()+mes.slice(1),
+      value: valor!=null && Number.isFinite(Number(valor)) ? Number(valor) : null,
+    };
+  });
+  const total = barras.reduce((sum,item)=>sum+(item.value??0),0);
+  const max = Math.max(1,...barras.map(item=>item.value??0));
+  const passo = 10 ** Math.floor(Math.log10(max/5));
+  const teto = Math.ceil(max/(5*passo))*5*passo;
+  const moeda=(n:number)=>n.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+  return <MonthlyBars title={mostrarTitulo?"Evolução da economia":"Economia no período"} total={moeda(total)} barras={barras} teto={teto} format={moeda}/>;
 }
-
-const styles = StyleSheet.create({
-  container: {
-    marginBottom: Spacing.md,
-  },
-  card: {
-    backgroundColor: Colors.surface,
-  },
-  header: {
-    marginBottom: Spacing.md,
-  },
-  title: {
-    color: Colors.text,
-    fontSize: Typography.card,
-    fontWeight: "700",
-  },
-  subtitle: {
-    marginTop: 3,
-    color: Colors.subtitle,
-    fontSize: Typography.caption,
-  },
-  chart: {
-    height: 162,
-    flexDirection: "row",
-    alignItems: "flex-end",
-    justifyContent: "space-between",
-  },
-  column: {
-    flex: 1,
-    alignItems: "center",
-  },
-  value: {
-    width: "100%",
-    marginBottom: 6,
-    color: Colors.subtitle,
-    fontSize: 12,
-    fontWeight: "700",
-    textAlign: "center",
-  },
-  track: {
-    height: 112,
-    justifyContent: "flex-end",
-    paddingHorizontal: 3,
-    borderRadius: Radius.round,
-    backgroundColor: "#E8F1EC",
-  },
-  bar: {
-    width: 20,
-    borderRadius: Radius.round,
-    shadowColor: "#0B5D3C",
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.18,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-  label: {
-    marginTop: 7,
-    color: Colors.subtitle,
-    fontSize: 12,
-    textTransform: "capitalize",
-  },
-  caption: {
-    marginTop: Spacing.md,
-    color: Colors.subtitle,
-    fontSize: Typography.small,
-    textAlign: "center",
-  },
-});

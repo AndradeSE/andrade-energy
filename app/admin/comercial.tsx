@@ -7,6 +7,7 @@ import { Alert, Modal, RefreshControl, StyleSheet, Text, View } from "react-nati
 import { Switch } from "../../components/assistant/AssistantNativeControls";
 import { Pressable, TouchableOpacity } from "../../components/assistant/AssistantNativeControls";
 import QuickAccessCarousel from "../../components/QuickAccessCarousel";
+import HomeBalance from "../../components/ui/HomeBalance";
 import { isAssistantEnabled } from "../../config/environment";
 import {
   AppHeader,
@@ -112,8 +113,9 @@ export default function HomeComercial() {
         showPlantContext={false}
         title="Gestão comercial"
         subtitle="Painel administrativo"
-        contextTitle={usuario?.nome ?? "Administração"}
-        contextSubtitle="Geradores, assinaturas e empresas"
+        contextTitle={usuario?.nome?.trim() ? "Olá, " + usuario.nome.trim().split(/\s+/)[0] : "Gestão comercial"}
+        homeGreeting
+        contextSubtitle="Gestão comercial · geradores, assinaturas e empresas"
       />
       <Modal
         animationType="fade"
@@ -231,15 +233,35 @@ export default function HomeComercial() {
           />
         }
       >
-        <View style={styles.heading}>
-          <Text style={styles.eyebrow}>ADMINISTRAÇÃO DO SOFTWARE</Text>
-          <Text style={styles.title}>Painel comercial</Text>
-          <Text style={styles.subtitle}>
-            Acompanhe a comercialização e o acesso dos geradores.
-          </Text>
-        </View>
-        <Section title="Acesso rápido" framed={false}>
+        {!colaboradorComercial && !loading && data ? (
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Abrir pagamentos e faturamento"
+            activeOpacity={0.9}
+            onPress={() => router.push({ pathname: "/geradores/gestao", params: { aba: "PAGAMENTOS" } } as any)}
+          >
+            <HomeBalance
+              title="Receita mensal prevista"
+              value={moeda(resumo?.receitaMensalPrevista)}
+              progress={(() => {
+                const recebido = Number(financeiro?.recebidoNoMes ?? 0);
+                const total = recebido + Number(financeiro?.pendenteNoMes ?? 0);
+                return total > 0 ? recebido / total : 0;
+              })()}
+              details={[
+                { label: "Recebido no mês", value: moeda(financeiro?.recebidoNoMes) },
+                { label: "Pendente", value: moeda(financeiro?.pendenteNoMes) },
+              ]}
+            />
+          </TouchableOpacity>
+        ) : null}
           <QuickAccessCarousel
+            shortcuts={colaboradorComercial ? undefined : [
+              { icon: "pulse-outline", label: "Clientes ativos", onPress: () => router.push("/geradores/monitoramento" as any) },
+              { icon: "business-outline", label: "Geradores", onPress: () => router.push("/geradores/gestao" as any) },
+              { icon: "person-add-outline", label: "Convidar", onPress: () => router.push("/geradores/convidar") },
+              { icon: "layers-outline", label: "Empresas", onPress: () => router.push("/admin/empresas" as any) },
+            ]}
             addedItemIds={podeTrocarAmbiente ? ["trocar-ambiente"] : []}
             storageKey={`comercial-home-${usuario?.id ?? "anonimo"}`}
             items={([
@@ -255,39 +277,8 @@ export default function HomeComercial() {
               ...(isAssistantEnabled && assistantHidden ? [{ icon: "chatbubble-ellipses-outline", label: "Mostrar Solar", onPress: () => void setFloatingHidden(String(usuario?.id ?? ""), false) }] : []),
             ].filter((item) => !colaboradorComercial || ["Clientes ativos", "Tutoriais", "Sobre e atualizações", "Meu perfil", "Mostrar Solar", "Trocar ambiente"].includes(item.label))) as any}
           />
-        </Section>
         {!colaboradorComercial && !loading && data ? (
           <View style={styles.financeGrid}>
-            <TouchableOpacity
-              activeOpacity={0.86}
-              onPress={() =>
-                router.push({
-                  pathname: "/geradores/gestao",
-                  params: { aba: "PAGAMENTOS" },
-                } as any)
-              }
-              style={styles.revenueCard}
-            >
-              <View style={styles.financeTop}>
-                <View>
-                  <Text style={styles.financeEyebrow}>RECEITA MENSAL</Text>
-                  <Text style={styles.financeValue}>
-                    {moeda(resumo?.receitaMensalPrevista)}
-                  </Text>
-                </View>
-                <View style={styles.financeIcon}>
-                  <Ionicons name="trending-up" size={23} color="#D1FF83" />
-                </View>
-              </View>
-              <View style={styles.financeFooter}>
-                <Text style={styles.financeFooterText}>
-                  Recebido {moeda(financeiro?.recebidoNoMes)}
-                </Text>
-                <Text style={styles.financeFooterText}>
-                  Pendente {moeda(financeiro?.pendenteNoMes)}
-                </Text>
-              </View>
-            </TouchableOpacity>
             <TouchableOpacity
               activeOpacity={0.86}
               onPress={() =>
@@ -541,7 +532,7 @@ const styles = StyleSheet.create({
   drawerPreference: { minHeight: 54, flexDirection: "row", alignItems: "center", gap: Spacing.md, borderBottomWidth: 1, borderBottomColor: Colors.border },
   drawerPreferenceText: { flex: 1, color: Colors.text, fontSize: Typography.body, fontWeight: "600" },
   drawerDivider: { height: Spacing.md },
-  content: { padding: Spacing.lg, paddingBottom: Spacing.xxl * 2 },
+  content: { paddingHorizontal: 11, paddingTop: 4, paddingBottom: Spacing.xxl * 2 },
   heading: { marginBottom: Spacing.sm },
   teamCard: {
     flexDirection: "row",
@@ -639,9 +630,10 @@ const styles = StyleSheet.create({
   walletCard: {
     padding: Spacing.md,
     borderWidth: 1,
-    borderColor: "#C7D9D0",
-    borderRadius: Radius.xl,
-    backgroundColor: "#E8F1EC",
+    borderColor: "#E1EAE5",
+    borderRadius: 16,
+    backgroundColor: "#FFFFFF",
+    elevation: 2,
   },
   walletTop: { flexDirection: "row", alignItems: "center" },
   walletIcon: {

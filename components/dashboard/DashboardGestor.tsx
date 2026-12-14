@@ -1,5 +1,5 @@
-import { LinearGradient as BarGradient } from "expo-linear-gradient";
 import HomeBalance from "../ui/HomeBalance";
+import MonthlyBars from "../ui/MonthlyBars";
 import PlantWeatherCover from "../usinas/PlantWeatherCover";
 import { IndicatorGradient } from "../ui/IndicatorGradient";
 import { INVERTER_INTEGRATIONS_ENABLED } from "../../config/appVariant";
@@ -376,26 +376,15 @@ export default function DashboardGestor() {
           />
         ) : null}
         {renderShortcuts(true)}
-        <View style={{borderWidth:1,borderColor:"#DDE7E1",borderRadius:16,overflow:"hidden",elevation:2,backgroundColor:"white",padding:10,marginBottom:13}}>
-          <View style={{flexDirection:"row",justifyContent:"space-between",flexWrap:"wrap",marginBottom:10}}>
-            <Text style={{fontWeight:"800",fontSize:16,color:"#002F24"}}>Geração mensal</Text>
-            <Text style={{color:"#00653F",fontSize:15,fontWeight:"800"}}>ϟ {formatarEnergia(data.energiaGerada)}</Text>
-          </View>
-          {barras.length ? <View style={{height:108,marginTop:4,overflow:"hidden"}}>
-            {[0,1,2,3,4,5].map(i=><View key={i} style={{position:"absolute",top:i*16,left:0,right:0,flexDirection:"row",alignItems:"center"}}>
-              <Text style={{width:40,fontSize:9,color:"#35534A"}}>{(teto*(5-i)/5).toLocaleString("pt-BR")}</Text>
-              <View style={{flex:1,height:0.6,backgroundColor:"#DDE5E1"}}/>
-            </View>)}
-            {mediaValida ? <View pointerEvents="none" accessible accessibilityLabel={"Média mensal "+formatarEnergia(mediaProducao)} style={{position:"absolute",left:40,right:0,top:86-80*mediaProducao/teto,borderTopWidth:1.5,borderStyle:"dashed",borderColor:"#C77D00"}}/> : null}
-            <View style={{flexDirection:"row",gap:8,alignItems:"flex-end",height:102,marginLeft:40,paddingHorizontal:10}}>
-            {barras.map((it,i)=><View key={i} accessible accessibilityLabel={it.label+" "+(it.value<0?"sem leitura":formatarEnergia(it.value))} style={{flex:1,alignItems:"center",gap:4}}>
-              {it.value<0 ? <Text accessibilityLabel="Sem leitura" style={{color:"#70877E"}}>—</Text> : <BarGradient colors={i===barras.length-1?["#128D50","#28AA73"]:["#A7E7B2","#59C98B"]} style={{width:"98%",borderTopLeftRadius:5,borderTopRightRadius:5,height:Math.max(1,80*it.value/teto)}}/>}
-              <Text numberOfLines={1} style={{fontSize:10,height:13}}>{it.label.slice(0,3)}</Text>
-            </View>)}
-            </View>
-          </View>:<Text>Sem histórico de geração</Text>}
-          {barras.length && mediaValida ? <Text style={{marginTop:6,fontSize:12,color:"#8A5A00",fontWeight:"700"}}>- - -  Média mensal da usina: {formatarEnergia(mediaProducao)}</Text> : null}
-        </View>
+        <MonthlyBars
+          title="Geração mensal"
+          total={"ϟ " + formatarEnergia(data.energiaGerada)}
+          barras={barras.map(item => ({ label: item.label, value: item.value < 0 ? null : item.value }))}
+          teto={teto}
+          format={formatarEnergia}
+          reference={mediaValida ? { value: mediaProducao, label: "Média mensal da usina" } : undefined}
+          emptyText="Sem histórico de geração"
+        />
         {overdue.length > 0 ? <Pressable accessibilityRole="button" accessibilityLabel="Conferir faturas vencidas desta usina" onPress={() => router.push({ pathname: "/(tabs)/faturas", params: { solarFiltro: "vencidas" } })} style={{ marginBottom: Spacing.lg, padding: 16, borderRadius: 16, backgroundColor: "#FFF1F2", borderWidth: 1, borderColor: "#FDA4AF", gap: 6 }}>
           <Text style={{ color: "#9F1239", fontSize: 17, fontWeight: "700" }}>{overdue.length} {overdue.length === 1 ? "fatura vencida" : "faturas vencidas"} · {overdueClients} {overdueClients === 1 ? "cliente" : "clientes"}</Text>
           <Text style={{ color: "#881337" }}>Valor das faturas: {formatarMoeda(overdueTotal)}</Text>

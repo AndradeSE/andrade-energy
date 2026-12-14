@@ -122,7 +122,7 @@ export default function Financeiro() {
 
       <Card><View style={styles.progressHeader}><View><Text style={styles.cardTitle}>Recebimento</Text><Text style={styles.cardSubtitle}>Percentual realizado da carteira</Text></View><Text style={styles.percent}>{dados.percentualRecebido.toFixed(1).replace(".", ",")}%</Text></View><View style={styles.track}><View style={[styles.progress, { width: `${Math.min(Math.max(dados.percentualRecebido, 0), 100)}%` }]} /></View></Card>
 
-      <Section title="Evolução do faturamento"><AndradeBarChart title="Receita por competência" subtitle="Valores faturados por mês" data={dados.historicoMensal.map((item) => ({ label: item.competencia.split("/")[0], value: item.valor }))} /></Section>
+      <Section title="Evolução do faturamento"><AndradeBarChart title="Receita por competência" subtitle="Valores faturados por mês" data={dados.historicoMensal.map((item) => ({ label: ["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"][Number(item.competencia.split("/")[0]) - 1] ?? item.competencia.split("/")[0], value: item.valor }))} /></Section>
 
       <Section title="Indicadores"><Card><Info label="Ticket médio" value={moeda(dados.ticketMedio)} /><Divider /><Info label="Inadimplentes" value={String(dados.inadimplentes)} warning={dados.inadimplentes > 0} /><Divider /><Info label="Valor em aberto" value={moeda(dados.valorEmAberto)} /></Card></Section>
     </ScrollView>}

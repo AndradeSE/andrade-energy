@@ -58,6 +58,8 @@ type Props = {
   onSearch?: () => void;
   onBack?: () => void;
   collapsePlantContextOnMount?: boolean;
+  /** Usa o topo claro da nova Início (logo, saudação e Detalhes). */
+  homeGreeting?: boolean;
 };
 
 export default function AppHeader({
@@ -75,6 +77,7 @@ export default function AppHeader({
   onSearch,
   onBack,
   collapsePlantContextOnMount = false,
+  homeGreeting = false,
 }: Props) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -204,7 +207,7 @@ export default function AppHeader({
     ]);
   }
 
-  const home = title === "Início" && contextTitle.startsWith("Olá");
+  const home = homeGreeting || (title === "Início" && contextTitle.startsWith("Olá"));
   if (variant === "subpage") {
     return (
       <LinearGradient colors={[FUNDO_CLARO, FUNDO_CLARO]} end={{ x: 1, y: 0.8 }} start={{ x: 0, y: 0 }} style={[styles.subpageHeader, { marginTop: -insets.top, paddingTop: insets.top + 8 }]}>
