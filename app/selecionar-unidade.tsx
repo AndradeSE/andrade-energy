@@ -585,14 +585,13 @@ export default function SelecionarUnidade() {
                       <Text style={styles.plantTileValue}>{autonomia === null ? "—" : `${autonomia.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`}</Text>
                       <Text style={styles.plantTileLabel}>capacidade livre</Text>
                     </View>
-                    {usina.numero_instalacao ? (
-                      <View style={styles.plantTile}>
-                        <Ionicons name="flash-outline" size={17} color={corPrincipal} />
-                        <Text adjustsFontSizeToFit numberOfLines={1} style={styles.plantTileValue}>{usina.numero_instalacao}</Text>
-                        <Text style={styles.plantTileLabel}>instalação</Text>
-                      </View>
-                    ) : null}
                   </View>
+                  {usina.numero_instalacao ? (
+                    <View style={styles.plantDetail}>
+                      <Ionicons name="flash-outline" size={16} color="#577268" />
+                      <Text style={styles.plantDetailText}>Instalação {usina.numero_instalacao}</Text>
+                    </View>
+                  ) : null}
                   {usina.endereco ? (
                     <View style={styles.plantDetail}>
                       <Ionicons name="location-outline" size={16} color="#577268" />
@@ -1178,7 +1177,7 @@ const styles =
     plantTile: { flex: 1, minWidth: 0, paddingHorizontal: 10, paddingVertical: 10, borderRadius: 14, backgroundColor: "#F2F8F4", borderWidth: 1, borderColor: "#E0ECE5" },
     plantTileValue: { marginTop: 6, color: "#042F26", fontSize: 16, fontWeight: "900" },
     plantTileLabel: { marginTop: 1, color: "#577268", fontSize: 12, fontWeight: "600" },
-    plantDetail: { flexDirection: "row", alignItems: "flex-start", gap: 8, marginTop: 12 },
+    plantDetail: { flexDirection: "row", alignItems: "flex-start", gap: 8, marginTop: 10 },
     plantDetailText: { flex: 1, color: "#577268", fontSize: 13, lineHeight: 19 },
     plantFooter: { marginTop: 14, flexDirection: "row", alignItems: "center", gap: 10 },
     plantEditButton: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, height: 44, paddingHorizontal: 16, borderRadius: 14, backgroundColor: "#E3F4EA" },

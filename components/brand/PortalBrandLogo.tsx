@@ -1,4 +1,5 @@
-import Svg, { G, Path, Text as SvgText } from "react-native-svg";
+import Svg, { Path, Text as SvgText } from "react-native-svg";
+import LogoBulb, { LOGO_CORD } from "./LogoBulb";
 import LogoLeaf from "./LogoLeaf";
 
 type Props = {
@@ -17,12 +18,8 @@ export default function PortalBrandLogo({ width = 158, height = 44, light = true
       <SvgText fill={wordColor} fontSize="88" fontWeight="900" letterSpacing="-4" x="255" y="132">NDRADE</SvgText>
       <Path d="M258 180 H318" fill="none" stroke="#FFD43B" strokeLinecap="round" strokeWidth="7" />
       <SvgText fill="#25D17F" fontSize="35" fontWeight="800" letterSpacing="15" x="338" y="191">ENERGY</SvgText>
-      <Path d="M580 180 H636 C648 180 654 176 654 169 C654 161 650 156 650 151" fill="none" stroke="#FFD43B" strokeLinecap="round" strokeLinejoin="round" strokeWidth="7" />
-      <G transform="translate(625 88)">
-        <Path d="M25 58 C7 48 2 28 11 12 C20 -4 43 -8 58 3 C74 15 76 38 61 52 C55 58 52 62 51 69 H30 C29 64 28 61 25 58 Z" fill="#F6C928" />
-        <Path d="M31 75 H51 M33 82 H49 M37 89 H45" fill="none" stroke="#FFD43B" strokeLinecap="round" strokeWidth="6" />
-        <Path d="M-1 12 L-10 5 M72 11 L82 3 M35 -13 V-24 M76 47 L88 52" fill="none" stroke="#FFD43B" strokeLinecap="round" strokeWidth="6" />
-      </G>
+      <Path d={LOGO_CORD} fill="none" stroke="#FFD43B" strokeLinecap="round" strokeLinejoin="round" strokeWidth="7" />
+      <LogoBulb id="brandBulb" />
       <LogoLeaf id="brandLeaf" />
     </Svg>
   );
