@@ -50,16 +50,16 @@ export default function PortalAnimatedLogo({ animate = true, onReady }: { animat
       }
       animation = Animated.parallel([
         Animated.timing(entrance, { toValue: 1, duration: 900, easing: Easing.bezier(.2,.8,.2,1), useNativeDriver: true }),
-        Animated.sequence([Animated.delay(450), Animated.timing(leaf, { toValue: 1, duration: 3200, easing: Easing.inOut(Easing.sin), useNativeDriver: true })]),
-        Animated.sequence([Animated.delay(450), Animated.timing(shape, { toValue: 1, duration: 3200, easing: Easing.inOut(Easing.sin), useNativeDriver: false })]),
-        Animated.sequence([Animated.delay(3550), Animated.timing(bulb, { toValue: 1, duration: 700, easing: Easing.out(Easing.quad), useNativeDriver: true })]),
+        Animated.sequence([Animated.delay(450), Animated.timing(leaf, { toValue: 1, duration: 3400, easing: Easing.out(Easing.quad), useNativeDriver: true })]),
+        Animated.sequence([Animated.delay(450), Animated.timing(shape, { toValue: 1, duration: 3400, easing: Easing.out(Easing.quad), useNativeDriver: false })]),
+        Animated.sequence([Animated.delay(3700), Animated.timing(bulb, { toValue: 1, duration: 600, easing: Easing.out(Easing.quad), useNativeDriver: true })]),
       ]);
       animation.start(({ finished }) => { if (finished && active) startPulse(); });
     }).catch(() => { entrance.setValue(1); leaf.setValue(1); shape.setValue(1); bulb.setValue(1); if (active) ready.current?.(); });
     return () => { active = false; animation?.stop(); pulse?.stop(); };
   }, [animate, bulb, entrance, glow, leaf, shape]);
 
-  // Folha vem lá do fundo em curvas, como numa estrada, passa pela lateral, sobe no ar e pousa.
+  // Folha vem de longe, atrás das montanhas, crescendo enquanto plana, e entra pela esquerda do A.
   const frames = LEAF_FRAMES;
   const leafTransform = [{ translateX: leaf.interpolate({ inputRange: frames, outputRange: LEAF_PATH.x }) },
     { translateY: leaf.interpolate({ inputRange: frames, outputRange: LEAF_PATH.y }) },
@@ -80,7 +80,7 @@ export default function PortalAnimatedLogo({ animate = true, onReady }: { animat
           <Path d={"M258 180 H318 " + LOGO_CORD} fill="none" stroke="#FFD43B" strokeLinecap="round" strokeLinejoin="round" strokeWidth={7} />
         </AnimatedGroup>
       </Svg>
-      <Animated.View style={[{ position: "absolute", left: 0, top: 100, width: 290, height: 120 }, { opacity: leaf.interpolate({ inputRange: [0,.06,1], outputRange: [0,1,1] }), transform: leafTransform }]}>
+      <Animated.View style={[{ position: "absolute", left: 0, top: 100, width: 290, height: 120 }, { opacity: leaf.interpolate({ inputRange: frames, outputRange: LEAF_PATH.opacity }), transform: leafTransform }]}>
         <MovingLeaf progress={shape} />
       </Animated.View>
       <Animated.View style={[canvas, { opacity: bulb, transform: [{ translateY: bulb.interpolate({ inputRange: [0,1], outputRange: [7,0] }) }] }]}>
