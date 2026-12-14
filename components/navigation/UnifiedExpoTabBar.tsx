@@ -1,5 +1,5 @@
 import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
-import { Text, Pressable } from "react-native";
+import { Text, Pressable, View } from "react-native";
 
 import { IS_GERADOR_APP } from "../../config/appVariant";
 import { useAuth } from "../../contexts/AuthContext";
@@ -33,7 +33,7 @@ export default function UnifiedExpoTabBar({
           const focused = state.index === routeIndex;
           const options = descriptors[route.key].options;
           const label = route.name==="index"?"Início":route.name==="faturamento"?"Faturas":String(options.tabBarLabel ?? options.title ?? route.name);
-          const color = focused ? "#032D22" : "#E0F3EB";
+          const color = focused ? "#FFFFFF" : "#C4DED6";
 
           return (
             <Pressable
@@ -50,15 +50,16 @@ export default function UnifiedExpoTabBar({
                 if (!focused && !event.defaultPrevented) navigation.navigate(route.name);
               }}
               onLongPress={() => navigation.emit({ type: "tabLongPress", target: route.key })}
-          style={[styles.item, focused && {backgroundColor:"#C1FFCE", borderRadius:18}]}
+              style={styles.item}
             >
-              <Ionicons name={icons[route.name]} color={color} size={22}/>
+              <Ionicons name={focused ? icons[route.name].replace("-outline", "") as keyof typeof Ionicons.glyphMap : icons[route.name]} color={color} size={22}/>
               <Text
                 numberOfLines={1} adjustsFontSizeToFit
-                style={[styles.label, focused && {color:"#032D22"}]}
+                style={[styles.label, focused && styles.labelActive]}
               >
                 {label}
               </Text>
+              {focused && <View style={styles.activeMark} />}
             </Pressable>
           );
         })}

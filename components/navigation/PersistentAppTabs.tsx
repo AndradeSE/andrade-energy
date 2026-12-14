@@ -82,26 +82,25 @@ export default function PersistentAppTabs({ loggedIn }: { loggedIn: boolean }) {
   return (
     <SlidingTabs hasHome={tabs.some(tab => tab.label === "Home")}>
       {[...tabs.filter(t => t.label === "Home"), ...tabs.filter(t => t.label !== "Home")].map((tab) => {
-        const featured = tab.label === "Home";
+        const label = tab.label === "Home" ? "Início" : tab.label;
         return (
         <Pressable
           accessibilityRole="tab"
-          accessibilityLabel={`Ir para ${tab.label}`}
+          accessibilityLabel={`Ir para ${label}`}
           key={tab.label}
           onPress={() => router.push(tab.route as never)}
           style={styles.item}
         >
           <AppTabIcon
             name={tab.icon}
-            color={"#E0F3EB"}
-            featured={featured}
+            color={"#C4DED6"}
             size={22}
           />
           <Text
             numberOfLines={1} adjustsFontSizeToFit
             style={styles.label}
           >
-            {tab.label}
+            {label}
           </Text>
         </Pressable>
       )})}

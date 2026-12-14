@@ -47,7 +47,8 @@ export const appTabBarStyles = StyleSheet.create({
     marginBottom: 0,
     textAlign: "center",
   },
-  labelActive: { color: "#B9FF96" },
+  activeMark: { position: "absolute", bottom: 1, height: 3, width: 24, borderRadius: 2, backgroundColor: "#72E6B7" },
+  labelActive: { color: "#FFFFFF", fontWeight: "800" },
 });
 
 const styles = StyleSheet.create({
@@ -87,7 +88,7 @@ export function SlidingTabs({ children, hasHome, activeIndex = -1 }: {
 }) {
   const scroll = useRef<ScrollView>(null);
   const { width } = useWindowDimensions();
-  const homeWidth = hasHome ? Math.max(64, width / 5) : 0;
+  const homeWidth = hasHome ? Math.min(104, width / Math.max(3, Math.floor(width / 90))) : 0;
   const tabs = children.slice(hasHome ? 1 : 0);
   const viewport = width - homeWidth;
   const visible = Math.min(Math.max(1, tabs.length), Math.max(1, Math.floor(viewport / 90)));
