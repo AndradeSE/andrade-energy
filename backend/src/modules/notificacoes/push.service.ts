@@ -35,7 +35,7 @@ export async function enviarPushDaNotificacao(notificacao: NovaNotificacaoApp & 
     .eq("usuario_id", notificacao.usuario_id)
     .eq("empresa_id", notificacao.empresa_id)
     .eq("ativo", true);
-  if (notificacao.tipo === "COTA_SERVICO") query = query.eq("app_variante", "gerador");
+  if (notificacao.tipo === "COTA_SERVICO" || notificacao.tipo === "PAGAR_CEMIG_GERADOR") query = query.eq("app_variante", "gerador");
   if (notificacao.tipo === "AUTOLEITURA") {
     const variante = notificacao.rota?.startsWith("/historico-autoleituras?") ? "consumidor" : "gerador";
     query = query.eq("app_variante", variante);
