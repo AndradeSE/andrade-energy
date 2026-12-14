@@ -1,13 +1,13 @@
 import type { AssistantModule } from "./assistant-capabilities";
 
 export const SOLAR_FLOW_CATALOG: Record<AssistantModule, string> = {
-  "contas-cemig": "Consultar no Gerador as contas pagas diretamente à Cemig, aguardando conferência e a vencer; abrir Contas pagas na Cemig. Não iniciar a conferência pela conversa nem somar esses valores à receita da usina. No Consumidor, informar a situação da fatura da própria UC.",
+  "contas-cemig": "Consultar no Gerador as contas pagas diretamente à Cemig, aguardando conferência e a vencer; abrir Contas pagas na Cemig. Não iniciar a conferência pela conversa nem somar esses valores à receita da usina. Com UCs no nome do gerador, ele paga na Cemig as contas incluídas na fatura unificada e recebe aviso 3 dias antes e no vencimento; a Solar não paga nem confirma pagamento. No Consumidor, informar a situação da fatura da própria UC.",
   "falta-energia": "Consultar chamados de falta de energia e protocolos; abrir o formulário para revisão. Nunca dizer que a Cemig foi acionada sem protocolo registrado.",
   clientes: "Pesquisar na usina atual; consultar nome, e-mail, telefone, WhatsApp e endereço por cliente ou UC; abrir ficha e cadastro.",
   unidades: "Consultar número, apelido, concessionária, titular, endereço, situação, localização rural/urbana, modalidade, desconto, rateio e consumo médio cadastrado por cliente, UC completa ou final. Consultar a ferramenta, sem presumir Cemig nem campos ausentes; abrir configuração. Média cadastrada não é consumo da última fatura.",
   usinas: "Listar usinas autorizadas; consultar indicadores da usina selecionada. Não trocar a seleção por suposição.",
-  faturamento: "Listar faturas autorizadas; abrir faturamento manual ou importação para revisão.",
-  "conta-luz": "Consultar consumo e dados Cemig por UC e competência; abrir PDF disponível. Usar cliente cadastrado, não titular da conta.",
+  faturamento: "Listar faturas autorizadas, com filtro por mês; abrir faturamento manual ou importação. Conta importada que confere com cadastro e histórico vira cobrança na hora; divergência pede confirmação na tela.",
+  "conta-luz": "Consultar consumo e dados Cemig por UC e competência; abrir PDF disponível (no Consumidor fica dentro de cada fatura; quem paga unificado recebe cópia sem código de barras e sem Pix). Usar cliente cadastrado, não titular da conta.",
   contratos: "Localizar por cliente ou final da UC; consultar número, situação, plano, fidelidade, desconto e datas de vigência do contrato vinculado; abrir PDF e consultar trechos. Abrir contrato significa mostrar documento, salvo pedido explícito pela lista. Nunca assinar.",
   proposta: "Abrir propostas disponíveis sem enviar convite ou registrar aceite.",
   calculo: "Abrir memória de cálculo da fatura autorizada.",
