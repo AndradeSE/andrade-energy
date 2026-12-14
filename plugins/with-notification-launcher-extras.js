@@ -1,6 +1,6 @@
 const fs = require("fs");
 const path = require("path");
-const { AndroidConfig, withDangerousMod } = require("expo/config-plugins");
+const { AndroidConfig, withFinalizedMod } = require("expo/config-plugins");
 
 /**
  * O expo-web-browser (experimentalLauncherActivity) cria a
@@ -10,12 +10,13 @@ const { AndroidConfig, withDangerousMod } = require("expo/config-plugins");
  * que eram descartados: o app não sabia qual aviso foi tocado, não marcava a
  * leitura e não abria a tela certa.
  *
- * Este plugin roda depois do expo-web-browser e repassa os dados do push para
+ * Este plugin roda no fim do prebuild, depois do expo-web-browser, e repassa os dados do push para
  * a MainActivity. A abertura comum pelo ícone continua igual, para não fechar
  * o navegador do login de e-mail.
  */
 function withNotificationLauncherExtras(config) {
-  return withDangerousMod(config, [
+  // withFinalizedMod roda depois de todos os mods "dangerous", inclusive o do expo-web-browser.
+  return withFinalizedMod(config, [
     "android",
     async (config) => {
       const dir = path.dirname(AndroidConfig.Paths.getProjectFilePath(config.modRequest.projectRoot, "MainApplication"));
