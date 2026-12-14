@@ -57,7 +57,7 @@ import { preloadNavigationData } from "../services/navigation-preload.service";
 export default function SelecionarUnidade() {
   const queryClient = useQueryClient();
   const { empresa } = useEmpresa();
-  const corPrincipal = empresa.cor_primaria || "#087A46";
+  const corPrincipal = empresa.cor_primaria || "#00583D";
   const {
     usuario,
     selecionarUnidade,
@@ -390,7 +390,7 @@ export default function SelecionarUnidade() {
       />
 
       <LinearGradient
-        colors={[corPrincipal, "#082F26"]}
+        colors={[corPrincipal, "#002F23"]}
         start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.85 }}
         style={[styles.header, { paddingTop: insets.top + Spacing.sm }]}
       >

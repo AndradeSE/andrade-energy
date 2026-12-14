@@ -942,7 +942,7 @@ const styles = StyleSheet.create({
   environmentLabel: { color: "#D8F0E3", fontSize: 12, fontWeight: "700" },
   environmentAction: {
     marginRight: 4,
-    color: "#F6CC32",
+    color: "#D1FF83",
     fontSize: 11,
     fontWeight: "900",
   },
@@ -1033,7 +1033,7 @@ const styles = StyleSheet.create({
     ...Shadows.card,
   },
   adminGeneratorCard: { borderWidth: 2, borderColor: "#D4A900", backgroundColor: "#FFFBEA" },
-  adminBadge: { fontSize: 10, fontWeight: "900", color: "#665000", backgroundColor: "#F6CC32", paddingHorizontal: 9, paddingVertical: 5, borderRadius: 99 },
+  adminBadge: { fontSize: 10, fontWeight: "900", color: "#665000", backgroundColor: "#D1FF83", paddingHorizontal: 9, paddingVertical: 5, borderRadius: 99 },
   generatorDataGrid: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: Spacing.md },
   generatorData: { width: "48%", color: Colors.text, fontSize: 11, lineHeight: 17 },
   row: { flexDirection: "row", alignItems: "flex-start", gap: Spacing.sm },
@@ -1133,7 +1133,7 @@ const styles = StyleSheet.create({
     fontSize: 28,
     fontWeight: "900",
   },
-  walletHeroCaption: { marginTop: 3, color: "#D1FAE5", fontSize: 11 },
+  walletHeroCaption: { marginTop: 3, color: "#C8F3D4", fontSize: 11 },
   walletHeroStats: {
     flexDirection: "row",
     gap: Spacing.xl,
@@ -1145,7 +1145,7 @@ const styles = StyleSheet.create({
   walletHeroStatValue: { color: "#FFF", fontSize: 20, fontWeight: "900" },
   walletHeroStatLabel: {
     marginTop: 2,
-    color: "#D1FAE5",
+    color: "#C8F3D4",
     fontSize: 10,
     fontWeight: "700",
   },
@@ -1163,7 +1163,7 @@ const styles = StyleSheet.create({
   },
   paymentSummarySide: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: Spacing.sm },
   paymentSummarySideValue: {
-    color: "#F6CC32",
+    color: "#D1FF83",
     fontSize: 17,
     fontWeight: "900",
   },

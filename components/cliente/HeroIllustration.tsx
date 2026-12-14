@@ -119,7 +119,7 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: "#16A34A",
+    backgroundColor: "#008758",
     justifyContent: "center",
     alignItems: "center",
   },
@@ -127,13 +127,13 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 28,
     fontWeight: "700",
-    color: "#0F172A",
+    color: "#042F26",
     textAlign: "center",
   },
 
   subtitle: {
     marginTop: 14,
-    color: "#64748B",
+    color: "#486359",
     textAlign: "center",
     lineHeight: 24,
     paddingHorizontal: 22,
@@ -150,7 +150,7 @@ const styles = StyleSheet.create({
   },
 
   cardLabel: {
-    color: "#64748B",
+    color: "#486359",
     fontSize: 14,
   },
 
@@ -158,7 +158,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
     fontSize: 34,
     fontWeight: "700",
-    color: "#16A34A",
+    color: "#008758",
   },
 
 });

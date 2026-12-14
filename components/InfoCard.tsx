@@ -20,7 +20,7 @@ export default function InfoCard({
     >
       <Text
         style={{
-          color: "#64748B",
+          color: "#486359",
           fontSize: 13,
         }}
       >
@@ -31,7 +31,7 @@ export default function InfoCard({
         style={{
           fontSize: 18,
           fontWeight: "bold",
-          color: "#0F172A",
+          color: "#042F26",
         }}
       >
         {valor}

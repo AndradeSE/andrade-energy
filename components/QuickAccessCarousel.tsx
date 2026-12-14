@@ -1,3 +1,4 @@
+import { Pressable as ShortcutButton } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useEffect, useMemo, useState } from "react";
@@ -18,13 +19,14 @@ type Item = {
 };
 
 type Props = {
+  shortcuts?: Item[];
   items: Item[];
   storageKey?: string;
   customizeSignal?: number;
   pinnedIds?: string[];
 };
 
-export default function QuickAccessCarousel({ items, storageKey = "geral", customizeSignal = 0, pinnedIds = [] }: Props) {
+export default function QuickAccessCarousel({ shortcuts, items, storageKey = "geral", customizeSignal = 0, pinnedIds = [] }: Props) {
   const [ultimoUsado, setUltimoUsado] = useState<string | null>(null);
   const [selecionados, setSelecionados] = useState<string[] | null>(null);
   const [personalizando, setPersonalizando] = useState(false);
@@ -95,6 +97,22 @@ export default function QuickAccessCarousel({ items, storageKey = "geral", custo
     setUltimoUsado(itemId(item));
     void AsyncStorage.setItem(chave, itemId(item)).catch(() => undefined);
     item.onPress();
+  }
+
+  const [width,setWidth] = useState(0);
+  if (shortcuts) {
+    const step = (width+8)/4;
+    const buttons = [...shortcuts, ...opcoesOrdenadas.filter(item=>!shortcuts.length || !["Rateio","Faturar via PDF","Clientes","Carteira"].includes(item.label))];
+    return <View onLayout={e=>setWidth(e.nativeEvent.layout.width)} style={{height:64,marginBottom:10}}>
+      {width>0 && <ScrollView horizontal nestedScrollEnabled disallowInterruption shouldActivateOnStart={false} showsHorizontalScrollIndicator={false} style={{width:"100%",height:64}} contentContainerStyle={{gap:8,width:step*buttons.length-8}}>
+        {buttons.map((item,index)=><ShortcutButton key={itemId(item)+"-"+index} accessibilityRole="button" accessibilityLabel={item.label}
+          onPress={index<shortcuts.length?item.onPress:()=>abrir(item)}
+          style={({pressed})=>({width:step-8,flexShrink:0,height:64,alignItems:"center",justifyContent:"center",borderRadius:13,gap:3,paddingHorizontal:2,backgroundColor:pressed?"#9CE8BC":"#C8F3D4"})}>
+          <Ionicons name={item.icon} size={23} color="#042E23"/>
+          <Text numberOfLines={2} adjustsFontSizeToFit style={{color:"#042E23",fontWeight:"700",fontSize:12,lineHeight:14,textAlign:"center"}}>{item.label}</Text>
+        </ShortcutButton>)}
+      </ScrollView>}
+    </View>;
   }
 
   return (<>

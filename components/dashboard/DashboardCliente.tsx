@@ -60,7 +60,7 @@ export default function DashboardCliente() {
     <SafeAreaView style={styles.container}>
       <ScrollView
         contentContainerStyle={styles.content}
-        refreshControl={<RefreshControl refreshing={atualizando} onRefresh={atualizarPagina} tintColor="#16A34A" colors={["#16A34A"]} />}
+        refreshControl={<RefreshControl refreshing={atualizando} onRefresh={atualizarPagina} tintColor="#008758" colors={["#008758"]} />}
         showsVerticalScrollIndicator={false}
       >
         <Text style={styles.greeting}>
@@ -141,7 +141,7 @@ export default function DashboardCliente() {
                 <Ionicons
                   name="document-text"
                   size={30}
-                  color="#16A34A"
+                  color="#008758"
                 />
               }
               onPress={() => router.push("/faturas")}
@@ -153,7 +153,7 @@ export default function DashboardCliente() {
                 <Ionicons
                   name="document"
                   size={30}
-                  color="#16A34A"
+                  color="#008758"
                 />
               }
               onPress={() => router.push("/contrato")}
@@ -184,14 +184,14 @@ const styles = StyleSheet.create({
   },
 
   greeting: {
-    color: "#64748B",
+    color: "#486359",
     fontSize: 16,
   },
 
   name: {
     fontSize: 30,
     fontWeight: "700",
-    color: "#0F172A",
+    color: "#042F26",
     marginTop: 4,
     marginBottom: 22,
   },

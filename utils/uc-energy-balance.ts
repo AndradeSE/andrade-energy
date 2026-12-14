@@ -20,3 +20,5 @@ export function currentUnitEnergyBalance(number: string, clientId: string | unde
   }).sort((a,b) => b.order-a.order || Number(b.original)-Number(a.original));
   return candidates[0];
 }
+
+export { period as invoiceReferencePeriod };

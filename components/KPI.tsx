@@ -9,7 +9,7 @@ interface Props {
 export default function KPI({
   titulo,
   valor,
-  cor = "#16A34A",
+  cor = "#008758",
 }: Props) {
   return (
     <View
@@ -18,7 +18,7 @@ export default function KPI({
         margin: 6,
         padding: 16,
         borderRadius: 12,
-        backgroundColor: "#0F172A",
+        backgroundColor: "#042F26",
       }}
     >
       <Text

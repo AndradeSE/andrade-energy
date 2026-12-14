@@ -6,9 +6,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export const APP_TAB_BAR_METRICS = {
   height: 66,
-  paddingTop: 5,
+  paddingTop: 7,
   paddingBottom: 3,
-  radius: 24,
+  radius: 29,
   itemMinHeight: 52,
 } as const;
 
@@ -34,7 +34,7 @@ export const appTabBarStyles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     minHeight: APP_TAB_BAR_METRICS.itemMinHeight,
-    paddingHorizontal: 0,
+    marginHorizontal: 4,
     paddingVertical: 1,
     alignItems: "center",
     justifyContent: "center",
@@ -52,7 +52,7 @@ export const appTabBarStyles = StyleSheet.create({
 
 const styles = StyleSheet.create({
   cornerFill: {
-    backgroundColor: "#DFE8E3",
+    backgroundColor: "#F7F9F7",
     overflow: "visible",
   },
   bar: {

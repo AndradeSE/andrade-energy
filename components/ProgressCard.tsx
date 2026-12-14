@@ -41,7 +41,7 @@ export default function ProgressCard({
           style={{
             width: `${Math.min(percentual, 100)}%`,
             height: "100%",
-            backgroundColor: "#16A34A",
+            backgroundColor: "#008758",
           }}
         />
       </View>
@@ -49,7 +49,7 @@ export default function ProgressCard({
       <Text
         style={{
           marginTop: 10,
-          color: "#16A34A",
+          color: "#008758",
           fontWeight: "700",
           fontSize: 16,
         }}

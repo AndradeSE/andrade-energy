@@ -12,7 +12,7 @@ export default function AlertCard({
 
   const cor =
     tipo === 'success'
-      ? '#16a34a'
+      ? '#008758'
       : tipo === 'warning'
       ? '#f59e0b'
       : '#dc2626';
@@ -49,7 +49,7 @@ export default function AlertCard({
       <Text
         style={{
           flex: 1,
-          color: '#0f172a',
+          color: '#042F26',
           fontWeight: '600',
         }}
       >

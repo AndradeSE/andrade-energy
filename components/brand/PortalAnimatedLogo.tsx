@@ -21,7 +21,7 @@ export default function PortalAnimatedLogo({ animate = true, onReady }: { animat
       if (!active) return;
       const startPulse = () => {
         ready.current?.();
-        if (reduced) return;
+        if (reduced || !animate) return;
         pulse = Animated.loop(Animated.sequence([
           Animated.delay(750),
           Animated.timing(glow, { toValue: 1, duration: 1000, easing: Easing.inOut(Easing.ease), useNativeDriver: false }),

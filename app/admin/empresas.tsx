@@ -12,7 +12,7 @@ import { useEmpresa } from "../../contexts/EmpresaContext";
 import { Colors, Radius, Spacing, Typography } from "../../theme";
 import { emailOpcionalValido, normalizarEmail } from "../../utils/email";
 
-const inicial: NovaEmpresa = { nome: "", slug: "", documento: "", emailSuporte: "", telefoneSuporte: "", dominio: "", logoUrl: "", corPrimaria: "#087A46", corSecundaria: "#F7D75C", identidadePersonalizada: true, nomeRemetente: "", emailRemetente: "", emailResposta: "", dominioEmailVerificado: false };
+const inicial: NovaEmpresa = { nome: "", slug: "", documento: "", emailSuporte: "", telefoneSuporte: "", dominio: "", logoUrl: "", corPrimaria: "#00583D", corSecundaria: "#D1FF83", identidadePersonalizada: true, nomeRemetente: "", emailRemetente: "", emailResposta: "", dominioEmailVerificado: false };
 
 export default function EmpresasAdmin() {
   const { empresa: empresaAtiva, trocarEmpresa } = useEmpresa();

@@ -1,12 +1,12 @@
 import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
-import { Text } from "react-native";
+import { Text, Alert, DeviceEventEmitter } from "react-native";
 import { Pressable } from "../assistant/AssistantNativeControls";
 
 import { IS_GERADOR_APP } from "../../config/appVariant";
 import { useAuth } from "../../contexts/AuthContext";
 import AppTabBarFrame, { appTabBarStyles as styles } from "./AppTabBarFrame";
 import { generatorTabAllowed } from "../../services/collaborator-navigation";
-import { orderHomeTab } from "../../utils/home-tab-order";
+import { Ionicons } from "@expo/vector-icons";
 
 export default function UnifiedExpoTabBar({
   state,
@@ -23,14 +23,18 @@ export default function UnifiedExpoTabBar({
     return abasVisiveis.has(route.name) && options?.href !== null && options?.tabBarItemStyle?.display !== "none" && (!IS_GERADOR_APP || generatorTabAllowed(route.name, user?.papel_empresa, user?.permissoes));
   });
 
+  const names = IS_GERADOR_APP ? ["index","clientes","operacao","faturamento"] : ["index","economia","faturas","contrato"];
+  const primary = names.flatMap(n=>routes.filter(r=>r.name===n));
+  const other=routes.filter(r=>!names.includes(r.name));
+  const icons:Record<string, keyof typeof Ionicons.glyphMap>={index:"home-outline",clientes:"people-outline",operacao:"settings-outline",faturamento:"document-text-outline",faturas:"document-text-outline",economia:"trending-up-outline",contrato:"reader-outline"};
   return (
     <AppTabBarFrame>
-        {orderHomeTab(routes, route => route.name === "index").map((route) => {
+        {primary.map((route) => {
           const routeIndex = state.routes.findIndex((item) => item.key === route.key);
           const focused = state.index === routeIndex;
           const options = descriptors[route.key].options;
-          const label = String(options.tabBarLabel ?? options.title ?? route.name);
-          const color = focused ? "#B9FF96" : "#E0F3EB";
+          const label = route.name==="index"?"Início":route.name==="faturamento"?"Faturas":String(options.tabBarLabel ?? options.title ?? route.name);
+          const color = focused ? "#032D22" : "#E0F3EB";
 
           return (
             <Pressable
@@ -47,18 +51,21 @@ export default function UnifiedExpoTabBar({
                 if (!focused && !event.defaultPrevented) navigation.navigate(route.name);
               }}
               onLongPress={() => navigation.emit({ type: "tabLongPress", target: route.key })}
-              style={[styles.item, focused && {backgroundColor:"#ffffff18", borderRadius:18}]}
+          style={[styles.item, focused && {backgroundColor:"#C1FFCE", borderRadius:18}]}
             >
-              {options.tabBarIcon?.({ focused, color, size: 22 })}
+              <Ionicons name={icons[route.name]} color={color} size={22}/>
               <Text
                 numberOfLines={1}
-                style={[styles.label, focused && styles.labelActive]}
+                style={[styles.label, focused && {color:"#032D22"}]}
               >
                 {label}
               </Text>
             </Pressable>
           );
         })}
+      {(IS_GERADOR_APP || other.length>0) && <Pressable accessibilityRole="button" style={styles.item} onPress={()=>IS_GERADOR_APP && state.routes[state.index].name==="index" ? DeviceEventEmitter.emit("home:mais",other.map(r=>({text:String(descriptors[r.key].options.title??r.name),go:()=>navigation.navigate(r.name)}))) : Alert.alert("Mais",undefined,other.map(r=>({text:String(descriptors[r.key].options.title??r.name),onPress:()=>navigation.navigate(r.name)})),{cancelable:true})}>
+          <Ionicons name="ellipsis-horizontal" size={23} color="#FFF"/><Text style={styles.label}>Mais</Text>
+        </Pressable>}
     </AppTabBarFrame>
   );
 }

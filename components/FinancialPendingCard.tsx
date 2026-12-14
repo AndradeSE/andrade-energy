@@ -63,7 +63,7 @@ export default function FinancialPendingCard({
       <TouchableOpacity
         onPress={cobrar}
         style={{
-          backgroundColor: "#16A34A",
+          backgroundColor: "#008758",
           padding: 12,
           borderRadius: 10,
           marginTop: 14,
