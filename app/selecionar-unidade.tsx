@@ -382,7 +382,7 @@ export default function SelecionarUnidade() {
             </TouchableOpacity>
           ) : null}
         </View>
-        <Text numberOfLines={2} style={styles.welcome}>Olá, {textoLegivel(usuario?.nome?.trim()) || "bem-vindo"}</Text>
+        <Text numberOfLines={2} style={styles.welcome}>Olá, {textoLegivel(usuario?.nome?.trim())?.split(/\s+/)[0] || "bem-vindo"}</Text>
       </LinearGradient>
 
       <FlatList
