@@ -1,3 +1,4 @@
+import { AdminWorkspaceChoice, Directory } from "./Directory";
 import { transferAttempt, type TransferAttempt } from "./transferAttempt";
 import { apiFetch as fetch } from "./apiClient";
 import { hasVerifiedSignature, validWalletResponse, sessionAccessType, safeRead, safeRemove, safeWrite } from "./flowSafety";
@@ -106,17 +107,6 @@ function PortalQuickAccess({ items, storageKey }: { items: PortalQuickAction[]; 
       {item.badge ? <em>NOVO</em> : null}<b aria-hidden="true">{item.icon}</b><span><strong>{item.label}</strong><small>{item.detail}</small></span>
     </button>)}</div>
   </section>;
-}
-
-function AdminWorkspaceChoice({ name, onChoose, onLogout }: { name?: string; onChoose: (workspace: AdminWorkspace) => void; onLogout: () => void }) {
-  return <main className="admin-workspace-page">
-    <section className="admin-workspace-hero"><span className="brand-logo-wrap"><AnimatedLogo /><img className="brand-lightbulb" src={bulbImage} alt="" aria-hidden="true" /></span><small>ACESSO ADMINISTRATIVO</small><h1>Olá, {name ?? "Administrador"}</h1><p>Escolha o ambiente que deseja acessar. A administração comercial fica separada da operação das usinas.</p></section>
-    <section className="admin-workspace-options">
-      <button onClick={() => onChoose("COMERCIAL")}><i className="commercial">$</i><span><strong>Gestão Comercial</strong><small>Planos, assinaturas, mensalidades, equipe e contas geradoras.</small><em>Acessar ambiente →</em></span></button>
-      <button onClick={() => onChoose("USINAS")}><i className="plants">☀</i><span><strong>Gestão de Usinas</strong><small>Usinas, clientes, unidades, geração, faturas, carteira e operação.</small><em>Acessar ambiente →</em></span></button>
-      <button className="admin-workspace-logout" onClick={onLogout}>Sair da conta</button>
-    </section>
-  </main>;
 }
 
 const API_URL = "/api";
@@ -3389,7 +3379,7 @@ function PortalHome({
           { label: "Painel", items: ["Visão geral"] },
           {
             label: "Gestão de energia",
-            items: ["Clientes", "Unidades consumidoras", "Operação"],
+            items: [...(!isCollaborator ? ["Usinas"] : []), "Clientes", "Unidades consumidoras", "Operação"],
           },
           {
             label: "Documentos e cobrança",
@@ -3417,7 +3407,7 @@ function PortalHome({
           { label: "Conta", items: ["Tutoriais da web", "Aplicativos", "Perfil", "Configurações"] },
         ]).map((group) => ({ ...group, items: group.items.filter(item => item !== "Tutoriais da web" && hasSectionPermission(item)) }));
   const globalSearchOptions = menuGroups.flatMap((group) => group.items).filter((item) => item !== "Alternar ambiente");
-  const solarSections = contractOnboardingBlocked ? ["Contratos", "Perfil", "Configurações"] : [...globalSearchOptions, "Perfil", ...(type === "GERADOR" && !isCommercialWorkspace && hasSectionPermission("Usinas") ? ["Usinas"] : [])];
+  const solarSections = contractOnboardingBlocked ? ["Contratos", "Perfil", "Configurações"] : [...globalSearchOptions, "Perfil", ...(type === "GERADOR" && !isCommercialWorkspace && !globalSearchOptions.includes("Usinas") && hasSectionPermission("Usinas") ? ["Usinas"] : [])];
   async function runSolarFlow(flow: SolarFlow): Promise<string> {
     if (flow.mode === "notifications") { setNotificationsOpen(true); return "Abri suas notificações."; }
     if (contractOnboardingBlocked && !["Contratos", "Perfil", "Configurações"].includes(flow.section)) throw new Error("Conclua o aceite do contrato da UC selecionada para acessar este fluxo.");
@@ -3998,6 +3988,11 @@ function PortalHome({
             <>{type === "GERADOR" && session.usuario?.perfil === "ADMIN" ? <div className="profile-workspace-switch"><span><small>AMBIENTE ADMINISTRATIVO</small><strong>{workspace === "COMERCIAL" ? "Gestão Comercial" : "Gestão de Usinas"}</strong></span><button onClick={() => onChangeWorkspace(workspace === "COMERCIAL" ? "USINAS" : "COMERCIAL")}>Alternar para {workspace === "COMERCIAL" ? "Gestão de Usinas" : "Gestão Comercial"}</button><button onClick={() => onChangeWorkspace(null)}>Escolher ambiente</button></div> : null}<ProfilePanel key={refreshKey} type={type} token={session.token} fallback={session.usuario} /></>
           ) : activeSection === "Configurações" ? (
             <AccountSettingsPanel />
+          ) : activeSection === "Usinas" || activeSection === "Unidades consumidoras" ? (
+            <Directory key={activeSection + activePlantId} account={String(session.usuario?.id)}
+              plant={activeSection === "Usinas"} rows={sectionData} loading={sectionLoading} error={sectionError || ""}
+              onOpen={item => setSelectedRecord(item._detail_id ? { ...item, id: item._detail_id } : item)}
+              onDelete={item => void deleteRecord(item)} refresh={() => setRefreshKey(value => value + 1)} />
           ) : (
             <>
               <SectionInsights section={activeSection} records={visibleData} />
@@ -4356,7 +4351,7 @@ function PortalApp() {
   if (checkingSession) return <main className="page-shell"><p role="status">Verificando sua sessão…</p></main>;
   if (routeType && session) {
     const isAdminGenerator = (session.accessType ?? routeType) === "GERADOR" && session.usuario?.perfil === "ADMIN";
-    if (isAdminGenerator && !session.adminWorkspace) return <AdminWorkspaceChoice name={session.usuario?.nome} onChoose={changeAdminWorkspace} onLogout={logoutPortal} />;
+    if (isAdminGenerator && !session.adminWorkspace) return <AdminWorkspaceChoice account={String(session.usuario?.id)} name={session.usuario?.nome} onChoose={changeAdminWorkspace} onLogout={logoutPortal} />;
     return (
       <PortalHome
         session={session}

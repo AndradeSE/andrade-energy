@@ -15,9 +15,13 @@
     "@types/react": "~19.1.0",
     "@types/react-dom": "~19.1.0",
     "@vitejs/plugin-react": "latest",
+    "lucide-react": "^1.91.0",
     "react": "19.1.0",
     "react-dom": "19.1.0",
     "typescript": "~5.9.2",
     "vite": "latest"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8"
   }
 }

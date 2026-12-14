@@ -1,0 +1,508 @@
+.ae-choice,
+.ae-dir {
+  --ink: #073d32;
+  --line: #d9e7e0;
+  --muted: #526e64;
+  color: var(--ink);
+  font-family: "DM Sans", Arial, sans-serif;
+}
+.ae-choice *,
+.ae-dir * {
+  box-sizing: border-box;
+}
+.ae-choice button,
+.ae-dir button,
+.ae-dir select {
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  border: 0;
+  background: none;
+}
+.ae-choice button:focus-visible,
+.ae-dir :focus-visible,
+.ae-tools label:focus-within {
+  outline: 3px solid #24a675;
+  outline-offset: 2px;
+}
+.ae-choice {
+  min-height: 100dvh;
+  background:
+    radial-gradient(ellipse at 100% 0%, #d9f1e4, transparent 52%), #f5f9f6;
+  padding: 0 5vw 56px;
+}
+.ae-choice header,
+.ae-choice header button,
+.ae-description b,
+.ae-tools,
+.ae-tools label,
+.ae-tools button,
+.ae-head,
+.ae-dir footer,
+.ae-dir footer button,
+.ae-ident span,
+.ae-facts,
+.ae-summary > div {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.ae-choice header {
+  justify-content: space-between;
+  margin: auto;
+  max-width: 1180px;
+  padding: 22px 0;
+  border-bottom: 1px solid #124c3620;
+}
+.ae-choice header img {
+  width: 161px;
+  height: 54px;
+  object-fit: contain;
+}
+.ae-choice header button {
+  font-weight: 600;
+  font-size: 14px;
+}
+.ae-choice section {
+  max-width: 900px;
+  margin: clamp(34px, 7vh, 92px) auto 0;
+  text-align: center;
+}
+.ae-choice small {
+  font-size: 11px;
+  letter-spacing: 0.19em;
+  font-weight: 700;
+  color: #087850;
+}
+.ae-choice h1 {
+  font:
+    800 clamp(34px, 4vw, 50px)/1.15 Manrope,
+    Arial,
+    sans-serif;
+  letter-spacing: -0.045em;
+  margin: 10px 0;
+}
+.ae-choice p {
+  color: var(--muted);
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.5;
+}
+.ae-options {
+  margin-top: 34px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+.ae-options button,
+.ae-dir article,
+.ae-summary {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow: 0 8px 28px #00392709;
+}
+.ae-options button {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  padding: 0;
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s;
+}
+.ae-options button:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 15px 32px #00392718;
+}
+.ae-photo {
+  background: url("./assets/capa-usina.png") center 53% / cover;
+}
+.ae-commercial {
+  background: linear-gradient(120deg, #003f34, #008566);
+}
+.ae-options button > div:first-child {
+  height: 164px;
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+}
+.ae-commercial svg {
+  width: 100%;
+  height: 100%;
+}
+.ae-options button > div:first-child span {
+  position: absolute;
+  right: 16px;
+  top: 16px;
+  background: #fff;
+  color: var(--ink);
+  padding: 6px 11px;
+  border-radius: 30px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.ae-description {
+  padding: 0 28px 25px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  width: 100%;
+}
+.ae-description i,
+.ae-head i,
+.ae-summary svg {
+  display: grid;
+  place-items: center;
+  background: #def7e9;
+  color: #006649;
+  border-radius: 14px;
+  width: 44px;
+  height: 44px;
+}
+.ae-description i {
+  margin: -26px 0 15px;
+  position: relative;
+  border: 4px solid white;
+  width: 56px;
+  height: 56px;
+}
+.ae-description strong,
+.ae-ident strong,
+.ae-summary strong {
+  font:
+    800 24px/1.3 Manrope,
+    Arial,
+    sans-serif;
+  letter-spacing: -0.035em;
+}
+.ae-description p {
+  font-size: 15px;
+  margin: 9px 0 24px;
+  flex: 1;
+}
+.ae-description b {
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+  font-size: 15px;
+  color: #00734f;
+}
+.ae-dir {
+  min-width: 0;
+  container-type: inline-size;
+  padding: 3px 0 26px;
+  text-align: left;
+}
+.ae-summary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 21px 0;
+  background: linear-gradient(112deg, #003f35, #006045);
+  color: white;
+  margin-bottom: 20px;
+}
+.ae-summary > div {
+  padding: 0 clamp(12px, 2.4cqw, 32px);
+  gap: 14px;
+}
+.ae-summary > div + div {
+  border-left: 1px solid #ffffff36;
+}
+.ae-summary svg {
+  padding: 10px;
+  flex-shrink: 0;
+  background: #ffffff17;
+  color: #bafbd4;
+}
+.ae-summary span {
+  font-size: 13px;
+  color: #daf7e8;
+}
+.ae-summary strong {
+  display: block;
+  font-size: clamp(19px, 2.5cqw, 28px);
+  color: #fff;
+  margin-top: 3px;
+}
+.ae-tools {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ae-tools label,
+.ae-tools button,
+.ae-tools select {
+  background: #fff;
+  border: 1px solid var(--line);
+  height: 43px;
+  padding: 0 12px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.ae-tools label {
+  flex: 1 1 250px;
+  color: var(--muted);
+}
+.ae-tools label input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  background: none;
+  outline: none;
+  font:
+    400 14px "DM Sans",
+    Arial,
+    sans-serif;
+  color: var(--ink);
+  padding: 0;
+}
+.ae-tools button[aria-pressed="true"] {
+  background: #006047;
+  color: white;
+}
+.ae-tools button:hover,
+.ae-tools select:hover,
+.ae-dir article:hover {
+  border-color: #84bba4;
+}
+.ae-dir > p {
+  color: var(--muted);
+  font-size: 14px;
+  margin: 18px 0 12px;
+}
+.ae-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 278px), 1fr));
+  gap: 16px;
+}
+.ae-dir article {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 18px;
+  gap: 14px;
+  border-radius: 18px;
+  overflow-wrap: anywhere;
+}
+
+.ae-head span {
+  font-size: 12px;
+  padding: 5px 10px;
+  background: #edf2f0;
+  color: #445a51;
+  border-radius: 20px;
+  font-weight: 700;
+}
+.ae-head span:first-letter {
+  text-transform: uppercase;
+}
+.ae-head .ae-good {
+  color: #006343;
+  background: #dcf7e6;
+}
+.ae-head .ae-warn {
+  color: #885003;
+  background: #fff0ce;
+}
+.ae-head button {
+  margin-left: auto;
+  display: grid;
+  place-items: center;
+  background: white;
+  padding: 8px;
+  border-radius: 50%;
+  color: #637f75;
+}
+.ae-head button[aria-pressed="true"] {
+  color: #b47700;
+}
+.ae-ident {
+  flex: 1;
+}
+.ae-ident strong {
+  display: block;
+  font-size: 18px;
+}
+.ae-ident span {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted);
+  margin-top: 5px;
+  gap: 5px;
+}
+.ae-ident svg {
+  flex: none;
+}
+.ae-facts {
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  padding: 13px;
+  background: #f3f8f5;
+  border-radius: 12px;
+}
+.ae-facts span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.ae-facts b {
+  display: block;
+  font-size: 14px;
+  margin-top: 3px;
+  color: var(--ink);
+}
+.ae-dir footer {
+  justify-content: space-between;
+  padding: 0;
+  background: none;
+  margin: 0;
+}
+.ae-dir footer button {
+  color: #00704c;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 7px 0;
+}
+.ae-dir footer .ae-delete {
+  font-size: 12px;
+  font-weight: 500;
+  color: #984234;
+}
+.ae-dir footer button:hover {
+  text-decoration: underline;
+}
+.ae-rows {
+  display: grid;
+  gap: 6px;
+}
+@container (min-width:730px) {
+  .ae-rows article {
+    display: grid;
+    grid-template-columns: 145px 1fr 1.2fr 115px;
+    align-items: center;
+    padding: 12px 16px;
+    border-radius: 12px;
+  }
+  .ae-rows .ae-head i {
+    display: none;
+  }
+  .ae-rows footer {
+    flex-direction: column;
+    gap: 0;
+  }
+  .ae-rows .ae-facts {
+    background: none;
+    padding: 0;
+  }
+}
+@container (max-width:729px) {
+  .ae-rows article {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 6px 12px;
+    padding: 12px;
+  }
+  .ae-rows .ae-head {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: start;
+    flex-direction: column;
+    gap: 0;
+  }
+  .ae-rows .ae-head i {
+    display: none;
+  }
+  .ae-rows .ae-facts,
+  .ae-rows footer {
+    grid-column: 1/-1;
+    padding: 0;
+    background: none;
+  }
+  .ae-summary > div {
+    display: block;
+  }
+  .ae-summary svg {
+    display: none;
+  }
+  .ae-tools label {
+    flex-basis: 100%;
+  }
+}
+@container (max-width:470px) {
+  .ae-summary {
+    grid-template-columns: 1fr 1fr;
+    padding: 14px 0;
+  }
+  .ae-summary > div:last-child {
+    grid-column: 1/-1;
+    border: 0;
+    border-top: 1px solid #ffffff33;
+    margin-top: 10px;
+    padding-top: 10px;
+  }
+  .ae-summary > div:last-child span {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .ae-tools select,
+  .ae-tools button {
+    padding: 0 8px;
+    font-size: 12px;
+    gap: 4px;
+  }
+}
+@media (max-width: 700px) {
+  .ae-options {
+    grid-template-columns: 1fr;
+    gap: 16px;
+    margin-top: 22px;
+  }
+  .ae-choice header {
+    padding: 14px 0;
+  }
+  .ae-choice header img {
+    width: 127px;
+    height: 44px;
+  }
+  .ae-choice header button {
+    font-size: 12px;
+  }
+  .ae-choice section {
+    margin-top: 26px;
+  }
+  .ae-options button > div:first-child {
+    height: 100px;
+  }
+  .ae-description {
+    padding: 0 18px 16px;
+  }
+  .ae-description strong {
+    font-size: 21px;
+  }
+  .ae-description i {
+    margin-bottom: 6px;
+    width: 46px;
+    height: 46px;
+  }
+  .ae-description p {
+    margin: 6px 0 12px;
+    font-size: 14px;
+  }
+  .ae-description b {
+    padding-top: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ae-options button:hover {
+    transform: none;
+    transition: none;
+  }
+}
+
+.ae-summary.ae-solar {
+  background:
+    linear-gradient(100deg, #00372ffa, #004b3bd9 55%, #002e26ac),
+    url("./assets/capa-usina.png") center 56% / cover;
+}
