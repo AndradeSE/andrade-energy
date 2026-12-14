@@ -1,5 +1,5 @@
 import HomeBalance from "../ui/HomeBalance";
-import { Image } from "react-native";
+import { Image, useWindowDimensions } from "react-native";
 import { Alert, RefreshControl, StatusBar, StyleSheet, Text, View } from "react-native";
 import { TouchableOpacity } from "../assistant/AssistantNativeControls";
 import * as Clipboard from "expo-clipboard";
@@ -39,6 +39,7 @@ import { invoiceReferencePeriod } from "../../utils/uc-energy-balance";
 import { listarChamadosDaUnidade } from "../../services/falta-energia.service";
 
 export default function ClienteHome() {
+  const { width: larguraTela } = useWindowDimensions();
   const { logout, user, unidadeSelecionada } = useAuth();
   const { empresa } = useEmpresa();
   const { data, isLoading, error, refetch } = useDashboard();
@@ -199,6 +200,8 @@ export default function ClienteHome() {
     ? `Envio automático de fatura ${concessionariaVigente}`
     : "Envio automático de fatura da concessionária";
 
+  // cartão: 11 de margem de cada lado + 15 de respiro interno de cada lado
+  const larguraMinhaEnergia = Math.max(0, larguraTela - 52);
   return (
     <SafeAreaView edges={["left", "right", "bottom"]} style={styles.screen}>
       <StatusBar backgroundColor="#F7F9F7" barStyle="dark-content" />
@@ -250,7 +253,7 @@ export default function ClienteHome() {
         </View>
         <View style={styles.paper}>
           <Text style={styles.ink}>Minha energia</Text>
-          <Image resizeMode="contain" style={{width:"100%",aspectRatio:3}} source={require("../../assets/images/minha-energia.jpg")}/>
+          <Image resizeMode="contain" style={{width:larguraMinhaEnergia,height:larguraMinhaEnergia/3,alignSelf:"center",marginVertical:6}} source={require("../../assets/images/minha-energia.jpg")}/>
           <Text style={{backgroundColor:"#DEF4E5",borderRadius:10,textAlign:"center",padding:9,color:"#00362A",fontWeight:"700"}}>{Number(data.consumo)>0 && data.ultimaFatura?.energiaCompensada!=null ? compensacao+"% do consumo compensado":"Aguardando dados de consumo"}</Text>
         </View>
         <EconomiaChart
