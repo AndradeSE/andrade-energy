@@ -15,7 +15,7 @@ const weatherBackgrounds = {
   noite: require("../../assets/images/weather/solar-night.png"),
 };
 
-export default function PlantWeatherCover({ usinaId, source, children }: { usinaId: string; source: ImageSourcePropType; children: ReactNode }) {
+export default function PlantWeatherCover({ usinaId, source, compact, children }: { usinaId: string; compact?: boolean; source: ImageSourcePropType; children: ReactNode }) {
   const focused = useIsFocused();
   const { usuario } = useAuth();
   const [active, setActive] = useState(AppState.currentState === "active");
@@ -59,7 +59,7 @@ export default function PlantWeatherCover({ usinaId, source, children }: { usina
       { text: "Fonte e licença", onPress: () => { void Linking.openURL("https://api.met.no/doc/License").catch(() => undefined); } },
     ]);
   }
-  return <ImageBackground source={background} imageStyle={styles.image} style={styles.cover}>
+  return <ImageBackground source={background} imageStyle={styles.image} style={[styles.cover, compact && {minHeight: 145, borderRadius: 22}]}>
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
       <LinearGradient colors={night ? ["rgba(4,13,48,.08)", "rgba(3,18,40,.14)"] : ["transparent", "rgba(2,25,18,.08)"]} style={StyleSheet.absoluteFill} />
       {fresh && rain ? [18, 45, 76].map((left, i) => <Animated.View key={left} style={[styles.drop, { left: `${left}%`, opacity: phase.interpolate({ inputRange: [0, .15, .8, 1], outputRange: [0, .55, .55, 0] }), transform: [{ translateY: phase.interpolate({ inputRange: [0, 1], outputRange: [-30 - i * 30, 210] }) }, { rotate: "14deg" }] }]} />) : null}

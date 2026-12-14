@@ -3,7 +3,6 @@ import type { PropsWithChildren } from "react";
 import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Colors } from "../../theme";
 
 export const APP_TAB_BAR_METRICS = {
   height: 66,
@@ -19,7 +18,7 @@ export default function AppTabBarFrame({ children }: PropsWithChildren) {
     <View style={[styles.cornerFill, { paddingBottom: insets.bottom }]}>
       <View style={styles.bar}>
         <LinearGradient
-          colors={["#FFFFFF", "#DCE3DF"]}
+          colors={["#004B3B", "#00382F"]}
           locations={[0, 1]}
           pointerEvents="none"
           style={styles.background}
@@ -41,14 +40,14 @@ export const appTabBarStyles = StyleSheet.create({
     justifyContent: "center",
   },
   label: {
-    color: Colors.subtitle,
-    fontSize: 8,
-    lineHeight: 10,
+    color: "#E0F3EB",
+    fontSize: 10,
+    lineHeight: 13,
     fontWeight: "700",
     marginBottom: 0,
     textAlign: "center",
   },
-  labelActive: { color: Colors.primary },
+  labelActive: { color: "#B9FF96" },
 });
 
 const styles = StyleSheet.create({
@@ -66,7 +65,7 @@ const styles = StyleSheet.create({
     borderTopRightRadius: APP_TAB_BAR_METRICS.radius,
     borderTopWidth: 1,
     borderTopColor: "#E2E8F0",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: "#004B3B",
     overflow: "visible",
     elevation: 15,
     shadowColor: "#000000",

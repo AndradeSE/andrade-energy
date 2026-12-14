@@ -2,7 +2,6 @@ import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Text } from "react-native";
 import { Pressable } from "../assistant/AssistantNativeControls";
-import { Colors } from "../../theme";
 import AppTabIcon from "../navigation/AppTabIcon";
 import { useAuth } from "../../contexts/AuthContext";
 import AppTabBarFrame, { appTabBarStyles as styles } from "../navigation/AppTabBarFrame";
@@ -84,7 +83,7 @@ export default function CommercialTabs({ active }: { active?: CommercialTab }) {
           >
             <AppTabIcon
               name={item.icon}
-              color={selected ? Colors.primary : Colors.subtitle}
+              color={selected ? "#B9FF96" : "#E0F3EB"}
               featured={featured}
               size={22}
             />

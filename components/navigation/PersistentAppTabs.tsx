@@ -4,7 +4,6 @@ import { Text } from "react-native";
 import { Pressable } from "../assistant/AssistantNativeControls";
 
 import { IS_GERADOR_APP } from "../../config/appVariant";
-import { Colors } from "../../theme";
 import AppTabIcon from "./AppTabIcon";
 import { useAuth } from "../../contexts/AuthContext";
 import CommercialTabs, { CommercialTab } from "../commercial/CommercialTabs";
@@ -97,7 +96,7 @@ export default function PersistentAppTabs({ loggedIn }: { loggedIn: boolean }) {
         >
           <AppTabIcon
             name={tab.icon}
-            color={Colors.subtitle}
+            color={"#E0F3EB"}
             featured={featured}
             size={22}
           />

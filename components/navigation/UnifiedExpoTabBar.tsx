@@ -2,7 +2,6 @@ import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
 import { Text } from "react-native";
 import { Pressable } from "../assistant/AssistantNativeControls";
 
-import { Colors } from "../../theme";
 import { IS_GERADOR_APP } from "../../config/appVariant";
 import { useAuth } from "../../contexts/AuthContext";
 import AppTabBarFrame, { appTabBarStyles as styles } from "./AppTabBarFrame";
@@ -31,7 +30,7 @@ export default function UnifiedExpoTabBar({
           const focused = state.index === routeIndex;
           const options = descriptors[route.key].options;
           const label = String(options.tabBarLabel ?? options.title ?? route.name);
-          const color = focused ? Colors.primary : Colors.subtitle;
+          const color = focused ? "#B9FF96" : "#E0F3EB";
 
           return (
             <Pressable
@@ -48,7 +47,7 @@ export default function UnifiedExpoTabBar({
                 if (!focused && !event.defaultPrevented) navigation.navigate(route.name);
               }}
               onLongPress={() => navigation.emit({ type: "tabLongPress", target: route.key })}
-          style={styles.item}
+              style={[styles.item, focused && {backgroundColor:"#ffffff18", borderRadius:18}]}
             >
               {options.tabBarIcon?.({ focused, color, size: 22 })}
               <Text

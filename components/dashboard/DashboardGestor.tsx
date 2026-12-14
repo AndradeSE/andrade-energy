@@ -1,3 +1,5 @@
+import HomeBalance from "../ui/HomeBalance";
+import PlantWeatherCover from "../usinas/PlantWeatherCover";
 import { Ionicons } from "@expo/vector-icons";
 import * as DocumentPicker from "expo-document-picker";
 import { Redirect, router, useFocusEffect } from "expo-router";
@@ -248,7 +250,7 @@ export default function DashboardGestor() {
     <Screen>
       <AppHeader
         contextSubtitle={`Competência ${data.competencia}`}
-        contextTitle="Visão geral da operação"
+        contextTitle={usuario?.nome?.trim() ? "Olá, " + usuario.nome.trim().split(/\s+/)[0] : "Visão geral da operação"}
         icon="sunny-outline"
         subtitle="Sua energia em um só lugar"
         title="Início"
@@ -269,6 +271,24 @@ export default function DashboardGestor() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.content}
       >
+        {usinaSelecionada?.id ? (
+          <View style={{marginBottom: 14}}>
+            <PlantWeatherCover compact usinaId={usinaSelecionada.id} source={require("../../assets/images/login-solar-header.png")}>
+              <Text numberOfLines={2} style={{color:"white", fontWeight:"800", fontSize:20}}>{usinaSelecionada.nome}</Text>
+            </PlantWeatherCover>
+          </View>
+        ) : null}
+        {!colaborador && Number.isFinite(data.receitaPrevista) && Number.isFinite(data.receitaRealizada) ? (
+          <HomeBalance
+            title={`Receita prevista · ${data.competencia}`}
+            value={formatarMoeda(data.receitaPrevista)}
+            progress={data.receitaPrevista > 0 ? data.receitaRealizada / data.receitaPrevista : undefined}
+            details={[
+              {label:"Recebido", value:formatarMoeda(data.receitaRealizada)},
+              {label:"Falta para a previsão", value:formatarMoeda(Math.max(0, data.receitaPrevista - data.receitaRealizada))},
+            ]}
+          />
+        ) : null}
         {overdue.length > 0 ? <Pressable accessibilityRole="button" accessibilityLabel="Conferir faturas vencidas desta usina" onPress={() => router.push({ pathname: "/(tabs)/faturas", params: { solarFiltro: "vencidas" } })} style={{ padding: 16, borderRadius: 16, backgroundColor: "#FFF1F2", borderWidth: 1, borderColor: "#FDA4AF", gap: 6 }}>
           <Text style={{ color: "#9F1239", fontSize: 17, fontWeight: "700" }}>{overdue.length} fatura(s) vencida(s) · {overdueClients} cliente(s)</Text>
           <Text style={{ color: "#881337" }}>Valor das faturas: {formatarMoeda(overdueTotal)}</Text>

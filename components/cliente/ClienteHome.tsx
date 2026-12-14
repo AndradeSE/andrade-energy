@@ -1,3 +1,4 @@
+import HomeBalance from "../ui/HomeBalance";
 import { RefreshControl, StatusBar, StyleSheet, Text, View } from "react-native";
 import { TouchableOpacity } from "../assistant/AssistantNativeControls";
 import { useEffect, useState, useSyncExternalStore } from "react";
@@ -161,25 +162,72 @@ export default function ClienteHome() {
         }
         contentContainerStyle={styles.content}
       >
-        <View style={styles.overviewHero}>
-          <View style={styles.overviewCopy}>
-            <Text style={styles.overviewEyebrow}>ECONOMIA ACUMULADA</Text>
-            <Text style={styles.overviewValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}>{moeda(economiaAcumulada)}</Text>
-            <Text style={styles.overviewCaption}>
-              Sua energia gerando valor desde o início do contrato
-            </Text>
-            <View style={styles.monthSaving}>
-              <Ionicons name="trending-up-outline" size={17} color="#A7F3D0" />
-              <Text style={styles.monthSavingText}>
-                {moeda(economiaMes)} nesta competência
+        <HomeBalance
+          title="Economia do mês"
+          value={data.economiaMes != null ? moeda(economiaMes) : "Aguardando leitura"}
+          details={[
+            { label: "Economia acumulada", value: data.economiaAcumulada != null ? moeda(economiaAcumulada) : "Indisponível" },
+            ...(Number(data.consumo) > 0 && data.ultimaFatura?.energiaCompensada != null
+              ? [{ label: "Consumo compensado", value: `${compensacao}%` }]
+              : []),
+          ]}
+        />
+
+        <View style={styles.invoiceSectionHeader}>
+          <Text style={styles.invoiceSectionTitle}>Faturas pendentes</Text>
+          <TouchableOpacity onPress={() => router.push("/faturas")}>
+            <Text style={styles.invoiceSeeAll}>Ver todas</Text>
+          </TouchableOpacity>
+        </View>
+        <TouchableOpacity
+          accessibilityLabel="Abrir faturas pendentes"
+          activeOpacity={0.86}
+          onPress={() => {
+            const faturaId = data.ultimaFatura?.id;
+            router.push(
+              faturaId && quantidadeEmAberto > 0
+                ? `/faturas/${faturaId}`
+                : "/faturas/pagamento",
+            );
+          }}
+        >
+          <Card style={styles.invoiceCard}>
+            <View style={styles.emptyInvoiceHeader}>
+              <View style={styles.emptyInvoiceIcon}>
+                <Ionicons
+                  name="receipt-outline"
+                  size={22}
+                  color={Colors.primary}
+                />
+              </View>
+              <View style={styles.emptyInvoiceContent}>
+                <Text style={styles.emptyInvoiceEyebrow}>PENDÊNCIAS</Text>
+                <Text style={styles.emptyInvoiceTitle}>
+                  {quantidadeEmAberto}{" "}
+                  {quantidadeEmAberto === 1 ? "fatura" : "faturas"}
+                </Text>
+              </View>
+              <Text style={styles.emptyInvoiceValue}>
+                {valorEmAberto.toLocaleString("pt-BR", {
+                  style: "currency",
+                  currency: "BRL",
+                })}
               </Text>
             </View>
-          </View>
-          <View style={styles.compensationOrbit}>
-            <Text style={styles.compensationValue}>{compensacao}%</Text>
-            <Text style={styles.compensationLabel}>compensado</Text>
-          </View>
-        </View>
+            <Text style={styles.emptyInvoiceHint}>
+              {quantidadeEmAberto > 0
+                ? "Ver vencimentos e opções de pagamento →"
+                : "Você não possui faturas pendentes no momento."}
+            </Text>
+          </Card>
+        </TouchableOpacity>
+
+        <EnergyFlowCard
+          injecao={data.ultimaFatura?.energiaInjetada ?? 0}
+          compensacao={data.ultimaFatura?.energiaCompensada ?? 0}
+          economiaMes={data.economiaMes}
+          economiaAcumulada={data.economiaAcumulada}
+        />
 
         <View style={styles.quickHeader}>
           <Text style={styles.quickTitle}>Acesso rápido</Text>
@@ -277,62 +325,6 @@ export default function ClienteHome() {
           </TouchableOpacity>
         </View>
 
-        <View style={styles.invoiceSectionHeader}>
-          <Text style={styles.invoiceSectionTitle}>Faturas pendentes</Text>
-          <TouchableOpacity onPress={() => router.push("/faturas")}>
-            <Text style={styles.invoiceSeeAll}>VER TODOS</Text>
-          </TouchableOpacity>
-        </View>
-        <TouchableOpacity
-          accessibilityLabel="Abrir faturas pendentes"
-          activeOpacity={0.86}
-          onPress={() => {
-            const faturaId = data.ultimaFatura?.id;
-            router.push(
-              faturaId && quantidadeEmAberto > 0
-                ? `/faturas/${faturaId}`
-                : "/faturas/pagamento",
-            );
-          }}
-        >
-          <Card style={styles.invoiceCard}>
-            <View style={styles.emptyInvoiceHeader}>
-              <View style={styles.emptyInvoiceIcon}>
-                <Ionicons
-                  name="receipt-outline"
-                  size={22}
-                  color={Colors.primary}
-                />
-              </View>
-              <View style={styles.emptyInvoiceContent}>
-                <Text style={styles.emptyInvoiceEyebrow}>PENDÊNCIAS</Text>
-                <Text style={styles.emptyInvoiceTitle}>
-                  {quantidadeEmAberto}{" "}
-                  {quantidadeEmAberto === 1 ? "fatura" : "faturas"}
-                </Text>
-              </View>
-              <Text style={styles.emptyInvoiceValue}>
-                {valorEmAberto.toLocaleString("pt-BR", {
-                  style: "currency",
-                  currency: "BRL",
-                })}
-              </Text>
-            </View>
-            <Text style={styles.emptyInvoiceHint}>
-              {quantidadeEmAberto > 0
-                ? "Consulte vencimentos, pagamentos e documentos disponíveis."
-                : "Você não possui faturas pendentes no momento."}
-            </Text>
-          </Card>
-        </TouchableOpacity>
-
-        <EnergyFlowCard
-          injecao={data.ultimaFatura?.energiaInjetada ?? 0}
-          compensacao={data.ultimaFatura?.energiaCompensada ?? 0}
-          economiaMes={data.economiaMes}
-          economiaAcumulada={data.economiaAcumulada}
-        />
-
         <EconomiaChart
           historico={Array.isArray(data.historico) ? data.historico : []}
         />
@@ -361,61 +353,7 @@ const styles = StyleSheet.create({
     padding: Spacing.lg,
     paddingBottom: Spacing.xxl * 3,
   },
-  overviewHero: {
-    minHeight: 188,
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: Spacing.lg,
-    padding: Spacing.lg,
-    borderRadius: Radius.xl,
-    backgroundColor: "#063E31",
-    ...Shadows.card,
-  },
-  overviewCopy: { flex: 1, paddingRight: Spacing.sm },
-  overviewEyebrow: {
-    color: "#86EFAC",
-    fontSize: 10,
-    fontWeight: "900",
-    letterSpacing: 1,
-  },
-  overviewValue: {
-    marginTop: 6,
-    color: "#FFFFFF",
-    fontSize: 32,
-    fontWeight: "900",
-    letterSpacing: -0.8,
-  },
-  overviewCaption: {
-    marginTop: 4,
-    color: "#CDEBDE",
-    fontSize: Typography.small,
-    lineHeight: 18,
-  },
-  monthSaving: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    marginTop: Spacing.md,
-  },
-  monthSavingText: { color: "#A7F3D0", fontSize: 11, fontWeight: "800" },
   requiredEmailCard: { minHeight: 78, flexDirection: "row", alignItems: "center", marginBottom: Spacing.md, padding: Spacing.md, borderWidth: 1, borderColor: "#F3C66B", borderRadius: Radius.lg, backgroundColor: "#FFF8E8" }, requiredEmailIcon: { width: 42, height: 42, alignItems: "center", justifyContent: "center", borderRadius: Radius.md, backgroundColor: "#FFE8B2" }, requiredEmailCopy: { flex: 1, marginHorizontal: Spacing.sm }, requiredEmailTitle: { color: "#704000", fontSize: Typography.small, fontWeight: "900" }, requiredEmailText: { marginTop: 3, color: "#825B1E", fontSize: 11, lineHeight: 16 },
-  compensationOrbit: {
-    width: 92,
-    height: 92,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 8,
-    borderColor: "#22C979",
-    borderRadius: 46,
-    backgroundColor: "rgba(255,255,255,.07)",
-  },
-  compensationValue: { color: "#FFFFFF", fontSize: 23, fontWeight: "900" },
-  compensationLabel: {
-    marginTop: 1,
-    color: "#BDEBD5",
-    fontSize: 9,
-    fontWeight: "700",
-  },
   overviewHeader: {
     flexDirection: "row",
     alignItems: "center",
