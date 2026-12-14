@@ -74,26 +74,30 @@ export function leafPaths(pose: LeafPose): LeafPaths {
 
 // Pose final (folha parada) e as poses da entrada, uma para cada quadro da animação.
 export const LEAF_REST: LeafPose = { bend: 13, wave: 3, curl: 0.08 };
-export const LEAF_FRAMES = [0, 0.12, 0.26, 0.4, 0.54, 0.68, 0.8, 0.9, 1];
+export const LEAF_FRAMES = [0, 0.14, 0.28, 0.42, 0.54, 0.66, 0.76, 0.86, 0.94, 1];
+// A folha vai flexionando a cada quadro: curva para um lado, enrola, volta, como uma folha
+// leve no vento, e assenta na pose final.
 export const LEAF_POSES: LeafPose[] = [
-  { bend: -6, wave: -5, curl: 0.6 },
-  { bend: 22, wave: 7, curl: -0.35 },
-  { bend: -4, wave: -8, curl: 0.5 },
-  { bend: 24, wave: 6, curl: -0.25 },
-  { bend: 4, wave: -6, curl: 0.4 },
-  { bend: 22, wave: 5, curl: -0.1 },
-  { bend: 8, wave: -2, curl: 0.22 },
-  { bend: 14, wave: 3.5, curl: 0.04 },
+  { bend: 6, wave: -9, curl: 0.6 },
+  { bend: 32, wave: 10, curl: -0.45 },
+  { bend: -14, wave: -10, curl: 0.6 },
+  { bend: 34, wave: 9, curl: -0.4 },
+  { bend: -10, wave: -9, curl: 0.55 },
+  { bend: 30, wave: 8, curl: -0.3 },
+  { bend: 0, wave: -6, curl: 0.4 },
+  { bend: 22, wave: 5, curl: -0.08 },
+  { bend: 11, wave: 2, curl: 0.12 },
   LEAF_REST,
 ];
-// Trajetória: nasce pequena lá no fundo, vem em curvas como numa estrada, passa pela
-// lateral, sobe no ar e pousa no lugar. Os valores estão no espaço do logo (790x220).
+// Trajetória (espaço do logo 790x220): nasce pequenina lá longe, atrás das montanhas do
+// fundo, vem se aproximando e crescendo enquanto plana, desce pela esquerda do A e entra.
 export const LEAF_PATH = {
-  x: [250, 110, 250, 60, -120, -50, 30, 6, 0],
-  y: [-74, -44, -14, 16, 30, -66, -34, 4, 0],
-  scale: [0.14, 0.26, 0.4, 0.58, 0.82, 1.05, 1.02, 1, 1],
-  squash: [0.45, 1, 0.55, 1, 0.72, 1, 0.9, 1, 1],
-  rotate: ["22deg", "-26deg", "22deg", "-20deg", "-8deg", "14deg", "-6deg", "2deg", "0deg"],
+  x: [170, 130, 70, -20, -140, -250, -230, -110, -14, 0],
+  y: [-440, -390, -320, -240, -160, -70, 6, 26, 4, 0],
+  scale: [0.05, 0.11, 0.2, 0.34, 0.52, 0.78, 1.04, 1.08, 1.01, 1],
+  squash: [1, 0.4, 1, 0.42, 1, 0.55, 1, 0.82, 1, 1],
+  rotate: ["12deg", "-20deg", "18deg", "-16deg", "14deg", "-12deg", "9deg", "-4deg", "1deg", "0deg"],
+  opacity: [0, 0.75, 0.9, 1, 1, 1, 1, 1, 1, 1],
 };
 
 // Pose num ponto da entrada (0 a 1), interpolando entre os quadros.
