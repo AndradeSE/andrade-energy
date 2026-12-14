@@ -94,7 +94,7 @@ export default function EscolherAreaAdmin() {
         <View style={[styles.icon, { backgroundColor: area.color }]}><Ionicons name={area.icon} size={24} color="#FFF" /></View>
         <View style={styles.copy}>
           <Text style={styles.cardTitle}>{area.title}</Text>
-          <Text numberOfLines={1} style={styles.cardText}>{area.description}</Text>
+          <Text numberOfLines={2} style={styles.cardText}>{area.description}</Text>
           {area.metric ? <Text numberOfLines={1} style={[styles.metric, { color: area.color }]}>{area.metric}</Text> : null}
         </View>
         <Ionicons name="chevron-forward" size={20} color={Colors.subtitle} />
