@@ -3,7 +3,8 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { ScrollView, StatusBar, StyleSheet, Text, View } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
+import { Image, ScrollView, StatusBar, StyleSheet, Text, View } from "react-native";
 import { TouchableOpacity } from "../../components/assistant/AssistantNativeControls";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import PortalBrandLogo from "../../components/brand/PortalBrandLogo";
@@ -75,7 +76,12 @@ export default function EscolherAreaAdmin() {
   const primeiroNome = String(usuario?.nome ?? "").trim().split(/\s+/)[0];
 
   return <SafeAreaView edges={["left", "right", "bottom"]} style={styles.screen}>
-    <StatusBar backgroundColor={FUNDO} barStyle="dark-content" />
+    <StatusBar backgroundColor="transparent" translucent barStyle="dark-content" />
+    {/* Fundo com a paisagem solar da abertura, clareada para o texto escuro continuar legível. */}
+    <View pointerEvents="none" style={[styles.backdrop, { height: 330 + insets.top }]}>
+      <Image resizeMode="cover" source={require("../../assets/images/portal-solar-radiante.png")} style={StyleSheet.absoluteFill} />
+      <LinearGradient colors={["rgba(247,249,247,0.55)", "rgba(232,246,237,0.78)", FUNDO]} locations={[0, 0.55, 1]} style={StyleSheet.absoluteFill} />
+    </View>
     <View style={[styles.header, { paddingTop: insets.top + Spacing.sm }]}>
       <View style={styles.headerTop}>
         {empresa.identidade_personalizada && empresa.logo_url ? <Text numberOfLines={1} style={styles.companyName}>{empresa.nome}</Text> : <PortalBrandLogo height={44} light={false} width={158} />}
@@ -105,17 +111,18 @@ export default function EscolherAreaAdmin() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: FUNDO },
-  header: { paddingHorizontal: Spacing.lg, paddingBottom: Spacing.sm, backgroundColor: FUNDO },
+  backdrop: { position: "absolute", left: 0, right: 0, top: 0, overflow: "hidden" },
+  header: { paddingHorizontal: Spacing.lg, paddingBottom: Spacing.md },
   headerTop: { minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   companyName: { flex: 1, color: TINTA, fontSize: 22, fontWeight: "900" },
   logoutIcon: { width: 44, height: 44, alignItems: "center", justifyContent: "center", borderRadius: 22, backgroundColor: "#FDECEC" },
   hello: { marginTop: Spacing.sm, color: TINTA, fontSize: 26, fontWeight: "900" },
   helloSub: { marginTop: 2, color: Colors.subtitle, fontSize: 14 },
-  content: { padding: Spacing.lg, paddingTop: Spacing.sm, gap: 12 },
+  content: { padding: Spacing.lg, paddingTop: Spacing.md, gap: 12 },
   continue: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 14, borderRadius: 16 },
   continueLabel: { color: "#CDEBDE", fontSize: 12, fontWeight: "700" },
   continueTitle: { color: "#FFFFFF", fontSize: 17, fontWeight: "900" },
-  card: { flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 16, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E1EAE5", elevation: 2 },
+  card: { flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 16, backgroundColor: "rgba(255,255,255,0.96)", borderWidth: 1, borderColor: "#E1EAE5", elevation: 3 },
   icon: { width: 48, height: 48, alignItems: "center", justifyContent: "center", borderRadius: 14 },
   copy: { flex: 1, minWidth: 0 },
   cardTitle: { color: TINTA, fontSize: 17, fontWeight: "900" },
