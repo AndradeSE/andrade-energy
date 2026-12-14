@@ -50,7 +50,8 @@ export async function notificarAvisoNoAndroid(aviso: AvisoAndroid) {
       content: {
         title: aviso.titulo,
         body: aviso.detalhe,
-        data: aviso.rota ? { url: aviso.rota } : undefined,
+        // leituraId liga o alerta ao item do sino: abrir um marca o outro como lido.
+        data: aviso.rota ? { url: aviso.rota, leituraId: aviso.id } : { leituraId: aviso.id },
         sound: "default",
       },
       trigger: null,

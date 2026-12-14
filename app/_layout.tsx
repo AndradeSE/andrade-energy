@@ -25,6 +25,7 @@ import ContractAccessGate from "../components/navigation/ContractAccessGate";
 import Loading from "../components/ui/Loading";
 import { IS_GERADOR_APP } from "../config/appVariant";
 import { registrarPushAndroid } from "../services/notificacoes.service";
+import { markNotificationReadFromPush } from "../hooks/useReadNotifications";
 import * as Notifications from "expo-notifications";
 import { preloadNavigationData } from "../services/navigation-preload.service";
 
@@ -224,6 +225,9 @@ function RootNavigator() {
     });
     const abrirNotificacao = (evento: Notifications.NotificationResponse) => {
       if (!ativo) return;
+      // Abrir o aviso pela bandeja também é lê-lo: o sino não pode continuar
+      // mostrando como não lida.
+      void markNotificationReadFromPush(String(session.user.id), evento.notification.request.content.data).catch(() => undefined);
       const url = notificationRoute(evento.notification.request.content.data?.url, evento.notification.request.content.data?.tipo);
       if (typeof url === "string" && url.startsWith("/") && !url.startsWith("//")) {
         // Na abertura do app, o aviso espera a entrada terminar para não ser
