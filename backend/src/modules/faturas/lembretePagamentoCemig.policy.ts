@@ -1,7 +1,7 @@
 import { pagamentoDiretoCemig } from "./pagamentoCemig.policy";
 
-/** Avisos ao Gerador: 3 dias antes e no dia do vencimento da conta Cemig. */
-export const DIAS_AVISO_PAGAR_CEMIG = [3, 0] as const;
+/** Aviso ao Gerador no dia do vencimento da conta Cemig (pedido do usuário em 14/12). */
+export const DIAS_AVISO_PAGAR_CEMIG = [0] as const;
 export const TIPO_AVISO_PAGAR_CEMIG = "PAGAR_CEMIG_GERADOR";
 
 // Contas que não chegaram a ser cobradas, foram anuladas ou já constam como quitadas na Cemig.

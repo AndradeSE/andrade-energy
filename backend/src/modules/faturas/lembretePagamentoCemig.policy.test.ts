@@ -23,8 +23,8 @@ test("sem aviso: somente Andrade, sem Cemig, conta só da Cemig (cliente paga di
   for (const status of ["CANCELADA", "RASCUNHO", "PAGA_CEMIG"]) assert.equal(geradorPagaContaCemig({ ...unificada, status }), false);
 });
 
-test("avisa 3 dias antes e no dia do vencimento", () => {
-  assert.equal(diasParaAvisoPagarCemig(unificada, "2026-12-14"), 3);
+test("avisa só no dia do vencimento", () => {
+  assert.equal(diasParaAvisoPagarCemig(unificada, "2026-12-14"), null);
   assert.equal(diasParaAvisoPagarCemig(unificada, "2026-12-17"), 0);
   assert.equal(diasParaAvisoPagarCemig(unificada, "2026-12-15"), null);
   assert.equal(diasParaAvisoPagarCemig(unificada, "2026-12-18"), null);
