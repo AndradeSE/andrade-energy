@@ -34,17 +34,19 @@ export async function avisarGeradorPagarContasCemig() {
       .order("id").limit(2000);
     if (error) throw error;
 
-    const grupos = new Map<string, { empresaId: string; usinaId: string; usinaNome: string | null; vencimento: string; dias: number; contas: ContaParaAviso[] }>();
+    // Um único aviso por empresa e dia, reunindo as contas de todas as usinas (pedido do usuário em 14/12).
+    const grupos = new Map<string, { empresaId: string; vencimento: string; dias: number; usinas: Set<string>; contas: ContaParaAviso[] }>();
     for (const fatura of (data ?? []) as any[]) {
       const usina = Array.isArray(fatura.usinas) ? fatura.usinas[0] : fatura.usinas;
       if (!usina || !titularidadeDoGerador(usina) || !geradorPagaContaCemig(fatura)) continue;
       const dias = diasParaAvisoPagarCemig(fatura, hoje);
       if (dias === null) continue;
       const vencimento = String(fatura.vencimento).slice(0, 10);
-      const chave = `${fatura.empresa_id}:${fatura.usina_id}:${vencimento}`;
-      const grupo = grupos.get(chave) ?? { empresaId: fatura.empresa_id, usinaId: fatura.usina_id, usinaNome: usina.nome ?? null, vencimento, dias, contas: [] as ContaParaAviso[] };
+      const chave = `${fatura.empresa_id}:${vencimento}`;
+      const grupo = grupos.get(chave) ?? { empresaId: fatura.empresa_id, vencimento, dias, usinas: new Set<string>(), contas: [] as ContaParaAviso[] };
       const cliente = Array.isArray(fatura.clientes) ? fatura.clientes[0] : fatura.clientes;
-      grupo.contas.push({ id: fatura.id, uc: ucDaFatura(fatura), valor: Number(fatura.valor_cemig), cliente: cliente?.nome ?? null });
+      grupo.usinas.add(String(fatura.usina_id));
+      grupo.contas.push({ id: fatura.id, uc: ucDaFatura(fatura), valor: Number(fatura.valor_cemig), cliente: cliente?.nome ?? null, usina: usina.nome ?? null });
       grupos.set(chave, grupo);
     }
 
@@ -55,11 +57,12 @@ export async function avisarGeradorPagarContasCemig() {
         .eq("empresa_id", grupo.empresaId).eq("ativo", true).in("papel", ["ADMIN_EMPRESA", "GESTOR"]);
       if (erroAcessos) throw erroAcessos;
       const aviso = montarAvisoPagarCemig(grupo);
+      const usinaId = grupo.usinas.size === 1 ? [...grupo.usinas][0] : null;
       for (const usuarioId of new Set((acessos ?? []).map(acesso => String(acesso.usuario_id)).filter(Boolean))) {
         const criado = await criarNotificacaoApp({
-          usuario_id: usuarioId, empresa_id: grupo.empresaId, usina_id: grupo.usinaId, tipo: TIPO_AVISO_PAGAR_CEMIG,
+          usuario_id: usuarioId, empresa_id: grupo.empresaId, usina_id: usinaId, tipo: TIPO_AVISO_PAGAR_CEMIG,
           titulo: aviso.titulo, detalhe: aviso.detalhe, rota: aviso.rota,
-          chave_dedupe: `pagar-cemig:${grupo.usinaId}:${grupo.vencimento}:${grupo.dias}:${usuarioId}`,
+          chave_dedupe: `pagar-cemig:${grupo.empresaId}:${grupo.vencimento}:${usuarioId}`,
         });
         if (criado) avisos++;
       }

@@ -31,15 +31,17 @@ test("avisa só no dia do vencimento", () => {
   assert.equal(diasParaAvisoPagarCemig({ vencimento: null }, "2026-12-17"), null);
 });
 
-test("uma conta abre a própria fatura; várias abrem a lista", () => {
-  const um = montarAvisoPagarCemig({ usinaId: "u1", usinaNome: "Usina A", vencimento: "2026-12-17", dias: 3, contas: [{ id: "f1", uc: "3013", valor: 901.15, cliente: "Ana" }] });
+test("um só aviso por dia: uma conta abre a fatura; várias abrem só essas faturas", () => {
+  const um = montarAvisoPagarCemig({ vencimento: "2026-12-17", dias: 0, contas: [{ id: "f1", uc: "3013", valor: 901.15, cliente: "Ana", usina: "Usina A" }] });
   assert.equal(um.rota, "/faturas/f1");
-  assert.match(um.detalhe, /UC 3013 \(Ana\), de R\$\s?901,15, vence em 3 dias \(17\/12\/2026\)/);
+  assert.equal(um.titulo, "Conta Cemig vence hoje");
+  assert.match(um.detalhe, /^Usina A: A conta Cemig da UC 3013 \(Ana\), de R\$\s?901,15, vence hoje \(17\/12\/2026\)/);
   assert.match(um.detalhe, /desconsidere/);
   assert.ok(textoPublicoPush(um.titulo), "título precisa de texto público na tela bloqueada");
-  const varios = montarAvisoPagarCemig({ usinaId: "u1", vencimento: "2026-12-17", dias: 0, contas: [{ id: "f1", uc: "1", valor: 10 }, { id: "f2", uc: "2", valor: 5.5 }] });
-  assert.equal(varios.rota, "/faturas");
-  assert.equal(varios.titulo, "Conta Cemig vence hoje");
-  assert.match(varios.detalhe, /2 contas Cemig .* vencem hoje .* total de R\$\s?15,50/);
+  const varios = montarAvisoPagarCemig({ vencimento: "2026-12-17", dias: 0, contas: [
+    { id: "f1", uc: "1", valor: 10, usina: "Usina A" }, { id: "f2", uc: "2", valor: 5.5, usina: "Usina B" }] });
+  assert.equal(varios.rota, "/faturas?ids=f1,f2");
+  assert.equal(varios.titulo, "Contas Cemig vencem hoje");
+  assert.match(varios.detalhe, /^2 contas Cemig .* vencem hoje .* total de R\$\s?15,50: UC 1, Usina A: R\$\s?10,00; UC 2, Usina B/);
   assert.ok(textoPublicoPush(varios.titulo));
 });
