@@ -1,4 +1,5 @@
 import { apiFetch as fetch } from "./apiClient";
+import { askConfirm } from "./uiDialogs";
 import { useEffect, useRef, useState } from "react";
 import { emailConnectionState, gmailConnectionLabel } from "../shared/emailConnectionState";
 type Connection = { id?: unknown; provedor?: unknown; email_conectado?: unknown; automatico?: boolean; erro?: string | null; regra?: { ativa?: boolean; status?: string; erro?: string | null }; email?: unknown; status?: unknown; regra_status?: unknown; regra_erro?: unknown };
@@ -91,7 +92,7 @@ export default function EmailProviderSetupWeb({ apiUrl, token, unitId, accessTyp
   async function disconnect(id: string) {
     if (inFlight.current) return;
     const scope = generation.current;
-    if (!window.confirm("Desconectar este e-mail e remover sua automação de recebimento?")) return;
+    if (!await askConfirm("Desconectar este e-mail e remover sua automação de recebimento?")) return;
     inFlight.current = true; setBusy(true); setMessage("");
     try { const data = await request(encodeURIComponent(id), "DELETE"); await reload(); if (mounted.current && generation.current === scope) setMessage(data.aviso ?? data.message ?? "E-mail desconectado."); }
     catch (reason) { if (mounted.current && generation.current === scope) setMessage(reason instanceof Error ? reason.message : "Não foi possível desconectar."); }

@@ -1,0 +1,67 @@
+/* Portal novo (15/12/2026): cores dos apps Gerador 66 / Consumidor 26,
+   um menu de conta só no topo e o seletor de ambiente no menu lateral.
+   Carregado depois do tema principal; o CSS de celular continua por último. */
+:root { --ae-verde: #008758; --ae-verde-escuro: #042f26; --ae-limao: #d1ff83; }
+
+/* Topo e menu lateral no verde-escuro dos apps */
+main.nova-portal > .portal-topbar { background: linear-gradient(112deg, #042f26, #06463a); }
+main.nova-portal #portal-sidebar.portal-sidebar { background: linear-gradient(170deg, #053a30, #042f26); }
+main.nova-portal #portal-sidebar .nav-group button[aria-current=page],
+main.nova-portal .portal-mobile-tabs:is(.generator, .consumer) button.active { background: var(--ae-limao) !important; color: var(--ae-verde-escuro) !important; }
+main.nova-portal #portal-sidebar .nav-group button[aria-current=page]:hover { background: #c4f56f; color: var(--ae-verde-escuro); }
+
+/* Sino com ícone de linha, como os demais */
+.portal-topbar .notification-bell svg { width: 19px; height: 19px; }
+
+/* Menu da conta em todos os portais (gestão, comercial e cliente) */
+.portal-topbar .ae-account { position: relative; color: #fff; }
+.portal-topbar .ae-account summary { list-style: none; cursor: pointer; }
+.portal-topbar .ae-account summary::-webkit-details-marker { display: none; }
+.portal-topbar .ae-account summary b { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; color: var(--ae-verde-escuro); background: var(--ae-limao); font-size: 13px; font-weight: 800; letter-spacing: .02em; }
+.portal-topbar .ae-account summary:focus-visible b { outline: 2px solid #fff; outline-offset: 2px; }
+.portal-topbar .ae-account > div { position: absolute; top: calc(100% + 12px); right: 0; z-index: 60; width: min(268px, 88vw); padding: 7px; border: 1px solid #dae8e0; border-radius: 15px; color: #153b2d; background: #fff; box-shadow: 0 16px 36px #001f2033; }
+.portal-topbar .ae-account > div > strong { display: block; padding: 10px 12px 11px; border-bottom: 1px solid #e0ebe6; margin-bottom: 4px; font-size: .93rem; overflow-wrap: anywhere; }
+.portal-topbar .ae-account > div > strong small { display: block; margin-top: 2px; color: #63766d; font-size: .78rem; font-weight: 500; }
+main.nova-portal .portal-topbar .ae-account > div button { display: flex !important; align-items: center; justify-content: flex-start; gap: 10px; width: 100%; min-height: 40px; padding: 9px 12px !important; border: 0 !important; border-radius: 9px !important; color: #173e31 !important; background: #fff !important; font-size: .9rem; font-weight: 600; text-align: left; white-space: normal; box-shadow: none !important; }
+main.nova-portal .portal-topbar .ae-account > div button:hover { background: #ebf7f1 !important; }
+main.nova-portal .portal-topbar .ae-account > div button svg { flex: none; color: #4b6a5d; }
+main.nova-portal .portal-topbar .ae-account > div button.ae-logout { margin-top: 4px; border-top: 1px solid #e0ebe6 !important; border-radius: 0 0 9px 9px !important; color: #b42318 !important; }
+main.nova-portal .portal-topbar .ae-account > div button.ae-logout svg { color: #b42318; }
+@media (max-width: 820px) { main.nova-portal .portal-topbar .ae-account > div button.ae-pin-item { display: none !important; } }
+
+/* Seletor de ambiente (administrador) no alto do menu lateral */
+#portal-sidebar .ae-env { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; margin: 2px 4px 12px; padding: 4px; border-radius: 12px; background: #ffffff14; }
+#portal-sidebar .ae-env button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 34px; padding: 6px 8px; border: 0; border-radius: 9px; color: #cfe3d8; background: transparent; font-size: .82rem; font-weight: 700; cursor: pointer; }
+#portal-sidebar .ae-env button svg { width: 16px; height: 16px; flex: none; }
+#portal-sidebar .ae-env button[aria-pressed=true] { color: var(--ae-verde-escuro); background: var(--ae-limao); }
+#portal-sidebar .ae-env button:not([aria-pressed=true]):hover { color: #fff; background: #ffffff1f; }
+#portal-sidebar .ae-env button:focus-visible { outline: 2px solid var(--ae-limao); outline-offset: 1px; }
+main.portal-home.sidebar-collapsed #portal-sidebar .ae-env { grid-template-columns: 1fr; margin: 2px 0 10px; }
+main.portal-home.sidebar-collapsed #portal-sidebar .ae-env button span { display: none; }
+
+/* Tela de entrada: destaque no limão dos apps */
+.visual-copy h1 em { color: var(--ae-limao); }
+
+/* Confirmações e avisos no visual do portal (uiDialogs.tsx) */
+dialog.ae-message { width: min(440px, calc(100vw - 32px)); padding: 0; border: 0; border-radius: 18px; color: #10231c; background: #fff; box-shadow: 0 24px 60px #00201a4d; font-family: inherit; }
+dialog.ae-message::backdrop { background: #042f2699; backdrop-filter: blur(2px); }
+dialog.ae-message .ae-message-body { display: flex; gap: 14px; align-items: flex-start; padding: 22px 22px 8px; }
+dialog.ae-message .ae-message-icon { display: grid; place-items: center; flex: none; width: 42px; height: 42px; border-radius: 12px; color: var(--ae-verde); background: #e6f5ed; }
+dialog.ae-message.danger .ae-message-icon { color: #b42318; background: #fdecea; }
+dialog.ae-message p { margin: 0; padding-top: 2px; font-size: 15px; line-height: 1.5; white-space: pre-line; }
+dialog.ae-message footer { display: flex; justify-content: flex-end; gap: 10px; padding: 16px 22px 20px; }
+dialog.ae-message footer button { min-height: 42px; padding: 0 18px; border-radius: 11px; font: inherit; font-weight: 700; cursor: pointer; }
+dialog.ae-message .ae-message-cancel { border: 1px solid #d5e2db; color: #234a3c; background: #fff; }
+dialog.ae-message .ae-message-cancel:hover { background: #f1f7f3; }
+dialog.ae-message .ae-message-ok { border: 0; color: #fff; background: var(--ae-verde); }
+dialog.ae-message .ae-message-ok:hover { background: #00744b; }
+dialog.ae-message.danger .ae-message-ok { background: #c0362c; }
+dialog.ae-message.danger .ae-message-ok:hover { background: #a32a21; }
+dialog.ae-message button:focus-visible { outline: 2px solid var(--ae-verde-escuro); outline-offset: 2px; }
+
+/* Linhas cinzas enquanto a lista carrega */
+.data-state.ae-skeleton { display: grid; gap: 10px; padding: 14px 4px; }
+.data-state.ae-skeleton i { display: block; height: 44px; border-radius: 10px; background: linear-gradient(90deg, #e8efeb 0%, #f4f8f6 50%, #e8efeb 100%); background-size: 200% 100%; animation: ae-shimmer 1.3s ease-in-out infinite; }
+.data-state.ae-skeleton i:nth-child(odd) { opacity: .75; }
+@media (prefers-reduced-motion: reduce) { .data-state.ae-skeleton i { animation: none; } }
+@keyframes ae-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }

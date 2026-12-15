@@ -1,4 +1,12 @@
 import {ToolIcon,PortalDialog,InvoiceBreakdown,ServerCheck} from "./PortalTools";
+import { askConfirm, showAlert } from "./uiDialogs";
+import { Activity, ArrowLeftRight, Bell, Building2, Calculator, CircleDollarSign, FilePlus2, FileText, FileUp, Gem, LifeBuoy, LogOut, Mail, Moon, PanelLeft, PanelLeftClose, PencilLine, ReceiptText, Settings, Smartphone, Sun, TrendingUp, UserCog, UserRound, Users, UsersRound, Zap, type LucideIcon } from "lucide-react";
+// Atalhos usavam letras e símbolos soltos ("C", "$", "PDF", "EQ"); agora usam o mesmo traço dos ícones do menu.
+const QUICK_ICONS: Record<string, LucideIcon> = { "$": CircleDollarSign, "%": Calculator, APP: Smartphone, C: Users, E: Building2, EQ: UsersRound, G: UserCog, P: UserRound, PDF: FileUp, "↗": TrendingUp, "↥": FilePlus2, "⇄": ArrowLeftRight, "≡": FileText, "⌁": Activity, "▤": ReceiptText, "◇": Gem, "☀": Sun, "⚡": Zap, "✉": Mail, "✎": PencilLine };
+function QuickIcon({ icon }: { icon: string }) {
+  const Icon = QUICK_ICONS[icon];
+  return Icon ? <Icon size={20} strokeWidth={1.8} /> : <>{icon}</>;
+}
 import UnitSummary from "./UnitSummary";
 import ConsumerInsights from "./ConsumerInsights";
 import OutageRequest from "./OutageRequest";
@@ -83,7 +91,14 @@ type PortalSession = {
 };
 type WebRecord = Record<string, unknown>;
 type PortalCompany = { nome: string; logo_url?: string | null; email_suporte?: string | null; cor_primaria: string; cor_secundaria: string; identidade_personalizada: boolean };
-const DEFAULT_COMPANY: PortalCompany = { nome: "Andrade Energy", email_suporte: "contato@andradese.com.br", cor_primaria: "#087A46", cor_secundaria: "#F7D75C", identidade_personalizada: true };
+const DEFAULT_COMPANY: PortalCompany = { nome: "Andrade Energy", email_suporte: "contato@andradese.com.br", cor_primaria: "#008758", cor_secundaria: "#D1FF83", identidade_personalizada: true };
+// Andrade's own identity moved to the green and lime of the apps (Gerador 66 / Consumidor 26).
+// Partner companies keep the colors they chose; only the old Andrade pair is translated.
+const LEGACY_BRAND: Record<string, string> = { "#087A46": "#008758", "#F7D75C": "#D1FF83" };
+function brandColor(value: string | null | undefined, fallback: string) {
+  const color = String(value || fallback).trim();
+  return LEGACY_BRAND[color.toUpperCase()] ?? color;
+}
 
 function SidebarIcon({ name }: { name: string }) {
   const paths: Record<string, ReactNode> = {
@@ -233,7 +248,7 @@ function PortalQuickAccess({ items, storageKey, economyToken }: { items: PortalQ
   return <><section className="portal-quick-access" aria-label="Acesso rápido">
     <header><strong>Acesso rápido</strong><div className="quick-access-controls"><button type="button" aria-label="Atalhos anteriores" onClick={() => scrollActions(-1)}>‹</button><button type="button" aria-label="Próximos atalhos" onClick={() => scrollActions(1)}>›</button></div></header>
     <div ref={quickTrack} className="quick-access-track" tabIndex={0} aria-label="Lista de atalhos">{ordered.map((item) => <button key={item.label} onClick={() => { safeWrite(localStorage, key, item.label); setLastUsed(item.label); item.onClick(); }}>
-      {item.badge ? <em>NOVO</em> : null}<b aria-hidden="true">{item.icon}</b><span><strong>{item.label}</strong><small>{item.detail}</small></span>
+      {item.badge ? <em>NOVO</em> : null}<b aria-hidden="true"><QuickIcon icon={String(item.icon)} /></b><span><strong>{item.label}</strong><small>{item.detail}</small></span>
     </button>)}</div>
   </section>{calculatorOpen && economyToken ? <EconomyCalculatorWeb token={economyToken} onClose={() => setCalculatorOpen(false)} /> : null}</>;
 }
@@ -844,7 +859,7 @@ function CommercialManagementPanel({ token }: { token: string }) {
   };
   const archiveSubscription = async (subscription: any) => {
     const restoring = Boolean(subscription.arquivada_em);
-    if (!window.confirm(restoring ? "Restaurar esta assinatura na lista principal?" : "Arquivar esta assinatura cancelada? O histórico financeiro será preservado.")) return;
+    if (!await askConfirm(restoring ? "Restaurar esta assinatura na lista principal?" : "Arquivar esta assinatura cancelada? O histórico financeiro será preservado.")) return;
     try {
       await request(`/comercial/assinaturas/${subscription.id}/arquivo`, { method: "PATCH", body: JSON.stringify({ arquivada: !restoring }) });
       setMessage(restoring ? "Assinatura restaurada." : "Assinatura arquivada sem apagar o histórico.");
@@ -852,7 +867,7 @@ function CommercialManagementPanel({ token }: { token: string }) {
     } catch (error) { setMessage(error instanceof Error ? error.message : "Não foi possível arquivar a assinatura."); }
   };
   const removeGenerator = async (generator: any) => {
-    if (!window.confirm(`Remover o acesso de ${generator.nome ?? "este gerador"}? A assinatura será cancelada e o histórico financeiro será preservado.`)) return;
+    if (!await askConfirm(`Remover o acesso de ${generator.nome ?? "este gerador"}? A assinatura será cancelada e o histórico financeiro será preservado.`)) return;
     try {
       await request(`/usuarios/geradores/${generator.id}`, { method: "DELETE" });
       setSelectedGeneratorId(null);
@@ -868,7 +883,7 @@ function CommercialManagementPanel({ token }: { token: string }) {
     if (!wallet?.asaasConectado) return setMessage("Conecte a conta Asaas exclusiva das assinaturas antes de transferir.");
     const value = Number(String(walletForm.valor).replace(",", "."));
     if (!Number.isFinite(value) || value <= 0) return setMessage("Informe um valor válido e maior que zero.");
-    if (!window.confirm(`Transferir ${value.toLocaleString("pt-BR", {style:"currency", currency:"BRL"})} para ${wallet?.pixChaveMascarada ?? "a chave cadastrada"}?`)) return;
+    if (!await askConfirm(`Transferir ${value.toLocaleString("pt-BR", {style:"currency", currency:"BRL"})} para ${wallet?.pixChaveMascarada ?? "a chave cadastrada"}?`)) return;
     transferInFlight.current = true; setTransferring(true);
     try {
       transferRef.current = transferAttempt(transferRef.current, value, String(wallet.pixChaveMascarada ?? ""), () => `web-${crypto.randomUUID()}`);
@@ -922,7 +937,7 @@ function CommercialManagementPanel({ token }: { token: string }) {
     </div>
     {message ? <div className="invite-message">{message}</div> : null}
     <section className="section-workspace" id="comercial-assinaturas"><div className="data-toolbar"><div><small>CARTEIRA COMERCIAL</small><strong>{(data?.assinaturas ?? []).filter((item:any)=>!item.arquivada_em).length} assinatura(s) na lista</strong></div><div className="row-actions"><button onClick={()=>setShowArchivedSubscriptions(value=>!value)}>{showArchivedSubscriptions?"Ver lista principal":"Ver arquivadas"}</button><button onClick={() => void load()}>Atualizar</button></div></div>
-      <div className="data-table-wrap"><table className="data-table"><thead><tr><th>Gerador</th><th>Plano</th><th>Ciclo</th><th>Valor</th><th>Vencimento</th><th>Status</th><th>Ações</th></tr></thead><tbody>{(data?.assinaturas ?? []).filter((item:any)=>showArchivedSubscriptions?Boolean(item.arquivada_em):!item.arquivada_em).map((item: any) => <tr key={item.id}><td><strong>{item.gerador?.nome ?? "—"}</strong><small className="table-subline">{item.gerador?.email ?? "—"}</small></td><td>{item.plano?.nome ?? "—"}</td><td>{item.ciclo}</td><td>{money(item.valor_contratado)}</td><td>{item.proximo_vencimento ? new Date(`${item.proximo_vencimento}T12:00:00`).toLocaleDateString("pt-BR") : "—"}</td><td><span className={`table-status status-${String(item.status).toLowerCase()}`}>{item.status}</span></td><td><div className="row-actions"><button className="table-action" onClick={() => void action(item, "charge")}>Cobrar</button><button className="table-action" onClick={() => void action(item, "status", item.status === "SUSPENSA" ? "ATIVA" : "SUSPENSA")}>{item.status === "SUSPENSA" ? "Reativar" : "Suspender"}</button><button className="table-action danger" onClick={() => window.confirm("Cancelar esta assinatura? O histórico será preservado.") && void action(item, "status", "CANCELADA")}>Cancelar</button>{item.status==="CANCELADA"?<button className="table-action" onClick={()=>void archiveSubscription(item)}>{item.arquivada_em?"Restaurar":"Arquivar"}</button>:null}</div></td></tr>)}</tbody></table></div>
+      <div className="data-table-wrap"><table className="data-table"><thead><tr><th>Gerador</th><th>Plano</th><th>Ciclo</th><th>Valor</th><th>Vencimento</th><th>Status</th><th>Ações</th></tr></thead><tbody>{(data?.assinaturas ?? []).filter((item:any)=>showArchivedSubscriptions?Boolean(item.arquivada_em):!item.arquivada_em).map((item: any) => <tr key={item.id}><td><strong>{item.gerador?.nome ?? "—"}</strong><small className="table-subline">{item.gerador?.email ?? "—"}</small></td><td>{item.plano?.nome ?? "—"}</td><td>{item.ciclo}</td><td>{money(item.valor_contratado)}</td><td>{item.proximo_vencimento ? new Date(`${item.proximo_vencimento}T12:00:00`).toLocaleDateString("pt-BR") : "—"}</td><td><span className={`table-status status-${String(item.status).toLowerCase()}`}>{item.status}</span></td><td><div className="row-actions"><button className="table-action" onClick={() => void action(item, "charge")}>Cobrar</button><button className="table-action" onClick={() => void action(item, "status", item.status === "SUSPENSA" ? "ATIVA" : "SUSPENSA")}>{item.status === "SUSPENSA" ? "Reativar" : "Suspender"}</button><button className="table-action danger" onClick={() => { void askConfirm("Cancelar esta assinatura? O histórico será preservado.").then(ok => { if (ok) void action(item, "status", "CANCELADA"); }); }}>Cancelar</button>{item.status==="CANCELADA"?<button className="table-action" onClick={()=>void archiveSubscription(item)}>{item.arquivada_em?"Restaurar":"Arquivar"}</button>:null}</div></td></tr>)}</tbody></table></div>
     </section>
     <section className="section-workspace commercial-apps" id="comercial-aplicativos"><span className="section-label">APLICATIVOS</span><h2>Instalação dos aplicativos</h2><p>Baixe as versões atuais dos aplicativos. O aplicativo do Gerador libera um teste de 45 dias por CPF; reinstalar ou recriar a conta não renova o benefício.</p><div><AppDownloadLink href={APP_GERADOR_URL} app="Gerador" description="Gestão de usinas · teste de 45 dias" /><AppDownloadLink href={APP_CONSUMIDOR_URL} app="Consumidor" description="Faturas, economia e contratos" /></div>{!APP_GERADOR_URL || !APP_CONSUMIDOR_URL ? <small className="commercial-build-note">Nova versão em publicação. O botão será liberado assim que o APK atualizado estiver disponível.</small> : null}</section>
   </div>;
@@ -930,6 +945,8 @@ function CommercialManagementPanel({ token }: { token: string }) {
 
 function portalSectionLabel(type: AccessType, section: string) {
   if (type === "CONSUMIDOR" && section === "Contratos") return "Contrato";
+  if (type === "CONSUMIDOR" && section === "Faturas") return "Faturas Andrade";
+  if (type === "CONSUMIDOR" && section === "Contas de luz") return "Contas Cemig";
   if (type === "CONSUMIDOR" && section === "Aplicativos") return "Aplicativo";
   return section;
 }
@@ -1344,7 +1361,7 @@ function WalletPanel({ token }: { token: string }) {
     const value = Number(withdrawal.replace(",", "."));
     if (
       !Number.isFinite(value) || !(value > 0) ||
-      !window.confirm(
+      !await askConfirm(
         `Transferir ${money(value)} para sua chave Pix cadastrada?`,
       )
     )
@@ -1797,7 +1814,7 @@ function AutomaticBillingPage({ token, unit, accessType, onClose }: { token: str
   }
   async function regenerateAddress() {
     if (inFlight.current || loading || !receipt?.endereco) return;
-    if (!window.confirm("Gerar um novo endereço? O endereço atual deixará de receber faturas. Atualize as regras de encaminhamento que usam o endereço antigo.")) return;
+    if (!await askConfirm("Gerar um novo endereço? O endereço atual deixará de receber faturas. Atualize as regras de encaminhamento que usam o endereço antigo.")) return;
     inFlight.current = true;
     setBusy(true);
     setMessage("");
@@ -2344,10 +2361,7 @@ function UnitTools({
           {editable ? <div className="unit-delete-action">              <button
                 className="danger-tool"
                 disabled={busy}
-                onClick={() =>
-                  window.confirm("Excluir esta unidade consumidora?") &&
-                  void request(`/clientes/unidade/${unit.id}`, "DELETE")
-                }
+                onClick={() => { void askConfirm("Excluir esta unidade consumidora?").then(ok => { if (ok) void request(`/clientes/unidade/${unit.id}`, "DELETE"); }); }}
               >
                 Excluir unidade consumidora
               </button></div> : null}
@@ -2387,7 +2401,7 @@ function RecordDetails({
   async function deleteAttachedInvoice(invoice: WebRecord) {
     const clientId = String(record.id ?? "");
     const invoiceId = String(invoice.id ?? "");
-    if (!clientId || !invoiceId || !window.confirm("Excluir definitivamente esta conta anexada do perfil do cliente?")) return;
+    if (!clientId || !invoiceId || !await askConfirm("Excluir definitivamente esta conta anexada do perfil do cliente?")) return;
     setWorking(true);
     const response = await fetch(`${API_URL}/clientes/${clientId}/faturas-anexadas/${invoiceId}`, {
       method: "DELETE",
@@ -3552,7 +3566,7 @@ function PortalHome({
         setAutomaticBillingUnit(consumerAutomaticBillingUnit);
         return;
       }
-      window.alert("O envio automático fica disponível quando a titularidade das UCs é definida como Consumidor pelo gerador.");
+      void showAlert("O envio automático fica disponível quando a titularidade das UCs é definida como Consumidor pelo gerador.");
       return;
     }
     try {
@@ -3570,9 +3584,9 @@ function PortalHome({
         }));
         unit = statuses.find(({ status }) => status?.ativo)?.item ?? unit;
       }
-      if (!unit?.id) { window.alert("Cadastre e vincule uma UC recebedora a uma usina antes de configurar o e-mail."); return; }
+      if (!unit?.id) { void showAlert("Cadastre e vincule uma UC recebedora a uma usina antes de configurar o e-mail."); return; }
       setAutomaticBillingUnit(unit);
-    } catch (reason) { window.alert(reason instanceof Error ? reason.message : "Não foi possível abrir a configuração."); }
+    } catch (reason) { void showAlert(reason instanceof Error ? reason.message : "Não foi possível abrir a configuração."); }
   }
 
   useEffect(() => {
@@ -3754,9 +3768,8 @@ function PortalHome({
             { label: "Ambiente", items: ["Alternar ambiente"] },
           ]
       : [
-          { label: "Painel", items: ["Visão geral"] },
-          { label: "Gestão", items: ["Clientes","Unidades consumidoras","Contratos"] },
-          { label: "Energia", items: ["Operação"] },
+          { label: "Início", items: ["Visão geral","Operação"] },
+          { label: "Clientes e UCs", items: ["Clientes","Unidades consumidoras","Contratos"] },
           { label: "Cobranças", items: ["Faturas", ...(!isCollaborator ? ["Faturamento"] : []), ...(!isCollaborator ? ["Financeiro","Carteira"] : [])] },
           ...(session.usuario?.perfil === "ADMIN"
             ? [{ label: "Administração", items: workspace === "COMERCIAL" ? ["Gestão comercial", "Geradores", "Cotas de serviços", "Alternar ambiente"] : ["Cotas de serviços", "Alternar ambiente"] }]
@@ -3764,7 +3777,7 @@ function PortalHome({
           { label: "Conta", items: [...(canManageTeam ? ["Colaboradores"] : []), ...(!isCollaborator ? ["Meu plano", "Minha marca"] : []), "Aplicativos", "Perfil", "Configurações"] },
         ]
         : [
-          { label: "Painel", items: ["Visão geral", "Economia"] },
+          { label: "Início", items: ["Visão geral", "Economia"] },
           {
             label: "Minha energia",
             items: ["Minha unidade", "Faturas", "Contas de luz", "Contratos"],
@@ -4004,7 +4017,7 @@ function PortalHome({
     if (
       !session.token ||
       !item.id ||
-      !window.confirm("Confirma a exclusão deste registro?")
+      !await askConfirm("Confirma a exclusão deste registro?")
     )
       return;
     const endpoints: Record<string, string> = {
@@ -4020,7 +4033,7 @@ function PortalHome({
     });
     if (!response.ok) {
       const data = await response.json().catch(() => ({}));
-      window.alert(data.message ?? "Não foi possível excluir.");
+      void showAlert(data.message ?? "Não foi possível excluir.");
       return;
     }
     setRefreshKey((value) => value + 1);
@@ -4133,7 +4146,7 @@ function PortalHome({
     </main>;
   }
   return (
-    <main data-area={activeSection} data-mask={masked} className={`portal-home nova-portal${management ? " ae-management"+(dark?" ae-dark":"")+(drawer?" ae-drawer":"") : type==="CONSUMIDOR"?" cx-client"+(dark?" cx-dark":""):""}${sidebarCollapsed ? " sidebar-collapsed" : sidebarManualMode ? " sidebar-pinned" : ""}`} style={{ "--brand-primary": company.cor_primaria, "--brand-secondary": company.cor_secundaria } as CSSProperties}>
+    <main data-area={activeSection} data-mask={masked} className={`portal-home nova-portal${management ? " ae-management"+(dark?" ae-dark":"")+(drawer?" ae-drawer":"") : type==="CONSUMIDOR"?" cx-client"+(dark?" cx-dark":""):""}${sidebarCollapsed ? " sidebar-collapsed" : sidebarManualMode ? " sidebar-pinned" : ""}`} style={{ "--brand-primary": brandColor(company.cor_primaria, DEFAULT_COMPANY.cor_primaria), "--brand-secondary": brandColor(company.cor_secundaria, DEFAULT_COMPANY.cor_secundaria) } as CSSProperties}>
       {overlay && <PortalDialog title={overlay==="menu"?"Navegação":"Atendimento"} close={()=>setOverlay(null)}>
         {overlay==="menu" ? <>
         {menuGroups.map(group=>{const items=group.items.filter(i=>i==="Alternar ambiente"||solarSections.includes(i));return items.length?<section key={group.label}><h3>{group.label}</h3>
@@ -4166,14 +4179,9 @@ function PortalHome({
         </details> : null}
         <div className="topbar-actions">
           {type === "CONSUMIDOR" && selectedConsumerUnit && <button type="button" className="topbar-unit-switch" title={String(selectedConsumerUnit.apelido||"Unidade")+" · UC "+String(selectedConsumerUnit.numero)} onClick={() => setUnitPickerOpen(true)}>{type==="CONSUMIDOR"&&selectedConsumerUnit?<span className="cx-current">UC {String(selectedConsumerUnit.numero)} · </span>:null}Trocar unidade</button>}
-          <button className="nova-icon nova-help" aria-label="Atendimento" title="Atendimento" onClick={()=>setOverlay("support")}><ToolIcon name="help"/></button>
-          {(management||type==="CONSUMIDOR")&&<button className="nova-icon nova-theme" aria-label={dark?"Modo claro":"Modo escuro"} title={dark?"Modo claro":"Modo escuro"} onClick={toggleTheme}><ToolIcon name={dark?"sun":"moon"}/></button>}
-          <button type="button" className="topbar-menu-pin" aria-controls="portal-sidebar" aria-pressed={sidebarManualMode} aria-label={sidebarManualMode ? "Desafixar menu lateral" : "Fixar menu lateral"} title={sidebarManualMode ? "Desafixar menu lateral" : "Fixar menu lateral"} onClick={() => saveSidebarMode(!sidebarManualMode)}>
-            <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 5h16v14H4zM9 5v14M13 9h4m-4 4h4" /></svg>
-          </button>
           <div className="notification-center" ref={notificationCenterRef}>
             <button className="notification-bell" type="button" aria-label={`Notificações${unreadNotifications ? `, ${unreadNotifications} novas` : ""}`} aria-expanded={notificationsOpen} onClick={toggleNotifications}>
-              <span aria-hidden="true">🔔</span>{unreadNotifications ? <b>{Math.min(99, unreadNotifications)}</b> : null}
+              <Bell aria-hidden="true" size={19} strokeWidth={1.8}/>{unreadNotifications ? <b>{Math.min(99, unreadNotifications)}</b> : null}
             </button>
             {notificationsOpen ? <section className="notification-panel" aria-label="Notificações">
               <header><strong>Notificações</strong><small>{unreadNotifications ? `${unreadNotifications} nova${unreadNotifications === 1 ? "" : "s"}` : "Tudo em dia"}</small><span className="notification-header-actions">{visibleNotifications.length > 0 ? <button className="notification-clear-list" type="button" onClick={clearNotificationList}>Limpar lista</button> : null}<button className="notification-close" type="button" aria-label="Fechar notificações" onClick={() => setNotificationsOpen(false)}>×</button></span></header>
@@ -4186,22 +4194,16 @@ function PortalHome({
               }) : !notificationsError ? <p>{noticeFilter?"Nenhuma notificação nessa categoria.":"Nenhuma notificação por enquanto."}</p> : null}</div>
             </section> : null}
           </div>
-          {management ? <details className="ae-pop ae-account">
-            <summary aria-label="Menu da conta"><b>{String(name||"G").trim().split(/ +/).slice(0,2).map(w=>w[0]).join("").toUpperCase()}</b></summary>
-            <div><strong>{name}</strong><button onClick={()=>{localStorage.setItem("ae.dark."+String(session.usuario?.id),dark?"0":"1");setDark(!dark)}}>{dark?"Modo claro":"Modo escuro"}</button>
-              {["Perfil","Configurações"].filter(item=>solarSections.includes(item)).map(item=><button key={item} onClick={()=>selectGlobalSearch(item)}>{sidebarIcons[item]} {item}</button>)}
-              <button onClick={onLogout}>Sair</button>
+          <details className="ae-pop ae-account" onToggle={e=>{const el=e.currentTarget;if(!el.open)return;const close=(ev:Event)=>{if(!el.contains(ev.target as Node)){el.open=false;document.removeEventListener("pointerdown",close,true)}};document.addEventListener("pointerdown",close,true)}}>
+            <summary aria-label="Menu da conta" title={String(name||"Minha conta")}><b>{String(name||"G").trim().split(/ +/).slice(0,2).map(w=>w[0]).join("").toUpperCase()}</b></summary>
+            <div onClick={e=>{if((e.target as HTMLElement).closest("button"))(e.currentTarget.parentElement as HTMLDetailsElement).open=false}}><strong>{name}<small>{type==="CONSUMIDOR"?"Portal do cliente":isCommercialWorkspace?"Gestão comercial":"Gestão de usinas"}</small></strong>
+              {["Perfil","Configurações"].filter(item=>solarSections.includes(item)||(item==="Perfil"&&!management)).map(item=><button key={item} onClick={()=>{setSelectedRecord(null);selectGlobalSearch(item)}}>{item==="Perfil"?<UserRound aria-hidden="true" size={18}/>:<Settings aria-hidden="true" size={18}/>} {item==="Perfil"?"Meu perfil":item}</button>)}
+              <button onClick={()=>setOverlay("support")}><LifeBuoy aria-hidden="true" size={18}/> Atendimento</button>
+              {(management||type==="CONSUMIDOR")&&<button onClick={toggleTheme}>{dark?<Sun aria-hidden="true" size={18}/>:<Moon aria-hidden="true" size={18}/>} {dark?"Modo claro":"Modo escuro"}</button>}
+              <button className="ae-pin-item" aria-pressed={sidebarManualMode} onClick={()=>saveSidebarMode(!sidebarManualMode)}>{sidebarManualMode?<PanelLeftClose aria-hidden="true" size={18}/>:<PanelLeft aria-hidden="true" size={18}/>} {sidebarManualMode?"Recolher menu lateral":"Fixar menu lateral aberto"}</button>
+              <button className="ae-logout" onClick={onLogout}><LogOut aria-hidden="true" size={18}/> Sair</button>
             </div>
-          </details> : <>          <button
-            className="user-menu-button" aria-label="Meu perfil"
-            onClick={() => {
-              setSelectedRecord(null);
-              setActiveSection("Perfil");
-            }}
-          >
-            Olá, {name}
-          </button>
-          <button onClick={onLogout}>Sair</button></>}
+          </details>
         </div>
       </header>
       <div className="portal-layout">
@@ -4223,9 +4225,13 @@ function PortalHome({
             </div>
           )}
           {management && drawer && <button className="ae-close" onClick={()=>setDrawer(false)}>Fechar menu ×</button>}
+          {type === "GERADOR" && session.usuario?.perfil === "ADMIN" ? <div className="ae-env" role="group" aria-label="Ambiente administrativo">
+            <button type="button" aria-pressed={!isCommercialWorkspace} title="Gestão de usinas" onClick={() => { if (isCommercialWorkspace) onChangeWorkspace("USINAS"); }}><SidebarIcon name="sun" /><span>Usinas</span></button>
+            <button type="button" aria-pressed={isCommercialWorkspace} title="Gestão comercial" onClick={() => { if (!isCommercialWorkspace) onChangeWorkspace("COMERCIAL"); }}><SidebarIcon name="briefcase" /><span>Comercial</span></button>
+          </div> : null}
           <nav>
             {management && favorites.some(i=>solarSections.includes(i)) && <div className="nav-group"><span>Favoritos</span>{favorites.filter(i=>solarSections.includes(i)).map(i=><button key={i} aria-label={"Favorito "+i} onClick={()=>{setDrawer(false);selectGlobalSearch(i)}}><b>★</b><span>{i}</span></button>)}</div>}
-            {menuGroups.filter(group=>group.items.length).map((group) => (
+            {menuGroups.map(group => session.usuario?.perfil === "ADMIN" ? { ...group, items: group.items.filter(item => item !== "Alternar ambiente") } : group).filter(group=>group.items.length).map((group) => (
               <div className="nav-group" key={group.label}>
                 {management && group.items.length>1 ? <button className="ae-fold" aria-expanded={!collapsedGroups.includes(group.label)} onClick={()=>changeGroups(old=>old.includes(group.label)?old.filter(g=>g!==group.label):[...old,group.label])}>{group.label}</button> : <span>{group.label}</span>}
                 {group.items.map((item) => (
@@ -4479,7 +4485,7 @@ function PortalHome({
                 </div>}
                 {activeSection === "Faturas" ? <><div className="invoice-status-tabs" aria-label="Situação das faturas">{(["Todas", "Pendentes", "Vencidas", "Pagas", "Outras"] as const).map(group => <button key={group} type="button" aria-pressed={invoiceFilter === group} onClick={() => setInvoiceFilter(group)}>{group} <b>{group === "Todas" ? searchedData.length : searchedData.filter(item => invoiceGroup(item) === group).length}</b></button>)}</div><p className="invoice-list-note">Confira a orientação de pagamento de cada competência. Pendentes: ainda no prazo; vencidas: pagamento em atraso.</p></> : null}
                 {sectionLoading ? (
-                  <div className="data-state">Carregando dados...</div>
+                  <div className="data-state ae-skeleton" role="status" aria-label="Carregando dados"><i /><i /><i /><i /><i /></div>
                 ) : sectionError ? (
                   <div className="data-state error-message">{sectionError}</div>
                 ) : visibleData.length ? (
@@ -4584,7 +4590,7 @@ function PortalHome({
           </>)}
         </section>
       </div>
-      {session.token ? <SolarAssistantWeb key={`${session.usuario?.id}:${type}:${workspace}:${activePlantId}:${selectedConsumerUnitId}`} apiUrl={API_URL} token={session.token} variant={type} launcherAvailable={type === "GERADOR" ? isCommercialWorkspace || Boolean(activePlantId) : Boolean(selectedConsumerUnit)} context={{ variant: type, userFirstName: session.usuario?.nome?.trim().split(/\s+/)[0], plantId: activePlantId, plant: workspacePlants.find(plant => String(plant.id) === activePlantId), unit: selectedConsumerUnit, clientId: session.usuario?.cliente_id, allowedSections: solarSections, scope: JSON.stringify([session.usuario?.id, type, workspace, activePlantId, selectedConsumerUnitId, session.usuario?.papel_empresa, session.usuario?.permissoes, solarSections]) }} onChanged={() => { setSelectedRecord(null); setRefreshKey(value => value + 1); }} onFlow={runSolarFlow} onNavigate={section => { if (solarSections.includes(section)) void runSolarFlow({ section }).catch(reason => window.alert(reason.message)); }} /> : null}
+      {session.token ? <SolarAssistantWeb key={`${session.usuario?.id}:${type}:${workspace}:${activePlantId}:${selectedConsumerUnitId}`} apiUrl={API_URL} token={session.token} variant={type} launcherAvailable={type === "GERADOR" ? isCommercialWorkspace || Boolean(activePlantId) : Boolean(selectedConsumerUnit)} context={{ variant: type, userFirstName: session.usuario?.nome?.trim().split(/\s+/)[0], plantId: activePlantId, plant: workspacePlants.find(plant => String(plant.id) === activePlantId), unit: selectedConsumerUnit, clientId: session.usuario?.cliente_id, allowedSections: solarSections, scope: JSON.stringify([session.usuario?.id, type, workspace, activePlantId, selectedConsumerUnitId, session.usuario?.papel_empresa, session.usuario?.permissoes, solarSections]) }} onChanged={() => { setSelectedRecord(null); setRefreshKey(value => value + 1); }} onFlow={runSolarFlow} onNavigate={section => { if (solarSections.includes(section)) void runSolarFlow({ section }).catch(reason => void showAlert(reason.message)); }} /> : null}
     </main>
   );
 }
@@ -4781,22 +4787,35 @@ function PortalApp() {
           <span>Portal de energia</span>
         </header>
         <div className="visual-copy">
+          {/* O texto acompanha quem está entrando: cliente, gerador ou ainda sem escolha. */}
           <div className="pill">
-            <span /> Plataforma completa para geradores
+            <span /> {accessType === "CONSUMIDOR" ? "Portal do cliente" : accessType === "GERADOR" ? "Plataforma completa para geradores" : "Portal Andrade Energy"}
           </div>
-          <h1>
-            Sua operação.
-            <br />
-            <em>Mais simples.</em>
-          </h1>
-          <p>
-            Gerencie usinas, clientes, contratos e faturamento em um só lugar.
-          </p>
-          <div className="visual-highlights" aria-label="Principais informações dos planos">
-            <span><strong>45 dias</strong><small>sem cobrança</small></span>
-            <span><strong>Planos</strong><small>consulte os valores atuais</small></span>
-            <span><strong>Mensal ou anual</strong><small>escolha seu ciclo</small></span>
-          </div>
+          {accessType === "CONSUMIDOR" ? <>
+            <h1>Sua energia.<br /><em>Mais economia.</em></h1>
+            <p>Acompanhe suas faturas, sua economia e suas contas Cemig em um só lugar.</p>
+            <div className="visual-highlights" aria-label="O que o cliente encontra no portal">
+              <span><strong>Faturas</strong><small>segunda via e pagamento</small></span>
+              <span><strong>Economia</strong><small>mês a mês</small></span>
+              <span><strong>Contas Cemig</strong><small>em um só lugar</small></span>
+            </div>
+          </> : accessType === "GERADOR" ? <>
+            <h1>Sua operação.<br /><em>Mais simples.</em></h1>
+            <p>Gerencie usinas, clientes, contratos e faturamento em um só lugar.</p>
+            <div className="visual-highlights" aria-label="Principais informações dos planos">
+              <span><strong>45 dias</strong><small>sem cobrança</small></span>
+              <span><strong>Planos</strong><small>consulte os valores atuais</small></span>
+              <span><strong>Mensal ou anual</strong><small>escolha seu ciclo</small></span>
+            </div>
+          </> : <>
+            <h1>Energia solar.<br /><em>Gestão simples.</em></h1>
+            <p>Geradores administram usinas, clientes e cobranças. Clientes acompanham faturas e economia.</p>
+            <div className="visual-highlights" aria-label="Para quem é o portal">
+              <span><strong>Clientes</strong><small>faturas e economia</small></span>
+              <span><strong>Geradores</strong><small>usinas e cobranças</small></span>
+              <span><strong>45 dias</strong><small>sem cobrança para geradores</small></span>
+            </div>
+          </>}
         </div>
         <div className="trust-row">
           <div>

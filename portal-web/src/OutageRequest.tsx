@@ -1,4 +1,5 @@
 import {useState,useEffect,useRef} from "react";
+import { askConfirm } from "./uiDialogs";
 import {apiFetch} from "./apiClient";
 import WebDialog from "./WebDialog";
 import {eligibleOutage} from "./consumerPolicy";
@@ -24,7 +25,7 @@ export default function OutageRequest({unit,token,api}:{unit:Row;token:string;ap
  },[eligible,url,token,tick]);
  if(!eligible)return null;
  async function submit(){
-  if(guard.current||!enabled||!checks.length||!text.trim()||!window.confirm("Registrar um chamado real de falta de energia para a UC "+unit.numero+"?"))return;
+  if(guard.current||!enabled||!checks.length||!text.trim()||!await askConfirm("Registrar um chamado real de falta de energia para a UC "+unit.numero+"?"))return;
   guard.current=true;lock(true);report("");
   try{
    const res=await apiFetch(url,{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({telefone:phone,descricao:text.trim(),situacoes:checks})});

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { askConfirm } from "./uiDialogs";
 import { apiFetch } from "./apiClient";
 import { hasVerifiedSignature } from "./flowSafety";
 
@@ -24,7 +25,7 @@ export default function ContractLifecycleWeb({ apiUrl, token, contract, generato
   }, [apiUrl, token, contract.id, generator, active, reload]);
   async function send(action: string, body: Record<string, any> = {}) {
     if (lock.current) return;
-    if (!window.confirm(action === "cancelamento/concluir" ? "Confirma esta decisão de cancelamento? O encerramento exige desligamento efetivo na distribuidora." : "Confirma registrar esta escolha para esta UC?")) return;
+    if (!await askConfirm(action === "cancelamento/concluir" ? "Confirma esta decisão de cancelamento? O encerramento exige desligamento efetivo na distribuidora." : "Confirma registrar esta escolha para esta UC?")) return;
     lock.current = true; setBusy(true); setMessage("");
     try {
       const response = await apiFetch(`${apiUrl}/contratos/${contract.id}/${action}`, { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify(body) });

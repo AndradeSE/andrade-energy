@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { askConfirm } from "./uiDialogs";
 import { apiFetch } from './apiClient';
 type Row = Record<string, any>;
 function QuotaOutlook({service}:{service:Row}){
@@ -35,7 +36,7 @@ export function RecoverAuthenticatorWeb({ token, base, password, onDone }: { tok
   useEffect(() => { setRequest(null); setCode(''); }, [password, token, base]);
   async function run(confirm: boolean) {
     if (busy || !password || (confirm && (!request || code.length !== 8))) return;
-    if (confirm && !window.confirm('O autenticador anterior deixará de funcionar. As operações protegidas ficarão bloqueadas até cadastrar e confirmar um novo. Confirmar recuperação?')) return;
+    if (confirm && !await askConfirm('O autenticador anterior deixará de funcionar. As operações protegidas ficarão bloqueadas até cadastrar e confirmar um novo. Confirmar recuperação?')) return;
     setBusy(true); setMessage('');
     try { const data = await portalRequest(token, `${base}/autenticador/recuperacao/${confirm ? 'confirmar' : 'solicitar'}`, 'POST', { senhaAtual: password, ...(confirm ? { solicitacaoId: request?.solicitacaoId, codigoEmail: code } : {}) });
       if (confirm) { setRequest(null); setCode(''); onDone(); setMessage('Recuperação confirmada. Cadastre e confirme um novo autenticador para liberar as operações protegidas.'); }
@@ -76,7 +77,7 @@ export function ServiceQuotasWeb({ token }: { token: string }) {
     try {
       if (change) {
         const active = !control?.automation?.ativa;
-        if (!window.confirm(active ? "Ativar troca automática somente por suspensão de cobrança confirmada pelo Render? Nenhuma operação em andamento será repetida." : "Desativar a troca automática de servidor?")) return;
+        if (!await askConfirm(active ? "Ativar troca automática somente por suspensão de cobrança confirmada pelo Render? Nenhuma operação em andamento será repetida." : "Desativar a troca automática de servidor?")) return;
         await portalRequest(token, "/contingencia/automacao", "POST", { ativa: active, confirmacao: active ? "AUTOMATIZAR_BILLING" : "DESATIVAR_AUTOMACAO" });
       }
       setControl(await portalRequest(token, "/contingencia"));

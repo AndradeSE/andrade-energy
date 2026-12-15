@@ -17,7 +17,7 @@
   place-items: center;
   border-radius: 12px;
   color: #173b2e;
-  background: #f7d75c;
+  background: #d1ff83;
   font-size: 22px;
 }
 
@@ -75,13 +75,13 @@
   flex: 0 0 auto;
   border-radius: 12px;
   color: #fff;
-  background: #087a46;
+  background: #008758;
 }
 
 .commercial-generator-grid span { display: grid; min-width: 0; flex: 1; gap: 2px; }
 .commercial-generator-grid small { overflow: hidden; color: #6f8178; text-overflow: ellipsis; white-space: nowrap; }
 .commercial-generator-grid em { color: #285543; font-size: 11px; font-style: normal; font-weight: 800; }
-.commercial-generator-grid i { color: #087a46; font-size: 11px; font-style: normal; font-weight: 900; }
+.commercial-generator-grid i { color: #008758; font-size: 11px; font-style: normal; font-weight: 900; }
 .commercial-generator-detail { position: relative; margin-top: 15px; padding: 19px; border-radius: 15px; background: #dcebe3; }
 .commercial-generator-detail > button { position: absolute; top: 10px; right: 12px; border: 0; color: #315647; background: transparent; font-size: 25px; cursor: pointer; }
 .commercial-generator-detail h3 { margin: 4px 0; color: #173f31; }

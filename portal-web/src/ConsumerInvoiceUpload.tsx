@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { askConfirm } from "./uiDialogs";
 import { apiFetch } from "./apiClient";
 import { portalRequest } from "./FinancialUpdatesWeb";
 import PasswordVisibilityIcon from "./PasswordVisibilityIcon";
@@ -40,7 +41,7 @@ export default function ConsumerInvoiceUpload({ token, clientId, embedded = fals
     finally { lock.current = false; setBusy(false); }
   }
   async function remove(id: string) {
-    if (busy || !clientId || !window.confirm("Excluir este arquivo enviado por engano? O cadastro da UC e contratos existentes não serão excluídos.")) return;
+    if (busy || !clientId || !await askConfirm("Excluir este arquivo enviado por engano? O cadastro da UC e contratos existentes não serão excluídos.")) return;
     setBusy(true); setMessage("");
     try { await portalRequest(token, `/clientes/${encodeURIComponent(clientId)}/faturas-anexadas/${encodeURIComponent(id)}`, "DELETE"); setRefresh(value => value + 1); setMessage("Arquivo excluído da lista de solicitações."); }
     catch (reason) { setMessage((reason as Error).message); } finally { setBusy(false); }

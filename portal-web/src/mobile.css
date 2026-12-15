@@ -32,9 +32,9 @@
   .portal-mobile-tabs button{min-width:0;height:58px;display:flex;align-items:center;justify-content:flex-end;flex-direction:column;gap:2px;padding:2px;border:0;color:#87978f;background:transparent;font:800 8px 'Manrope',sans-serif;cursor:pointer}
   .portal-mobile-tabs button b{width:27px;height:27px;display:grid;place-items:center;border-radius:50%;color:inherit;font-size:17px;line-height:1}
   .portal-mobile-tabs button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .portal-mobile-tabs button.active{color:#087a46}
+  .portal-mobile-tabs button.active{color:#008758}
   .portal-mobile-tabs .mobile-home-tab b{width:50px;height:50px;margin-top:-18px;border-radius:50%;color:#fff;background:#12b981;box-shadow:0 7px 17px rgba(18,185,129,.34);font-size:23px}
-  .portal-mobile-tabs .mobile-home-tab span{color:#087a46}
+  .portal-mobile-tabs .mobile-home-tab span{color:#008758}
 }
 
 /* No desktop estas faixas tambem devem pertencer ao conteudo. Quando ficam
@@ -377,7 +377,7 @@
 
 .section-summary-bar-track i {
   width: min(58%, 72px);
-  background: #087a46;
+  background: #008758;
   border-radius: 5px 5px 0 0;
 }
 
@@ -397,7 +397,7 @@
 
 :is(.portal-quick-access, .client-quick-nav, .admin-workspace-options) button:hover:not(:disabled) {
   background: #e0f2e8;
-  border-color: #087a46;
+  border-color: #008758;
 }
 
 :is(.portal-home, .web-dialog) :is(.secondary-action, .table-action, .unit-actions > button, .row-actions > button, .section-workspace button:not([class])):not(.danger):not(.danger-tool) {
@@ -412,7 +412,7 @@
 }
 
 :is(.portal-home, .web-dialog, .admin-workspace-options) button:focus-visible {
-  outline: 2px solid #087a46;
+  outline: 2px solid #008758;
   outline-offset: 3px;
 }
 
@@ -463,7 +463,7 @@
 .customer-energy-savings div { display: grid; align-content: center; gap: 8px; }
 .customer-energy-savings strong { font-size: clamp(24px, 4vw, 46px); line-height: 1.08; overflow-wrap: anywhere; }
 .customer-energy-savings div + div strong { font-size: clamp(20px, 3vw, 32px); }
-.customer-energy-breakdown progress { display: block; width: 100%; height: 14px; margin: 8px 0 12px; accent-color: #087a46; }
+.customer-energy-breakdown progress { display: block; width: 100%; height: 14px; margin: 8px 0 12px; accent-color: #008758; }
 .customer-energy-breakdown dl { display: flex; flex-wrap: wrap; gap: 12px 24px; margin: 0; }
 .customer-energy-breakdown dd { margin: 3px 0 0; font-weight: 800; }
 .customer-energy-breakdown button { margin-top: 8px; }
@@ -484,7 +484,7 @@
 .customer-history-bars li { display: grid; gap: 5px; text-align: center; font-size: .85rem; overflow-wrap: anywhere; }
 .customer-history-track, .customer-history-loss { display: flex; justify-content: center; align-items: end; height: 96px; border-bottom: 1px solid #a6c5b4; background: repeating-linear-gradient(to top, transparent 0 23px, #e1eee7 23px 24px); }
 .customer-history-loss { align-items: start; }
-.customer-history-track i, .customer-history-loss i { width: min(58%, 56px); border-radius: 6px 6px 0 0; background: #087a46; }
+.customer-history-track i, .customer-history-loss i { width: min(58%, 56px); border-radius: 6px 6px 0 0; background: #008758; }
 .customer-history-loss i { border-radius: 0 0 6px 6px; background: #ac4535; }
 .customer-history-empty { margin-top: 16px; padding: 16px; background: #edf5f0; border: 1px dashed #a6c5b4; border-radius: 12px; }
 @media (max-width: 640px) {
@@ -590,20 +590,20 @@
 .consumer-unit-picker h1 { margin: 20px 0; }
 .consumer-unit-picker-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 14px; }
 .consumer-unit-picker-list button { display: grid; gap: 6px; padding: 20px; border: 1px solid #87ae99; border-radius: 16px; text-align: left; color: #174334; background: #f8fcfa; cursor: pointer; }
-.consumer-unit-picker-list button:hover:not(:disabled) { border-color: #087a46; background: #e6f2eb; }
+.consumer-unit-picker-list button:hover:not(:disabled) { border-color: #008758; background: #e6f2eb; }
 .consumer-unit-picker-list button:disabled { opacity: .65; cursor: default; }
 
 .portal-topbar .topbar-unit-switch { color: #fff; background: #ffffff24; border: 1px solid #ffffff80; border-radius: 999px; padding: 8px 12px; font-weight: 700; cursor: pointer; }
 .menu-switch-row .menu-switch-track { flex: 0 0 44px; height: 24px; border-radius: 999px; background: #718078; padding: 3px; }
 .menu-switch-track::before { content: ""; display: block; width: 18px; height: 18px; background: #fff; border-radius: 50%; transition: transform .15s; }
-.menu-switch-row[aria-checked="true"] .menu-switch-track { background: #087a46; }
+.menu-switch-row[aria-checked="true"] .menu-switch-track { background: #008758; }
 .menu-switch-row[aria-checked="true"] .menu-switch-track::before { transform: translateX(20px); }
 .customer-chart-legend { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 14px; }
 .customer-chart-legend span::before { content: ""; display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 6px; background: #bb7617; }
-.customer-chart-legend span + span::before { background: #087a46; }
+.customer-chart-legend span + span::before { background: #008758; }
 .customer-paired-bars { gap: 5px; }
 .customer-history-bars li .customer-paired-bars i:first-child { width: 31%; background: #bb7617; }
-.customer-history-bars li .customer-paired-bars i + i { width: 31%; background: #087a46; }
+.customer-history-bars li .customer-paired-bars i + i { width: 31%; background: #008758; }
 
 /* Perfil: controles e ações alinhados entre os formulários. */
 .portal-home .profile-grid {
@@ -649,7 +649,7 @@
   cursor: pointer;
 }
 .portal-home .profile-card form > button { align-self: end; min-height: 44px; }
-.portal-home .profile-card :is(input, select, button):focus-visible { outline: 2px solid #087a46; outline-offset: 2px; }
+.portal-home .profile-card :is(input, select, button):focus-visible { outline: 2px solid #008758; outline-offset: 2px; }
 @media (max-width: 760px) {
   .portal-home .profile-grid { grid-template-columns: minmax(0, 1fr); }
 }
