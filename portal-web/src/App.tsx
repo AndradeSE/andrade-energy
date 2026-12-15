@@ -487,15 +487,6 @@ function ClientOverview({
   const hasCompensation = Boolean(reference && consumed > 0);
   return (
     <>
-      <PortalQuickAccess storageKey="consumidor-home" items={[
-        { icon: "⇄", label: "Trocar unidade", detail: "Escolher outra UC", onClick: onSwitchUnit },
-        { icon: "▤", label: `Faturas ${companyName}`, detail: "Cobranças e pagamentos", onClick: () => onNavigate("Faturas") },
-        { icon: "⌁", label: `Fatura ${String(data?.distribuidora ?? "da concessionária")}`, detail: "Consultar contas da concessionária", onClick: () => onNavigate("Contas de luz") },
-        { icon: "↥", label: "Solicitar cadastro de nova UC", detail: "Enviar a fatura para análise", onClick: onRequestUnit ?? (() => onNavigate("Perfil")) },
-        ...(onConfigureAutomaticBilling ? [{ icon: "✉", label: "Envio automático de faturas", detail: "Conta da UC selecionada", onClick: onConfigureAutomaticBilling }] : []),
-        { icon: "↗", label: "Economia", detail: "Histórico e evolução", onClick: () => onNavigate("Economia") },
-        { icon: "≡", label: "Contrato", detail: "Dados da unidade", onClick: () => onNavigate("Contratos") },
-      ]} />
       <section className="energy-home eh-customer" aria-labelledby="customer-home-title">
         <div className="eh-head">
           <div><h2 id="customer-home-title">{String(unit.apelido||"Minha energia")}</h2>
@@ -524,6 +515,15 @@ function ClientOverview({
             </>}
           </article>
         </div>
+        <PortalQuickAccess storageKey="consumidor-home" items={[
+          { icon: "⇄", label: "Trocar unidade", detail: "Escolher outra UC", onClick: onSwitchUnit },
+          { icon: "▤", label: `Faturas ${companyName}`, detail: "Cobranças e pagamentos", onClick: () => onNavigate("Faturas") },
+          { icon: "⌁", label: `Fatura ${String(data?.distribuidora ?? "da concessionária")}`, detail: "Consultar contas da concessionária", onClick: () => onNavigate("Contas de luz") },
+          { icon: "↥", label: "Solicitar cadastro de nova UC", detail: "Enviar a fatura para análise", onClick: onRequestUnit ?? (() => onNavigate("Perfil")) },
+          ...(onConfigureAutomaticBilling ? [{ icon: "✉", label: "Envio automático de faturas", detail: "Conta da UC selecionada", onClick: onConfigureAutomaticBilling }] : []),
+          { icon: "↗", label: "Economia", detail: "Histórico e evolução", onClick: () => onNavigate("Economia") },
+          { icon: "≡", label: "Contrato", detail: "Dados da unidade", onClick: () => onNavigate("Contratos") },
+        ]} />
         {/* Mesmo cartão "Minha energia" do app Consumidor: usina ligada à casa. */}
         <article className="eh-card ae-my-energy">
           <div className="ae-my-energy-head"><b>Minha energia</b><small>{reference||"Sem referência"}</small></div>
@@ -816,7 +816,7 @@ function readRememberedLogin(): { email: string; accessType: AccessType | null }
   }
 }
 
-function CommercialManagementPanel({ token }: { token: string }) {
+function CommercialManagementPanel({ token, quickAccess }: { token: string; quickAccess?: ReactNode }) {
   const transferInFlight = useRef(false);
   const transferRef = useRef<TransferAttempt | null>(null);
   const [transferring, setTransferring] = useState(false);
@@ -902,7 +902,7 @@ function CommercialManagementPanel({ token }: { token: string }) {
     finally { transferInFlight.current = false; setTransferring(false); }
   };
 
-  if (loading && !data) return <div className="data-state">Carregando gestão comercial...</div>;
+  if (loading && !data) return <>{quickAccess}<div className="data-state">Carregando gestão comercial...</div></>;
   const money = (value: unknown) => Number(value ?? 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   const dateValue = (value: unknown) => new Date(`${String(value ?? "").slice(0, 10)}T12:00:00`).getTime();
   const elapsedDays = (value: unknown) => Math.max(0, Math.floor((dateValue(new Date().toISOString()) - dateValue(value)) / 86_400_000));
@@ -919,6 +919,7 @@ function CommercialManagementPanel({ token }: { token: string }) {
       <article><small>INADIMPLENTES</small><strong className="danger-text">{data?.resumo?.inadimplentes ?? 0}</strong><span>Precisam de ação</span></article>
       <article><small>MRR PREVISTO</small><strong>{money(data?.resumo?.receitaMensalPrevista)}</strong><span>Receita mensal equivalente</span></article>
     </div>
+    {quickAccess}
     <section className="section-workspace" id="comercial-pagamentos"><div className="data-toolbar"><div><small>PAGAMENTOS E FATURAMENTO</small><strong>{data?.cobrancas?.length ?? 0} cobrança(s)</strong></div><span>{money(data?.financeiro?.vencidoNoMes)} vencido no mês</span></div><div className="data-table-wrap"><table className="data-table"><thead><tr><th>Gerador</th><th>Plano</th><th>Competência</th><th>Valor</th><th>Vencimento</th><th>Status</th><th></th></tr></thead><tbody>{(data?.cobrancas ?? []).map((item:any)=><tr key={item.id}><td>{item.assinatura?.gerador?.nome ?? "Gerador"}</td><td>{item.assinatura?.plano?.nome ?? "Licença"}</td><td>{item.competencia}</td><td>{money(item.valor)}</td><td>{item.vencimento ? new Date(`${item.vencimento}T12:00:00`).toLocaleDateString("pt-BR") : "—"}</td><td><span className={`table-status status-${String(item.status).toLowerCase()}`}>{item.status}</span></td><td>{item.bank_slip_url || item.invoice_url ? <a className="table-action" href={item.bank_slip_url ?? item.invoice_url} rel="noreferrer" target="_blank">Abrir</a> : "—"}</td></tr>)}</tbody></table></div>{!data?.cobrancas?.length?<div className="data-state">Nenhuma cobrança gerada até o momento.</div>:null}<p className="commercial-payment-note">A conciliação é automática pelo Asaas. Cartão e Pix recorrentes são opcionais; boleto, Pix e cobrança avulsa continuam disponíveis.</p></section>
     <section className="section-workspace commercial-monitor" id="comercial-monitoramento"><div className="data-toolbar"><div><small>MONITORAMENTO DE CLIENTES</small><strong>{monitored.length} cliente(s) ativo(s)</strong></div><input aria-label="Buscar cliente ativo" onChange={(event)=>setMonitorSearch(event.target.value)} placeholder="Buscar nome, e-mail ou plano" value={monitorSearch}/></div><div className="commercial-client-grid">{monitored.map((item:any)=>{const elapsed=elapsedDays(item.inicio_em);const trialTotal=item.fim_teste_em?Math.max(1,Math.floor((dateValue(item.fim_teste_em)-dateValue(item.inicio_em))/86_400_000)):45;const trialUsed=Math.min(trialTotal,elapsed);const remaining=Math.max(0,trialTotal-trialUsed);return <article className="commercial-client-card" key={item.id}><div className="commercial-client-heading"><span>{String(item.gerador?.nome??"G").charAt(0).toUpperCase()}</span><div><strong>{item.gerador?.nome??"Gerador"}</strong><small>{item.gerador?.email??"E-mail não informado"}</small></div><em className={`table-status status-${String(item.status).toLowerCase()}`}>{item.status}</em></div><div className="commercial-days"><b>{elapsed}<small>dias decorridos</small></b><span><strong>{item.plano?.nome??"Plano"}</strong><small>{String(item.ciclo??"").toLowerCase()} · início {new Date(`${item.inicio_em}T12:00:00`).toLocaleDateString("pt-BR")}</small></span></div>{item.status==="TESTE"?<><div className="commercial-trial-track"><i style={{width:`${Math.min(100,trialUsed/trialTotal*100)}%`}}/></div><div className="commercial-trial-legend"><span>{trialUsed} de {trialTotal} dias usados</span><strong>{remaining} dias restantes</strong></div></>:null}<footer><span><small>PRÓXIMO VENCIMENTO</small><strong>{item.proximo_vencimento?new Date(`${item.proximo_vencimento}T12:00:00`).toLocaleDateString("pt-BR"):"Não definido"}</strong></span><button onClick={()=>document.getElementById("comercial-assinaturas")?.scrollIntoView({behavior:"smooth"})}>Gerenciar →</button></footer></article>})}</div>{!monitored.length?<div className="data-state">Nenhum cliente ativo encontrado.</div>:null}</section>
     <section className="section-workspace commercial-generators-list">
@@ -4422,14 +4423,14 @@ function PortalHome({
           ) : activeSection === "Colaboradores" && session.token ? (
             <CollaboratorsPanel token={session.token} apiUrl={API_URL} commercial={isCommercialWorkspace} />
           ) : activeSection === "Gestão comercial" && session.token ? (
-            <><PortalQuickAccess storageKey="comercial-home" economyToken={session.token} items={[
+            <CommercialManagementPanel token={session.token} quickAccess={<PortalQuickAccess storageKey="comercial-home" economyToken={session.token} items={[
               { icon: "G", label: "Contas geradoras", detail: "Convites e acessos", onClick: () => setActiveSection("Geradores") },
               { icon: "E", label: "Empresas parceiras", detail: "Identidade e isolamento", onClick: () => setActiveSection("Empresas") },
               { icon: "☀", label: "Gestão de Usinas", detail: "Alternar ambiente", onClick: () => onChangeWorkspace("USINAS") },
               { icon: "P", label: "Perfil administrativo", detail: "Dados e segurança", onClick: () => setActiveSection("Perfil") },
               ...(canManageTeam ? [{ icon: "EQ", label: "Equipe comercial", detail: "Convites, permissões e auditoria", onClick: () => setActiveSection("Colaboradores") }] : []),
               { icon: "APP", label: "Aplicativos", detail: "Compartilhar instaladores", onClick: () => setActiveSection("Aplicativos") },
-            ]} /><CommercialManagementPanel token={session.token} /></>
+            ]} />} />
           ) : activeSection === "Minha marca" && session.token ? (
             <GeneratorIdentityPanel token={session.token} />
           ) : activeSection === "Meu plano" && session.token ? (

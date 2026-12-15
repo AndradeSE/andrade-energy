@@ -147,7 +147,6 @@ export default function GeneratorOverview({ links,dashboard, plant, openFinance,
   ];
 
   return <div className="generator-overview">
-    {children}
 
     <section className="energy-home" aria-label="Resumo da competência">
       <div className="eh-head"><h2>Desempenho da usina</h2>
@@ -182,6 +181,7 @@ export default function GeneratorOverview({ links,dashboard, plant, openFinance,
         </article>
       </div>
     </section>
+    {children}
     <Pending links={links} token={token} overdue={vencidas} invoiceError={invoiceError} invoices={overdueEndpoint?openOverdue:undefined}/>
     {openFinance && unified && <div className="ae-reconcile"><b>Faturas unificadas · {currentLabel}</b><span>Total <strong>{brMoney(unified.total)}</strong></span><span>Pago <strong>{brMoney(unified.paid)}</strong></span><span>Em aberto <strong>{brMoney(unified.total-unified.paid)}</strong></span><button onClick={openFinance}>Ver financeiro</button></div>}
     {variation!=null && variation<0 && <p className="ae-notice">A geração caiu {quantity(-variation,"%")} em relação ao mês anterior. Confira se a medição do período está completa.</p>}
