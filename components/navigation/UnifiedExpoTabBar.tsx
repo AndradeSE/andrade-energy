@@ -3,7 +3,7 @@ import { Text, Pressable, View } from "react-native";
 
 import { IS_GERADOR_APP } from "../../config/appVariant";
 import { useAuth } from "../../contexts/AuthContext";
-import { SlidingTabs, appTabBarStyles as styles } from "./AppTabBarFrame";
+import { HomeTabIcon, SELECTED_TAB, SlidingTabs, appTabBarStyles as styles } from "./AppTabBarFrame";
 import { generatorTabAllowed } from "../../services/collaborator-navigation";
 import { Ionicons } from "@expo/vector-icons";
 
@@ -33,7 +33,8 @@ export default function UnifiedExpoTabBar({
           const focused = state.index === routeIndex;
           const options = descriptors[route.key].options;
           const label = route.name==="index"?"Início":route.name==="faturamento"?"Faturas":String(options.tabBarLabel ?? options.title ?? route.name);
-          const color = focused ? "#FFFFFF" : "#C4DED6";
+          const home = route.name === "index";
+          const color = focused ? SELECTED_TAB : "#C4DED6";
 
           return (
             <Pressable
@@ -52,11 +53,12 @@ export default function UnifiedExpoTabBar({
               onLongPress={() => navigation.emit({ type: "tabLongPress", target: route.key })}
               style={styles.item}
             >
-              {focused && <View style={styles.activePill} />}
-              <Ionicons name={focused ? icons[route.name].replace("-outline", "") as keyof typeof Ionicons.glyphMap : icons[route.name]} color={color} size={22}/>
+              <View style={styles.tabIcon}>
+                {home ? <HomeTabIcon /> : <Ionicons name={icons[route.name]} color={color} size={22} />}
+              </View>
               <Text
                 numberOfLines={1} adjustsFontSizeToFit
-                style={[styles.label, focused && styles.labelActive]}
+                style={[styles.label, focused && styles.labelActive, home && styles.homeLabel]}
               >
                 {label}
               </Text>
