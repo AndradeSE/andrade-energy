@@ -192,9 +192,10 @@ export default function ClienteHome() {
     unidadeSelecionada?.distribuidora || concessionariaDaUnidade || data.distribuidora || "",
   ).trim();
   const nomeEmpresa = String(empresa.nome || "Andrade Energy").trim();
+  // Mesmo nome do portal web: "Faturas Andrade" (nossa cobrança) e "Faturas Cemig" (conta da concessionária).
   const nomeFaturaConcessionaria = concessionariaVigente
-    ? `Fatura ${concessionariaVigente}`
-    : "Fatura da concessionária";
+    ? `Faturas ${/^[A-Z]{2,}$/.test(concessionariaVigente) ? concessionariaVigente.charAt(0) + concessionariaVigente.slice(1).toLowerCase() : concessionariaVigente}`
+    : "Faturas da concessionária";
   const nomeEnvioAutomatico = concessionariaVigente
     ? `Envio automático de fatura ${concessionariaVigente}`
     : "Envio automático de fatura da concessionária";

@@ -18,8 +18,8 @@ type Item = { icon: keyof typeof Ionicons.glyphMap; label: string; detalhe: stri
 
 const itens: Record<string, Item[]> = {
   consumidor: [
-    { icon: "receipt-outline", label: "Faturas", detalhe: "Abertas, vencidas e pagas", rota: "/faturas" },
-    { icon: "document-attach-outline", label: "Contas de luz", detalhe: "Documentos da concessionária", rota: "/contas-de-luz" },
+    { icon: "receipt-outline", label: "Faturas Andrade", detalhe: "Abertas, vencidas e pagas", rota: "/faturas" },
+    { icon: "document-attach-outline", label: "Faturas Cemig", detalhe: "Contas da concessionária", rota: "/contas-de-luz" },
     { icon: "trending-up-outline", label: "Economia", detalhe: "Histórico e economia acumulada", rota: "/(tabs)/economia" },
     { icon: "document-text-outline", label: "Contrato", detalhe: "Condições e unidades vinculadas", rota: "/contrato" },
     { icon: "person-outline", label: "Perfil", detalhe: "Dados pessoais e segurança", rota: "/perfil" },

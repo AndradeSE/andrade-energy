@@ -76,7 +76,7 @@ export default function Faturas() {
             {!proprietario ? <TouchableOpacity accessibilityLabel="Voltar" onPress={() => router.back()} style={styles.back}>
               <Ionicons name="chevron-back" size={23} color={Colors.text} />
             </TouchableOpacity> : null}
-            <View><Text style={styles.title}>{proprietario ? "Todas as faturas" : "Faturas"}</Text>{proprietario ? <Text style={styles.subtitle}>Acompanhe as cobranças de toda a carteira.</Text> : null}</View>
+            <View><Text style={styles.title}>{proprietario ? "Todas as faturas" : "Faturas Andrade"}</Text>{proprietario ? <Text style={styles.subtitle}>Acompanhe as cobranças de toda a carteira.</Text> : null}</View>
           </View>
 
           <View style={styles.filterTabs}>
