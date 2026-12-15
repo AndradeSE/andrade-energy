@@ -1,0 +1,18 @@
+// Portal web na Cloudflare (Workers com arquivos estáticos).
+// As páginas saem direto dos arquivos e não gastam a cota diária do Worker.
+// Só /api, /oauth e /downloads passam pelo Worker, que segue a contingência da API.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "andrade-energy-portal",
+  "main": "dist/server/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": true,
+  "observability": { "enabled": true },
+  "assets": {
+    "directory": "dist/client",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/oauth/*", "/downloads/*"]
+  }
+}
