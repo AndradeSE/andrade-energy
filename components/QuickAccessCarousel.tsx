@@ -2,7 +2,9 @@ import { Pressable as ShortcutButton } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useEffect, useMemo, useState } from "react";
+import { LinearGradient } from "expo-linear-gradient";
 import { Image, type ImageSourcePropType, Modal, ScrollView as NativeScrollView, StyleSheet, Text, View } from "react-native";
+import { useScrollHint } from "./useScrollHint";
 import { Pressable } from "./assistant/AssistantNativeControls";
 import { ScrollView } from "react-native-gesture-handler";
 
@@ -132,11 +134,15 @@ export default function QuickAccessCarousel({ shortcuts, items: supplied, storag
   );
 
   const [width,setWidth] = useState(0);
+  const botoesCompactos = shortcuts ? ativos.length + 1 : 0;
+  // Com mais de 4 atalhos, o próximo aparece cortado na borda para mostrar que a fileira rola.
+  const passoCompacto = botoesCompactos > 4 ? (width+8)/4.45 : (width+8)/4;
+  const dica = useScrollHint("acesso-rapido-dica-rolagem-v1", width > 0 && botoesCompactos > 4, passoCompacto * 0.9);
   const compactRow = () => {
-    const step = (width+8)/4;
+    const step = passoCompacto;
     const buttons:Item[] = [...ativos.map(id=>items.find(item=>itemId(item)===id)!),{icon:"options-outline",label:"Personalizar",onPress:()=>setPersonalizando(true)}];
     return <View onLayout={e=>setWidth(e.nativeEvent.layout.width)} style={{height:64,marginBottom:10}}>
-      {width>0 && <ScrollView horizontal nestedScrollEnabled disallowInterruption shouldActivateOnStart={false} showsHorizontalScrollIndicator={false} style={{width:"100%",height:64}} contentContainerStyle={{gap:8,width:step*buttons.length-8}}>
+      {width>0 && <ScrollView ref={dica.ref} onScroll={dica.onScroll} scrollEventThrottle={32} horizontal nestedScrollEnabled disallowInterruption shouldActivateOnStart={false} showsHorizontalScrollIndicator={false} style={{width:"100%",height:64}} contentContainerStyle={{gap:8,width:step*buttons.length-8}}>
         {buttons.map((item,index)=><ShortcutButton key={itemId(item)+"-"+index} accessibilityRole="button" accessibilityLabel={item.label}
           onPress={index===buttons.length-1?item.onPress:()=>abrir(item)}
           style={({pressed})=>({width:step-8,flexShrink:0,height:64,alignItems:"center",justifyContent:"center",borderRadius:13,gap:3,paddingHorizontal:2,backgroundColor:pressed?"#9CE8BC":"#C8F3D4",
@@ -147,6 +153,7 @@ export default function QuickAccessCarousel({ shortcuts, items: supplied, storag
           <Text numberOfLines={2} adjustsFontSizeToFit style={{color:"#042E23",fontWeight:"700",fontSize:12,lineHeight:14,textAlign:"center"}}>{item.label}</Text>
         </ShortcutButton>)}
       </ScrollView>}
+      {width>0 && !dica.atEnd ? <LinearGradient pointerEvents="none" colors={["rgba(247,249,247,0)", "rgba(247,249,247,0.85)"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ position: "absolute", top: 0, bottom: 0, right: 0, width: 26 }} /> : null}
     </View>;
   }
 
