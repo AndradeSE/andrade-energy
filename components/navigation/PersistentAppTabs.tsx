@@ -1,12 +1,12 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router, useGlobalSearchParams, useSegments } from "expo-router";
-import { Text, Pressable } from "react-native";
+import { Text, Pressable, View } from "react-native";
 
 import { IS_GERADOR_APP } from "../../config/appVariant";
 import AppTabIcon from "./AppTabIcon";
 import { useAuth } from "../../contexts/AuthContext";
 import CommercialTabs, { CommercialTab } from "../commercial/CommercialTabs";
-import { SlidingTabs, appTabBarStyles as styles } from "./AppTabBarFrame";
+import { HomeTabIcon, SlidingTabs, appTabBarStyles as styles } from "./AppTabBarFrame";
 import { generatorTabAllowed } from "../../services/collaborator-navigation";
 import { useNavigationEnvironment } from "../../hooks/useNavigationEnvironment";
 
@@ -91,14 +91,12 @@ export default function PersistentAppTabs({ loggedIn }: { loggedIn: boolean }) {
           onPress={() => router.push(tab.route as never)}
           style={styles.item}
         >
-          <AppTabIcon
-            name={tab.icon}
-            color={"#C4DED6"}
-            size={22}
-          />
+          <View style={styles.tabIcon}>
+            {tab.label === "Home" ? <HomeTabIcon /> : <AppTabIcon name={tab.icon} color="#C4DED6" size={22} />}
+          </View>
           <Text
             numberOfLines={1} adjustsFontSizeToFit
-            style={styles.label}
+            style={[styles.label, tab.label === "Home" && styles.homeLabel]}
           >
             {label}
           </Text>
