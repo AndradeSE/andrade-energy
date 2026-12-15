@@ -953,7 +953,7 @@ function CommercialManagementPanel({ token, quickAccess }: { token: string; quic
 
 function portalSectionLabel(type: AccessType, section: string) {
   if (type === "CONSUMIDOR" && section === "Contratos") return "Contrato";
-  if (type === "CONSUMIDOR" && section === "Faturas") return "Faturas Andrade";
+  if (type === "CONSUMIDOR" && section === "Faturas") return "Faturas";
   if (type === "CONSUMIDOR" && section === "Contas de luz") return "Faturas Cemig";
   if (type === "CONSUMIDOR" && section === "Aplicativos") return "Aplicativo";
   return section;
@@ -3785,7 +3785,7 @@ function PortalHome({
           { label: "Início", items: ["Visão geral", "Economia"] },
           {
             label: "Minha energia",
-            items: ["Minha unidade", "Faturas", "Contas de luz", "Contratos"],
+            items: ["Minha unidade", "Faturas", "Contratos"],
           },
           { label: "Conta", items: ["Aplicativos", "Perfil", "Configurações"] },
         ]).map((group) => ({ ...group, items: group.items.filter(item => hasSectionPermission(item)) }));
@@ -3800,7 +3800,7 @@ function PortalHome({
     }
   }
   const globalSearchOptions = menuGroups.flatMap((group) => group.items).filter((item) => item !== "Alternar ambiente");
-  const solarSections = contractOnboardingBlocked ? ["Contratos", "Perfil", "Configurações"] : [...globalSearchOptions, "Perfil", ...(type === "GERADOR" && !isCommercialWorkspace && hasSectionPermission("Usinas") ? ["Usinas"] : [])];
+  const solarSections = contractOnboardingBlocked ? ["Contratos", "Perfil", "Configurações"] : [...globalSearchOptions, "Perfil", ...(type === "CONSUMIDOR" && globalSearchOptions.includes("Faturas") ? ["Contas de luz"] : []), ...(type === "GERADOR" && !isCommercialWorkspace && hasSectionPermission("Usinas") ? ["Usinas"] : [])];
   async function runSolarFlow(flow: SolarFlow): Promise<string> {
     if (flow.mode === "notifications") { setNotificationsOpen(true); return "Abri suas notificações."; }
     if (contractOnboardingBlocked && !["Contratos", "Perfil", "Configurações"].includes(flow.section)) throw new Error("Conclua o aceite do contrato da UC selecionada para acessar este fluxo.");
@@ -4005,12 +4005,6 @@ function PortalHome({
   const lastPage=Math.max(0,Math.ceil(visibleData.length/15)-1);
   const currentPage=Math.min(page,lastPage);
   const shownRows=tableMode?visibleData.slice(currentPage*15,currentPage*15+15):visibleData;
-  function downloadTable(){
-    const keys=columns[activeSection]??[];
-    const escape=(v:unknown)=>{const t=String(v??"");return '"'+(/^[\s]*[=+@-]/.test(t)?"'":"")+t.replaceAll('"','""')+'"'};
-    const csv=[keys.map(([,label])=>label),...visibleData.map(row=>keys.map(([k])=>valueOf(row,k)))].map(r=>r.map(escape).join(";")).join("\r\n");
-    const link=document.createElement("a");link.href=URL.createObjectURL(new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"}));link.download=activeSection+".csv";link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
-  }
   const canCreate =
     type === "GERADOR" &&
     ["Usinas", "Clientes", "Faturas", "Financeiro"].includes(activeSection) &&
@@ -4242,7 +4236,7 @@ function PortalHome({
                 {management && group.items.length>1 ? <button className="ae-fold" aria-expanded={!collapsedGroups.includes(group.label)} onClick={()=>changeGroups(old=>old.includes(group.label)?old.filter(g=>g!==group.label):[...old,group.label])}>{group.label}</button> : <span>{group.label}</span>}
                 {group.items.map((item) => (
                   <button
-                    aria-current={activeSection===item?"page":undefined} data-folded={management && collapsedGroups.includes(group.label)} data-portal-section={item}
+                    aria-current={activeSection===item||(item==="Faturas"&&activeSection==="Contas de luz")?"page":undefined} data-folded={management && collapsedGroups.includes(group.label)} data-portal-section={item}
                     aria-label={portalSectionLabel(type, item)}
                     title={portalSectionLabel(type, item)}
                     onClick={() => {
@@ -4252,7 +4246,7 @@ function PortalHome({
                       setSearchQuery("");
                       if (item === "Carteira") setWalletNotice(false);
                     }}
-                    className={`${activeSection === item ? "active" : ""}${mobileTabs.includes(item) ? " primary-tab-source" : ""}`}
+                    className={`${activeSection === item || (item === "Faturas" && activeSection === "Contas de luz") ? "active" : ""}${mobileTabs.includes(item) ? " primary-tab-source" : ""}`}
                     key={item}
                   >
                     <b aria-hidden="true">{sidebarIcons[item] ?? item.slice(0, 1)}</b>
@@ -4276,8 +4270,8 @@ function PortalHome({
         <nav style={{"--tab-count":"repeat("+(mobileTabs.length+1)+",minmax(0,1fr))"} as CSSProperties} className={`portal-mobile-tabs ${type === "GERADOR" ? "generator" : "consumer"}`} aria-label="Navegação principal">
           {mobileTabs.map((item) => (
             <button
-              aria-current={activeSection === item ? "page" : undefined} aria-label={item === mobileHomeSection ? "Home" : item}
-              className={`${item === mobileHomeSection ? "mobile-home-tab" : ""}${activeSection === item ? " active" : ""}`}
+              aria-current={activeSection === item || (item === "Faturas" && activeSection === "Contas de luz") ? "page" : undefined} aria-label={item === mobileHomeSection ? "Home" : item}
+              className={`${item === mobileHomeSection ? "mobile-home-tab" : ""}${activeSection === item || (item === "Faturas" && activeSection === "Contas de luz") ? " active" : ""}`}
               key={item}
               onClick={() => {
                 setSelectedRecord(null);
@@ -4302,7 +4296,7 @@ function PortalHome({
               {management ? <span className="section-label">{activeSection!=="Visão geral" && <><button className="wf-home" onClick={()=>selectGlobalSearch("Visão geral")}>Início</button> › </>}{menuGroups.find(g=>g.items.includes(activeSection))?.label || "Gestão"}</span> : <span className="section-label">
                 {isCommercialWorkspace?"ADMINISTRAÇÃO":type==="GERADOR"?"PORTAL DO GERADOR":"PORTAL DO CLIENTE"}
               </span>}
-              <h1>{activeSection === "Operação" && (rateioVisible || Boolean(rateioEntry)) ? "Rateio" : portalSectionLabel(type, activeSection)}{management && globalSearchOptions.includes(activeSection) && <button type="button" className="ae-star" aria-label={favorites.includes(activeSection)?"Remover dos favoritos":"Adicionar aos favoritos"} aria-pressed={favorites.includes(activeSection)} onClick={()=>{const list=favorites.includes(activeSection)?favorites.filter(i=>i!==activeSection):[...favorites,activeSection];setFavorites(list);localStorage.setItem("ae.fav."+String(session.usuario?.id),JSON.stringify(list))}}>{favorites.includes(activeSection)?"★":"☆"}</button>}</h1>
+              <h1>{activeSection === "Operação" && (rateioVisible || Boolean(rateioEntry)) ? "Rateio" : type === "CONSUMIDOR" && activeSection === "Contas de luz" ? "Faturas" : portalSectionLabel(type, activeSection)}{management && globalSearchOptions.includes(activeSection) && <button type="button" className="ae-star" aria-label={favorites.includes(activeSection)?"Remover dos favoritos":"Adicionar aos favoritos"} aria-pressed={favorites.includes(activeSection)} onClick={()=>{const list=favorites.includes(activeSection)?favorites.filter(i=>i!==activeSection):[...favorites,activeSection];setFavorites(list);localStorage.setItem("ae.fav."+String(session.usuario?.id),JSON.stringify(list))}}>{favorites.includes(activeSection)?"★":"☆"}</button>}</h1>
               {type === "CONSUMIDOR" && selectedConsumerUnit ? <details className="consumer-switch-details">
                 <summary>Detalhes da unidade</summary>
                 <div>{selectedConsumerUnit.apelido ? <strong>{String(selectedConsumerUnit.apelido)}</strong> : null}<span>UC {String(selectedConsumerUnit.numero ?? "não informada")}</span></div>
@@ -4330,11 +4324,12 @@ function PortalHome({
               </div>
             ) : null}
           </div>
+          {type === "CONSUMIDOR" && ["Faturas", "Contas de luz"].includes(activeSection) && <div className="ae-invoice-split" role="group" aria-label="Escolha as faturas">{([["Faturas", company.nome || "Andrade Energy"], ["Contas de luz", "Cemig"]] as const).map(([section, label]) => <button key={section} type="button" aria-pressed={activeSection === section} onClick={() => { if (activeSection === section) return; setSelectedRecord(null); setSearchQuery(""); setFilter(""); setDue(""); setActiveSection(section); }}>{label}</button>)}</div>}
           {!contractOnboardingBlocked && !isCommercialWorkspace && <div className="nova-shortcuts">
             {(["Visão geral","Financeiro","Faturas","Carteira","Economia"].includes(activeSection))&&<button aria-pressed={masked} onClick={()=>setMasked(!masked)}><ToolIcon name={masked?"hide":"eye"}/>{masked?"Mostrar":"Ocultar"} valores do painel</button>}
             {activeSection!=="Visão geral"&&({
               Clientes:["Unidades consumidoras","Contratos","Faturas"],"Unidades consumidoras":["Clientes","Faturas"],"Operação":["Faturamento","Faturas"],Faturamento:["Faturas","Operação"],Faturas:["Faturamento","Financeiro","Contas de luz","Economia"],Financeiro:["Carteira","Faturas"],Carteira:["Financeiro"],Contratos:["Clientes","Minha unidade"],"Minha unidade":["Economia","Faturas"],Economia:["Faturas","Minha unidade"],"Contas de luz":["Faturas"],Perfil:["Configurações"],Configurações:["Perfil","Aplicativos"]
-            } as Record<string,string[]>)[activeSection]?.filter(i=>solarSections.includes(i)).map(i=><button key={i} onClick={()=>selectGlobalSearch(i)}>{sidebarIcons[i]}{i}</button>)}
+            } as Record<string,string[]>)[activeSection]?.filter(i=>solarSections.includes(i)&&!(type==="CONSUMIDOR"&&["Faturas","Contas de luz"].includes(activeSection)&&["Faturas","Contas de luz"].includes(i))).map(i=><button key={i} onClick={()=>selectGlobalSearch(i)}>{sidebarIcons[i]}{i}</button>)}
             {management && activePlantId && solarSections.includes("Operação") && ["Operação","Unidades consumidoras"].includes(activeSection) && !rateioVisible && <button onClick={()=>{selectGlobalSearch("Operação");setRateioEntry({period:"",stamp:Date.now()})}}>Rateio mensal</button>}
           </div>}
           {type === "CONSUMIDOR" && activeSection === "Minha unidade" && selectedConsumerUnit && session.token ? (
@@ -4473,7 +4468,7 @@ function PortalHome({
                       aria-label="Buscar"
                       value={searchQuery}
                       onChange={(event) => setSearchQuery(event.target.value)}
-                      placeholder={`Buscar em ${activeSection.toLowerCase()}...`}
+                      placeholder={`Buscar em ${type === "CONSUMIDOR" ? portalSectionLabel(type, activeSection).toLowerCase() : activeSection.toLowerCase()}...`}
                     />
                     <button onClick={() => setRefreshKey((value) => value + 1)}>
                       Atualizar
@@ -4481,13 +4476,11 @@ function PortalHome({
                   </div>
                 </div>
                 {tableMode && !sectionLoading && !sectionError && activeSection!=="Faturas" && <StatusOverview groups={recordsForSection.map(category)} selected={filter} choose={setFilter}/>}
-                {tableMode && !sectionLoading && !sectionError && <button className="nova-filter-toggle" aria-expanded={advanced} onClick={()=>setAdvanced(!advanced)}>{advanced?"Recolher filtros":"Filtros e exportação"}{due||filter?" · ativos":""}</button>}
+                {tableMode && !sectionLoading && !sectionError && <button className="nova-filter-toggle" aria-expanded={advanced} onClick={()=>setAdvanced(!advanced)}>{advanced?"Recolher filtros":"Filtros"}{due||filter?" · ativos":""}</button>}
                 {tableMode && !sectionLoading && !sectionError && <div className="ae-tools nova-filters" data-expanded={advanced}>
                   {activeSection==="Faturas" && <InvoiceDates value={due} change={setDue} rows={recordsForSection}/> }
                   {(due||filter||searchQuery||activeSection==="Faturas"&&invoiceFilter!=="Todas")&&<button onClick={()=>{setDue("");setFilter("");setSearchQuery("");setInvoiceFilter("Todas")}}>Limpar filtros</button>}
                   <select aria-label="Filtrar registros" value={filter} onChange={e=>setFilter(e.target.value)}><option value="">{activeSection==="Faturas"?"Todas as competências":"Todos os status"}</option>{filters.map(f=><option key={f} value={f}>{activeSection==="Faturas"?brMonth(f):statusText(f)}</option>)}</select>
-                  <button disabled={!visibleData.length} onClick={downloadTable}>Exportar CSV</button>
-                  <button disabled={!visibleData.length} onClick={()=>window.print()}>Imprimir página / PDF</button>
                 </div>}
                 {activeSection === "Faturas" ? <><div className="invoice-status-tabs" aria-label="Situação das faturas">{(["Todas", "Pendentes", "Vencidas", "Pagas", "Outras"] as const).map(group => <button key={group} type="button" aria-pressed={invoiceFilter === group} onClick={() => setInvoiceFilter(group)}>{group} <b>{group === "Todas" ? searchedData.length : searchedData.filter(item => invoiceGroup(item) === group).length}</b></button>)}</div><p className="invoice-list-note">Confira a orientação de pagamento de cada competência. Pendentes: ainda no prazo; vencidas: pagamento em atraso.</p></> : null}
                 {sectionLoading ? (
