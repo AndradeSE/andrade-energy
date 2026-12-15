@@ -5,19 +5,9 @@ import {
   Sun,
   LogOut,
   Search,
-  RefreshCw,
-  LayoutGrid,
   Rows3,
+  LayoutGrid,
   Star,
-  House,
-  Store,
-  Factory,
-  Tractor,
-  Building2,
-  MapPin,
-  Zap,
-  CircleCheck,
-  PanelsTopLeft,
 } from "lucide-react";
 import "./directory.css";
 
@@ -137,307 +127,127 @@ const normalize = (v: string) =>
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase();
-const number = (v: unknown) =>
-  str(v) && Number.isFinite(Number(str(v).replace(",", ".")))
-    ? Number(str(v).replace(",", "."))
-    : null;
-const fmt = (v: number) =>
-  v.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
-function details(r: Row, plant: boolean) {
-  const client = r.clientes as Row | null;
-  const title = str(
-    plant
-      ? r.nome
-      : r.apelido || r.titular || client?.nome || r.nome || r.titular_fatura,
-  );
-  const location =
-    str(r.endereco) ||
-    [r.cidade || r.municipio, r.uf].filter(Boolean).join(" • ");
-  const code = str(plant ? r.numero_instalacao : r.numero);
-  const status = str(r.status).replaceAll("_", " ").toLocaleLowerCase("pt-BR");
-  const kind = normalize(str(r.classe_consumo || r.classe || r.tipo));
-  const Icon = plant
-    ? Sun
-    : kind.includes("rural")
-      ? Tractor
-      : kind.includes("indust")
-        ? Factory
-        : kind.includes("comerc")
-          ? Store
-          : kind.includes("resid")
-            ? House
-            : Building2;
-  return {
-    r,
-    title: title || (plant ? "Usina" : "Unidade consumidora"),
-    location,
-    code,
-    status: status || "Sem status",
-    Icon,
-  };
-}
-export function Directory({
+
+export function AccessPicker({
   rows,
-  plant,
   account,
-  onOpen,
-  onDelete,
-  refresh,
-  loading,
-  error,
+  plant,
+  label,
+  render,
 }: {
   rows: Row[];
-  plant: boolean;
   account: string;
-  onOpen: (r: Row) => void;
-  onDelete: (r: Row) => void;
-  refresh: () => void;
-  loading: boolean;
-  error: string;
+  plant: boolean;
+  label: string;
+  render: (r: Row) => React.ReactNode;
 }) {
-  const key = "portal:stars:" + account + ":" + plant;
+  const key = "portal:picker:" + account + ":" + plant;
   const [stars, setStars] = useState(() => read(key));
   const [only, setOnly] = useState(false);
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState("");
-  const [table, setTable] = useState(false);
-  const all = rows.map((r) => details(r, plant));
-  const starred = (r: Row) => stars.includes(str(r.id));
-  const q = normalize(query.trim());
-  const list = all
+  const [list, setList] = useState(false);
+  const [status, setStatus] = useState("");
+  const fav = (row: Row) => stars.includes(str(row.id));
+  const visible = rows
     .filter(
-      ({ r, status, title, location, code }) =>
-        (!only || starred(r)) &&
-        (!filter || filter === status) &&
+      (r) =>
+        (!only || fav(r)) &&
+        (!status || r.status === status) &&
         normalize(
           [
-            title,
-            location,
-            code,
+            r.nome,
+            r.apelido,
+            r.numero_instalacao,
+            r.numero,
+            r.endereco,
             r.distribuidora,
-            status,
-            r.titular,
-            r.titular_fatura,
-            (r.clientes as Row)?.nome,
           ].join(" "),
-        ).includes(q),
+        ).includes(normalize(query.trim())),
     )
-    .sort((a, b) => Number(starred(b.r)) - Number(starred(a.r)));
-  const active = (s: string) => /^ativ[ao]$/.test(s);
-  const power = rows.map((r) => number(r.potencia_kwp));
-  const complete = plant && rows.length > 0 && power.every((v) => v !== null);
-  const count = all.filter((x) => active(x.status)).length;
-  const metric = plant ? "Potência instalada" : "Distribuidoras";
-  const total = plant
-    ? complete
-      ? fmt(power.reduce<number>((a, b) => a + (b ?? 0), 0)) + " kWp"
-      : "—"
-    : new Set(rows.map((r) => str(r.distribuidora)).filter(Boolean)).size;
+    .sort((a, b) => Number(fav(b)) - Number(fav(a)));
   return (
-    <section className="ae-dir">
-      {!error && !loading && (
-        <div className={plant ? "ae-summary ae-solar" : "ae-summary"}>
-          <div>
-            <PanelsTopLeft />
-            <span>
-              {plant ? "Usinas" : "Unidades consumidoras"}
-              <strong>{rows.length}</strong>
-            </span>
-          </div>
-          <div>
-            <CircleCheck />
-            <span>
-              Ativas<strong>{count}</strong>
-            </span>
-          </div>
-          <div>
-            <Zap />
-            <span>
-              {metric}
-              <strong>{total}</strong>
-            </span>
-          </div>
-        </div>
-      )}
-      <div className="ae-tools">
+    <section className="ae-pick" aria-label={label}>
+      <div className="ap-tools">
         <label>
           <Search size={18} />
           <input
             aria-label="Buscar"
-            placeholder={
-              plant
-                ? "Nome, instalação ou cidade"
-                : "Titular, número da UC ou endereço"
-            }
             value={query}
             onChange={(e) => setQuery(e.target.value)}
+            placeholder={
+              plant
+                ? "Nome, instalação ou endereço"
+                : "Apelido, número da UC ou endereço"
+            }
           />
         </label>
         <select
-          aria-label="Filtrar por status"
-          value={filter}
-          onChange={(e) => setFilter(e.target.value)}
+          aria-label="Status"
+          value={status}
+          onChange={(e) => setStatus(e.target.value)}
         >
           <option value="">Todos os status</option>
-          {[...new Set(all.map((x) => x.status))].map((s) => (
-            <option key={s} value={s}>
-              {s[0].toUpperCase() + s.slice(1)}
-            </option>
-          ))}
+          {[...new Set(rows.map((r) => str(r.status)).filter(Boolean))].map(
+            (s) => (
+              <option key={s} value={s}>
+                {s[0] + s.slice(1).toLowerCase().replaceAll("_", " ")}
+              </option>
+            ),
+          )}
         </select>
         <button aria-pressed={only} onClick={() => setOnly(!only)}>
-          <Star size={17} />
+          <Star size={16} />
           Favoritas
         </button>
         <button
-          aria-label="Atualizar"
-          title="Atualizar"
-          onClick={() => {
-            setFilter("");
-            refresh();
-          }}
-        >
-          <RefreshCw size={17} />
-        </button>
-        <button
           aria-label="Cards"
-          title="Cards"
-          aria-pressed={!table}
-          onClick={() => setTable(false)}
+          aria-pressed={!list}
+          onClick={() => setList(false)}
         >
-          <LayoutGrid size={17} />
+          <LayoutGrid size={18} />
         </button>
         <button
-          aria-label="Tabela"
-          title="Tabela"
-          aria-pressed={table}
-          onClick={() => setTable(true)}
+          aria-label="Lista"
+          aria-pressed={list}
+          onClick={() => setList(true)}
         >
-          <Rows3 size={17} />
+          <Rows3 size={18} />
         </button>
       </div>
-      {loading || error ? (
-        <p role="status">{error || "Carregando dados…"}</p>
-      ) : (
-        <>
-          <p aria-live="polite">
-            {list.length} de {rows.length} {plant ? "usinas" : "unidades"}
-          </p>
-          {!list.length ? (
-            <p>
-              Nenhum registro encontrado.{" "}
-              {rows.length > 0 && (
-                <button
-                  onClick={() => {
-                    setQuery("");
-                    setOnly(false);
-                    setFilter("");
-                  }}
-                >
-                  Limpar filtros
-                </button>
-              )}
-            </p>
-          ) : (
-            <div className={table ? "ae-rows" : "ae-grid"}>
-              {list.map(({ r, title, location, code, Icon, status }, i) => {
-                const fav = starred(r);
-                const extra = plant
-                  ? number(r.potencia_kwp)
-                  : number(r.percentual_rateio ?? r.percentual);
-                const generation = number(r.energia_gerada ?? r.energiaGerada);
-                const discount = number(r.desconto_percentual ?? r.desconto);
-                return (
-                  <article key={str(r.id) || i}>
-                    <div className="ae-head">
-                      <i>
-                        <Icon size={22} />
-                      </i>
-                      <span
-                        className={
-                          active(status)
-                            ? "ae-good"
-                            : /pend|atras|venc/.test(status)
-                              ? "ae-warn"
-                              : ""
-                        }
-                      >
-                        {status}
-                      </span>
-                      {str(r.id) && (
-                        <button
-                          aria-pressed={fav}
-                          aria-label={"Favoritar " + title}
-                          onClick={() => {
-                            const next = fav
-                              ? stars.filter((x) => x !== str(r.id))
-                              : [...stars, str(r.id)];
-                            setStars(next);
-                            save(key, next);
-                          }}
-                        >
-                          <Star
-                            size={18}
-                            fill={fav ? "currentColor" : "none"}
-                          />
-                        </button>
-                      )}
-                    </div>
-                    <div className="ae-ident">
-                      <strong>{title}</strong>
-                      <span>
-                        {plant ? "Instalação" : "UC"} {code || "—"}
-                      </span>
-                      {location && (
-                        <span>
-                          <MapPin size={14} />
-                          {location}
-                        </span>
-                      )}
-                    </div>
-                    <div className="ae-facts">
-                      <span>
-                        Distribuidora<b>{str(r.distribuidora) || "—"}</b>
-                      </span>
-                      {extra !== null && (
-                        <span>
-                          {plant ? "Potência" : "Rateio"}
-                          <b>
-                            {fmt(extra)}
-                            {plant ? " kWp" : "%"}
-                          </b>
-                        </span>
-                      )}
-                      {plant && generation !== null && (
-                        <span>
-                          Geração<b>{fmt(generation)} kWh</b>
-                        </span>
-                      )}
-                      {!plant && discount !== null && (
-                        <span>
-                          Desconto<b>{fmt(discount)}%</b>
-                        </span>
-                      )}
-                    </div>
-                    <footer>
-                      <button onClick={() => onOpen(r)}>
-                        Ver detalhes <ArrowRight size={16} />
-                      </button>
-                      {plant && (
-                        <button
-                          className="ae-delete"
-                          onClick={() => onDelete(r)}
-                        >
-                          Excluir
-                        </button>
-                      )}
-                    </footer>
-                  </article>
-                );
-              })}
-            </div>
-          )}
-        </>
+      <p aria-live="polite">
+        {label} · {visible.length} de {rows.length}
+      </p>
+      <div className={"plant-picker-grid" + (list ? " ap-list" : "")}>
+        {visible.map((r) => (
+          <div className="ap-cell" key={str(r.id)}>
+            <button
+              className="ap-star"
+              aria-label={"Favoritar " + str(r.nome || r.apelido || r.numero)}
+              aria-pressed={fav(r)}
+              onClick={() => {
+                const next = fav(r)
+                  ? stars.filter((x) => x !== str(r.id))
+                  : [...stars, str(r.id)];
+                setStars(next);
+                save(key, next);
+              }}
+            >
+              <Star size={18} fill={fav(r) ? "currentColor" : "none"} />
+            </button>
+            {render(r)}
+          </div>
+        ))}
+      </div>
+      {!visible.length && rows.length > 0 && (
+        <button
+          onClick={() => {
+            setOnly(false);
+            setQuery("");
+            setStatus("");
+          }}
+        >
+          Nenhum resultado. Limpar filtros
+        </button>
       )}
     </section>
   );

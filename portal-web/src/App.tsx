@@ -1,3 +1,4 @@
+import { AdminWorkspaceChoice, AccessPicker } from "./Directory";
 import {ToolIcon,PortalDialog,InvoiceBreakdown,ServerCheck} from "./PortalTools";
 import UnitSummary from "./UnitSummary";
 import ConsumerInsights from "./ConsumerInsights";
@@ -236,17 +237,6 @@ function PortalQuickAccess({ items, storageKey, economyToken }: { items: PortalQ
       {item.badge ? <em>NOVO</em> : null}<b aria-hidden="true">{item.icon}</b><span><strong>{item.label}</strong><small>{item.detail}</small></span>
     </button>)}</div>
   </section>{calculatorOpen && economyToken ? <EconomyCalculatorWeb token={economyToken} onClose={() => setCalculatorOpen(false)} /> : null}</>;
-}
-
-function AdminWorkspaceChoice({ name, onChoose, onLogout }: { name?: string; onChoose: (workspace: AdminWorkspace) => void; onLogout: () => void }) {
-  return <main className="admin-workspace-page">
-    <section className="admin-workspace-hero"><span className="brand-logo-wrap"><AnimatedLogo /><img className="brand-lightbulb" src={bulbImage} alt="" aria-hidden="true" /></span><small>ACESSO ADMINISTRATIVO</small><h1>Olá, {name ?? "Administrador"}</h1><p>Escolha o ambiente que deseja acessar. A administração comercial fica separada da operação das usinas.</p></section>
-    <section className="admin-workspace-options">
-      <button onClick={() => onChoose("COMERCIAL")}><i className="commercial">$</i><span><strong>Gestão Comercial</strong><small>Planos, assinaturas, mensalidades, equipe e contas geradoras.</small><em>Acessar ambiente →</em></span></button>
-      <button onClick={() => onChoose("USINAS")}><i className="plants">☀</i><span><strong>Gestão de Usinas</strong><small>Usinas, clientes, unidades, geração, faturas, carteira e operação.</small><em>Acessar ambiente →</em></span></button>
-      <button className="admin-workspace-logout" onClick={onLogout}>Sair da conta</button>
-    </section>
-  </main>;
 }
 
 const API_URL = "/api";
@@ -4034,8 +4024,7 @@ function PortalHome({
       </section>
       {workspacePlantsError ? <div role="alert"><p>Não foi possível carregar suas usinas.</p><button onClick={() => { setWorkspacePlantsError(false); setRefreshKey(value => value + 1); }}>Tentar novamente</button></div>
         : !workspacePlantsReady ? <p role="status">Carregando usinas…</p>
-        : <section className="plant-picker-grid" aria-label="Suas usinas">
-          {workspacePlants.map(plant => {
+        : <AccessPicker account={String(session.usuario?.id)} rows={workspacePlants} plant={true} label="Suas usinas" render={plant => {
             const inactive = /^INATIV[AO]$/i.test(String(plant.status ?? ""));
             const generation = (value: unknown) => typeof value === "number" && Number.isFinite(value)
               ? value.toLocaleString("pt-BR", { maximumFractionDigits: 0 }) + " kWh" : "Indisponível";
@@ -4064,8 +4053,7 @@ function PortalHome({
                 <span className="plant-picker-action">Acessar gestão da usina <span aria-hidden="true">→</span></span>
               </span>
             </button>;
-          })}
-        </section>}
+          }} />}
       <div className="row-actions">{session.usuario?.perfil === "ADMIN" ? <button onClick={() => onChangeWorkspace(null)}>Trocar ambiente</button> : null}<button onClick={onLogout}>Sair</button></div>
     </main>;
   }
@@ -4081,8 +4069,7 @@ function PortalHome({
         <p>{consumerUnitsError}</p>
         <button type="button" className="secondary-action" onClick={() => setRefreshKey(key => key + 1)}>Tentar novamente</button>
       </div> : null}
-      <section className="plant-picker-grid" aria-label="Suas unidades consumidoras">
-        {consumerUnits.map(unit => {
+      <AccessPicker account={String(session.usuario?.id)} rows={consumerUnits} plant={false} label="Suas unidades consumidoras" render={unit => {
           const id = String(unit.id);
           const access = contractAccess?.find(item => String(item.id) === id);
           const awaitingContract = access?.liberado === false && !access.contratoId;
@@ -4123,8 +4110,7 @@ function PortalHome({
               </span>
             </span>
           </button>;
-        })}
-      </section>
+        }} />
       <div className="row-actions">
         {selectedConsumerUnit
           ? <button type="button" onClick={() => setUnitPickerOpen(false)}>← Voltar</button>
@@ -4752,7 +4738,7 @@ function PortalApp() {
   if (checkingSession) return <main className="page-shell"><p role="status">Verificando sua sessão…</p></main>;
   if (routeType && session) {
     const isAdminGenerator = (session.accessType ?? routeType) === "GERADOR" && session.usuario?.perfil === "ADMIN";
-    if (isAdminGenerator && !session.adminWorkspace) return <AdminWorkspaceChoice name={session.usuario?.nome} onChoose={changeAdminWorkspace} onLogout={logoutPortal} />;
+    if (isAdminGenerator && !session.adminWorkspace) return <AdminWorkspaceChoice account={String(session.usuario?.id)} name={session.usuario?.nome} onChoose={changeAdminWorkspace} onLogout={logoutPortal} />;
     return (
       <PortalHome
         session={session}

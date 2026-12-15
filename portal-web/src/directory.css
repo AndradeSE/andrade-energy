@@ -1,5 +1,5 @@
 .ae-choice,
-.ae-dir {
+.ae-pick {
   --ink: #073d32;
   --line: #d9e7e0;
   --muted: #526e64;
@@ -7,12 +7,12 @@
   font-family: "DM Sans", Arial, sans-serif;
 }
 .ae-choice *,
-.ae-dir * {
+.ae-pick * {
   box-sizing: border-box;
 }
 .ae-choice button,
-.ae-dir button,
-.ae-dir select {
+.ae-pick button,
+.ae-pick select {
   cursor: pointer;
   font: inherit;
   color: inherit;
@@ -20,7 +20,7 @@
   background: none;
 }
 .ae-choice button:focus-visible,
-.ae-dir :focus-visible,
+.ae-pick :focus-visible,
 .ae-tools label:focus-within {
   outline: 3px solid #24a675;
   outline-offset: 2px;
@@ -38,8 +38,8 @@
 .ae-tools label,
 .ae-tools button,
 .ae-head,
-.ae-dir footer,
-.ae-dir footer button,
+.ae-pick footer,
+.ae-pick footer button,
 .ae-ident span,
 .ae-facts,
 .ae-summary > div {
@@ -95,7 +95,6 @@
   gap: 24px;
 }
 .ae-options button,
-.ae-dir article,
 .ae-summary {
   background: white;
   border: 1px solid var(--line);
@@ -189,270 +188,6 @@
   font-size: 15px;
   color: #00734f;
 }
-.ae-dir {
-  min-width: 0;
-  container-type: inline-size;
-  padding: 3px 0 26px;
-  text-align: left;
-}
-.ae-summary {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  padding: 21px 0;
-  background: linear-gradient(112deg, #003f35, #006045);
-  color: white;
-  margin-bottom: 20px;
-}
-.ae-summary > div {
-  padding: 0 clamp(12px, 2.4cqw, 32px);
-  gap: 14px;
-}
-.ae-summary > div + div {
-  border-left: 1px solid #ffffff36;
-}
-.ae-summary svg {
-  padding: 10px;
-  flex-shrink: 0;
-  background: #ffffff17;
-  color: #bafbd4;
-}
-.ae-summary span {
-  font-size: 13px;
-  color: #daf7e8;
-}
-.ae-summary strong {
-  display: block;
-  font-size: clamp(19px, 2.5cqw, 28px);
-  color: #fff;
-  margin-top: 3px;
-}
-.ae-tools {
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.ae-tools label,
-.ae-tools button,
-.ae-tools select {
-  background: #fff;
-  border: 1px solid var(--line);
-  height: 43px;
-  padding: 0 12px;
-  border-radius: 12px;
-  font-size: 14px;
-  font-weight: 600;
-}
-.ae-tools label {
-  flex: 1 1 250px;
-  color: var(--muted);
-}
-.ae-tools label input {
-  width: 100%;
-  min-width: 0;
-  border: 0;
-  background: none;
-  outline: none;
-  font:
-    400 14px "DM Sans",
-    Arial,
-    sans-serif;
-  color: var(--ink);
-  padding: 0;
-}
-.ae-tools button[aria-pressed="true"] {
-  background: #006047;
-  color: white;
-}
-.ae-tools button:hover,
-.ae-tools select:hover,
-.ae-dir article:hover {
-  border-color: #84bba4;
-}
-.ae-dir > p {
-  color: var(--muted);
-  font-size: 14px;
-  margin: 18px 0 12px;
-}
-.ae-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 278px), 1fr));
-  gap: 16px;
-}
-.ae-dir article {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  padding: 18px;
-  gap: 14px;
-  border-radius: 18px;
-  overflow-wrap: anywhere;
-}
-
-.ae-head span {
-  font-size: 12px;
-  padding: 5px 10px;
-  background: #edf2f0;
-  color: #445a51;
-  border-radius: 20px;
-  font-weight: 700;
-}
-.ae-head span:first-letter {
-  text-transform: uppercase;
-}
-.ae-head .ae-good {
-  color: #006343;
-  background: #dcf7e6;
-}
-.ae-head .ae-warn {
-  color: #885003;
-  background: #fff0ce;
-}
-.ae-head button {
-  margin-left: auto;
-  display: grid;
-  place-items: center;
-  background: white;
-  padding: 8px;
-  border-radius: 50%;
-  color: #637f75;
-}
-.ae-head button[aria-pressed="true"] {
-  color: #b47700;
-}
-.ae-ident {
-  flex: 1;
-}
-.ae-ident strong {
-  display: block;
-  font-size: 18px;
-}
-.ae-ident span {
-  font-size: 13px;
-  line-height: 1.45;
-  color: var(--muted);
-  margin-top: 5px;
-  gap: 5px;
-}
-.ae-ident svg {
-  flex: none;
-}
-.ae-facts {
-  flex-wrap: wrap;
-  gap: 12px 20px;
-  padding: 13px;
-  background: #f3f8f5;
-  border-radius: 12px;
-}
-.ae-facts span {
-  font-size: 12px;
-  color: var(--muted);
-}
-.ae-facts b {
-  display: block;
-  font-size: 14px;
-  margin-top: 3px;
-  color: var(--ink);
-}
-.ae-dir footer {
-  justify-content: space-between;
-  padding: 0;
-  background: none;
-  margin: 0;
-}
-.ae-dir footer button {
-  color: #00704c;
-  font-size: 14px;
-  font-weight: 700;
-  padding: 7px 0;
-}
-.ae-dir footer .ae-delete {
-  font-size: 12px;
-  font-weight: 500;
-  color: #984234;
-}
-.ae-dir footer button:hover {
-  text-decoration: underline;
-}
-.ae-rows {
-  display: grid;
-  gap: 6px;
-}
-@container (min-width:730px) {
-  .ae-rows article {
-    display: grid;
-    grid-template-columns: 145px 1fr 1.2fr 115px;
-    align-items: center;
-    padding: 12px 16px;
-    border-radius: 12px;
-  }
-  .ae-rows .ae-head i {
-    display: none;
-  }
-  .ae-rows footer {
-    flex-direction: column;
-    gap: 0;
-  }
-  .ae-rows .ae-facts {
-    background: none;
-    padding: 0;
-  }
-}
-@container (max-width:729px) {
-  .ae-rows article {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    gap: 6px 12px;
-    padding: 12px;
-  }
-  .ae-rows .ae-head {
-    grid-column: 2;
-    grid-row: 1;
-    align-self: start;
-    flex-direction: column;
-    gap: 0;
-  }
-  .ae-rows .ae-head i {
-    display: none;
-  }
-  .ae-rows .ae-facts,
-  .ae-rows footer {
-    grid-column: 1/-1;
-    padding: 0;
-    background: none;
-  }
-  .ae-summary > div {
-    display: block;
-  }
-  .ae-summary svg {
-    display: none;
-  }
-  .ae-tools label {
-    flex-basis: 100%;
-  }
-}
-@container (max-width:470px) {
-  .ae-summary {
-    grid-template-columns: 1fr 1fr;
-    padding: 14px 0;
-  }
-  .ae-summary > div:last-child {
-    grid-column: 1/-1;
-    border: 0;
-    border-top: 1px solid #ffffff33;
-    margin-top: 10px;
-    padding-top: 10px;
-  }
-  .ae-summary > div:last-child span {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-  .ae-tools select,
-  .ae-tools button {
-    padding: 0 8px;
-    font-size: 12px;
-    gap: 4px;
-  }
-}
 @media (max-width: 700px) {
   .ae-options {
     grid-template-columns: 1fr;
@@ -500,9 +235,193 @@
     transition: none;
   }
 }
-
-.ae-summary.ae-solar {
+main.plant-picker.admin-workspace-page {
+  display: block;
+  min-height: 100dvh;
+  padding: 34px 5vw;
   background:
-    linear-gradient(100deg, #00372ffa, #004b3bd9 55%, #002e26ac),
-    url("./assets/capa-usina.png") center 56% / cover;
+    radial-gradient(ellipse at 100% 0, #dcf3e7, transparent 56%), #f4f8f5;
 }
+main.plant-picker .admin-workspace-hero,
+main.plant-picker .row-actions,
+.ae-pick {
+  width: 100%;
+  max-width: 1150px;
+  margin: 0 auto;
+}
+main.plant-picker .admin-workspace-hero {
+  background: linear-gradient(110deg, #003c31, #00694d);
+  padding: 24px;
+  color: white;
+  text-align: left;
+  border-radius: 22px;
+}
+main.plant-picker .admin-workspace-hero h1 {
+  color: white;
+  letter-spacing: -0.04em;
+}
+main.plant-picker .admin-workspace-hero p {
+  color: #d3f4e5;
+}
+main.plant-picker .row-actions {
+  margin-top: 22px;
+}
+.ae-pick .ap-tools,
+.ae-pick .ap-tools > * {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ae-pick .ap-tools {
+  margin: 20px 0;
+}
+.ae-pick .ap-tools > * {
+  background: #fff;
+  border: 1px solid #d7e6de;
+  border-radius: 12px;
+  padding: 0 14px;
+  height: 44px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.ae-pick .ap-tools label {
+  flex: 1 1 270px;
+  flex-wrap: nowrap;
+}
+.ae-pick input {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border: none;
+  color: #063c30;
+  font: inherit;
+  font-weight: 400;
+}
+.ae-pick .ap-tools [aria-pressed="true"] {
+  background: #006146;
+  color: white;
+}
+.ae-pick > p {
+  font-size: 14px;
+  font-weight: 600;
+  color: #49675a;
+  text-align: left;
+}
+.ae-pick .plant-picker-grid {
+  width: 100%;
+  margin: 12px 0;
+  max-width: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
+  gap: 18px;
+}
+.ae-pick .ap-cell {
+  position: relative;
+  min-width: 0;
+}
+.ae-pick .ap-cell button.plant-picker-card {
+  width: 100%;
+  height: 100%;
+  background: white;
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  box-shadow: 0 6px 22px #07372b0c;
+  border: 1px solid #d8e6df;
+  border-radius: 20px;
+  overflow: hidden;
+  padding: 0;
+  max-width: none;
+  color: #073d32;
+}
+.ae-pick .ap-cell button.plant-picker-card:hover {
+  border-color: #3a9374;
+}
+.ae-pick .ap-cell .plant-picker-card > .plant-picker-body {
+  padding: 18px;
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+}
+.ae-pick .plant-picker-action {
+  margin-top: auto;
+  padding-top: 14px;
+}
+.ae-pick .plant-picker-identity {
+  padding-right: 38px;
+}
+.ae-pick .ap-cell .plant-picker-cover {
+  width: 100%;
+}
+.ae-pick .ap-cell .consumer-unit-cover {
+  background: linear-gradient(130deg, #005c43, #008566);
+  min-height: 164px;
+}
+.ae-pick .consumer-unit-cover:before {
+  background: repeating-radial-gradient(
+    circle at 110% -20%,
+    transparent 0 16px,
+    #fff2 17px,
+    transparent 18px
+  );
+}
+.ae-pick .ap-cell .ap-star {
+  position: absolute;
+  z-index: 4;
+  right: 12px;
+  bottom: 59px;
+  width: 36px;
+  height: 36px;
+  background: #f3f8f5;
+  color: #416959;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.ae-pick .ap-star[aria-pressed="true"] {
+  color: #af7300;
+  background: #fff2c6;
+}
+.ae-pick .ap-cell .plant-picker-body > span:not(.plant-picker-action) {
+  padding-right: 38px;
+}
+.ae-pick .ap-list {
+  grid-template-columns: 1fr;
+}
+@media (min-width: 800px) {
+  .ae-pick .ap-list .ap-cell button.plant-picker-card,
+  .ae-pick .ap-cell:only-child button.plant-picker-card {
+    display: grid;
+    grid-template-columns: 45% 1fr;
+  }
+}
+@media (max-width: 700px) {
+  main.plant-picker.admin-workspace-page {
+    padding: 16px 12px 60px;
+  }
+  .ae-pick .ap-tools > * {
+    padding: 0 8px;
+    font-size: 12px;
+  }
+  .ae-pick .ap-tools label {
+    flex-basis: 100%;
+  }
+  main.plant-picker .admin-workspace-hero {
+    padding: 16px;
+    gap: 5px 12px;
+  }
+  main.plant-picker .admin-workspace-hero h1 {
+    font-size: 21px;
+  }
+  .ae-pick .ap-list .ap-cell .plant-picker-body {
+    padding: 12px;
+  }
+  .ae-pick .ap-list .plant-picker-identity img {
+    display: none;
+  }
+}
+.ae-pick .ap-cell button.ap-star {padding:0!important; min-width:36px; min-height:36px; line-height:1;}.ae-pick .ap-star svg{display:block;width:18px;height:18px;}
