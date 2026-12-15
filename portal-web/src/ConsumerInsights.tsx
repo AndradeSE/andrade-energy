@@ -31,7 +31,7 @@ function Chart({rows,title,first,second,cash=false}:{rows:Point[];title:string;f
    tone:first==="total"&&!r.paid||Number(r[first])<0?"alert" as const:undefined,
    hint:brMonth(r.period)+" · "+fmt(r[first],cash)+(second?" / "+fmt(r[second],cash):first==="total"?(r.paid?" · Paga":" · Em aberto"):"")}))}/>;
 }
-export default function ConsumerInsights({rows,unit}:{rows:Record<string,any>[];unit:string}){
+export default function ConsumerInsights({rows,unit,reportsOnly=false}:{reportsOnly?:boolean;rows:Record<string,any>[];unit:string}){
  const [view,changeView]=useState("Todos");
  const [n,select]=useState(6),[selected,year]=useState(""),[error,setError]=useState("");
  const month=hojeBrasilia().slice(0,7),all=series(rows,month),points=range(all,month,n);
@@ -39,6 +39,7 @@ export default function ConsumerInsights({rows,unit}:{rows:Record<string,any>[];
  const annual=all.filter(p=>p.period.startsWith(active)),eligible=points.filter(p=>p.saved!==null),base=eligible.reduce((s,p)=>s+Number(p.before),0);
  const prior=points.filter(p=>p.period<month&&p.used!==null),avg=prior.reduce((s,p)=>s+Number(p.used),0)/prior.length,current=points.find(p=>p.period===month)?.used;
  const complete=eligible.filter(p=>p.period<month);
+ if(reportsOnly)return <section className="cx-panel"><h2>Demonstrativo de economia</h2><p>UC {unit} · Selecione um ano para baixar o PDF.</p>{!active&&<p>Não há faturas disponíveis para esta unidade.</p>}{active&&<div className="cx-line"><select aria-label="Ano do demonstrativo" value={active} onChange={e=>year(e.target.value)}>{years.map(y=><option key={y}>{y}</option>)}</select><button disabled={!annual.some(p=>p.saved!==null)} onClick={()=>void download(annual,unit,active).catch(()=>setError("Falha ao gerar o demonstrativo."))}>Baixar demonstrativo anual em PDF</button>{error}</div>}</section>
  return <section className="cx-panel"><div className="cx-line"><div><small>UC {unit}</small><h2>Energia e economia</h2></div>
  <select aria-label="Período dos gráficos" value={n} onChange={e=>select(+e.target.value)}>{[3,6,12].map(v=><option key={v} value={v}>Últimos {v} meses</option>)}</select></div>
  {eligible.length>0&&<div className="desk-summary"><div><span>Sem Andrade</span><strong>{fmt(base,true)}</strong></div><div><span>Com Andrade</span><strong>{fmt(eligible.reduce((v,p)=>v+(p.total??0),0),true)}</strong></div><div><span>Economia no período</span><strong>{fmt(sum(eligible),true)}</strong></div></div>}
