@@ -51,7 +51,7 @@ export default function UnifiedExpoTabBar({
                 if (!focused && !event.defaultPrevented) navigation.navigate(route.name);
               }}
               onLongPress={() => navigation.emit({ type: "tabLongPress", target: route.key })}
-              style={styles.item}
+              style={[styles.item, home && styles.homeTarget]}
             >
               <View style={styles.tabIcon}>
                 {home ? <HomeTabIcon /> : <Ionicons name={icons[route.name]} color={color} size={22} />}

@@ -89,7 +89,7 @@ export default function PersistentAppTabs({ loggedIn }: { loggedIn: boolean }) {
           accessibilityLabel={`Ir para ${label}`}
           key={tab.label}
           onPress={() => router.push(tab.route as never)}
-          style={styles.item}
+          style={[styles.item, tab.label === "Home" && styles.homeTarget]}
         >
           <View style={styles.tabIcon}>
             {tab.label === "Home" ? <HomeTabIcon /> : <AppTabIcon name={tab.icon} color="#C4DED6" size={22} />}
