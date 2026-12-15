@@ -1,1 +1,1 @@
-export * from "../../shared/solar-automation";
+export * from "../shared/solar-automation";

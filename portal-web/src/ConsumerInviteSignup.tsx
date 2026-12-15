@@ -1,3 +1,4 @@
+import PasswordVisibilityIcon from "./PasswordVisibilityIcon";
 import { apiFetch as fetch } from "./apiClient";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 
@@ -18,6 +19,7 @@ export default function ConsumerInviteSignup({ apiUrl, convite }: Props) {
   const [chaveDigitada, setChaveDigitada] = useState(convite);
   const [dados, setDados] = useState<Convite | null>(null);
   const [senha, setSenha] = useState("");
+  const [mostrar, setMostrar] = useState(false);
   const [confirmacao, setConfirmacao] = useState("");
   const [carregando, setCarregando] = useState(true);
   const [enviando, setEnviando] = useState(false);
@@ -25,7 +27,7 @@ export default function ConsumerInviteSignup({ apiUrl, convite }: Props) {
   const [concluido, setConcluido] = useState("");
 
   const appUrl = useMemo(
-    () => `andradeenergyconsumidor://criar-conta?convite=${encodeURIComponent(chave)}`,
+    () => `andradeenergyconsumidor${window.location.hostname === "andrade-energy-preview.anacarolinesantos73.chatgpt.site" ? "preview" : ""}://criar-conta?convite=${encodeURIComponent(chave)}`,
     [chave],
   );
 
@@ -107,8 +109,9 @@ export default function ConsumerInviteSignup({ apiUrl, convite }: Props) {
         <a className="invite-app-link" href={appUrl}>Abrir no aplicativo</a>
         <div className="invite-divider"><span>ou conclua pelo navegador</span></div>
         <form className="invite-form" onSubmit={enviarCadastro}>
-          <label>Senha <input type="password" autoComplete="new-password" value={senha} onChange={(evento) => setSenha(evento.target.value)} placeholder="Mínimo de 6 caracteres" required /></label>
-          <label>Confirmar senha <input type="password" autoComplete="new-password" value={confirmacao} onChange={(evento) => setConfirmacao(evento.target.value)} placeholder="Repita sua senha" required /></label>
+          <label>Senha <input type={mostrar ? "text" : "password"} autoComplete="new-password" value={senha} onChange={(evento) => setSenha(evento.target.value)} placeholder="Mínimo de 6 caracteres" required /></label>
+          <label>Confirmar senha <input type={mostrar ? "text" : "password"} autoComplete="new-password" value={confirmacao} onChange={(evento) => setConfirmacao(evento.target.value)} placeholder="Repita sua senha" required /></label>
+          <button type="button" aria-label={mostrar ? "Ocultar senha" : "Mostrar senha"} aria-pressed={mostrar} onClick={() => setMostrar(value => !value)}><PasswordVisibilityIcon visible={mostrar}/></button>
           <small className="invite-note">O convite já contém seus dados, a UC cadastrada, a proposta e o contrato revisado pelo gerador. Crie sua senha e entre para analisar e assinar.</small>
           {erro ? <p className="invite-error" role="alert">{erro}</p> : null}
           <button type="submit" disabled={enviando}>{enviando ? "Enviando cadastro…" : "Criar minha conta"}</button>

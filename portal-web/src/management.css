@@ -1,0 +1,104 @@
+main.ae-management .portal-topbar {gap:16px;overflow:visible}
+main.ae-management .topbar-brand {display:flex;align-items:center;gap:10px;flex:none;color:white;white-space:nowrap}
+.ae-management .topbar-brand>strong{font-size:1.08rem;letter-spacing:-.03em}
+main.ae-management .portal-topbar .profile-brand-mark{width:40px;height:40px}
+main.ae-management .topbar-actions{display:flex;align-items:center;gap:12px;overflow:visible}
+.ae-pop{position:relative;min-width:0;color:white}
+.ae-pop summary{list-style:none;display:flex;gap:10px;align-items:center;cursor:pointer;font-size:.9rem;font-weight:700}
+.ae-pop summary::-webkit-details-marker{display:none}
+.ae-pop summary:after,.ae-management .ae-fold:after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:rotate(45deg);margin:-3px 2px 0 auto;flex:none}
+.ae-pop[open] summary:after,.ae-management .ae-fold[aria-expanded=true]:after{transform:rotate(225deg);margin-top:3px}
+.ae-plant summary{background:#ffffff12;border:1px solid #ffffff47;padding:0 14px;border-radius:12px;height:40px}
+.ae-plant summary span{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;max-width:19vw}
+.ae-pop svg{width:19px;height:19px;flex:none}
+.ae-account summary b{background:#d6f5df;color:#084833;display:grid;place-items:center;border-radius:50%;width:38px;height:38px}
+.ae-pop>div{position:absolute;top:calc(100% + 12px);right:0;width:min(255px,85vw);background:white;color:#153b2d;padding:7px;border-radius:15px;border:1px solid #dae8e0;box-shadow:0 14px 34px #001f2029;z-index:50}
+.ae-pop>div>strong{display:block;overflow-wrap:anywhere;padding:10px 12px;border-bottom:1px solid #e0ebe6;font-size:.93rem}
+main.ae-management .portal-topbar .ae-pop>div button{display:flex;align-items:center;justify-content:flex-start;gap:10px;color:#173e31;background:white;border:0;width:100%;border-radius:9px;font-size:.9rem;min-height:40px;padding:9px 12px;text-align:left;white-space:normal}
+main.ae-management .portal-topbar .ae-pop>div button:hover{background:#ebf7f1}
+main.ae-management .dashboard-heading :is(.dashboard-lead){display:none}
+main.ae-management .dashboard-heading h1{font-size:clamp(1.55rem,2.3vw,2rem);line-height:1.2;margin:3px 0 0}
+main.ae-management .dashboard-heading{padding:0 0 12px;margin-bottom:16px}
+main.ae-management .plant-weather:not(.plant-weather-picker){min-height:198px;gap:12px;margin-bottom:16px;border-radius:16px}
+main.ae-management .portal-quick-access{margin:0}
+main.ae-management .portal-quick-access>div button{min-height:94px;border-radius:15px}
+main.ae-management .portal-sidebar nav .nav-group button.ae-fold{display:none}
+@media(min-width:821px){
+main.ae-management>.portal-topbar{height:68px;min-height:68px;justify-content:flex-start}
+main.ae-management .portal-global-search{flex:1 1 380px;max-width:480px;margin-inline:auto;min-width:100px}
+main.ae-management .portal-layout>aside.portal-sidebar#portal-sidebar{top:68px;max-height:calc(100dvh - 68px);height:calc(100dvh - 68px)}
+main.ae-management:not(.sidebar-collapsed) .portal-sidebar nav .nav-group button.ae-fold{display:flex;justify-content:space-between;min-height:25px;padding:4px 12px;font-size:.78rem;letter-spacing:.075em;text-transform:uppercase;color:#b4dfca;background:transparent}
+main.ae-management:not(.sidebar-collapsed) .portal-sidebar nav button[data-folded=true]{display:none}
+main.ae-management .portal-sidebar nav button[data-portal-section]{min-height:40px;border-radius:9px}
+main.ae-management .portal-sidebar nav button[data-portal-section]>i{display:none}
+main.ae-management .portal-sidebar nav .nav-group{padding-block:6px}
+}
+@media(max-width:820px){
+main.ae-management .portal-topbar .topbar-actions{grid-area:1/2;gap:8px}
+main.ae-management .portal-topbar .portal-global-search{grid-area:3/1/4/-1}
+.ae-plant{grid-area:2/1/3/-1}
+.ae-plant summary span{max-width:65vw}
+.ae-management .topbar-brand>strong{font-size:.91rem;white-space:normal}
+.ae-account summary:after{display:none}
+}
+.ae-hamb{display:none}
+.ae-tools,.ae-reconcile{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0}
+.ae-reconcile,.ae-notice{background:#fff;padding:16px 20px;border-radius:16px;border:1px solid #d6e4de;justify-content:space-between;margin:0;font-size:.94rem}
+.ae-notice{border-left:4px solid #d19815}
+.ae-management .ae-tools :is(button,select),.ae-reconcile button{background:#eff9f3;border:1px solid #bcdecb;color:#085736;padding:9px 14px;border-radius:10px;width:auto;font-weight:650;font-size:.92rem}
+.ae-management .ae-tools button:hover,.ae-reconcile button:hover{background:#d7f5e1}
+.ae-management button.ae-sort{font:inherit;color:inherit;background:transparent;border:0;padding:4px 0;text-align:left;white-space:nowrap}
+.ae-management .data-table-wrap:has(.ae-sort){max-height:66vh;overflow:auto}
+.ae-management .data-table:has(.ae-sort) th{position:sticky;top:0;background:#eaf4ee;color:#17563e;z-index:1}
+.ae-management .data-table tr:focus-visible{outline:2px solid #0b8954;outline-offset:-3px}
+.ae-trend{display:grid;width:100%;grid-template-columns:auto 1fr auto;align-items:center;gap:18px;padding:16px 0;border:0;border-bottom:1px solid #d6e4de;background:white;color:#164334;text-align:left;font-size:.95rem}
+.ae-trend:hover{background:#f3faf6}
+.ae-trend i{display:block;background:#f0d496;border-radius:9px;height:12px}
+.ae-trend i i{background:#07965f}
+@media(max-width:820px){
+main.ae-management .ae-hamb{display:block;background:transparent;border:0;color:white;font-size:1.3rem;padding:4px}
+main.ae-management .portal-layout>aside#portal-sidebar{display:none!important}
+main.ae-management.ae-drawer .portal-layout>aside#portal-sidebar{display:block!important;position:fixed!important;inset:0 auto 0 0!important;width:min(82vw,310px)!important;max-height:100dvh!important;height:100dvh!important;overflow:auto!important;z-index:101!important;margin:0!important;padding:18px 12px!important;background:#074d37}
+main.ae-management.ae-drawer .portal-sidebar-shade{display:block;position:fixed;inset:0;background:#042b25a6;z-index:100}
+main.ae-management.ae-drawer #portal-sidebar :is(nav,.nav-group){display:flex!important;flex-direction:column!important;align-items:stretch;width:100%;gap:4px}
+main.ae-management.ae-drawer #portal-sidebar button[data-portal-section]{display:flex!important;width:100%;align-items:center;justify-content:flex-start;color:white}
+main.ae-management .portal-topbar{gap:6px!important}
+
+main.ae-management .ae-plant summary{height:36px}
+.ae-trend{grid-template-columns:auto 1fr;gap:8px}
+.ae-trend span:last-child{grid-column:1/-1}
+}
+@media print{
+main.ae-management :is(.portal-topbar,.portal-sidebar,.portal-mobile-tabs,.ae-tools,.data-toolbar,.heading-actions,.invoice-status-tabs,.solar-web,.portal-sidebar-shade){display:none!important}
+main.ae-management .data-table-wrap:has(.ae-sort){max-height:none;overflow:visible}
+main.ae-management .portal-layout{display:block;padding:0;margin:0}
+}
+.ae-management .ae-tabs button[aria-pressed=true]{background:#08543b;color:white}
+.ae-management .ae-star{background:none;border:none;color:#567667;font-size:1.4rem;padding:4px 10px;vertical-align:middle;cursor:pointer}
+.ae-management .ae-star[aria-pressed=true]{color:#be8000}
+@media screen{
+main.ae-management.ae-dark{background:#0c1f1b;color:#e1eee8;color-scheme:dark}
+main.ae-dark .portal-layout :is(.section-workspace,.plant-panel,.chart-card,.ae-reconcile,.ae-notice,.ae-trend,.dashboard-heading,.data-table-wrap,.data-table,.section-insights>*,.portal-quick-access button,.operation-workspace>section,.operation-metrics article,.plant-money-grid>div,.plant-finance-metrics>div,.ae-ring strong){background:#16312b!important;border-color:#33534b!important;color:#edf7f3!important}
+main.ae-dark :is(.dashboard-heading,.plant-panel,.chart-card,.portal-quick-access,.section-insights,.ae-reconcile,.operation-workspace) :is(h1,h2,h3,h4,dt,dd,p,small,strong,figcaption,b){color:#e3f6ee!important}
+main.ae-dark .section-workspace :is(h1,h2,h3,p,small,strong,label),main.ae-dark .section-label{color:#c1e4d4}
+main.ae-dark .data-table :is(th,td){background:#14332b!important;color:#edf7f3!important}
+main.ae-dark :is(input,select,textarea){background:#fff;color:#13372b;color-scheme:light}
+main.ae-dark .ae-kpis strong{color:#fff}
+}
+
+.ae-close{color:white;background:#ffffff15;padding:12px;border:1px solid #ffffff60;border-radius:10px;width:100%}.ae-tools select{max-width:100%}
+
+.ae-management :is(.ae-tasks,.ae-plan) header,.ae-sim,.ae-tasks>div,.ae-scenarios{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.ae-management :is(.ae-tasks,.ae-plan) header h2{font-size:1.25rem;color:inherit}
+.ae-tasks>div,.ae-sim{border-top:1px solid #719e872f;padding-top:14px;margin-top:14px}
+.ae-tasks>div>strong{flex:0 1 190px}
+.ae-tasks>div>span,.ae-sim>div{flex:1 1 250px}
+.ae-management :is(.ae-tasks,.ae-plan) :is(select,button,input){color:#0c583e;border-radius:10px;background:#f0f8f4;border:1px solid #b5d7c6;font-size:.93rem;font-weight:600;padding:10px 14px;width:auto;max-width:100%}
+.ae-management .ae-plan button[aria-pressed=true],.ae-management .ae-tasks button:hover{background:#086843;color:white}
+.ae-plan .ae-scenarios{justify-content:flex-start;gap:6px;margin:16px 0}
+.ae-plan dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(235px,100%),1fr));gap:14px}
+.ae-plan dl>div{background:#559e8015;border-radius:13px;padding:16px}
+.ae-plan dd,.ae-sim strong{font-size:clamp(1.1rem,1.6vw,1.55rem);font-weight:800;display:block;overflow-wrap:anywhere}
+.ae-plan small,.ae-management .ae-plan p,.ae-management .ae-tasks p{display:block;font-size:.9rem;line-height:1.5;margin-top:10px}
+.ae-sim label{display:grid;gap:6px;font-weight:600}
+.ae-dark .ae-sim label{color:white}

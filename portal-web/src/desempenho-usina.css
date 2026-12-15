@@ -1,0 +1,9 @@
+.usina-desempenho { margin-block: 20px; padding: clamp(16px, 3vw, 28px); border-radius: 22px; background: var(--indicator-gradient, linear-gradient(120deg,#093b2d,#08794a)); color: #fff; }
+.usina-desempenho h2, .usina-desempenho h3 { color: inherit; }
+.usina-desempenho dl, .usina-finance-series { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.usina-desempenho dl div { padding: 12px; border-radius: 10px; background: #ffffff19; }
+.usina-desempenho dd { margin: 4px 0 0; font-weight: 800; }
+.usina-desempenho progress { display: block; width: 100%; height: 9px; margin: 6px 0; accent-color: #f5d77d; }
+.usina-finance-series > div:first-child progress { accent-color: #c5ebd8; }
+.usina-historico, .usina-historico article { display: grid; gap: 10px; }
+.usina-historico article { padding-bottom: 12px; border-bottom: 1px solid #ffffff45; }
