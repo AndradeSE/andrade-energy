@@ -236,46 +236,7 @@ export default function ClienteHome() {
             {label:"Economia acumulada", value:data.economiaAcumulada != null ? moeda(economiaAcumulada) : "Indisponível"},
           ]}
         />
-        <View style={styles.paper}>
-          <View style={{flexDirection:"row",alignItems:"center",gap:6}}>
-            <Text style={[styles.ink,{flex:1}]}>Fatura de {new Intl.DateTimeFormat("pt-BR",{month:"long",timeZone:"America/Sao_Paulo"}).format(new Date())}</Text>
-            {faturaDoMes && <Text style={{fontSize:12,color:"#6C4100",paddingHorizontal:10,paddingVertical:4,borderRadius:14,backgroundColor:faturaDoMes.status.vencida?"#FFD8CC":"#FFE6B6"}}>{faturaDoMes.status.label}</Text>}
-          </View>
-          {faturaDoMes ? <>
-            <Text style={[styles.ink,{fontSize:29,marginTop:6}]}>{valorFaturaDisponivel ? moeda(Number(valorFatura)) : "Valor indisponível"}</Text>
-            {faturaDoMes.fatura.vencimento && <Text>Vence em {String(faturaDoMes.fatura.vencimento).slice(0,10).split("-").reverse().join("/")}</Text>}
-            {pagamento && <TouchableOpacity onPress={()=>pagamento.pix ? void copiarPix(pagamento.pix) : router.push(`/faturas/${faturaDoMes.fatura.id}`)} style={{backgroundColor:"#00563D",alignItems:"center",padding:12,borderRadius:11,marginTop:12}}>
-              <Text style={{color:"white",fontWeight:"700",fontSize:16}}>{pagamento.pix ? "❖  Pagar com Pix" : pagamento.cemig ? "Ver como pagar" : "Ver opções de pagamento"}</Text>
-            </TouchableOpacity>}
-          </> : <Text style={{marginTop:10}}>{faturas.isError?"Não foi possível consultar a fatura.":faturas.isLoading?"Consultando…":"Nenhuma fatura em aberto nesta competência."}</Text>}
-          <TouchableOpacity onPress={()=>faturaDoMes ? router.push(`/faturas/${faturaDoMes.fatura.id}`) : router.push("/faturas")} style={{alignItems:"center",paddingTop:12,paddingBottom:3}}><Text style={{color:"#00563D",fontWeight:"700"}}>{faturaDoMes?"Ver fatura":"Ver faturas"}</Text></TouchableOpacity>
-        </View>
-        <View style={styles.paper}>
-          <View style={{flexDirection:"row",alignItems:"center",gap:6}}>
-            <Text style={[styles.ink,{flex:1}]}>Minha energia</Text>
-            {data.ultimaFatura?.competencia ? <Text style={styles.energyPeriod}>{formatarCompetenciaBrasileira(data.ultimaFatura.competencia)}</Text> : null}
-          </View>
-          <Image resizeMode="contain" style={{width:larguraMinhaEnergia,height:larguraMinhaEnergia/3,alignSelf:"center",marginVertical:6}} source={require("../../assets/images/minha-energia.jpg")}/>
-          <Text style={{backgroundColor:"#DEF4E5",borderRadius:10,textAlign:"center",padding:9,color:"#00362A",fontWeight:"700"}}>{Number(data.consumo)>0 && data.ultimaFatura?.energiaCompensada!=null ? compensacao+"% do consumo compensado":"Aguardando dados de consumo"}</Text>
-          <View style={styles.energyGrid}>
-            {([
-              ["flash-outline", "Consumo", energia(consumo), undefined],
-              ["home-outline", "Compensada", energia(energiaCompensada), undefined],
-              ...(Number(data.ultimaFatura?.energiaInjetada ?? 0) > 0 ? [["sunny-outline", "Injetada", energia(Number(data.ultimaFatura?.energiaInjetada ?? 0)), undefined] as const] : []),
-              ["battery-charging-outline", "Saldo acumulado", saldoAtual !== null && Number.isFinite(saldoAtual) ? `${saldoAtual.toLocaleString("pt-BR",{maximumFractionDigits:2})} kWh` : "Não informado", data.competenciaSaldo ? `Ref. ${formatarCompetenciaBrasileira(data.competenciaSaldo)}` : undefined],
-            ] as const).map(([icone, rotulo, valor, nota]) => (
-              <View key={rotulo} style={styles.energyTile}>
-                <Ionicons name={icone} size={17} color={Colors.primary} />
-                <Text style={styles.energyTileLabel}>{rotulo}</Text>
-                <Text adjustsFontSizeToFit minimumFontScale={0.6} numberOfLines={1} style={styles.energyTileValue}>{valor}</Text>
-                {nota ? <Text numberOfLines={1} style={styles.energyTileNote}>{nota}</Text> : null}
-              </View>
-            ))}
-          </View>
-        </View>
-        <EconomiaChart
-          historico={Array.isArray(data.historico) ? data.historico : []}
-        />
+        {/* Sem luz e Acesso rápido logo abaixo da economia, como no Gerador (pedido de 14/12). */}
         {unidadeAtualId && unidadeComChamados === unidadeAtualId ? (
           <TouchableOpacity
             accessibilityRole="button"
@@ -341,6 +302,46 @@ export default function ClienteHome() {
               onPress: () => router.push("/selecionar-unidade"),
             },
           ]}
+        />
+        <View style={styles.paper}>
+          <View style={{flexDirection:"row",alignItems:"center",gap:6}}>
+            <Text style={[styles.ink,{flex:1}]}>Fatura de {new Intl.DateTimeFormat("pt-BR",{month:"long",timeZone:"America/Sao_Paulo"}).format(new Date())}</Text>
+            {faturaDoMes && <Text style={{fontSize:12,color:"#6C4100",paddingHorizontal:10,paddingVertical:4,borderRadius:14,backgroundColor:faturaDoMes.status.vencida?"#FFD8CC":"#FFE6B6"}}>{faturaDoMes.status.label}</Text>}
+          </View>
+          {faturaDoMes ? <>
+            <Text style={[styles.ink,{fontSize:29,marginTop:6}]}>{valorFaturaDisponivel ? moeda(Number(valorFatura)) : "Valor indisponível"}</Text>
+            {faturaDoMes.fatura.vencimento && <Text>Vence em {String(faturaDoMes.fatura.vencimento).slice(0,10).split("-").reverse().join("/")}</Text>}
+            {pagamento && <TouchableOpacity onPress={()=>pagamento.pix ? void copiarPix(pagamento.pix) : router.push(`/faturas/${faturaDoMes.fatura.id}`)} style={{backgroundColor:"#00563D",alignItems:"center",padding:12,borderRadius:11,marginTop:12}}>
+              <Text style={{color:"white",fontWeight:"700",fontSize:16}}>{pagamento.pix ? "❖  Pagar com Pix" : pagamento.cemig ? "Ver como pagar" : "Ver opções de pagamento"}</Text>
+            </TouchableOpacity>}
+          </> : <Text style={{marginTop:10}}>{faturas.isError?"Não foi possível consultar a fatura.":faturas.isLoading?"Consultando…":"Nenhuma fatura em aberto nesta competência."}</Text>}
+          <TouchableOpacity onPress={()=>faturaDoMes ? router.push(`/faturas/${faturaDoMes.fatura.id}`) : router.push("/faturas")} style={{alignItems:"center",paddingTop:12,paddingBottom:3}}><Text style={{color:"#00563D",fontWeight:"700"}}>{faturaDoMes?"Ver fatura":"Ver faturas"}</Text></TouchableOpacity>
+        </View>
+        <View style={styles.paper}>
+          <View style={{flexDirection:"row",alignItems:"center",gap:6}}>
+            <Text style={[styles.ink,{flex:1}]}>Minha energia</Text>
+            {data.ultimaFatura?.competencia ? <Text style={styles.energyPeriod}>{formatarCompetenciaBrasileira(data.ultimaFatura.competencia)}</Text> : null}
+          </View>
+          <Image resizeMode="contain" style={{width:larguraMinhaEnergia,height:larguraMinhaEnergia/3,alignSelf:"center",marginVertical:6}} source={require("../../assets/images/minha-energia.jpg")}/>
+          <Text style={{backgroundColor:"#DEF4E5",borderRadius:10,textAlign:"center",padding:9,color:"#00362A",fontWeight:"700"}}>{Number(data.consumo)>0 && data.ultimaFatura?.energiaCompensada!=null ? compensacao+"% do consumo compensado":"Aguardando dados de consumo"}</Text>
+          <View style={styles.energyGrid}>
+            {([
+              ["flash-outline", "Consumo", energia(consumo), undefined],
+              ["home-outline", "Compensada", energia(energiaCompensada), undefined],
+              ...(Number(data.ultimaFatura?.energiaInjetada ?? 0) > 0 ? [["sunny-outline", "Injetada", energia(Number(data.ultimaFatura?.energiaInjetada ?? 0)), undefined] as const] : []),
+              ["battery-charging-outline", "Saldo acumulado", saldoAtual !== null && Number.isFinite(saldoAtual) ? `${saldoAtual.toLocaleString("pt-BR",{maximumFractionDigits:2})} kWh` : "Não informado", data.competenciaSaldo ? `Ref. ${formatarCompetenciaBrasileira(data.competenciaSaldo)}` : undefined],
+            ] as const).map(([icone, rotulo, valor, nota]) => (
+              <View key={rotulo} style={styles.energyTile}>
+                <Ionicons name={icone} size={17} color={Colors.primary} />
+                <Text style={styles.energyTileLabel}>{rotulo}</Text>
+                <Text adjustsFontSizeToFit minimumFontScale={0.6} numberOfLines={1} style={styles.energyTileValue}>{valor}</Text>
+                {nota ? <Text numberOfLines={1} style={styles.energyTileNote}>{nota}</Text> : null}
+              </View>
+            ))}
+          </View>
+        </View>
+        <EconomiaChart
+          historico={Array.isArray(data.historico) ? data.historico : []}
         />
 
         {quantidadeEmAberto > (pagamento ? 1 : 0) ? <>
