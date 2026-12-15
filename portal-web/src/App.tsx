@@ -487,6 +487,15 @@ function ClientOverview({
   const hasCompensation = Boolean(reference && consumed > 0);
   return (
     <>
+      <PortalQuickAccess storageKey="consumidor-home" items={[
+        { icon: "⇄", label: "Trocar unidade", detail: "Escolher outra UC", onClick: onSwitchUnit },
+        { icon: "▤", label: `Faturas ${companyName}`, detail: "Cobranças e pagamentos", onClick: () => onNavigate("Faturas") },
+        { icon: "⌁", label: `Fatura ${String(data?.distribuidora ?? "da concessionária")}`, detail: "Consultar contas da concessionária", onClick: () => onNavigate("Contas de luz") },
+        { icon: "↥", label: "Solicitar cadastro de nova UC", detail: "Enviar a fatura para análise", onClick: onRequestUnit ?? (() => onNavigate("Perfil")) },
+        ...(onConfigureAutomaticBilling ? [{ icon: "✉", label: "Envio automático de faturas", detail: "Conta da UC selecionada", onClick: onConfigureAutomaticBilling }] : []),
+        { icon: "↗", label: "Economia", detail: "Histórico e evolução", onClick: () => onNavigate("Economia") },
+        { icon: "≡", label: "Contrato", detail: "Dados da unidade", onClick: () => onNavigate("Contratos") },
+      ]} />
       <section className="energy-home eh-customer" aria-labelledby="customer-home-title">
         <div className="eh-head">
           <div><h2 id="customer-home-title">{String(unit.apelido||"Minha energia")}</h2>
@@ -533,15 +542,6 @@ function ClientOverview({
       {activeComparison?.status==="error"&&<p role="alert">Não foi possível conferir os pagamentos. Consulte Faturas.</p>}
       <ConsumerReadingsWeb key={reading.id} reading={reading} onInform={()=>onNavigate("Minha unidade")}/></section>
       <OutageRequest unit={unit} token={token} api={API_URL}/>
-      <PortalQuickAccess storageKey="consumidor-home" items={[
-        { icon: "⇄", label: "Trocar unidade", detail: "Escolher outra UC", onClick: onSwitchUnit },
-        { icon: "▤", label: `Faturas ${companyName}`, detail: "Cobranças e pagamentos", onClick: () => onNavigate("Faturas") },
-        { icon: "⌁", label: `Fatura ${String(data?.distribuidora ?? "da concessionária")}`, detail: "Consultar contas da concessionária", onClick: () => onNavigate("Contas de luz") },
-        { icon: "↥", label: "Solicitar cadastro de nova UC", detail: "Enviar a fatura para análise", onClick: onRequestUnit ?? (() => onNavigate("Perfil")) },
-        ...(onConfigureAutomaticBilling ? [{ icon: "✉", label: "Envio automático de faturas", detail: "Conta da UC selecionada", onClick: onConfigureAutomaticBilling }] : []),
-        { icon: "↗", label: "Economia", detail: "Histórico e evolução", onClick: () => onNavigate("Economia") },
-        { icon: "≡", label: "Contrato", detail: "Dados da unidade", onClick: () => onNavigate("Contratos") },
-      ]} />
       {activeComparison?.status==="ready"&&<ConsumerInsights rows={activeComparison.rows} unit={unitNumber}/>}
     </>
   );
@@ -4229,6 +4229,7 @@ function PortalHome({
             </div>
           )}
           {management && drawer && <button className="ae-close" onClick={()=>setDrawer(false)}>Fechar menu ×</button>}
+          <button type="button" className="ae-sidebar-pin" aria-pressed={sidebarManualMode} title={sidebarManualMode?"Recolher menu lateral":"Deixar menu sempre aberto"} onClick={()=>saveSidebarMode(!sidebarManualMode)}>{sidebarManualMode?<PanelLeftClose aria-hidden="true" size={18}/>:<PanelLeft aria-hidden="true" size={18}/>}<span>{sidebarManualMode?"Recolher menu":"Manter menu aberto"}</span></button>
           {type === "GERADOR" && session.usuario?.perfil === "ADMIN" ? <div className="ae-env" role="group" aria-label="Ambiente administrativo">
             <button type="button" aria-pressed={!isCommercialWorkspace} title="Gestão de usinas" onClick={() => { if (isCommercialWorkspace) onChangeWorkspace("USINAS"); }}><SidebarIcon name="sun" /><span>Usinas</span></button>
             <button type="button" aria-pressed={isCommercialWorkspace} title="Gestão comercial" onClick={() => { if (!isCommercialWorkspace) onChangeWorkspace("COMERCIAL"); }}><SidebarIcon name="briefcase" /><span>Comercial</span></button>
