@@ -15,7 +15,7 @@ const weatherBackgrounds = {
   noite: require("../../assets/images/weather/solar-night.png"),
 };
 
-export default function PlantWeatherCover({ usinaId, source, children }: { usinaId: string; source: ImageSourcePropType; children: ReactNode }) {
+export default function PlantWeatherCover({ usinaId, source, compact, children }: { usinaId: string; compact?: boolean; source: ImageSourcePropType; children: ReactNode }) {
   const focused = useIsFocused();
   const { usuario } = useAuth();
   const [active, setActive] = useState(AppState.currentState === "active");
@@ -38,11 +38,11 @@ export default function PlantWeatherCover({ usinaId, source, children }: { usina
   const climate = query.data;
   const fresh = climate?.disponivel === true && typeof climate.temperatura === "number" && ["sol", "nublado", "chuva", "noite"].includes(climate.tipo ?? "") && Boolean(climate.referencia) && Math.abs(Date.now() - Date.parse(climate.referencia!)) < 70 * 60_000;
   useEffect(() => {
-    if (!focused || !active || reduced || !fresh) { phase.stopAnimation(); phase.setValue(0); return; }
+    if (compact || !focused || !active || reduced || !fresh) { phase.stopAnimation(); phase.setValue(0); return; }
     const loop = Animated.loop(Animated.timing(phase, { toValue: 1, duration: 6500, easing: Easing.linear, useNativeDriver: true }));
     loop.start();
     return () => { loop.stop(); phase.setValue(0); };
-  }, [focused, active, reduced, fresh, phase]);
+  }, [compact, focused, active, reduced, fresh, phase]);
   const night = fresh && climate?.noite;
   const rain = fresh && climate?.tipo === "chuva";
   const cloudy = fresh && climate?.tipo === "nublado";
@@ -59,20 +59,20 @@ export default function PlantWeatherCover({ usinaId, source, children }: { usina
       { text: "Fonte e licença", onPress: () => { void Linking.openURL("https://api.met.no/doc/License").catch(() => undefined); } },
     ]);
   }
-  return <ImageBackground source={background} imageStyle={styles.image} style={styles.cover}>
+  return <ImageBackground source={compact && !night && !rain ? source : background} imageStyle={styles.image} style={[styles.cover, compact && {minHeight: 162, borderRadius: 22}]}>
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
       <LinearGradient colors={night ? ["rgba(4,13,48,.08)", "rgba(3,18,40,.14)"] : ["transparent", "rgba(2,25,18,.08)"]} style={StyleSheet.absoluteFill} />
       {fresh && rain ? [18, 45, 76].map((left, i) => <Animated.View key={left} style={[styles.drop, { left: `${left}%`, opacity: phase.interpolate({ inputRange: [0, .15, .8, 1], outputRange: [0, .55, .55, 0] }), transform: [{ translateY: phase.interpolate({ inputRange: [0, 1], outputRange: [-30 - i * 30, 210] }) }, { rotate: "14deg" }] }]} />) : null}
       {fresh && night && !rain ? [15, 52, 83].map((left, i) => <Animated.View key={left} style={[styles.star, { left: `${left}%`, top: 28 + i * 17, opacity: phase.interpolate({ inputRange: [0, .5, 1], outputRange: [.25, .85, .25] }) }]} />) : null}
     </View>
-    <LinearGradient colors={["rgba(2,25,18,.08)", "rgba(2,25,18,.88)"]} style={styles.shade}>
-      <Pressable accessibilityRole="button" accessibilityLabel={fresh ? `${climate?.descricao}, ${climate?.temperatura} graus em ${climate?.regiao}. Ver detalhes do clima.` : "Clima indisponível. Ver detalhes."} onPress={event => { event.stopPropagation(); details(); }} style={styles.weather}>
+    <LinearGradient colors={compact ? ["transparent","transparent","rgba(0,23,17,.80)"] : ["rgba(2,25,18,.08)", "rgba(2,25,18,.88)"]} style={[styles.shade,compact&&{padding:12}]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={fresh ? `${climate?.descricao}, ${climate?.temperatura} graus em ${climate?.regiao}. Ver detalhes do clima.` : "Clima indisponível. Ver detalhes."} onPress={event => { event.stopPropagation(); details(); }} style={[styles.weather,compact && {alignSelf:"flex-end",paddingVertical:4}]}>
         <Animated.View style={{ transform: [{ rotate: fresh && !night && !cloudy && !rain ? phase.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] }) : "0deg" }, { translateX: cloudy ? phase.interpolate({ inputRange: [0, .5, 1], outputRange: [-4, 4, -4] }) : 0 }] }}><Ionicons name={fresh ? icon : "cloud-outline"} size={24} color={fresh && !night && !cloudy && !rain ? "#FFD34F" : "#EAF7FF"} /></Animated.View>
-        <View style={styles.copy}><Text style={styles.condition}>{fresh ? `${climate?.descricao} · ${climate?.temperatura}°C` : query.isPending && !query.error ? "Consultando clima…" : "Clima indisponível"}</Text><Text numberOfLines={1} style={styles.location}>{fresh ? `${climate?.regiao}${time ? ` · ${time}${climate?.fuso === "UTC" ? " UTC" : ""}` : ""}` : "Pelo endereço cadastrado da usina"}</Text></View>
+        {compact && fresh ? <Text style={{fontSize:19,fontWeight:"800",color:"white"}}>{climate?.temperatura}°C</Text> : <View style={styles.copy}><Text style={styles.condition}>{fresh ? `${climate?.descricao} · ${climate?.temperatura}°C` : query.isPending && !query.error ? "Consultando clima…" : "Clima indisponível"}</Text><Text numberOfLines={1} style={styles.location}>{fresh ? `${climate?.regiao}${time ? ` · ${time}${climate?.fuso === "UTC" ? " UTC" : ""}` : ""}` : "Pelo endereço cadastrado da usina"}</Text></View>}
         <Ionicons name="information-circle-outline" size={15} color="#D8EBE5" />
       </Pressable>
-      {parts}
-      {fresh ? <Text style={styles.source}>MET Norway · estimativa regional</Text> : null}
+      <View>{parts}{compact && fresh && <Text style={[styles.location,{fontSize:12}]}>{climate?.regiao}</Text>}</View>
+      {fresh && !compact ? <Text style={styles.source}>MET Norway · estimativa regional</Text> : null}
     </LinearGradient>
   </ImageBackground>;
 }

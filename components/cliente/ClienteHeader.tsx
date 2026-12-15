@@ -1,3 +1,4 @@
+import HomeTop from "../ui/HomeTop";
 import { Ionicons } from "@expo/vector-icons";
 import { abrirSiteApp } from "../../utils/siteApp";
 import { LinearGradient } from "expo-linear-gradient";
@@ -259,127 +260,8 @@ export default function ClienteHeader({
 
   return (
     <>
-      <LinearGradient
-        colors={[
-          "#082F26",
-          "#0B4A39",
-          "#0A5B43",
-        ]}
-        end={{
-          x: 1,
-          y: 0.85,
-        }}
-        start={{
-          x: 0,
-          y: 0,
-        }}
-        style={[
-          styles.container,
-          {
-            marginTop: fullBleed ? -insets.top : 0,
-            paddingTop:
-              insets.top +
-              Spacing.xs,
-          },
-        ]}
-      >
-        <View
-          style={
-            styles.top
-          }
-        >
-          <TouchableOpacity
-            accessibilityLabel="Abrir menu"
-            activeOpacity={
-              0.8
-            }
-            onPress={() =>
-              setMenuAberto(
-                true
-              )
-            }
-            style={
-              styles.iconButton
-            }
-          >
-            <Ionicons
-              name="menu"
-              size={26}
-              color={
-                Colors.surface
-              }
-            />
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            accessibilityLabel="Abrir perfil"
-            activeOpacity={
-              0.8
-            }
-            onPress={() => fotoPerfil ? setFotoAberta(true) : abrirPerfil()}
-            style={
-              styles.profile
-            }
-          >
-            <Avatar
-              name={
-                cliente
-              }
-              size={38}
-              uri={fotoPerfil}
-            />
-
-            <View
-              style={
-                styles.greetingContent
-              }
-            >
-              <Text
-                style={
-                  styles.greeting
-                }
-              >
-                Olá, {primeiroNome}
-              </Text>
-
-              <Text
-                numberOfLines={1}
-                style={
-                  styles.greetingSubtitle
-                }
-              >
-                {numeroUnidade ? `UC ${numeroUnidade}` : concessionariaUnidade}
-              </Text>
-            </View>
-          </TouchableOpacity>
-
-          <TouchableOpacity accessibilityLabel="Pesquisar" hitSlop={{ top: 10, bottom: 10, left: 8, right: 4 }} activeOpacity={0.8} onPress={onSearch ?? (() => router.push({ pathname: "/pesquisa", params: { perfil: "consumidor" } } as any))} style={[styles.iconButton, styles.searchButton]}>
-            <Ionicons name="search-outline" size={24} color={Colors.surface} />
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            accessibilityLabel="Notificações"
-            hitSlop={{ top: 12, bottom: 12, left: 6, right: 12 }}
-            activeOpacity={
-              0.8
-            }
-            onPress={() => setNotificacoesAbertas(true)}
-            style={
-              styles.iconButton
-            }
-          >
-            <Ionicons
-              name={naoLidas ? "notifications" : "notifications-outline"}
-              size={24}
-              color={
-                Colors.surface
-              }
-            />
-          </TouchableOpacity>
-          {naoLidas ? <View style={styles.notificationBadge}><Text style={styles.notificationBadgeText}>{naoLidas > 9 ? "9+" : naoLidas}</Text></View> : null}
-        </View>
-
-        {detalhesExpandidos ? <View style={styles.unitCard}>
+      <View style={{paddingTop:insets.top,backgroundColor:"#F7F9F7"}}><HomeTop details={alternarDetalhes} expanded={detalhesExpandidos} greeting={"Olá, "+primeiroNome} photo={fotoPerfil} menu={()=>setMenuAberto(true)} profile={abrirPerfil} bell={()=>setNotificacoesAbertas(true)} count={naoLidas} search={onSearch} unit={nomeUnidade || (numeroUnidade ? "UC "+numeroUnidade : "Minha unidade")} select={()=>router.push("/selecionar-unidade")}/></View>
+      <View style={{backgroundColor:"#004934",borderRadius:16,marginHorizontal:12}}>{detalhesExpandidos ? <View style={styles.unitCard}>
         <View style={styles.unitSummary}>
           <View style={styles.unitIcon}><Ionicons name="flash" size={18} color="#FFFFFF" /></View>
           <View style={styles.unitContent}>
@@ -398,14 +280,8 @@ export default function ClienteHeader({
             <Text numberOfLines={1} style={styles.unitDetail}>{concessionariaUnidade} · {numeroUnidade ? `UC ${numeroUnidade}` : "Unidade consumidora"}</Text>
           </View>
         </View>
-        <TouchableOpacity accessibilityLabel="Ocultar detalhes" onPress={alternarDetalhes} style={styles.detailsAction}>
-          <Text style={styles.detailsActionText}>Ocultar</Text><Ionicons name="chevron-up" size={15} color="#F6CC32" />
-        </TouchableOpacity>
-        </View> : <TouchableOpacity accessibilityLabel="Abrir detalhes" onPress={alternarDetalhes} style={styles.detailsToggle}>
-          <Text style={styles.detailsActionText}>Detalhes</Text><Ionicons name="chevron-down" size={15} color="#F6CC32" />
-        </TouchableOpacity>}
-      </LinearGradient>
 
+        </View> : null}</View>
       <NotificationSideSheet visible={notificacoesAbertas} onClose={() => setNotificacoesAbertas(false)}>
         <NotificationInbox onClear={confirmarLimpeza} items={notificacoes} readIds={leituras.ids} ready={leituras.ready} onMark={leituras.markMany} onClose={() => setNotificacoesAbertas(false)} onOpen={(aviso) => {
           if (!leituras.ids.includes(String(aviso.id))) void marcarComoLida(String(aviso.id));
@@ -690,7 +566,7 @@ const styles =
       paddingHorizontal: Spacing.sm,
     },
     detailsActionText: {
-      color: "#F6CC32",
+      color: "#D1FF83",
       fontSize: 10,
       fontWeight: "900",
     },

@@ -12,7 +12,7 @@ export default function FaturaHeader({
   return (
     <View
       style={{
-        backgroundColor: "#16A34A",
+        backgroundColor: "#008758",
         borderRadius: 20,
         padding: 24,
         marginBottom: 20,
@@ -20,7 +20,7 @@ export default function FaturaHeader({
     >
       <Text
         style={{
-          color: "#DCFCE7",
+          color: "#CEF6D8",
           fontSize: 15,
         }}
       >
@@ -52,7 +52,7 @@ export default function FaturaHeader({
       <View
         style={{
           marginTop: 20,
-          backgroundColor: "#DCFCE7",
+          backgroundColor: "#CEF6D8",
           alignSelf: "flex-start",
           paddingHorizontal: 12,
           paddingVertical: 6,

@@ -66,7 +66,7 @@ export default function SelecionarGerador() {
 
   return (
     <SafeAreaView edges={["left", "right", "bottom"]} style={styles.screen}>
-      <LinearGradient colors={[empresa.cor_primaria || "#087A46", "#082F26"]} style={[styles.header, { paddingTop: insets.top + Spacing.md }]}>
+      <LinearGradient colors={[empresa.cor_primaria || "#00583D", "#002F23"]} style={[styles.header, { paddingTop: insets.top + Spacing.md }]}>
         <PortalBrandLogo height={44} width={158} />
         <Text style={styles.headerTitle}>Escolha seu gerador</Text>
         <Text style={styles.headerText}>Cada gerador mantém suas unidades, contratos e faturas separados.</Text>

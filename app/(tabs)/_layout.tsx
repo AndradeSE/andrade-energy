@@ -59,7 +59,7 @@ export default function TabLayout() {
     headerShown: false,
     animation: "none" as const,
 
-    tabBarActiveTintColor: "#16A34A",
+    tabBarActiveTintColor: "#008758",
 
     tabBarInactiveTintColor: "#94A3B8",
 
@@ -95,7 +95,7 @@ export default function TabLayout() {
         screenOptions={{
           ...screenOptions,
           tabBarActiveTintColor: "#0D9488",
-          sceneStyle: { backgroundColor: "#DFE8E3" },
+          sceneStyle: { backgroundColor: "#F7F9F7" },
         }}
       >
         <Tabs.Screen
@@ -201,7 +201,7 @@ export default function TabLayout() {
       initialRouteName="index"
       screenOptions={{
         ...screenOptions,
-        sceneStyle: { backgroundColor: "#DFE8E3" },
+        sceneStyle: { backgroundColor: "#F7F9F7" },
       }}
     >
       <Tabs.Screen

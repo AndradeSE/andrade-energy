@@ -103,12 +103,12 @@ const styles = StyleSheet.create({
   number:{
     fontSize:30,
     fontWeight:"700",
-    color:"#16A34A",
+    color:"#008758",
   },
 
   label:{
     marginTop:8,
-    color:"#64748B",
+    color:"#486359",
     fontSize:14,
   },
 

@@ -1,3 +1,10 @@
+import { Alert, Image } from "react-native";
+import * as Clipboard from "expo-clipboard";
+import { useFaturas } from "../../hooks/useFaturas";
+import { invoiceDisplayStatus } from "../../services/invoice-display-status";
+import { pagamentoNaHome } from "../../services/pagamento-home";
+import { invoiceReferencePeriod } from "../../utils/uc-energy-balance";
+import HomeBalance from "../ui/HomeBalance";
 import { RefreshControl, StatusBar, StyleSheet, Text, View } from "react-native";
 import { TouchableOpacity } from "../assistant/AssistantNativeControls";
 import { useEffect, useState, useSyncExternalStore } from "react";
@@ -13,7 +20,6 @@ import Button from "../ui/Button";
 import { isAxiosError } from "axios";
 import { useAuth } from "../../contexts/AuthContext";
 import { useEmpresa } from "../../contexts/EmpresaContext";
-import Card from "../ui/Card";
 import Loading from "../ui/Loading";
 import Screen from "../ui/Screen";
 import { ElasticScrollView as ScrollView } from "../ui/ElasticScroll";
@@ -30,6 +36,7 @@ import { obterRecebimentoFaturas } from "../../services/recebimento-faturas.serv
 export default function ClienteHome() {
   const { logout, user, unidadeSelecionada } = useAuth();
   const { empresa } = useEmpresa();
+  const faturas = useFaturas();
   const { data, isLoading, error, refetch } = useDashboard();
   const [atualizando, setAtualizando] = useState(false);
   const [recebimentoObrigatorio, setRecebimentoObrigatorio] = useState(false);
@@ -121,6 +128,28 @@ export default function ClienteHome() {
     : 0;
   const moeda = (valor: number) =>
     valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  const competenciaAtual = new Intl.DateTimeFormat("pt-BR", {
+    timeZone: "America/Sao_Paulo",
+    month: "2-digit",
+    year: "numeric",
+  }).format(new Date());
+  const periodoAtual = invoiceReferencePeriod(competenciaAtual);
+  const resumoDoMesDisponivel = invoiceReferencePeriod(data.ultimaFatura?.competencia) === periodoAtual;
+  const faturasDoMes = unidadeSelecionada?.numero ? (faturas.data ?? [])
+    .filter(fatura => invoiceReferencePeriod(fatura.referencia) === periodoAtual)
+    .map(fatura => ({ fatura, status: invoiceDisplayStatus(fatura) })) : [];
+  const faturaDoMes = faturasDoMes.find(({ status }) => status.label === "Em aberto" || status.label === "Vencida") ?? faturasDoMes.find(({status})=>status.label==="Nada a pagar");
+  const pagamento = faturaDoMes ? pagamentoNaHome(faturaDoMes.fatura) : undefined;
+  const valorFatura = faturaDoMes?.fatura.valor_total_unificado ?? faturaDoMes?.fatura.valor_total;
+  const valorFaturaDisponivel = valorFatura != null && valorFatura !== "" && Number.isFinite(Number(valorFatura));
+  async function copiarPix(codigo: string) {
+    try {
+      await Clipboard.setStringAsync(codigo);
+      Alert.alert("Código Pix copiado", "Cole o código no aplicativo do seu banco para pagar.");
+    } catch {
+      Alert.alert("Não foi possível copiar", "Abra a fatura e tente novamente.");
+    }
+  }
   const energia = (valor: number) =>
     `${valor.toLocaleString("pt-BR", { maximumFractionDigits: 0 })} kWh`;
   const concessionariaVigente = String(
@@ -136,7 +165,7 @@ export default function ClienteHome() {
 
   return (
     <SafeAreaView edges={["left", "right", "bottom"]} style={styles.screen}>
-      <StatusBar backgroundColor="#006B3C" barStyle="light-content" />
+      <StatusBar backgroundColor="#F7F9F7" barStyle="dark-content" />
       <ClienteHeader
         cliente={data.cliente}
         uc={data.uc}
@@ -161,26 +190,36 @@ export default function ClienteHome() {
         }
         contentContainerStyle={styles.content}
       >
-        <View style={styles.overviewHero}>
-          <View style={styles.overviewCopy}>
-            <Text style={styles.overviewEyebrow}>ECONOMIA ACUMULADA</Text>
-            <Text style={styles.overviewValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}>{moeda(economiaAcumulada)}</Text>
-            <Text style={styles.overviewCaption}>
-              Sua energia gerando valor desde o início do contrato
-            </Text>
-            <View style={styles.monthSaving}>
-              <Ionicons name="trending-up-outline" size={17} color="#A7F3D0" />
-              <Text style={styles.monthSavingText}>
-                {moeda(economiaMes)} nesta competência
-              </Text>
-            </View>
+        <HomeBalance
+          title="Economia do mês"
+          badge={resumoDoMesDisponivel && faturaDoMes?.fatura.desconto_real_percentual != null && Number.isFinite(Number(faturaDoMes.fatura.desconto_real_percentual)) ? Number(faturaDoMes.fatura.desconto_real_percentual).toLocaleString("pt-BR",{maximumFractionDigits:1})+"%" : undefined}
+          value={resumoDoMesDisponivel && data.economiaMes != null ? moeda(economiaMes) : "Aguardando leitura"}
+          details={[
+            {label:"Economia acumulada", value:data.economiaAcumulada != null ? moeda(economiaAcumulada) : "Indisponível"},
+          ]}
+        />
+        <View style={styles.paper}>
+          <View style={{flexDirection:"row",alignItems:"center",gap:6}}>
+            <Text style={[styles.ink,{flex:1}]}>Fatura de {new Intl.DateTimeFormat("pt-BR",{month:"long",timeZone:"America/Sao_Paulo"}).format(new Date())}</Text>
+            {faturaDoMes && <Text style={{fontSize:12,color:"#6C4100",paddingHorizontal:10,paddingVertical:4,borderRadius:14,backgroundColor:faturaDoMes.status.vencida?"#FFD8CC":"#FFE6B6"}}>{faturaDoMes.status.label}</Text>}
           </View>
-          <View style={styles.compensationOrbit}>
-            <Text style={styles.compensationValue}>{compensacao}%</Text>
-            <Text style={styles.compensationLabel}>compensado</Text>
-          </View>
+          {faturaDoMes ? <>
+            <Text style={[styles.ink,{fontSize:29,marginTop:6}]}>{valorFaturaDisponivel ? moeda(Number(valorFatura)) : "Valor indisponível"}</Text>
+            {faturaDoMes.fatura.vencimento && <Text>Vence em {String(faturaDoMes.fatura.vencimento).slice(0,10).split("-").reverse().join("/")}</Text>}
+            {pagamento && <TouchableOpacity onPress={()=>pagamento.pix ? void copiarPix(pagamento.pix) : router.push(`/faturas/${faturaDoMes.fatura.id}`)} style={{backgroundColor:"#00563D",alignItems:"center",padding:12,borderRadius:11,marginTop:12}}>
+              <Text style={{color:"white",fontWeight:"700",fontSize:16}}>{pagamento.pix ? "❖  Pagar com Pix" : pagamento.cemig ? "Ver como pagar" : "Ver opções de pagamento"}</Text>
+            </TouchableOpacity>}
+          </> : <Text style={{marginTop:10}}>{faturas.isError?"Não foi possível consultar a fatura.":faturas.isLoading?"Consultando…":"Nenhuma fatura em aberto nesta competência."}</Text>}
+          <TouchableOpacity onPress={()=>faturaDoMes ? router.push(`/faturas/${faturaDoMes.fatura.id}`) : router.push("/faturas")} style={{alignItems:"center",paddingTop:12,paddingBottom:3}}><Text style={{color:"#00563D",fontWeight:"700"}}>{faturaDoMes?"Ver fatura":"Ver faturas"}</Text></TouchableOpacity>
         </View>
-
+        <View style={styles.paper}>
+          <Text style={styles.ink}>Minha energia</Text>
+          <Image resizeMode="contain" style={{width:"100%",aspectRatio:3}} source={require("../../assets/images/minha-energia.png")}/>
+          <Text style={{backgroundColor:"#DEF4E5",borderRadius:10,textAlign:"center",padding:9,color:"#00362A",fontWeight:"700"}}>{Number(data.consumo)>0 && data.ultimaFatura?.energiaCompensada!=null ? compensacao+"% do consumo compensado":"Aguardando dados de consumo"}</Text>
+        </View>
+        <EconomiaChart
+          historico={Array.isArray(data.historico) ? data.historico : []}
+        />
         <View style={styles.quickHeader}>
           <Text style={styles.quickTitle}>Acesso rápido</Text>
         </View>
@@ -277,55 +316,6 @@ export default function ClienteHome() {
           </TouchableOpacity>
         </View>
 
-        <View style={styles.invoiceSectionHeader}>
-          <Text style={styles.invoiceSectionTitle}>Faturas pendentes</Text>
-          <TouchableOpacity onPress={() => router.push("/faturas")}>
-            <Text style={styles.invoiceSeeAll}>VER TODOS</Text>
-          </TouchableOpacity>
-        </View>
-        <TouchableOpacity
-          accessibilityLabel="Abrir faturas pendentes"
-          activeOpacity={0.86}
-          onPress={() => {
-            const faturaId = data.ultimaFatura?.id;
-            router.push(
-              faturaId && quantidadeEmAberto > 0
-                ? `/faturas/${faturaId}`
-                : "/faturas/pagamento",
-            );
-          }}
-        >
-          <Card style={styles.invoiceCard}>
-            <View style={styles.emptyInvoiceHeader}>
-              <View style={styles.emptyInvoiceIcon}>
-                <Ionicons
-                  name="receipt-outline"
-                  size={22}
-                  color={Colors.primary}
-                />
-              </View>
-              <View style={styles.emptyInvoiceContent}>
-                <Text style={styles.emptyInvoiceEyebrow}>PENDÊNCIAS</Text>
-                <Text style={styles.emptyInvoiceTitle}>
-                  {quantidadeEmAberto}{" "}
-                  {quantidadeEmAberto === 1 ? "fatura" : "faturas"}
-                </Text>
-              </View>
-              <Text style={styles.emptyInvoiceValue}>
-                {valorEmAberto.toLocaleString("pt-BR", {
-                  style: "currency",
-                  currency: "BRL",
-                })}
-              </Text>
-            </View>
-            <Text style={styles.emptyInvoiceHint}>
-              {quantidadeEmAberto > 0
-                ? "Consulte vencimentos, pagamentos e documentos disponíveis."
-                : "Você não possui faturas pendentes no momento."}
-            </Text>
-          </Card>
-        </TouchableOpacity>
-
         <EnergyFlowCard
           injecao={data.ultimaFatura?.energiaInjetada ?? 0}
           compensacao={data.ultimaFatura?.energiaCompensada ?? 0}
@@ -333,15 +323,15 @@ export default function ClienteHome() {
           economiaAcumulada={data.economiaAcumulada}
         />
 
-        <EconomiaChart
-          historico={Array.isArray(data.historico) ? data.historico : []}
-        />
+
       </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  paper:{borderRadius:16,backgroundColor:"white",padding:15,marginBottom:11,borderWidth:1,borderColor:"#E1EAE5",elevation:2},
+  ink:{color:"#002F25",fontSize:18,fontWeight:"800"},
   screen: {
     flex: 1,
     backgroundColor: Colors.background,
@@ -358,64 +348,10 @@ const styles = StyleSheet.create({
   },
 
   content: {
-    padding: Spacing.lg,
+    paddingHorizontal:11,paddingTop:4,
     paddingBottom: Spacing.xxl * 3,
   },
-  overviewHero: {
-    minHeight: 188,
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: Spacing.lg,
-    padding: Spacing.lg,
-    borderRadius: Radius.xl,
-    backgroundColor: "#063E31",
-    ...Shadows.card,
-  },
-  overviewCopy: { flex: 1, paddingRight: Spacing.sm },
-  overviewEyebrow: {
-    color: "#86EFAC",
-    fontSize: 10,
-    fontWeight: "900",
-    letterSpacing: 1,
-  },
-  overviewValue: {
-    marginTop: 6,
-    color: "#FFFFFF",
-    fontSize: 32,
-    fontWeight: "900",
-    letterSpacing: -0.8,
-  },
-  overviewCaption: {
-    marginTop: 4,
-    color: "#CDEBDE",
-    fontSize: Typography.small,
-    lineHeight: 18,
-  },
-  monthSaving: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    marginTop: Spacing.md,
-  },
-  monthSavingText: { color: "#A7F3D0", fontSize: 11, fontWeight: "800" },
   requiredEmailCard: { minHeight: 78, flexDirection: "row", alignItems: "center", marginBottom: Spacing.md, padding: Spacing.md, borderWidth: 1, borderColor: "#F3C66B", borderRadius: Radius.lg, backgroundColor: "#FFF8E8" }, requiredEmailIcon: { width: 42, height: 42, alignItems: "center", justifyContent: "center", borderRadius: Radius.md, backgroundColor: "#FFE8B2" }, requiredEmailCopy: { flex: 1, marginHorizontal: Spacing.sm }, requiredEmailTitle: { color: "#704000", fontSize: Typography.small, fontWeight: "900" }, requiredEmailText: { marginTop: 3, color: "#825B1E", fontSize: 11, lineHeight: 16 },
-  compensationOrbit: {
-    width: 92,
-    height: 92,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 8,
-    borderColor: "#22C979",
-    borderRadius: 46,
-    backgroundColor: "rgba(255,255,255,.07)",
-  },
-  compensationValue: { color: "#FFFFFF", fontSize: 23, fontWeight: "900" },
-  compensationLabel: {
-    marginTop: 1,
-    color: "#BDEBD5",
-    fontSize: 9,
-    fontWeight: "700",
-  },
   overviewHeader: {
     flexDirection: "row",
     alignItems: "center",

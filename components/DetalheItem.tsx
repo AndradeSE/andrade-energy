@@ -20,7 +20,7 @@ export default function DetalheItem({
     >
       <Text
         style={{
-          color: "#64748B",
+          color: "#486359",
           fontSize: 13,
         }}
       >
@@ -32,7 +32,7 @@ export default function DetalheItem({
           marginTop: 6,
           fontSize: 18,
           fontWeight: "600",
-          color: "#0F172A",
+          color: "#042F26",
         }}
       >
         {valor}

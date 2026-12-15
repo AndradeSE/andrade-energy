@@ -1,3 +1,6 @@
+import MonthlyBars from "../ui/MonthlyBars";
+import HomeBalance from "../ui/HomeBalance";
+import PlantWeatherCover from "../usinas/PlantWeatherCover";
 import { Ionicons } from "@expo/vector-icons";
 import * as DocumentPicker from "expo-document-picker";
 import { Redirect, router, useFocusEffect } from "expo-router";
@@ -23,13 +26,11 @@ import {
   EmptyState,
   Metric,
   Screen,
-  Section,
 } from "../ui";
 import QuickAccessCarousel from "../QuickAccessCarousel";
 import { floatingHidden, loadFloatingPreference, setFloatingHidden, subscribeFloatingHidden } from "../../services/assistant-floating-preference";
 import { isAssistantEnabled as isPreviewEnvironment } from "../../config/environment";
 import TabDataPending from "../ui/TabDataPending";
-import AndradeBarChart from "../charts/AndradeBarChart";
 import RevenueChart from "./RevenueChart";
 import { useQuery } from "@tanstack/react-query";
 import { listarFaturas } from "../../services/faturas.service";
@@ -226,7 +227,7 @@ export default function DashboardGestor() {
       </Screen>
     );
 
-  const historicoGeracao = (Array.isArray(data.historico) ? data.historico : [])
+  const historicoGeracao: {label:string;value:number}[] = (Array.isArray(data.historico) ? data.historico : [])
     .slice(0, 12)
     .reverse()
     .map((item: any) => ({
@@ -244,38 +245,17 @@ export default function DashboardGestor() {
     if (usinaId) router.push({ pathname: "/usinas/[id]", params: { id: usinaId } });
   };
 
-  return (
-    <Screen>
-      <AppHeader
-        contextSubtitle={`Competência ${data.competencia}`}
-        contextTitle="Visão geral da operação"
-        icon="sunny-outline"
-        subtitle="Sua energia em um só lugar"
-        title="Início"
-        onSearch={() => router.push({ pathname: "/pesquisa", params: { perfil: "usinas" } } as any)}
-      />
-      <ScrollView
-        bounces
-        alwaysBounceVertical
-        overScrollMode="always"
-        refreshControl={
-          <RefreshControl
-            refreshing={atualizando}
-            onRefresh={atualizarPagina}
-            tintColor={Colors.primary}
-            colors={[Colors.primary]}
-          />
-        }
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.content}
-      >
-        {overdue.length > 0 ? <Pressable accessibilityRole="button" accessibilityLabel="Conferir faturas vencidas desta usina" onPress={() => router.push({ pathname: "/(tabs)/faturas", params: { solarFiltro: "vencidas" } })} style={{ padding: 16, borderRadius: 16, backgroundColor: "#FFF1F2", borderWidth: 1, borderColor: "#FDA4AF", gap: 6 }}>
-          <Text style={{ color: "#9F1239", fontSize: 17, fontWeight: "700" }}>{overdue.length} fatura(s) vencida(s) · {overdueClients} cliente(s)</Text>
-          <Text style={{ color: "#881337" }}>Valor das faturas: {formatarMoeda(overdueTotal)}</Text>
-          <Text style={{ color: "#881337" }}>Toque para conferir os pagamentos registrados e as cobranças desta usina.</Text>
-        </Pressable> : overdueQuery.isError ? <Text accessibilityRole="alert" style={{ color: "#9F1239" }}>Não foi possível conferir as faturas vencidas. Atualize a página para tentar novamente.</Text> : null}
-        <Section title="Acesso rápido" framed={false}>
-          <QuickAccessCarousel
+  const faturado = Number(data.desempenho?.faturadoMes ?? data.receitaPrevista);
+  const recebido = Number(data.desempenho?.recebidoMes ?? data.receitaRealizada);
+  const meses = ["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"];
+  const ultimo = meses.findIndex(m=>m.toLowerCase()===historicoGeracao.at(-1)?.label.slice(0,3).toLowerCase());
+  const renderShortcuts = (compact:boolean) => (
+          <QuickAccessCarousel shortcuts={compact ? (colaborador ? [] : [
+              {icon:"people-outline",label:"Clientes",onPress:()=>router.push("/(tabs)/clientes")},
+              {icon:"document-text-outline",label:"Faturar",onPress:()=>router.push("/faturamento/manual" as any)},
+              {icon:"share-social-outline",label:"Rateio",onPress:()=>router.push("/operacao/rateio" as any)},
+              {icon:"wallet-outline",label:"Carteira",onPress:()=>void abrirCarteira()},
+            ]) : undefined}
             storageKey={`gestor-home-${usuario?.id ?? "anonimo"}`}
             pinnedIds={["simular-economia", "rateio-mensal", "compartilhar-app-gerador", ...(isPreviewEnvironment && assistantHidden ? ["mostrar-assistente"] : [])]}
             items={[
@@ -314,7 +294,64 @@ export default function DashboardGestor() {
               },
             ]}
           />
-        </Section>
+  );
+  const barras = ultimo<0 ? historicoGeracao.slice(-6) : Array.from({length:6},(_,i)=>{
+    const label=meses[(ultimo+7+i)%12];
+    const leitura=historicoGeracao.find(h=>h.label.slice(0,3).toLowerCase()===label.toLowerCase());
+    return {label,value:leitura?.value??-1};
+  });
+  const teto = Math.max(5,Math.ceil(Math.max(0,...barras.map(x=>x.value))/500)*500);
+  return (
+    <Screen>
+      <AppHeader
+        contextSubtitle={`Competência ${data.competencia}`}
+        contextTitle={usuario?.nome?.trim() ? "Olá, " + usuario.nome.trim().split(/\s+/)[0] : "Visão geral da operação"}
+        icon="sunny-outline"
+        subtitle="Sua energia em um só lugar"
+        title="Início"
+        onSearch={() => router.push({ pathname: "/pesquisa", params: { perfil: "usinas" } } as any)}
+      />
+      <ScrollView
+        removeClippedSubviews
+        bounces
+        alwaysBounceVertical
+        overScrollMode="always"
+        refreshControl={
+          <RefreshControl
+            refreshing={atualizando}
+            onRefresh={atualizarPagina}
+            tintColor={Colors.primary}
+            colors={[Colors.primary]}
+          />
+        }
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.content}
+      >
+        {usinaSelecionada?.id ? (
+          <View style={{marginBottom: 9}}>
+            <PlantWeatherCover compact usinaId={usinaSelecionada.id} source={require("../../assets/images/capa-usina.png")}>
+              <Text onPress={()=>router.push("/selecionar-unidade")} numberOfLines={2} style={{color:"white", fontWeight:"800", fontSize:20}}>{usinaSelecionada.nome}</Text>
+            </PlantWeatherCover>
+          </View>
+        ) : null}
+        {!colaborador && Number.isFinite(faturado) && Number.isFinite(recebido) ? (
+          <HomeBalance
+            title="Receita faturada"
+            value={formatarMoeda(faturado)}
+            progress={faturado > 0 ? recebido / faturado : 0}
+            details={[
+              {label:"Recebido", value:formatarMoeda(recebido)},
+              {label:"A receber", value:formatarMoeda(Math.max(0, faturado - recebido))},
+            ]}
+          />
+        ) : null}
+        {renderShortcuts(true)}
+        <MonthlyBars title="Geração mensal" total={"ϟ "+formatarEnergia(data.energiaGerada)} barras={barras.map(it=>({...it,value:it.value<0?null:it.value}))} teto={teto} format={formatarEnergia}/>
+        {overdue.length > 0 ? <Pressable accessibilityRole="button" accessibilityLabel="Conferir faturas vencidas desta usina" onPress={() => router.push({ pathname: "/(tabs)/faturas", params: { solarFiltro: "vencidas" } })} style={{ padding: 16, borderRadius: 16, backgroundColor: "#FFF1F2", borderWidth: 1, borderColor: "#FDA4AF", gap: 6 }}>
+          <Text style={{ color: "#9F1239", fontSize: 17, fontWeight: "700" }}>{overdue.length} fatura(s) vencida(s) · {overdueClients} cliente(s)</Text>
+          <Text style={{ color: "#881337" }}>Valor das faturas: {formatarMoeda(overdueTotal)}</Text>
+          <Text style={{ color: "#881337" }}>Toque para conferir os pagamentos registrados e as cobranças desta usina.</Text>
+        </Pressable> : overdueQuery.isError ? <Text accessibilityRole="alert" style={{ color: "#9F1239" }}>Não foi possível conferir as faturas vencidas. Atualize a página para tentar novamente.</Text> : null}
 
         <View style={styles.generationSummary}>
           <View style={styles.generationSummaryTop}>
@@ -332,7 +369,7 @@ export default function DashboardGestor() {
               </View> : null}
             </View>
             <View style={styles.generationIcon}>
-              <Ionicons name="sunny" size={27} color="#F6CC32" />
+              <Ionicons name="sunny" size={27} color="#D1FF83" />
             </View>
           </View>
           <View style={styles.generationFooter}>
@@ -357,18 +394,7 @@ export default function DashboardGestor() {
           </View>
         </View>
 
-        {historicoGeracao.length ? (
-          <AndradeBarChart
-            title="Desempenho da geração"
-            referenceValue={Number(data.usina?.geracao_media ?? 0)}
-            referenceLabel="Produção média mensal"
-            subtitle="Produção real processada por competência"
-            data={historicoGeracao}
-            color={Colors.primary}
-            totalLabel="Produção no período"
-            formatTotal={formatarEnergia}
-          />
-        ) : null}
+
 
         {carteira ? (
           <Pressable
@@ -533,7 +559,7 @@ export default function DashboardGestor() {
 }
 
 const styles = StyleSheet.create({
-  content: { padding: Spacing.lg, paddingBottom: Spacing.xxl * 3 },
+  content: { paddingHorizontal:11,paddingTop:4, backgroundColor:"#F7F9F7", paddingBottom: Spacing.xxl * 3 },
   errorContent: { flex: 1, justifyContent: "center", padding: Spacing.lg },
   teamCard: {
     flexDirection: "row",
@@ -654,7 +680,7 @@ const styles = StyleSheet.create({
   },
   generationCaption: { marginTop: 3, color: "#CDEBDE", fontSize: 12 },
   generationAutoBadge: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 5, marginTop: Spacing.sm, paddingHorizontal: Spacing.sm, paddingVertical: 5, borderRadius: Radius.round, backgroundColor: "rgba(255,255,255,.12)" },
-  generationAutoText: { color: "#D1FAE5", fontSize: 11, fontWeight: "700" },
+  generationAutoText: { color: "#C8F3D4", fontSize: 11, fontWeight: "700" },
   generationActions: { flexDirection: "row", gap: Spacing.sm, marginTop: Spacing.lg },
   generationAction: { flex: 1, minWidth: 0, minHeight: 96, alignItems: "flex-start", justifyContent: "center", padding: Spacing.sm, borderRadius: Radius.md },
   generationActionPrimary: { backgroundColor: "#E5F8ED" },
@@ -662,7 +688,7 @@ const styles = StyleSheet.create({
   generationActionTitle: { marginTop: 5, color: "#0A513E", fontSize: 12, fontWeight: "900" },
   generationActionTitleSecondary: { color: "#FFFFFF" },
   generationActionSubtitle: { marginTop: 2, color: "#305C4C", fontSize: 10 },
-  generationActionSubtitleSecondary: { color: "#D1FAE5" },
+  generationActionSubtitleSecondary: { color: "#C8F3D4" },
   generationIcon: {
     width: 50,
     height: 50,
@@ -679,7 +705,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: "rgba(255,255,255,.16)",
   },
-  generationFooterText: { color: "#D1FAE5", fontSize: 11, fontWeight: "700" },
+  generationFooterText: { color: "#C8F3D4", fontSize: 11, fontWeight: "700" },
   walletSummary: {
     marginBottom: Spacing.xl,
     padding: Spacing.lg,
@@ -721,7 +747,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: "rgba(255,255,255,.16)",
   },
-  walletFooterText: { color: "#D1FAE5", fontSize: 11, fontWeight: "700" },
+  walletFooterText: { color: "#C8F3D4", fontSize: 11, fontWeight: "700" },
   overviewCard: {
     marginBottom: Spacing.xl,
     padding: Spacing.md,

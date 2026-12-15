@@ -21,7 +21,7 @@ export default function ResumoCard({
     >
       <Text
         style={{
-          color: "#64748B",
+          color: "#486359",
           fontSize: 14,
         }}
       >
@@ -33,7 +33,7 @@ export default function ResumoCard({
           marginTop: 10,
           fontSize: 26,
           fontWeight: "bold",
-          color: "#0F172A",
+          color: "#042F26",
         }}
       >
         {valor}

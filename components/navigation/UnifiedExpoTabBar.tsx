@@ -1,13 +1,11 @@
 import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
-import { Text } from "react-native";
-import { Pressable } from "../assistant/AssistantNativeControls";
+import { Text, Pressable, View } from "react-native";
 
-import { Colors } from "../../theme";
 import { IS_GERADOR_APP } from "../../config/appVariant";
 import { useAuth } from "../../contexts/AuthContext";
-import AppTabBarFrame, { appTabBarStyles as styles } from "./AppTabBarFrame";
+import { HomeTabIcon, SELECTED_TAB, SlidingTabs, appTabBarStyles as styles } from "./AppTabBarFrame";
 import { generatorTabAllowed } from "../../services/collaborator-navigation";
-import { orderHomeTab } from "../../utils/home-tab-order";
+import { Ionicons } from "@expo/vector-icons";
 
 export default function UnifiedExpoTabBar({
   state,
@@ -15,7 +13,6 @@ export default function UnifiedExpoTabBar({
   navigation,
 }: BottomTabBarProps) {
   const { user } = useAuth();
-  const colaborador = String(user?.papel_empresa ?? "").startsWith("COLABORADOR_");
   const abasVisiveis = IS_GERADOR_APP
     ? new Set(["clientes", "equipe", "operacao", "index", "faturamento", "financeiro", "contrato"])
     : new Set(["economia", "faturas", "index", "contrato", "perfil"]);
@@ -24,14 +21,20 @@ export default function UnifiedExpoTabBar({
     return abasVisiveis.has(route.name) && options?.href !== null && options?.tabBarItemStyle?.display !== "none" && (!IS_GERADOR_APP || generatorTabAllowed(route.name, user?.papel_empresa, user?.permissoes));
   });
 
+  const names = IS_GERADOR_APP ? ["index","clientes","operacao","faturamento"] : ["index","economia","faturas","contrato"];
+  const primary = names.flatMap(n=>routes.filter(r=>r.name===n));
+  const other=routes.filter(r=>!names.includes(r.name));
+  const icons:Record<string, keyof typeof Ionicons.glyphMap>={equipe:"people-circle-outline",financeiro:"cash-outline",perfil:"person-outline",index:"home-outline",clientes:"people-outline",operacao:"settings-outline",faturamento:"document-text-outline",faturas:"document-text-outline",economia:"trending-up-outline",contrato:"reader-outline"};
+  const ordered = [...primary, ...other];
   return (
-    <AppTabBarFrame>
-        {orderHomeTab(routes, route => route.name === "index").map((route) => {
+    <SlidingTabs hasHome={ordered[0]?.name === "index"} activeIndex={ordered.findIndex(r => r.key === state.routes[state.index].key)}>
+        {ordered.map((route) => {
           const routeIndex = state.routes.findIndex((item) => item.key === route.key);
           const focused = state.index === routeIndex;
           const options = descriptors[route.key].options;
-          const label = String(options.tabBarLabel ?? options.title ?? route.name);
-          const color = focused ? Colors.primary : Colors.subtitle;
+          const label = route.name==="index"?"Início":route.name==="faturamento"?"Faturas":String(options.tabBarLabel ?? options.title ?? route.name);
+          const home = route.name === "index";
+          const color = focused ? SELECTED_TAB : "#C4DED6";
 
           return (
             <Pressable
@@ -48,18 +51,21 @@ export default function UnifiedExpoTabBar({
                 if (!focused && !event.defaultPrevented) navigation.navigate(route.name);
               }}
               onLongPress={() => navigation.emit({ type: "tabLongPress", target: route.key })}
-          style={styles.item}
+              style={[styles.item, home && styles.homeTarget]}
             >
-              {options.tabBarIcon?.({ focused, color, size: 22 })}
+              <View style={styles.tabIcon}>
+                {home ? <HomeTabIcon /> : <Ionicons name={icons[route.name]} color={color} size={22} />}
+              </View>
               <Text
-                numberOfLines={1}
-                style={[styles.label, focused && styles.labelActive]}
+                numberOfLines={1} adjustsFontSizeToFit
+                style={[styles.label, focused && styles.labelActive, home && styles.homeLabel]}
               >
                 {label}
               </Text>
             </Pressable>
           );
         })}
-    </AppTabBarFrame>
+
+    </SlidingTabs>
   );
 }

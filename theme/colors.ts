@@ -1,32 +1,32 @@
 const Colors = {
 
-  primary: "#0A9B57",
+  primary: "#005C40",
 
-  primaryDark: "#082F26",
+  primaryDark: "#002F23",
 
-  primaryLight: "#D8EBE1",
+  primaryLight: "#CDF5D8",
 
-  secondary: "#005CA9",
+  secondary: "#00684D",
 
-  header: "#0B4A39",
+  header: "#004332",
 
-  background: "#DFE8E3",
+  background: "#F7F9F7",
 
-  surface: "#F7FAF8",
+  surface: "#FFFFFF",
 
-  border: "#BFD1C7",
+  border: "#DCE7E0",
 
-  text: "#17352B",
+  text: "#032F25",
 
-  subtitle: "#61756B",
+  subtitle: "#476259",
 
-  success: "#16A34A",
+  success: "#00844F",
 
   warning: "#F59E0B",
 
   danger: "#DC2626",
 
-  info: "#2563EB",
+  info: "#00694D",
 
 };
 

@@ -79,7 +79,7 @@ export default function SummaryCard({
         <Ionicons
           name="document-text-outline"
           size={18}
-          color="#16A34A"
+          color="#008758"
         />
 
         <Text style={styles.buttonText}>
@@ -92,7 +92,7 @@ export default function SummaryCard({
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: "#16A34A",
+    backgroundColor: "#008758",
     borderRadius: 26,
     padding: 22,
     marginBottom: 22,
@@ -106,7 +106,7 @@ const styles = StyleSheet.create({
   },
 
   label: {
-    color: "#DCFCE7",
+    color: "#CEF6D8",
     fontSize: 15,
   },
 
@@ -143,7 +143,7 @@ const styles = StyleSheet.create({
   },
 
   metricLabel: {
-    color: "#DCFCE7",
+    color: "#CEF6D8",
     fontSize: 12,
   },
 
@@ -166,7 +166,7 @@ const styles = StyleSheet.create({
 
   buttonText: {
     marginLeft: 8,
-    color: "#16A34A",
+    color: "#008758",
     fontWeight: "700",
     fontSize: 15,
   },

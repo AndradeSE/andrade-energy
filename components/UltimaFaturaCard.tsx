@@ -31,7 +31,7 @@ export default function UltimaFaturaCard({
     >
       <Text
         style={{
-          color: "#64748B",
+          color: "#486359",
         }}
       >
         Última fatura
@@ -59,7 +59,7 @@ export default function UltimaFaturaCard({
 
           <Text
             style={{
-              color: "#64748B",
+              color: "#486359",
               marginTop: 6,
             }}
           >
@@ -70,7 +70,7 @@ export default function UltimaFaturaCard({
             onPress={onPress}
             style={{
               marginTop: 18,
-              backgroundColor: "#16A34A",
+              backgroundColor: "#008758",
               padding: 14,
               borderRadius: 10,
             }}
@@ -90,7 +90,7 @@ export default function UltimaFaturaCard({
         <Text
           style={{
             marginTop: 12,
-            color: "#64748B",
+            color: "#486359",
           }}
         >
           Nenhuma fatura encontrada.

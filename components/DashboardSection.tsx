@@ -25,7 +25,7 @@ export default function DashboardSection({
         style={{
           fontSize: 20,
           fontWeight: "700",
-          color: "#0F172A",
+          color: "#042F26",
           marginBottom: 16,
         }}
       >

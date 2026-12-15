@@ -82,7 +82,7 @@ export default function Login() {
 
   return (
     <SafeAreaView style={styles.screen}>
-      <StatusBar backgroundColor="#006B3C" barStyle="light-content" />
+      <StatusBar backgroundColor="#00583D" barStyle="light-content" />
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.keyboard}>
         <ScrollView
           bounces={false}
