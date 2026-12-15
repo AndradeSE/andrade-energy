@@ -28,3 +28,5 @@ button.overdue-notice:focus-visible { outline: 2px solid currentColor; outline-o
   .overdue-summary { flex-direction: column; }
   .overdue-link svg { display: none; }
 }
+.nova-portal[data-mask="true"] .overdue-summary strong { display: none; }
+.nova-portal[data-mask="true"] .overdue-summary::after { content: "••••"; }
