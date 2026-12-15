@@ -6,6 +6,12 @@ import { useEffect, useState, type ReactNode } from "react";
 import { sortableMonth } from "./realDiscountCalculator";
 import "./generator-overview.css";
 import { apiFetch } from "./apiClient";
+import MonthlyBars from "./MonthlyBars";
+const MESES = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+function shortMonth(value: string) {
+  const month = sortableMonth(value);
+  return month ? MESES[(month % 100) - 1] ?? monthLabel(value) : value;
+}
 
 type MonthlyReading = { competencia: string; energiaGerada?: number; energia_gerada?: number };
 type MonthlyRevenue = { competencia: string; faturado: number; recebido: number };
@@ -98,6 +104,8 @@ export default function GeneratorOverview({ links,dashboard, plant, openFinance,
   const shown = history.filter(row=>inPeriod(row.month));
   const maxGeneration = Math.max(1, ...shown.map(row => row.energy ?? 0));
   const productionTotal = shown.reduce((sum, row) => sum + (row.energy ?? 0), 0);
+  const generated = shown.filter(row => (row.energy ?? 0) > 0);
+  const generationAverage = generated.length ? generated.reduce((sum, row) => sum + (row.energy ?? 0), 0) / generated.length : 0;
   const averageGap = currentEnergy != null && average != null && average > 0
     ? (currentEnergy / average - 1) * 100 : null;
   const occupancy = measurement(dashboard.ocupacao);
@@ -108,7 +116,7 @@ export default function GeneratorOverview({ links,dashboard, plant, openFinance,
   const unified=totals.find(m=>sortableMonth(m.period)===currentMonth);
   const periods = [...new Set([...totals.map(m=>m.period),...history.map(r=>r.month), ...revenueHistory.map(r=>r.competencia)].map(monthLabel))].filter(m=>sortableMonth(m)<today).sort((a,b)=>sortableMonth(b)-sortableMonth(a));
   const receipts = revenueHistory.filter(r=>inPeriod(r.competencia));
-  const maxRevenue = Math.max(1, ...receipts.flatMap(row => [Number(row.faturado) || 0, Number(row.recebido) || 0]));
+  const receivedTotal = receipts.reduce((sum, row) => sum + (Number(row.recebido) || 0), 0);
   const mesFinanceiro = receipts.find(row => sortableMonth(row.competencia) === currentMonth);
   const billed = measurement(mesFinanceiro?.faturado ?? (today===currentMonth ? finance?.faturadoMes : null));
   const received = measurement(mesFinanceiro?.recebido ?? (today===currentMonth ? finance?.recebidoMes : null));
@@ -192,36 +200,29 @@ export default function GeneratorOverview({ links,dashboard, plant, openFinance,
     </section>}
 
     <div className="generator-home-charts">
-      <article className="chart-card">
-        <div className="card-heading">
-          <div><small>PRODUÇÃO</small><h2>Geração de energia</h2></div>
-          <select aria-label="Período dos dois gráficos" value={months} onChange={event => setMonths(Number(event.target.value))}>
-            <option value={6}>6 meses até {currentLabel}</option><option value={12}>12 meses até {currentLabel}</option>
-          </select>
-        </div>
-        {shown.length ? <><div className="bar-chart">
-          {shown.map(row => <div key={row.month}>
-            <b>{quantity(row.energy, "kWh")}</b>
-            <span style={{height: ((row.energy ?? 0) / maxGeneration * 100) + "%"}} />
-            <small>{monthLabel(row.month)}</small>
-          </div>)}
-        </div><p className="plant-chart-total">Total no período <strong>{quantity(productionTotal, "kWh")}</strong></p></> : <p className="chart-empty">Ainda não há produção mensal registrada.</p>}
-      </article>
-      {openFinance && <article className="chart-card">
-        <div className="card-heading"><div><small>FINANCEIRO</small><h2>Receita da usina</h2></div>
-          <button className="tool-button" type="button" onClick={openFinance}>Abrir Financeiro</button>
-        </div>
-        {receipts.length ? <><div className="bar-chart generator-revenue-bars">
-          {receipts.map(row => <div key={row.competencia} title={money(row.faturado) + " faturados · " + money(row.recebido) + " recebidos"}>
-            <b>{money(row.faturado)}</b>
-            <div className="generator-revenue-pair">
-              <i aria-label={"Faturado " + money(row.faturado)} style={{height: (Math.max(0, row.faturado) / maxRevenue * 100) + "%"}} />
-              <i aria-label={"Recebido " + money(row.recebido)} style={{height: (Math.max(0, row.recebido) / maxRevenue * 100) + "%"}} />
-            </div>
-            <small>{monthLabel(row.competencia)}</small>
-          </div>)}
-        </div><p className="generator-chart-legend"><span>Faturado</span><span>Recebido</span></p></> : <p className="chart-empty">Ainda não há histórico financeiro nesta usina.</p>}
-      </article>}
+      {/* Mesmo padrão da "Geração mensal" e da "Receita mensal" do app Gerador. */}
+      <MonthlyBars
+        title="Geração mensal"
+        total={"ϟ " + quantity(productionTotal, "kWh")}
+        subtitle={"Total no período de " + shown.length + (shown.length === 1 ? " mês" : " meses")}
+        action={<select aria-label="Período dos dois gráficos" value={months} onChange={event => setMonths(Number(event.target.value))}>
+          <option value={6}>6 meses até {currentLabel}</option><option value={12}>12 meses até {currentLabel}</option>
+        </select>}
+        bars={shown.map(row => ({ label: shortMonth(row.month), value: row.energy == null || row.energy < 0 ? null : row.energy, hint: monthLabel(row.month) + " · " + quantity(row.energy, "kWh") }))}
+        format={value => quantity(value, "kWh")}
+        reference={generationAverage > 0 ? { value: generationAverage, label: "Média mensal da usina" } : undefined}
+        emptyText="Ainda não há produção mensal registrada."
+      />
+      {openFinance && <MonthlyBars
+        title="Receita mensal"
+        total={receipts.length ? money(receipts[receipts.length - 1].faturado) : undefined}
+        subtitle={receipts.length ? "Faturado e recebido por mês · recebido no período: " + money(receivedTotal) : undefined}
+        action={<button className="tool-button" type="button" onClick={openFinance}>Abrir Financeiro</button>}
+        bars={receipts.map(row => ({ label: shortMonth(row.competencia), value: Math.max(0, Number(row.faturado) || 0), second: Math.max(0, Number(row.recebido) || 0), hint: monthLabel(row.competencia) + " · " + money(row.faturado) + " faturados · " + money(row.recebido) + " recebidos" }))}
+        legend={["Faturado", "Recebido"]}
+        format={value => money(value)}
+        emptyText="Ainda não há histórico financeiro nesta usina."
+      />}
     </div>
     <Projections generation={history.map(x=>({month:x.month,value:x.energy}))} available={availableEnergy} revenue={openFinance?revenueHistory.map(x=>({month:x.competencia,value:measurement(x.faturado)})):undefined}/>
     <div className="ae-pair">

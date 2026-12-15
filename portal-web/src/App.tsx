@@ -1,5 +1,8 @@
 import {ToolIcon,PortalDialog,InvoiceBreakdown,ServerCheck} from "./PortalTools";
 import { askConfirm, showAlert } from "./uiDialogs";
+import MonthlyBars from "./MonthlyBars";
+import minhaEnergiaImage from "./assets/minha-energia.jpg";
+const MONTHS_SHORT = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
 import { Activity, ArrowLeftRight, Bell, Building2, Calculator, CircleDollarSign, FilePlus2, FileText, FileUp, Gem, LifeBuoy, LogOut, Mail, Moon, PanelLeft, PanelLeftClose, PencilLine, ReceiptText, Settings, Smartphone, Sun, TrendingUp, UserCog, UserRound, Users, UsersRound, Zap, type LucideIcon } from "lucide-react";
 // Atalhos usavam letras e símbolos soltos ("C", "$", "PDF", "EQ"); agora usam o mesmo traço dos ícones do menu.
 const QUICK_ICONS: Record<string, LucideIcon> = { "$": CircleDollarSign, "%": Calculator, APP: Smartphone, C: Users, E: Building2, EQ: UsersRound, G: UserCog, P: UserRound, PDF: FileUp, "↗": TrendingUp, "↥": FilePlus2, "⇄": ArrowLeftRight, "≡": FileText, "⌁": Activity, "▤": ReceiptText, "◇": Gem, "☀": Sun, "⚡": Zap, "✉": Mail, "✎": PencilLine };
@@ -512,11 +515,15 @@ function ClientOverview({
             </>}
           </article>
         </div>
-        <article className="eh-card eh-meter">
-          <div className="eh-ring" style={{background:"conic-gradient(#078465 "+(hasCompensation?percentage:0)+"%,#e6efeb 0)"}}><b>{hasCompensation ? percentage+"%" : "—"}</b></div>
-          <div><b>Consumo compensado</b><small>{reference||"Sem referência"}</small></div>
-          <div><small>Consumo</small><b>{hasCompensation ? energy(consumed) : "—"}</b></div>
-          <div><small>Energia compensada</small><b>{hasCompensation ? energy(compensated) : "—"}</b></div>
+        {/* Mesmo cartão "Minha energia" do app Consumidor: usina ligada à casa. */}
+        <article className="eh-card ae-my-energy">
+          <div className="ae-my-energy-head"><b>Minha energia</b><small>{reference||"Sem referência"}</small></div>
+          <img src={minhaEnergiaImage} alt="Usina solar ligada à sua casa" width={1000} height={333} loading="lazy" />
+          <p className="ae-my-energy-pill">{hasCompensation ? percentage+"% do consumo compensado" : "Aguardando dados de consumo"}</p>
+          <div className="ae-my-energy-grid">
+            <div><small>Consumo</small><b>{hasCompensation ? energy(consumed) : "—"}</b></div>
+            <div><small>Energia compensada</small><b>{hasCompensation ? energy(compensated) : "—"}</b></div>
+          </div>
         </article>
         {activeComparison?.status==="ready" && pendingInvoices.length>0 && <div className="eh-line eh-total"><span>{pendingInvoices.length} {pendingInvoices.length===1?"fatura em aberto":"faturas em aberto"}{pendingTotal!=null?" · "+money(pendingTotal):""}</span><button onClick={()=>onNavigate("Faturas")}>Ver todas</button></div>}
       </section>
@@ -1642,25 +1649,22 @@ function SectionInsights({
           período
         </span>
       </article>
-      <figure className="section-summary-chart">
-        <figcaption>{unified?"Faturamento até o mês atual":section === "Financeiro" ? "Movimentações recentes" : "Últimos lançamentos"}</figcaption>
-        {bars.some(value => value > 0) ? (
-          <ol className="section-summary-bars">
-            {bars.map((value, index) => {
-              const recordIndex = records.length - bars.length + index;
-              const record = records[recordIndex];
-              const reference = record.competencia ?? record.referencia;
-              const label = reference ? formatPortalValue("competencia", reference) : `Lançamento ${recordIndex + 1}`;
-              const amount = amounts[recordIndex];
-              return <li key={recordIndex}>
-                <div className="section-summary-bar-track" aria-hidden="true"><i style={{ height: `${value}%` }} /></div>
-                <span>{label}</span>
-                <strong>{Number.isFinite(amount) ? amount.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) : "—"}</strong>
-              </li>;
-            })}
-          </ol>
-        ) : <p>Sem valores para exibir no período.</p>}
-      </figure>
+      <MonthlyBars
+        className="section-summary-chart"
+        title={unified?"Faturamento mensal":section === "Financeiro" ? "Movimentações recentes" : "Últimos lançamentos"}
+        bars={!bars.some(value => value > 0) ? [] : bars.map((_, index) => {
+          const recordIndex = records.length - bars.length + index;
+          const record = records[recordIndex];
+          const reference = record.competencia ?? record.referencia;
+          const label = reference ? formatPortalValue("competencia", reference) : `Lançamento ${recordIndex + 1}`;
+          const amount = amounts[recordIndex];
+          const money = Number.isFinite(amount) ? amount.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) : "—";
+          const period = invoicePeriod(reference);
+          return { label: period ? MONTHS_SHORT[Number(period.slice(5, 7)) - 1] ?? label : label.slice(0, 7), value: Number.isFinite(amount) ? amount : null, hint: label + " · " + money };
+        })}
+        format={value => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+        emptyText="Sem valores para exibir no período."
+      />
       <article>
         <small>{section === "Financeiro" ? "FECHAMENTOS CONCLUÍDOS" : "STATUS DA CARTEIRA"}</small>
         <strong>

@@ -65,3 +65,81 @@ dialog.ae-message button:focus-visible { outline: 2px solid var(--ae-verde-escur
 .data-state.ae-skeleton i:nth-child(odd) { opacity: .75; }
 @media (prefers-reduced-motion: reduce) { .data-state.ae-skeleton i { animation: none; } }
 @keyframes ae-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+/* Gráfico mensal no padrão dos apps (MonthlyBars.tsx) */
+.ae-mbars { --plot: 190px; min-width: 0; padding: 16px 18px 14px; border: 1px solid #dde7e1; border-radius: 16px; background: #fff; box-shadow: 0 2px 6px #0b2b2012; }
+.ae-mbars > header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin-bottom: 4px; }
+.ae-mbars > header h3 { flex: 1 1 auto; margin: 0; color: #002f24; font-size: 17px; font-weight: 800; letter-spacing: -.01em; }
+.ae-mbars > header > strong { color: #00653f; font-size: 16px; font-weight: 800; }
+.ae-mbars-action { flex-basis: 100%; display: flex; justify-content: flex-end; margin-top: -2px; }
+.ae-mbars > header h3 + strong + .ae-mbars-action, .ae-mbars > header h3 + .ae-mbars-action { flex-basis: auto; margin: 0; }
+.ae-mbars-action select { min-height: 34px; padding: 4px 10px; border: 1px solid #d5e2db; border-radius: 10px; color: #173e31; background: #fff; font: inherit; font-size: 13px; }
+.ae-mbars-sub { margin: 0 0 8px; color: #476259; font-size: 13px; }
+.ae-mbars-plot { position: relative; height: calc(var(--plot) + 22px); margin-top: 10px; }
+.ae-mbars-grid { position: absolute; inset: 0 0 22px 0; display: flex; flex-direction: column; justify-content: space-between; }
+.ae-mbars-grid > div { display: flex; align-items: center; height: 0; }
+.ae-mbars-grid span { width: 52px; padding-right: 6px; color: #35534a; font-size: 10.5px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ae-mbars-grid i { flex: 1; height: 1px; background: #dde5e1; }
+.ae-mbars-ref { position: absolute; left: 52px; right: 0; margin-bottom: 22px; border-top: 1.5px dashed #c77d00; pointer-events: none; }
+.ae-mbars-plot ol { position: absolute; inset: 0 0 0 52px; display: flex; align-items: flex-end; gap: 10px; margin: 0; padding: 0 10px; list-style: none; }
+.ae-mbars.many .ae-mbars-plot ol { gap: 5px; padding: 0 4px; }
+.ae-mbars-plot li { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; }
+.ae-mbars-plot li > button { all: unset; flex: 1; display: flex; flex-direction: column; min-width: 0; cursor: pointer; border-radius: 8px; }
+.ae-mbars-plot li > button:focus-visible { outline: 2px solid var(--ae-verde); outline-offset: 2px; }
+.ae-mbars-plot li > button:hover .ae-mbars-col i:not(.second) { filter: brightness(.95); }
+.ae-mbars-col { flex: 1; height: var(--plot); max-height: var(--plot); display: flex; align-items: flex-end; justify-content: center; gap: 3px; }
+.ae-mbars-col i { display: block; width: 98%; min-height: 1px; border-radius: 5px 5px 0 0; background: linear-gradient(180deg, #a7e7b2, #59c98b); }
+.ae-mbars-col i.last { background: linear-gradient(180deg, #128d50, #28aa73); }
+.ae-mbars-col i.alert { background: linear-gradient(180deg, #f6c56b, #d98e04); }
+.ae-mbars-col i.second { background: #e2f4e8; border: 1.5px solid #59c98b; border-bottom: 0; }
+.ae-mbars-col:has(i.second) i { width: 46%; }
+.ae-mbars-col em { align-self: flex-end; color: #70877e; font-style: normal; font-size: 13px; }
+.ae-mbars-plot small { height: 22px; padding-top: 5px; overflow: hidden; color: #10231c; font-size: 11.5px; text-align: center; text-transform: capitalize; white-space: nowrap; text-overflow: ellipsis; }
+.ae-mbars-plot li.active small { color: var(--ae-verde); font-weight: 800; }
+.ae-mbars > footer { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; font-size: 12.5px; }
+.ae-mbars-refkey { color: #8a5a00; font-weight: 700; }
+.ae-mbars-key { display: inline-flex; align-items: center; gap: 6px; color: #35534a; }
+.ae-mbars-key::before { content: ""; width: 12px; height: 12px; border-radius: 3px; background: linear-gradient(180deg, #a7e7b2, #59c98b); }
+.ae-mbars-key.second::before { background: #e2f4e8; border: 1.5px solid #59c98b; }
+.ae-mbars-empty { margin: 14px 0 4px; color: #63766d; }
+@media (max-width: 820px) { .ae-mbars { --plot: 130px; padding: 12px 12px 10px; } .ae-mbars-grid span { width: 42px; font-size: 9.5px; } .ae-mbars-plot ol, .ae-mbars-ref { left: 42px; } .ae-mbars-plot small { font-size: 10px; } }
+main.ae-dark .ae-mbars, main.cx-dark .ae-mbars { border-color: #2a4a3f; background: #10261f; }
+main.ae-dark .ae-mbars > header h3, main.cx-dark .ae-mbars > header h3, main.ae-dark .ae-mbars-plot small, main.cx-dark .ae-mbars-plot small { color: #e8f3ee; }
+main.ae-dark .ae-mbars > header > strong, main.cx-dark .ae-mbars > header > strong { color: var(--ae-limao); }
+main.ae-dark .ae-mbars-grid i, main.cx-dark .ae-mbars-grid i { background: #2a4a3f; }
+main.ae-dark :is(.ae-mbars-grid span, .ae-mbars-sub), main.cx-dark :is(.ae-mbars-grid span, .ae-mbars-sub) { color: #a9c3b7; }
+
+/* Cartão "Minha energia" igual ao do app Consumidor */
+.energy-home .ae-my-energy { display: grid; gap: 10px; padding: 16px 18px; border: 1px solid #dde7e1; border-radius: 16px; background: #fff; }
+.ae-my-energy-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.ae-my-energy-head b { color: #002f24; font-size: 17px; font-weight: 800; }
+.ae-my-energy-head small { color: #476259; font-size: 13px; }
+.ae-my-energy img { display: block; width: 100%; max-width: 560px; height: auto; margin: 2px auto; }
+.ae-my-energy-pill { margin: 0; padding: 9px 12px; border-radius: 10px; color: #00362a; background: #def4e5; font-weight: 700; text-align: center; }
+.ae-my-energy-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ae-my-energy-grid div { display: grid; gap: 2px; padding: 10px 12px; border-radius: 12px; background: #f3f8f5; }
+.ae-my-energy-grid small { color: #476259; font-size: 12.5px; }
+.ae-my-energy-grid b { color: #002f24; font-size: 17px; }
+main.cx-dark .energy-home .ae-my-energy { border-color: #2a4a3f; background: #10261f; }
+main.cx-dark :is(.ae-my-energy-head b, .ae-my-energy-grid b) { color: #e8f3ee; }
+main.cx-dark .ae-my-energy-grid div { background: #17332a; }
+
+/* Cartão de retorno do investimento: verde-escuro como o cartão de saldo dos apps
+   (nova.css pintava o fundo de branco e deixava o texto claro ilegível). */
+main.nova-portal .portal-dashboard .ae-payback{background:linear-gradient(135deg,#042f26 0%,#00653f 62%,#008758 100%);color:#fff;border:0}
+main.nova-portal .portal-dashboard .ae-payback b{color:#d1ff83}
+main.nova-portal .portal-dashboard .ae-payback .payback-track>*{background:#d1ff83}
+
+/* Acesso rápido com os blocos verde-claros dos apps. */
+main.nova-portal .portal-quick-access .quick-access-track>button{background:#eaf7ee;border-color:#cdebd6}
+main.nova-portal .portal-quick-access .quick-access-track>button:hover{background:#def4e5;border-color:#008758}
+main:is(.ae-dark,.cx-dark) .portal-quick-access .quick-access-track>button{background:#12352b;border-color:#1f4d3f}
+.ae-mbars :is(small,span,h3){letter-spacing:0;text-transform:none}
+.energy-home .ae-my-energy{justify-items:stretch;align-content:start}
+.energy-home .ae-my-energy>:not(img){width:auto;max-width:none;margin-inline:0}
+.energy-home .ae-my-energy>img{width:100%;max-width:520px;height:auto;margin-inline:auto}
+@media (min-width:900px){
+  .energy-home .ae-my-energy{grid-template-columns:minmax(0,1.25fr) minmax(260px,1fr);column-gap:28px;align-items:center;padding:18px 24px}
+  .energy-home .ae-my-energy>img{grid-column:1;grid-row:1/span 3;max-width:520px;margin:0 auto}
+  .energy-home .ae-my-energy>:not(img){grid-column:2}
+}

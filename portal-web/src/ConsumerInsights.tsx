@@ -2,6 +2,7 @@ import {useState} from "react";
 import {range,series,type Point} from "./consumerPolicy";
 import {hojeBrasilia} from "./readingWindow";
 import {brMonth} from "./portfolio";
+import MonthlyBars from "./MonthlyBars";
 const fmt=(n:number|null,cash=false)=>n===null?"—":cash?n.toLocaleString("pt-BR",{style:"currency",currency:"BRL"}):n.toLocaleString("pt-BR")+" kWh";
 const sum=(rows:Point[])=>rows.reduce((n,p)=>n+Math.round((p.saved??0)*100),0)/100;
 async function download(data:Point[],unit:string,year:string){
@@ -17,11 +18,18 @@ async function download(data:Point[],unit:string,year:string){
  write("Extrato informativo. Consulte a fatura original para pagamento.",38,197);
  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([new Uint8Array(await doc.save())],{type:"application/pdf"}));a.download="economia-"+year+".pdf";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
 }
+const MESES=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+const short=(period:string)=>MESES[Number(period.slice(5,7))-1]??brMonth(period);
+// Gráficos no mesmo padrão da "Geração mensal" e da "Evolução da economia" do app Consumidor.
 function Chart({rows,title,first,second,cash=false}:{rows:Point[];title:string;first:"used"|"before"|"saved"|"total";second?:"energy"|"total";cash?:boolean}){
- const max=Math.max(1,...rows.flatMap(r=>[Math.abs(r[first]??0),second?r[second]??0:0]));
- return <article><h3>{title}</h3><small>{first==="used"?"Consumo / compensação":first==="before"?"Sem desconto / fatura":first==="saved"?"Diferença em reais":"Valor da fatura · verde para pagas"}</small>
- {rows.every(r=>r[first]===null&&(!second||r[second]===null))?<p>Sem dados neste período.</p>:rows.map(r=><div key={r.period} className="cx-month"><div><b>{brMonth(r.period)}</b><span>{fmt(r[first],cash)}{second?" / "+fmt(r[second],cash):first==="total"?(r.paid?" · Paga":" · Em aberto"):""}</span></div>
- <i className={first==="total"&&!r.paid||Number(r[first])<0?"cx-amber":""} style={{width:Math.abs(r[first]??0)/max*100+"%"}}/>{second&&<i style={{width:(r[second]??0)/max*100+"%"}}/>}</div>)}</article>
+ const empty=rows.every(r=>r[first]===null&&(!second||r[second]===null));
+ const subtitle=first==="used"?"Consumo / compensação":first==="before"?"Sem desconto / fatura":first==="saved"?"Diferença em reais":"Valor da fatura · âmbar para faturas em aberto";
+ const legend:[string,string]|undefined=first==="used"?["Consumo","Compensada"]:first==="before"?["Sem desconto","Fatura"]:undefined;
+ const total=first==="saved"?fmt(sum(rows),true):undefined;
+ return <MonthlyBars title={title} subtitle={subtitle} total={total} legend={legend} format={v=>fmt(v,cash)} emptyText="Sem dados neste período."
+  bars={empty?[]:rows.map(r=>({label:short(r.period),value:r[first]===null?null:Number(r[first]),second:second?(r[second]===null?null:Number(r[second])):undefined,
+   tone:first==="total"&&!r.paid||Number(r[first])<0?"alert" as const:undefined,
+   hint:brMonth(r.period)+" · "+fmt(r[first],cash)+(second?" / "+fmt(r[second],cash):first==="total"?(r.paid?" · Paga":" · Em aberto"):"")}))}/>;
 }
 export default function ConsumerInsights({rows,unit}:{rows:Record<string,any>[];unit:string}){
  const [view,changeView]=useState("Todos");
