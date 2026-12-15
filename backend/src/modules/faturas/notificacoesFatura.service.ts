@@ -1,3 +1,4 @@
+import { canaisDaFatura } from "./pagamentoCemig.policy";
 import { supabase } from "../../config/supabase";
 import {
   enviarEmailMicrosoft,
@@ -27,14 +28,15 @@ export async function enfileirarNotificacoesDaFatura(fatura: any) {
   const atual = await supabase.from("faturas").select("*").eq("id", fatura.id).single();
   if (atual.error) throw atual.error;
   fatura = atual.data;
-  // Não anunciar ao cliente uma cobrança positiva ainda sem os dois códigos.
-  if (Number(fatura?.valor_total_unificado ?? fatura?.valor_total ?? 0) > 0 && (!fatura?.codigo_pix || !fatura?.linha_digitavel)) return [];
+  const canais = canaisDaFatura(fatura);
+  if (canais === "AGUARDAR") return [];
   await notificarClienteDaFaturaDisponivel(fatura).catch((erro) => {
     console.error("Falha ao notificar fatura no app", { tipo: erro?.name ?? "Error" });
   });
   await notificarGeradorDoClienteFaturado(fatura).catch((erro) => {
     console.error("Falha ao notificar gerador", { tipo: erro?.name ?? "Error" });
   });
+  if (canais === "SOMENTE_APP") return [];
   const { data: cliente, error } = await supabase
     .from("clientes")
     .select("email, whatsapp")
