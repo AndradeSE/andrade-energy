@@ -953,7 +953,7 @@ function CommercialManagementPanel({ token }: { token: string }) {
 function portalSectionLabel(type: AccessType, section: string) {
   if (type === "CONSUMIDOR" && section === "Contratos") return "Contrato";
   if (type === "CONSUMIDOR" && section === "Faturas") return "Faturas Andrade";
-  if (type === "CONSUMIDOR" && section === "Contas de luz") return "Contas Cemig";
+  if (type === "CONSUMIDOR" && section === "Contas de luz") return "Faturas Cemig";
   if (type === "CONSUMIDOR" && section === "Aplicativos") return "Aplicativo";
   return section;
 }
@@ -4797,11 +4797,11 @@ function PortalApp() {
           </div>
           {accessType === "CONSUMIDOR" ? <>
             <h1>Sua energia.<br /><em>Mais economia.</em></h1>
-            <p>Acompanhe suas faturas, sua economia e suas contas Cemig em um só lugar.</p>
+            <p>Acompanhe suas faturas Andrade e Cemig e sua economia em um só lugar.</p>
             <div className="visual-highlights" aria-label="O que o cliente encontra no portal">
-              <span><strong>Faturas</strong><small>segunda via e pagamento</small></span>
+              <span><strong>Faturas Andrade</strong><small>segunda via e pagamento</small></span>
               <span><strong>Economia</strong><small>mês a mês</small></span>
-              <span><strong>Contas Cemig</strong><small>em um só lugar</small></span>
+              <span><strong>Faturas Cemig</strong><small>em um só lugar</small></span>
             </div>
           </> : accessType === "GERADOR" ? <>
             <h1>Sua operação.<br /><em>Mais simples.</em></h1>
