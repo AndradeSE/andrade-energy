@@ -1,3 +1,4 @@
+import { OverdueNotice } from "./OverdueNotice";
 import { descontoRealMedio } from "./desempenho-usina";
 import {Pending,Projections,type Links} from "./PlantPlanning";
 import { portfolio,brMoney } from "./portfolio";
@@ -62,7 +63,7 @@ export default function GeneratorOverview({ links,dashboard, plant, openFinance,
   const [realDiscount,setRealDiscount]=useState<number|null>(null);
   const [totals,setTotals]=useState<ReturnType<typeof portfolio>>([]);
   const [invoiceError,setInvoiceError]=useState(false);
-  const [vencidas, setVencidas] = useState<{ count: number; total: number }>();
+  const [vencidas, setVencidas] = useState<Record<string, unknown>[]>();
   const [competenciaFinanceira, setCompetenciaFinanceira] = useState("");
   useEffect(() => {
     if (!overdueEndpoint || !token) return;
@@ -74,7 +75,7 @@ export default function GeneratorOverview({ links,dashboard, plant, openFinance,
         setTotals(portfolio(data));
         setRealDiscount(descontoRealMedio(data));
         const contas = data.filter(item => invoiceGroup(item)==="Vencidas");
-        setVencidas({ count: contas.length, total: contas.reduce((sum, item) => sum + (Number(item.valor_total_unificado ?? item.valor_total) || 0), 0) });
+        setVencidas(contas);
       }).catch(() => {if(!controller.signal.aborted)setInvoiceError(true)});
     return () => controller.abort();
   }, [overdueEndpoint, token]);
@@ -148,6 +149,7 @@ export default function GeneratorOverview({ links,dashboard, plant, openFinance,
 
   return <div className="generator-overview">
 
+    {overdueEndpoint && openOverdue && vencidas && <OverdueNotice bills={vencidas} open={openOverdue} />}
     <section className="energy-home" aria-label="Resumo da competência">
       <div className="eh-head"><h2>Desempenho da usina</h2>
         <select aria-label="Competência do painel" value={competenciaFinanceira} onChange={e=>setCompetenciaFinanceira(e.target.value)}>

@@ -1,0 +1,30 @@
+button.overdue-notice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  grid-column: 1 / -1;
+  padding: 12px 16px;
+  background: #fff6f5;
+  color: #853535;
+  border: 1px solid #f4dcda;
+  border-radius: 12px;
+  box-shadow: none;
+  font-weight: 500;
+  line-height: 1.45;
+  font-family: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.overdue-notice svg { flex: none; }
+.overdue-summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
+.overdue-summary small { color: #765555; font-size: 13px; }
+.overdue-link { margin-left: auto; white-space: nowrap; display: flex; align-items: center; gap: 5px; font-weight: 600; font-size: 13px; }
+button.overdue-notice:hover .overdue-link { text-decoration: underline; }
+button.overdue-notice:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+@media (max-width: 560px) {
+  button.overdue-notice { gap: 7px; padding: 10px; }
+  .overdue-summary { flex-direction: column; }
+  .overdue-link svg { display: none; }
+}
