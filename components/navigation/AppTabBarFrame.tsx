@@ -49,7 +49,7 @@ export const appTabBarStyles = StyleSheet.create({
     textAlign: "center",
   },
   // Pílula clara atrás do ícone da aba aberta (mais fácil de ver que o risquinho antigo).
-  activePill: { position: "absolute", top: 3, height: 28, width: 54, borderRadius: 14, backgroundColor: "rgba(114,230,183,0.24)" },
+  activePill: { position: "absolute", top: 2, bottom: 2, left: 6, right: 6, borderRadius: 16, backgroundColor: "rgba(255,255,255,0.12)", borderWidth: 1, borderColor: "rgba(114,230,183,0.35)" },
   labelActive: { color: "#FFFFFF", fontWeight: "800" },
 });
 
