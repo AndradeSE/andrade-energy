@@ -6,6 +6,7 @@ import { processarFatura } from "./processarFatura.service";
 import { extrairTextoPDF } from "../../services/ocr/ocr.service";
 import { interpretarFatura } from "../../services/ocr/parser.service";
 import {
+  resumoDireto,
   armazenarDocumentosDaFatura,
   prepararDownloadDaConcessionaria,
   incluirLinksTemporarios,
@@ -101,7 +102,7 @@ export async function detalharFatura(id: string, empresaId?: string, consumidor 
     fatura = await regenerarDocumentosGeradosDaFatura(fatura);
   }
   const temCobrancaPronta = Boolean(fatura.codigo_pix || fatura.linha_digitavel || fatura.pdf_boleto_url);
-  return incluirLinksTemporarios({
+  const links = await incluirLinksTemporarios({
     ...fatura,
     cobranca_status: diretoCemig ? "CEMIG" : temCobrancaPronta ? "PRONTA" : "PENDENTE",
     cobranca_mensagem: diretoCemig
@@ -116,6 +117,11 @@ export async function detalharFatura(id: string, empresaId?: string, consumidor 
           : "Não há valor Andrade a cobrar nesta competência porque nenhuma energia foi compensada."
         : "A cobrança ainda não foi emitida. Abra novamente em alguns instantes ou procure o gestor.",
   }, consumidor);
+  const resumo = diretoCemig ? await resumoDireto(fatura) : undefined;
+  if (!resumo) return links;
+  return { ...links, pdf_unificada_url: resumo, somente_conta_cemig: false,
+    cobranca_mensagem:"Pague diretamente à CEMIG pelos códigos da fatura Andrade Energy.",
+    ...(consumidor ? { pdf_cemig_url:null, pdf_usina_url:null } : {}) };
 }
 
 export async function registrarBaixaFatura(id: string, empresaId: string) {

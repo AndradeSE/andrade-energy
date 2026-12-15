@@ -1,3 +1,5 @@
+import { lerCodigos } from "./codigosCemig";
+import { createHash } from "node:crypto";
 import { estimarTotalCemigSemAndrade, prepararHistoricoFatura } from "./historicoFatura.policy";
 import { chaveDemonstrativoConcessionaria, gerarDemonstrativoConcessionaria, deveGerarDemonstrativoConcessionaria, VERSAO_DEMONSTRATIVO_CONCESSIONARIA, referenciaDaContaCemig } from "./demonstrativoConcessionaria";
 import { demonstrativoCompensacao } from "./descontoCompensacao.policy";
@@ -291,12 +293,12 @@ function desenharLogoNoCabecalho(pdf: PDFKit.PDFDocument) {
 }
 
 /** Gera a fatura que o cliente recebe e pode baixar no aplicativo. */
-export async function gerarPdfFatura(fatura: any, tipo: "USINA" | "UNIFICADA") {
+export async function gerarPdfFatura(fatura: any, tipo: "USINA" | "UNIFICADA", slip?: Awaited<ReturnType<typeof lerCodigos>>) {
   fatura = await incluirDadosDaUCNaFatura(await preencherDadosTecnicosDaContaOriginal(fatura));
   const diretoCemig = pagamentoDiretoCemig(fatura);
-  const codigoPix = diretoCemig ? "" : String(fatura.codigo_pix ?? "").trim();
+  const codigoPix = diretoCemig ? slip?.pix ?? "" : String(fatura.codigo_pix ?? "").trim();
   const linhaDigitavel = diretoCemig ? "" : formatarLinhaDigitavel(fatura.linha_digitavel);
-  const codigoBarras = diretoCemig ? null : String(fatura.codigo_barras ?? "").replace(/\D/g, "") || codigoDeBarrasDaLinhaDigitavel(linhaDigitavel);
+  const codigoBarras = diretoCemig ? slip?.bar ?? null : String(fatura.codigo_barras ?? "").replace(/\D/g, "") || codigoDeBarrasDaLinhaDigitavel(linhaDigitavel);
   const [imagemQrCode, imagemCodigoBarras] = await Promise.all([
     codigoPix
       ? QRCode.toBuffer(codigoPix, { type: "png", width: 240, margin: 1, errorCorrectionLevel: "M" }).catch(() => null)
@@ -305,6 +307,7 @@ export async function gerarPdfFatura(fatura: any, tipo: "USINA" | "UNIFICADA") {
       ? bwipjs.toBuffer({ bcid: "interleaved2of5", text: codigoBarras, scale: 3, height: 12, includetext: false, padding: 0 }).catch(() => null)
       : Promise.resolve(null),
   ]);
+  if (slip && (!imagemQrCode || !imagemCodigoBarras)) throw Error("Códigos indisponíveis");
   return new Promise<Buffer>((resolve, reject) => {
     const pdf = new PDFDocument({
       size: "A4",
@@ -406,7 +409,7 @@ export async function gerarPdfFatura(fatura: any, tipo: "USINA" | "UNIFICADA") {
     pdf.fillColor("#D8F0E3").font("Helvetica-Bold").fontSize(7).text("REFERÊNCIA", 365, 35);
     pdf.fillColor("#FFFFFF").font("Helvetica-Bold").fontSize(11).text(fatura.referencia ?? "Não informada", 365, 47);
     pdf.strokeColor("#6BA18A").lineWidth(0.6).moveTo(449, 36).lineTo(449, 59).stroke();
-    pdf.fillColor("#D8F0E3").font("Helvetica-Bold").fontSize(7).text("VENCIMENTO", 490, 35, { width: 88, lineBreak: false });
+    pdf.fillColor("#D8F0E3").font("Helvetica-Bold").fontSize(7).text(slip ? "PRAZO ANDRADE" : "VENCIMENTO", 490, 35, { width: 88, lineBreak: false });
     pdf.fillColor("#FFFFFF").font("Helvetica-Bold").fontSize(11).text(dataBrasileira(fatura.vencimento), 490, 47, { width: 88, lineBreak: false });
     const identificacao = [numeroFatura ? `Fatura nº ${numeroFatura}` : null, emissao ? `Emitida em ${dataBrasileira(String(emissao).slice(0, 10))}` : null].filter(Boolean).join("  ·  ");
     pdf.fillColor("#D8F0E3").font("Helvetica").fontSize(7.5).text(identificacao, 330, 78, { width: 216, align: "right", lineBreak: false });
@@ -522,7 +525,14 @@ export async function gerarPdfFatura(fatura: any, tipo: "USINA" | "UNIFICADA") {
       pdf.roundedRect(61, topo + 9.5, Math.max(2, 211 * proporcao / 100), 4, 2).fill(item.cor);
     });
     pdf.fillColor(TEXTO_SECUNDARIO).font("Helvetica").fontSize(6.5).text(`Total: ${moeda(documentoUnificado ? valorTotalDoMes : valorTotal)}. Tributos podem estar embutidos nas tarifas.`, 61, y.inferior + alturaInferior - 15, { width: 211 });
-    if (diretoCemig) {
+    if (diretoCemig && slip && imagemQrCode && imagemCodigoBarras) {
+      pdf.fillColor(VERDE_ESCURO).font("Helvetica-Bold").fontSize(9).text("Pix da CEMIG",400,y.inferior+38);
+      pdf.fillColor(TEXTO).font("Helvetica").fontSize(8).text("Pague apenas à CEMIG. Confira o beneficiário no banco.",400,y.inferior+56,{width:132});
+      if(slip.due) pdf.text("Vencimento CEMIG: "+slip.due,400,y.inferior+88,{width:132});
+      pdf.image(imagemQrCode,312,y.inferior+30,{width:76,height:76});
+      pdf.image(imagemCodigoBarras,304,y.inferior+116,{width:241,height:25});
+      pdf.fillColor(TEXTO).font("Courier").fontSize(7).text(slip.bar,310,y.inferior+145,{width:224,align:"center"});
+    } else if (diretoCemig) {
       pdf.fillColor(VERDE_ESCURO).font("Helvetica-Bold").fontSize(9)
         .text("Pagamento direto à CEMIG", 313, y.inferior + 35, { width: 216 });
       pdf.fillColor(TEXTO).font("Helvetica").fontSize(8)
@@ -1070,4 +1080,29 @@ export async function incluirLinksTemporariosDaLista(faturas: any[]) {
       return [campo, /^https?:\/\//i.test(caminho ?? "") ? caminho : links.get(caminho) ?? null];
     })),
   }));
+}
+
+// Gera uma cópia privada para o detalhe sem substituir a conta de origem.
+export async function resumoDireto(fatura:any) {
+  if (!pagamentoDiretoCemig(fatura) || !fatura.pdf_cemig_url || !fatura.empresa_id || !fatura.id ||
+      !["PENDENTE","ABERTA","EM_ABERTO","VENCIDA","ATRASADA","GERADA","CONFIRMADA","AGUARDANDO_PAGAMENTO"].includes(String(fatura.status).toUpperCase()) ||
+      fatura.pago_em || fatura.data_pagamento) return;
+  try {
+    const origem = caminhoDocumentoPrivado(fatura.pdf_cemig_url, BUCKET, String(process.env.SUPABASE_URL ?? ""));
+    const {data,error} = await supabase.storage.from(BUCKET).download(origem);
+    if(error || !data || data.size>12000000) return;
+    const original = Buffer.from(await data.arrayBuffer());
+    const chave = createHash("sha256").update(original).update(JSON.stringify([fatura.pdf_unificada_url,fatura.vencimento,fatura.referencia,fatura.valor_cemig,fatura.numero_instalacao])).digest("hex");
+    const destino = fatura.empresa_id+"/"+fatura.id+"/andrade-direto-"+chave+".pdf";
+    const bucket = supabase.storage.from(BUCKET);
+    const cached = await bucket.createSignedUrl(destino,300);
+    if(!cached.error && cached.data?.signedUrl) return cached.data.signedUrl;
+    const codes = await lerCodigos(original,Math.round(Number(fatura.valor_cemig)*100),String(fatura.numero_instalacao??""));
+    if(!codes) return;
+    const pdf = await gerarPdfFatura(fatura,"UNIFICADA",codes);
+    await enviarPdf(destino,pdf);
+    return await criarLinkTemporario(destino);
+  } catch {
+    console.warn("Resumo de pagamento direto indisponível. Documentos anteriores preservados.");
+  }
 }
