@@ -33,7 +33,7 @@ export default function UnifiedExpoTabBar({
           const focused = state.index === routeIndex;
           const options = descriptors[route.key].options;
           const label = route.name==="index"?"Início":route.name==="faturamento"?"Faturas":String(options.tabBarLabel ?? options.title ?? route.name);
-          const color = focused ? "#FFFFFF" : "#C4DED6";
+          const color = focused ? "#72E6B7" : "#C4DED6";
 
           return (
             <Pressable
@@ -52,7 +52,7 @@ export default function UnifiedExpoTabBar({
               onLongPress={() => navigation.emit({ type: "tabLongPress", target: route.key })}
               style={styles.item}
             >
-              {focused && <View style={styles.activePill} />}
+              {focused && <View style={styles.activeMark} />}
               <Ionicons name={focused ? icons[route.name].replace("-outline", "") as keyof typeof Ionicons.glyphMap : icons[route.name]} color={color} size={22}/>
               <Text
                 numberOfLines={1} adjustsFontSizeToFit
