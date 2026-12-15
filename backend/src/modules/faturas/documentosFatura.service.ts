@@ -30,10 +30,10 @@ const BORDA = "#D8E7E0";
 const LARGURA = 498;
 // No Render a imagem acompanha o JS compilado. Nos testes e no ts-node,
 // leia o mesmo PNG a partir da pasta do módulo, independente do cwd.
-const logoEmpacotada = resolve(__dirname, "andrade-portal-logo-final.png");
+const logoEmpacotada = resolve(__dirname, "andrade-fatura-app.png");
 const logoFatura = readFileSync(existsSync(logoEmpacotada)
   ? logoEmpacotada
-  : resolve(__dirname, "../../../assets/andrade-portal-logo-final.png"));
+  : resolve(__dirname, "../../../assets/andrade-fatura-app.png"));
 
 /** Na fatura o CPF aparece mascarado (LGPD); CNPJ é público e sai completo. */
 function documentoMascarado(valor: unknown) {
@@ -376,7 +376,7 @@ export async function gerarPdfFatura(fatura: any, tipo: "USINA" | "UNIFICADA", s
     // Cabeçalho compacto do modelo aprovado.
     pdf.rect(0, 0, 595, 842).fill("#E9F1ED");
     pdf.rect(0, 0, 595, 112).fill(verdeCabecalho);
-    // Usa a mesma arte clara do cabeçalho web, preservando sua proporção.
+    // PortalBrandLogo (apps, 93f17c50), variante clara para o cabeçalho verde.
     pdf.image(logoFatura, 30, 21, { fit: [255, 70] });
     const desenharCalendario = (x: number, top: number) => {
       pdf.roundedRect(x, top, 16, 15, 2).strokeColor("#FFC400").lineWidth(1.5).stroke();

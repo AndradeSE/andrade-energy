@@ -37,11 +37,13 @@ test("Pagamento direto conserva os dois códigos na fatura Andrade e rejeita UC 
       try {
         const {data,width} = await page.render({scale:1,render:async o=>o.data});
         // O símbolo solar amarelo distingue a marca da antiga substituição por texto.
-        let amarelo = 0;
+        let amarelo = 0, soquete = 0;
         for (let y=20; y<93; y++) for (let x=30; x<284; x++) {
           const i = (y*width+x)*4;
           if (data[i]>185 && data[i+1]>120 && data[i+2]<100) amarelo++;
+          if (x>=247 && x<=264 && y>=57 && y<=71 && data[i]>100 && Math.abs(data[i]-data[i+2])<45) soquete++;
         }
+        assert.ok(soquete > 10, "Soquete metálico da marca dos apps ausente");
         assert.ok(amarelo > 100, "Símbolo da Andrade ausente no cabeçalho");
       } finally { page.close(); }
     } finally { document.destroy(); }

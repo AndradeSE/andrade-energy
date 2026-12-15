@@ -10,6 +10,6 @@ writeFileSync(path.join(__dirname, "../dist/release.json"), JSON.stringify({ com
 
 // Levar a arte oficial junto ao módulo de faturas também em instalações somente dist.
 require("node:fs").copyFileSync(
-  path.join(__dirname, "../assets/andrade-portal-logo-final.png"),
-  path.join(__dirname, "../dist/modules/faturas/andrade-portal-logo-final.png")
+  path.join(__dirname, "../assets/andrade-fatura-app.png"),
+  path.join(__dirname, "../dist/modules/faturas/andrade-fatura-app.png")
 );
