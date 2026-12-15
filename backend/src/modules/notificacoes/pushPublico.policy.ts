@@ -7,7 +7,7 @@ export function textoPublicoPush(titulo: string): string | undefined {
       return 'Reconecte o Gmail e permita a leitura dos e-mails para importar as faturas.';
     case 'Gmail · integração indisponível':
       return 'A integração Google precisa de configuração pela administração. Abra o app para ver os detalhes.';
-    case 'Pague a conta Cemig da UC no seu nome':
+    case 'Contas Cemig vencem hoje':
     case 'Conta Cemig vence hoje':
       return 'Abra o app para ver as UCs no seu nome, os valores e a conta original da Cemig.';
     default:
