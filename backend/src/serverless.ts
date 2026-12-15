@@ -1,7 +1,7 @@
 import { createServerlessHandler, normalizeNetlifyEvent } from "./config/serverlessAdapter";
 import { homologationConfigured, serverlessRequestAllowed } from "./config/serverlessPolicy";
 import { contingencyEnvironment } from "./config/contingencyRuntime";
-import {isProviderIngress,forwardProviderIngress,isOAuthIngress,forwardOAuthIngress} from './config/contingencyIngress';
+import {isProviderIngress,forwardProviderIngress,isOAuthIngress,forwardOAuthIngress,isRelayedIngress} from './config/contingencyIngress';
 
 // Fail closed until the isolated homologation deployment is configured.
 let ready: Promise<ReturnType<typeof createServerlessHandler>> | undefined;
@@ -17,8 +17,12 @@ export async function handler(event: object, context: object) {
       const {supabase}=await import('./config/supabase.js');
       const state=await supabase.from('contingencia_controle').select('executor').eq('id',true).single();
       if(state.error)throw state.error;
-      if(state.data.executor==='RENDER')return isOAuthIngress(method,path)
+      const relayed=isRelayedIngress((event as {headers?:Record<string,unknown>}).headers);
+      if(state.data.executor==='RENDER' && !relayed)return isOAuthIngress(method,path)
         ? await forwardOAuthIngress(event,fullEnvironment) : await forwardProviderIngress(event,fullEnvironment);
+      // Provider callbacks also follow the Render reserve when it owns production.
+      if(state.data.executor==='RENDER_RESERVA' && isProviderIngress(method,path) && !relayed)
+        return await forwardProviderIngress(event,fullEnvironment,fetch,'RENDER_RESERVA');
     } catch {return {statusCode:503,body:JSON.stringify({error:'Provedor: processamento não confirmado. Tente novamente pelo mecanismo de reenvio.'})};}
   }
   if(fullEnvironment && method==="GET" && ["/health","/contingency/runtime"].includes(path)) {

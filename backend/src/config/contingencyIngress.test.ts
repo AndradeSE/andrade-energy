@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {forwardProviderIngress,isProviderIngress,forwardOAuthIngress,isOAuthIngress} from './contingencyIngress';
+import {forwardProviderIngress,isProviderIngress,forwardOAuthIngress,isOAuthIngress,isRelayedIngress,ingressOrigin} from './contingencyIngress';
 test('provider relay preserves signed bytes and signatures without accepting a caller destination',async()=>{
   const bytes=Buffer.from('{ "type": "email.received", "value": "á" }');
   let calls=0;
@@ -19,6 +19,18 @@ test('provider relay preserves signed bytes and signatures without accepting a c
   assert.equal(isProviderIngress('GET','/api/webhooks/resend'),false);
   assert.equal(isProviderIngress('POST','/api/asaas/cobrancas'),false);
   assert.equal(isProviderIngress('POST','/api/webhooks/resend'),false);
+});
+test('provider relay reaches each fixed owner and marks the hop',async()=>{
+  const seen:string[]=[];
+  const request=(async(url:any,input:any)=>{seen.push(new URL(url).origin);assert.equal(input.headers['x-andrade-ingress-relay'],'1');return new Response('{}',{status:200});}) as typeof fetch;
+  const event={httpMethod:'POST',path:'/api/webhooks/asaas',body:'{}',headers:{'asaas-access-token':'t'}};
+  await forwardProviderIngress(event,'production',request,'NETLIFY');
+  await forwardProviderIngress(event,'production',request,'RENDER_RESERVA');
+  await forwardProviderIngress(event,'production',request);
+  assert.deepEqual(seen,['https://andrade-energy-api-reserva.netlify.app','https://andrade-energy-api-reserva-producao.onrender.com','https://andrade-energy-api-vda.onrender.com']);
+  assert.equal(isRelayedIngress({'X-Andrade-Ingress-Relay':'1'}),true);
+  assert.equal(isRelayedIngress({}),false);
+  assert.throws(()=>ingressOrigin('EVIL' as any,'production'));
 });
 test('provider outage never replays a webhook inside the relay',async()=>{
   let calls=0;
