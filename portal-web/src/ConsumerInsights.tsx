@@ -41,6 +41,7 @@ export default function ConsumerInsights({rows,unit}:{rows:Record<string,any>[];
  const complete=eligible.filter(p=>p.period<month);
  return <section className="cx-panel"><div className="cx-line"><div><small>UC {unit}</small><h2>Energia e economia</h2></div>
  <select aria-label="Período dos gráficos" value={n} onChange={e=>select(+e.target.value)}>{[3,6,12].map(v=><option key={v} value={v}>Últimos {v} meses</option>)}</select></div>
+ {eligible.length>0&&<div className="desk-summary"><div><span>Sem Andrade</span><strong>{fmt(base,true)}</strong></div><div><span>Com Andrade</span><strong>{fmt(eligible.reduce((v,p)=>v+(p.total??0),0),true)}</strong></div><div><span>Economia no período</span><strong>{fmt(sum(eligible),true)}</strong></div></div>}
  {eligible.length>0&&<p>Economia em {eligible.length} meses com dados <b>{fmt(sum(eligible),true)}</b>{base>0?" · "+(sum(eligible)*100/base).toLocaleString("pt-BR",{maximumFractionDigits:1})+"%":""}</p>}
  {complete.length>=2&&<p>Projeção anual de <b>{fmt(sum(complete)*12/complete.length,true)}</b> pela média de {complete.length} meses anteriores, sem ajuste sazonal.</p>}
  {prior.length>=2&&avg>0&&current!=null&&current>avg&&<p className="cx-note">Consumo {Math.round((current/avg-1)*100)}% acima da média de {fmt(avg)} dos {prior.length} meses anteriores com dados.</p>}

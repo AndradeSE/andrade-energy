@@ -26,3 +26,4 @@ createRoot(document.getElementById("root")!).render(
 
 import "./nova.css";
 import "./portal-novo.css";
+import "./desk.css";
