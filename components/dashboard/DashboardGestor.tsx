@@ -394,7 +394,7 @@ export default function DashboardGestor() {
           return <MonthlyBars
             title="Receita mensal"
             total={formatarMoeda(Number(hist[hist.length - 1]?.faturado) || 0)}
-            subtitle={"Faturado da usina por mês · recebido nos últimos " + hist.length + (hist.length === 1 ? " mês: " : " meses: ") + formatarMoeda(recebidoTotal)}
+            subtitle={"Faturado por mês · recebido em " + hist.length + (hist.length === 1 ? " mês: " : " meses: ") + formatarMoeda(recebidoTotal)}
             barras={hist.map(item => ({ label: MESES[Number(item.competencia.slice(5, 7)) - 1] ?? item.competencia, value: Math.max(0, Number(item.faturado) || 0) }))}
             format={(n) => formatarMoeda(n)}
             emptyText="Sem histórico de receita"
