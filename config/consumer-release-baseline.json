@@ -1,7 +1,7 @@
 {
   "description": "Base restaurada do Consumidor: Home com autoleitura rural, detalhes recolhidos, troca UC redonda, protecao da logo inicial e camera. Alterar apenas apos revisar a diferenca e homologar no Preview. Atualizada em 14/12/2026 com a nova Início aprovada no Preview (autoleitura rural mantida).",
   "files": {
-    "components/cliente/ClienteHome.tsx": "97f614e03614f23101b032caa29dc64b18dbac696c9e22550f02b645c7341703",
+    "components/cliente/ClienteHome.tsx": "f3fa5b55fa82c4134435cbd203a36b8b542e71581a25898749b7e7305266fe64",
     "components/cliente/ClienteHeader.tsx": "bbc5e74404d96301d228b74500a59949c79591be439d4d37e3c7aae1c8f84557",
     "components/navigation/ContractAccessGate.tsx": "db66abd7aac9f287ab428abe0963a82ef50226749efe57efc1657c713db80bf2",
     "components/cliente/EconomiaChart.tsx": "6b105f1a006e8b5af73ae051d9d8d775677421689f74e5ff10f71f8df4fbcee4",
