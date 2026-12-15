@@ -94,7 +94,7 @@ export function resolveSafeNavigation(question: string, ctx: SafeNavigationConte
   if (/\b(inversores?|monitoramento)\b/.test(text)) return available() ? open("Inversores", "/usinas/inversores", { id: ctx.plantId! }) : denied;
   if (/\b(financeiro|carteira)\b/.test(text)) return available("financeiro") && !collaborator ? open("Financeiro", "/(tabs)/financeiro") : denied;
   if (/\b(economia|consumo|creditos)\b/.test(text)) return !ctx.generator ? open("Economia", "/(tabs)/economia") : { text: "Abra uma UC em Clientes para consultar o histórico individual." };
-  if (/\b(contas? (?:da |de )?(?:cemig|luz|concessionaria))\b/.test(text)) return open("Faturas Cemig", "/contas-de-luz");
+  if (/\b(contas? (?:da |de )?(?:cemig|luz|concessionaria))\b/.test(text)) return open("Faturas", "/contas-de-luz");
   if (/\b(faturas?|cobrancas?)\b/.test(text)) {
     if (ctx.generator && !available("faturamento")) return denied;
     const filter = /\b(vencidas?|atrasadas?|em atraso)\b/.test(text) ? "vencidas" : /\b(pagas?|quitadas?)\b/.test(text) ? "pagas" : /\b(abertas?|em aberto)\b/.test(text) ? "abertas" : "todas";

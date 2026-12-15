@@ -114,7 +114,7 @@ export default function TabLayout() {
           name="faturas"
           options={{
             lazy: false,
-            title: "Faturas Andrade",
+            title: "Faturas",
             tabBarIcon: ({ color, focused }) => (
               <TabIcon name={focused ? "receipt" : "receipt-outline"} color={color} />
             ),
