@@ -76,7 +76,7 @@ const styles = StyleSheet.create({
     shadowRadius: 10,
     shadowOffset: { width: 0, height: -3 },
   },
-  fade: { position: "absolute", right: 0, top: 0, bottom: 0, width: 34, borderTopRightRadius: APP_TAB_BAR_METRICS.radius },
+  fade: { position: "absolute", right: 0, top: 0, bottom: 0, width: 26, borderTopRightRadius: APP_TAB_BAR_METRICS.radius },
   background: {
     ...StyleSheet.absoluteFillObject,
     borderTopLeftRadius: APP_TAB_BAR_METRICS.radius,
@@ -140,7 +140,7 @@ export function SlidingTabs({ children, hasHome, activeIndex = -1 }: {
         style={{ flex: 1, height: APP_TAB_BAR_METRICS.itemMinHeight }} contentContainerStyle={{ alignItems: "flex-start" }}>
         {tabs.map(tab => <View key={tab.key} style={{ width: step, height: APP_TAB_BAR_METRICS.itemMinHeight }}>{tab}</View>)}
       </ScrollView>
-      {!noFim ? <LinearGradient pointerEvents="none" colors={["rgba(0,56,47,0)", "rgba(0,56,47,0.92)"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.fade} /> : null}
+      {!noFim ? <LinearGradient pointerEvents="none" colors={["rgba(0,56,47,0)", "rgba(0,56,47,0.7)"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.fade} /> : null}
     </AppTabBarFrame>
   );
 }
