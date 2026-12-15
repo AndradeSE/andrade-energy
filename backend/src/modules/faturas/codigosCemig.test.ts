@@ -1,3 +1,4 @@
+import { PDFiumLibrary } from "@hyzyla/pdfium";
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {lerCodigos} from "./codigosCemig";
@@ -28,6 +29,23 @@ test("Pagamento direto conserva os dois códigos na fatura Andrade e rejeita UC 
   assert.equal(await lerCodigos(original,35871,numero_instalacao),undefined);
   assert.equal(await lerCodigos(original,35872,"111111111111"),undefined);
   const pdf=await gerarPdfFatura({numero_instalacao,referencia:"2026-12",valor_cemig:358.72,valor_total:358.72,valor_usina:0,vencimento:"2026-12-14",clientes:{nome:"Simulação",cpf:"00000000000"}},"UNIFICADA",codes);
+  const lib = await PDFiumLibrary.init();
+  try {
+    const document = await lib.loadDocument(pdf);
+    try {
+      const page = document.getPage(0);
+      try {
+        const {data,width} = await page.render({scale:1,render:async o=>o.data});
+        // O símbolo solar amarelo distingue a marca da antiga substituição por texto.
+        let amarelo = 0;
+        for (let y=20; y<93; y++) for (let x=30; x<284; x++) {
+          const i = (y*width+x)*4;
+          if (data[i]>185 && data[i+1]>120 && data[i+2]<100) amarelo++;
+        }
+        assert.ok(amarelo > 100, "Símbolo da Andrade ausente no cabeçalho");
+      } finally { page.close(); }
+    } finally { document.destroy(); }
+  } finally { lib.destroy(); }
   const result=await lerCodigos(pdf,35872,numero_instalacao);
   assert.equal(result?.pix,pix); assert.equal(result?.bar,bar);
 });
