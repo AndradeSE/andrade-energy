@@ -1,7 +1,9 @@
 import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useEffect, useMemo, useState } from "react";
-import { Image, type ImageSourcePropType, Modal, ScrollView as NativeScrollView, StyleSheet, Text, View } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
+import { Image, type ImageSourcePropType, Modal, ScrollView as NativeScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { useScrollHint } from "./useScrollHint";
 import { Pressable } from "./assistant/AssistantNativeControls";
 import { ScrollView } from "react-native-gesture-handler";
 
@@ -105,8 +107,18 @@ export default function QuickAccessCarousel({ items, storageKey = "geral", custo
     item.onPress();
   }
 
+  // 4 atalhos inteiros e o próximo cortado na borda, para mostrar que a fileira rola.
+  const { width: larguraTela } = useWindowDimensions();
+  const larguraCartao = Math.max(72, Math.min(96, (larguraTela - Spacing.lg - 32) / 4.45));
+  const sobra = itensOrdenados.length + 1 > 4;
+  const dica = useScrollHint("acesso-rapido-dica-rolagem-v1", sobra, (larguraCartao + 8) * 0.9);
+
   return (<>
+    <View>
     <ScrollView
+      ref={dica.ref}
+      onScroll={dica.onScroll}
+      scrollEventThrottle={32}
       horizontal
       alwaysBounceHorizontal={false}
       bounces={false}
@@ -118,18 +130,20 @@ export default function QuickAccessCarousel({ items, storageKey = "geral", custo
       contentContainerStyle={styles.content}
     >
       {itensOrdenados.map((item) => (
-        <Pressable accessibilityLabel={item.label} key={itemId(item)} onPress={() => abrir(item)} style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}>
+        <Pressable accessibilityLabel={item.label} key={itemId(item)} onPress={() => abrir(item)} style={({ pressed }) => [styles.card, { width: larguraCartao }, pressed && styles.cardPressed]}>
           {item.badge ? <View style={styles.badge}><Text style={styles.badgeText}>NOVO</Text></View> : null}
           <View style={[styles.icon, item.image ? styles.imageIcon : undefined]}>{item.image ? <Image source={item.image} style={styles.shortcutImage} resizeMode="contain" /> : <Ionicons name={item.icon} size={24} color="#042E23" />}</View>
           <Text numberOfLines={3} style={styles.label}>{item.label}</Text>
           {item.value ? <Text numberOfLines={1} style={styles.value}>{item.value}</Text> : null}
         </Pressable>
       ))}
-      <Pressable accessibilityLabel="Personalizar acesso rápido" onPress={() => setPersonalizando(true)} style={[styles.card, styles.editCard]}>
+      <Pressable accessibilityLabel="Personalizar acesso rápido" onPress={() => setPersonalizando(true)} style={[styles.card, { width: larguraCartao }, styles.editCard]}>
         <View style={[styles.icon, styles.editIcon]}><Ionicons name="options-outline" size={24} color={Colors.primary} /></View>
         <Text numberOfLines={2} style={styles.label}>Personalizar</Text>
       </Pressable>
     </ScrollView>
+    {!dica.atEnd ? <LinearGradient pointerEvents="none" colors={["rgba(247,249,247,0)", "rgba(247,249,247,0.85)"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ position: "absolute", top: 0, bottom: 0, right: -Spacing.lg, width: 26 }} /> : null}
+    </View>
     <Modal visible={personalizando} transparent animationType="slide" onRequestClose={() => setPersonalizando(false)}>
       <View style={styles.backdrop}>
         <View style={styles.sheet}>
