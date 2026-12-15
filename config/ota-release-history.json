@@ -1,5 +1,15 @@
 [
   {
+    "numero": "OTA 20261215-000500",
+    "data": "15/12/2026",
+    "variant": "consumidor",
+    "audience": "clients",
+    "melhorias": [
+      "Barra de baixo mais clara: a próxima aba aparece na borda e a aba aberta fica marcada em verde",
+      "Acesso rápido mostra que dá para arrastar para o lado"
+    ]
+  },
+  {
     "numero": "OTA 20261214-203000",
     "data": "14/12/2026",
     "variant": "consumidor",
