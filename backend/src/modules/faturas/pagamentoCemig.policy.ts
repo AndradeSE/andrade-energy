@@ -23,3 +23,12 @@ export function somenteOriginalParaConsumidor(fatura: Fatura & {
   return pagamentoDiretoCemig(fatura) &&
     fatura.unidades_consumidoras?.usinas?.titularidade_ucs_recebedoras === "CLIENTE";
 }
+
+export function canaisDaFatura(fatura: Fatura & { codigo_pix?: unknown; linha_digitavel?: unknown }) {
+  const total = Number(fatura.valor_total_unificado ?? fatura.valor_total ?? 0);
+  if (total > 0 && (!fatura.codigo_pix || !fatura.linha_digitavel)) {
+    // A conta da distribuidora não depende da emissão pelo Asaas.
+    return pagamentoDiretoCemig(fatura) ? "SOMENTE_APP" : "AGUARDAR";
+  }
+  return "TODOS";
+}
