@@ -1,3 +1,4 @@
+import { OverdueNotice } from "./OverdueNotice";
 import PlantActivity from "./PlantActivity";
 import { ClientWallet } from "./ClientWallet";
 import { SearchPicker,ContractDeadlines,InvoiceEvents } from "./WorkspaceViews";
@@ -481,6 +482,8 @@ function ClientOverview({
     const group = invoiceGroup(row);
     return group === "Pendentes" || group === "Vencidas";
   });
+  const overdueBills = pendingInvoices.filter(row => invoiceGroup(row) === "Vencidas");
+  const upcomingBills = pendingInvoices.filter(row => invoiceGroup(row) === "Pendentes");
   const currentPeriod = hojeBrasilia().slice(0, 7);
   const currentInvoice = pendingInvoices.find(row => row.id && invoicePeriod(row.referencia) === currentPeriod);
   const hasCurrentSummary = invoicePeriod(invoice?.competencia) === currentPeriod;
@@ -491,6 +494,7 @@ function ClientOverview({
   const hasCompensation = Boolean(reference && consumed > 0);
   return (
     <>
+      <OverdueNotice bills={overdueBills} open={() => overdueBills.length === 1 ? onOpenInvoice(overdueBills[0]) : onNavigate("Faturas")} />
       <section className="energy-home eh-customer" aria-labelledby="customer-home-title">
         <div className="eh-head">
           <div><h2 id="customer-home-title">{String(unit.apelido||"Minha energia")}</h2>
@@ -541,7 +545,7 @@ function ClientOverview({
         {activeComparison?.status==="ready" && pendingInvoices.length>0 && <div className="eh-line eh-total"><span>{pendingInvoices.length} {pendingInvoices.length===1?"fatura em aberto":"faturas em aberto"}{pendingTotal!=null?" · "+money(pendingTotal):""}</span><button onClick={()=>onNavigate("Faturas")}>Ver todas</button></div>}
       </section>
       <section className="cx-panel"><div className="cx-line"><h2>Próximas ações</h2><button onClick={()=>onNavigate("Minha unidade")}>Minha unidade</button></div>
-      {pendingInvoices.length>0&&<div className="cx-list">{pendingInvoices.map(r=><button key={String(r.id??r.referencia)} onClick={()=>onOpenInvoice(r)}>{direct(r)?"Cemig":"Fatura"} · {String(r.referencia??"")} · {invoiceGroup(r)==="Vencidas"?"Vencida":"Em aberto"} · {r.vencimento?formatPortalValue("vencimento",r.vencimento):"Sem vencimento informado"} · {money(r.valor_total_unificado??r.valor_total)} →</button>)}</div>}
+      {upcomingBills.length>0&&<div className="cx-list">{upcomingBills.map(r=><button key={String(r.id??r.referencia)} onClick={()=>onOpenInvoice(r)}>{direct(r)?"Cemig":"Fatura"} · {String(r.referencia??"")} · Em aberto · {r.vencimento?formatPortalValue("vencimento",r.vencimento):"Sem vencimento informado"} · {money(r.valor_total_unificado??r.valor_total)} →</button>)}</div>}
       {activeComparison?.status==="ready"&&!pendingInvoices.length&&<p>Nenhuma fatura em aberto nesta unidade.</p>}
       {activeComparison?.status==="error"&&<p role="alert">Não foi possível conferir os pagamentos. Consulte Faturas.</p>}
       <ConsumerReadingsWeb key={reading.id} reading={reading} onInform={()=>onNavigate("Minha unidade")}/></section>

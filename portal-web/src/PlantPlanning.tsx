@@ -8,7 +8,7 @@ type Alert={label:string;detail:string;action:string;open:()=>void};
 export type Links={id:string;operation?:()=>void;allocation?:()=>void;outages?:()=>void};
 const reais=(n:number)=>n.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
 const energia=(n:number)=>n.toLocaleString("pt-BR",{maximumFractionDigits:1})+" kWh";
-export function Pending({links,token,overdue,invoices,invoiceError}:{links:Links;token?:string;overdue?:{count:number;total:number};invoices?:()=>void;invoiceError:boolean}){
+export function Pending({links,token,overdue,invoices,invoiceError}:{links:Links;token?:string;overdue?:Record<string, unknown>[];invoices?:()=>void;invoiceError:boolean}){
  const [state,set]=useState<{rows:Alert[];errors:string[];loading:boolean}>({rows:[],errors:[],loading:true});
  const [retry,refresh]=useState(0);
  const month=hojeBrasilia().slice(0,7);
@@ -42,10 +42,10 @@ export function Pending({links,token,overdue,invoices,invoiceError}:{links:Links
   return ()=>c.abort();
  },[id,token,month,retry,!!operation,!!allocation,!!outages]);
  const items=[...state.rows];
- if(overdue?.count && invoices)items.unshift({label:"Cobrança",detail:overdue.count+" "+(overdue.count===1?"fatura vencida":"faturas vencidas")+" · "+reais(overdue.total),action:"Ver vencidas",open:invoices});
  const errors=invoiceError?[...state.errors,"Faturas"]:state.errors;
  if(!operation && !allocation && !outages && !invoices)return null;
  const busy=state.loading||!!invoices&&!overdue&&!invoiceError;
+ if(overdue?.length && !busy && !items.length && !errors.length)return null;
  return <section className="plant-panel ae-tasks"><header><h2>Central de pendências</h2><small>Posição atual</small></header>
  {items.map(i=><div key={i.label}><strong>{i.label}</strong><span>{i.detail}</span><button onClick={i.open}>{i.action}</button></div>)}
  {busy?<p role="status">Conferindo pendências…</p>:!items.length&&!errors.length?<p>Nenhuma pendência nas consultas disponíveis.</p>:null}
