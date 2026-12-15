@@ -8,7 +8,7 @@ import { PDFDocument as PdfOriginal } from "@cantoo/pdf-lib";
 import { AVISO_CONTA_CEMIG, pagamentoDiretoCemig, somenteOriginalParaConsumidor } from "./pagamentoCemig.policy";
 import bwipjs from "bwip-js";
 import QRCode from "qrcode";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { supabase } from "../../config/supabase";
@@ -28,17 +28,12 @@ const TEXTO = "#17312A";
 const TEXTO_SECUNDARIO = "#5C6B65";
 const BORDA = "#D8E7E0";
 const LARGURA = 498;
-const CAMINHOS_LOGO = [
-  resolve(process.cwd(), "../assets/images/andrade-fatura-logo.png"),
-  resolve(process.cwd(), "assets/images/andrade-fatura-logo.png"),
-  resolve(process.cwd(), "../assets/images/andrade-logo-horizontal.png"),
-  resolve(process.cwd(), "assets/images/andrade-logo-horizontal.png"),
-];
-const CAMINHOS_LOGO_WEB = [
-  resolve(process.cwd(), "assets/andrade-portal-logo-final.png"),
-  resolve(process.cwd(), "../assets/images/andrade-portal-logo-final.png"),
-  resolve(process.cwd(), "assets/images/andrade-portal-logo-final.png"),
-];
+// No Render a imagem acompanha o JS compilado. Nos testes e no ts-node,
+// leia o mesmo PNG a partir da pasta do módulo, independente do cwd.
+const logoEmpacotada = resolve(__dirname, "andrade-portal-logo-final.png");
+const logoFatura = readFileSync(existsSync(logoEmpacotada)
+  ? logoEmpacotada
+  : resolve(__dirname, "../../../assets/andrade-portal-logo-final.png"));
 
 /** Na fatura o CPF aparece mascarado (LGPD); CNPJ é público e sai completo. */
 function documentoMascarado(valor: unknown) {
@@ -281,15 +276,7 @@ async function preencherDadosTecnicosDaContaOriginal(fatura: any) {
 }
 
 function desenharLogoNoCabecalho(pdf: PDFKit.PDFDocument) {
-  const caminhoLogo = CAMINHOS_LOGO_WEB.find((caminho) => existsSync(caminho))
-    ?? CAMINHOS_LOGO.find((caminho) => existsSync(caminho));
-  if (caminhoLogo) {
-    pdf.image(caminhoLogo, 48, 9, { fit: [188, 84] });
-    return;
-  }
-  pdf.fillColor("#FFFFFF").font("Helvetica-Bold").fontSize(19).text("ANDRADE", 48, 30);
-  pdf.fillColor("#D99E00").rect(48, 55, 108, 3).fill();
-  pdf.fillColor("#FFFFFF").font("Helvetica-Bold").fontSize(8).text("E N E R G Y", 166, 51);
+  pdf.image(logoFatura, 48, 9, { fit: [188, 84] });
 }
 
 /** Gera a fatura que o cliente recebe e pode baixar no aplicativo. */
@@ -390,14 +377,7 @@ export async function gerarPdfFatura(fatura: any, tipo: "USINA" | "UNIFICADA", s
     pdf.rect(0, 0, 595, 842).fill("#E9F1ED");
     pdf.rect(0, 0, 595, 112).fill(verdeCabecalho);
     // Usa a mesma arte clara do cabeçalho web, preservando sua proporção.
-    const caminhoLogoFatura = CAMINHOS_LOGO_WEB.find((caminho) => existsSync(caminho))
-      ?? CAMINHOS_LOGO.find((caminho) => caminho.includes("andrade-fatura-logo") && existsSync(caminho));
-    if (caminhoLogoFatura) {
-      pdf.image(caminhoLogoFatura, 30, 21, { fit: [255, 70] });
-    } else {
-      pdf.fillColor("#FFFFFF").font("Helvetica-Bold").fontSize(23).text("ANDRADE", 54, 36);
-      pdf.fillColor("#EAF6EF").font("Helvetica-Bold").fontSize(7.2).text("E N E R G Y", 86, 70);
-    }
+    pdf.image(logoFatura, 30, 21, { fit: [255, 70] });
     const desenharCalendario = (x: number, top: number) => {
       pdf.roundedRect(x, top, 16, 15, 2).strokeColor("#FFC400").lineWidth(1.5).stroke();
       pdf.moveTo(x, top + 5).lineTo(x + 16, top + 5).stroke();
@@ -1092,7 +1072,7 @@ export async function resumoDireto(fatura:any) {
     const {data,error} = await supabase.storage.from(BUCKET).download(origem);
     if(error || !data || data.size>12000000) return;
     const original = Buffer.from(await data.arrayBuffer());
-    const chave = createHash("sha256").update(original).update(JSON.stringify([fatura.pdf_unificada_url,fatura.vencimento,fatura.referencia,fatura.valor_cemig,fatura.numero_instalacao])).digest("hex");
+    const chave = createHash("sha256").update(logoFatura).update(original).update(JSON.stringify([fatura.pdf_unificada_url,fatura.vencimento,fatura.referencia,fatura.valor_cemig,fatura.numero_instalacao])).digest("hex");
     const destino = fatura.empresa_id+"/"+fatura.id+"/andrade-direto-"+chave+".pdf";
     const bucket = supabase.storage.from(BUCKET);
     const cached = await bucket.createSignedUrl(destino,300);
