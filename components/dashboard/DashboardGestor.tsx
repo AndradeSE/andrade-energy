@@ -386,6 +386,20 @@ export default function DashboardGestor() {
           reference={mediaValida ? { value: mediaProducao, label: "Média mensal da usina" } : undefined}
           emptyText="Sem histórico de geração"
         />
+        {/* Receita mensal no mesmo padrão da Geração mensal (faturado por competência, parte da usina). */}
+        {!colaborador && (data?.desempenho?.historico?.length ?? 0) > 0 ? (() => {
+          const MESES = ["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"];
+          const hist = [...(data!.desempenho!.historico ?? [])].sort((x, y) => x.competencia.localeCompare(y.competencia)).slice(-6);
+          const recebidoTotal = hist.reduce((t, item) => t + (Number(item.recebido) || 0), 0);
+          return <MonthlyBars
+            title="Receita mensal"
+            total={formatarMoeda(Number(hist[hist.length - 1]?.faturado) || 0)}
+            subtitle={"Faturado da usina por mês · recebido nos últimos " + hist.length + (hist.length === 1 ? " mês: " : " meses: ") + formatarMoeda(recebidoTotal)}
+            barras={hist.map(item => ({ label: MESES[Number(item.competencia.slice(5, 7)) - 1] ?? item.competencia, value: Math.max(0, Number(item.faturado) || 0) }))}
+            format={(n) => formatarMoeda(n)}
+            emptyText="Sem histórico de receita"
+          />;
+        })() : null}
         {overdue.length > 0 ? <Pressable accessibilityRole="button" accessibilityLabel="Conferir faturas vencidas desta usina" onPress={() => router.push({ pathname: "/(tabs)/faturas", params: { solarFiltro: "vencidas" } })} style={{ marginBottom: Spacing.lg, padding: 16, borderRadius: 16, backgroundColor: "#FFF1F2", borderWidth: 1, borderColor: "#FDA4AF", gap: 6 }}>
           <Text style={{ color: "#9F1239", fontSize: 17, fontWeight: "700" }}>{overdue.length} {overdue.length === 1 ? "fatura vencida" : "faturas vencidas"} · {overdueClients} {overdueClients === 1 ? "cliente" : "clientes"}</Text>
           <Text style={{ color: "#881337" }}>Valor das faturas: {formatarMoeda(overdueTotal)}</Text>
