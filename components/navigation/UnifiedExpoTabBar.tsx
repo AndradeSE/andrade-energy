@@ -52,6 +52,7 @@ export default function UnifiedExpoTabBar({
               onLongPress={() => navigation.emit({ type: "tabLongPress", target: route.key })}
               style={styles.item}
             >
+              {focused && <View style={styles.activePill} />}
               <Ionicons name={focused ? icons[route.name].replace("-outline", "") as keyof typeof Ionicons.glyphMap : icons[route.name]} color={color} size={22}/>
               <Text
                 numberOfLines={1} adjustsFontSizeToFit
@@ -59,7 +60,6 @@ export default function UnifiedExpoTabBar({
               >
                 {label}
               </Text>
-              {focused && <View style={styles.activeMark} />}
             </Pressable>
           );
         })}

@@ -1,5 +1,6 @@
 import { LinearGradient } from "expo-linear-gradient";
-import { useRef, useEffect, type ReactElement, type PropsWithChildren } from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useRef, useEffect, useState, type ReactElement, type PropsWithChildren } from "react";
 import { ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -47,7 +48,8 @@ export const appTabBarStyles = StyleSheet.create({
     marginBottom: 0,
     textAlign: "center",
   },
-  activeMark: { position: "absolute", bottom: 1, height: 3, width: 24, borderRadius: 2, backgroundColor: "#72E6B7" },
+  // Pílula clara atrás do ícone da aba aberta (mais fácil de ver que o risquinho antigo).
+  activePill: { position: "absolute", top: 3, height: 28, width: 54, borderRadius: 14, backgroundColor: "rgba(114,230,183,0.24)" },
   labelActive: { color: "#FFFFFF", fontWeight: "800" },
 });
 
@@ -74,6 +76,7 @@ const styles = StyleSheet.create({
     shadowRadius: 10,
     shadowOffset: { width: 0, height: -3 },
   },
+  fade: { position: "absolute", right: 0, top: 0, bottom: 0, width: 34, borderTopRightRadius: APP_TAB_BAR_METRICS.radius },
   background: {
     ...StyleSheet.absoluteFillObject,
     borderTopLeftRadius: APP_TAB_BAR_METRICS.radius,
@@ -92,8 +95,25 @@ export function SlidingTabs({ children, hasHome, activeIndex = -1 }: {
   const tabs = children.slice(hasHome ? 1 : 0);
   const viewport = width - homeWidth;
   const visible = Math.min(Math.max(1, tabs.length), Math.max(1, Math.floor(viewport / 90)));
-  const step = viewport / visible;
+  const sobra = tabs.length > visible;
+  // Com mais abas do que cabem, a próxima aparece cortada na borda para mostrar que a barra rola.
+  const step = sobra ? viewport / (visible + 0.45) : viewport / visible;
   const offset = useRef(0);
+  const [noFim, setNoFim] = useState(!sobra);
+  useEffect(() => { setNoFim(!sobra); }, [sobra]);
+  // Na primeira vez, a barra desliza um pouco sozinha e volta, só para ensinar que rola.
+  useEffect(() => {
+    if (!sobra) return;
+    let ativo = true;
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    AsyncStorage.getItem("tabbar-dica-rolagem-v1").then(visto => {
+      if (!ativo || visto || offset.current > 1) return;
+      timers.push(setTimeout(() => scroll.current?.scrollTo({ x: step * 0.9, animated: true }), 1400));
+      timers.push(setTimeout(() => { if (offset.current < step) scroll.current?.scrollTo({ x: 0, animated: true }); }, 2300));
+      void AsyncStorage.setItem("tabbar-dica-rolagem-v1", "1");
+    }).catch(() => undefined);
+    return () => { ativo = false; timers.forEach(clearTimeout); };
+  }, [sobra, step]);
   useEffect(() => {
     const index = activeIndex - Number(hasHome);
     if (index < 0) return;
@@ -110,11 +130,17 @@ export function SlidingTabs({ children, hasHome, activeIndex = -1 }: {
       {hasHome && <View style={{ width: homeWidth }}>{children[0]}</View>}
       <ScrollView ref={scroll} horizontal showsHorizontalScrollIndicator={false}
         snapToInterval={step} decelerationRate="fast" bounces={false} overScrollMode="never"
-        onScroll={event => { offset.current = event.nativeEvent.contentOffset.x; }}
+        onScroll={event => {
+          const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
+          offset.current = contentOffset.x;
+          const fim = contentOffset.x + layoutMeasurement.width >= contentSize.width - 4;
+          if (fim !== noFim) setNoFim(fim);
+        }}
         scrollEventThrottle={32}
         style={{ flex: 1, height: APP_TAB_BAR_METRICS.itemMinHeight }} contentContainerStyle={{ alignItems: "flex-start" }}>
         {tabs.map(tab => <View key={tab.key} style={{ width: step, height: APP_TAB_BAR_METRICS.itemMinHeight }}>{tab}</View>)}
       </ScrollView>
+      {!noFim ? <LinearGradient pointerEvents="none" colors={["rgba(0,56,47,0)", "rgba(0,56,47,0.92)"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.fade} /> : null}
     </AppTabBarFrame>
   );
 }
