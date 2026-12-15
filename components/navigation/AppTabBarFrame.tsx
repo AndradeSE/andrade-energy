@@ -4,17 +4,21 @@ import { ScrollView, StyleSheet, View, useWindowDimensions } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 
-import Svg, { Path } from "react-native-svg";
+import Svg, { Circle, Path } from "react-native-svg";
 
 export const HOME_GOLD = "#FFD43B";
 export const SELECTED_TAB = "#82F2C2";
 
 export function HomeTabIcon() {
   return (
-    <Svg width={30} height={30} viewBox="0 0 32 32" fill="none">
-      <Path d="M2 15L16 3L30 15 M5 13V28H12V20H20V28H27V13"
-        stroke={HOME_GOLD} strokeWidth={2.8} strokeLinecap="round" strokeLinejoin="round" />
-    </Svg>
+    <View pointerEvents="none" style={{ width: 30, height: 30, alignItems: "center" }}>
+      <Svg width={84} height={62} style={{ position: "absolute", top: -38 }}>
+        <Path d="M0 27 H84 V28 C69 28 76 60 42 60 C8 60 15 28 0 28 Z" fill="#F7F9F7" />
+        <Circle cx={42} cy={29} r={27} fill="#004B3B" />
+        <Path transform="translate(27 14) scale(0.9375)" d="M2 15L16 3L30 15 M5 13V28H12V20H20V28H27V13"
+          stroke={HOME_GOLD} strokeWidth={2.8} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      </Svg>
+    </View>
   );
 }
 
@@ -64,7 +68,6 @@ export const appTabBarStyles = StyleSheet.create({
   tabIcon: { height: 30, justifyContent: "center", alignItems: "center" },
   labelActive: { color: SELECTED_TAB, fontWeight: "800" },
   homeLabel: { color: HOME_GOLD, fontSize: 12, fontWeight: "800" },
-  divider: { position: "absolute", right: 0, top: 10, bottom: 10, width: 1, backgroundColor: "rgba(255,255,255,0.55)" },
 });
 
 const styles = StyleSheet.create({
@@ -124,7 +127,6 @@ export function SlidingTabs({ children, hasHome, activeIndex = -1 }: {
   return (
     <AppTabBarFrame>
       {hasHome && <View style={{ width: homeWidth }}>{children[0]}
-        {tabs.length > 0 && <View pointerEvents="none" style={appTabBarStyles.divider} />}
       </View>}
       <ScrollView ref={scroll} horizontal showsHorizontalScrollIndicator={false}
         snapToInterval={step} decelerationRate="fast" bounces={false} overScrollMode="never"
