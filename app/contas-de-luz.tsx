@@ -39,7 +39,7 @@ export default function ContasDeLuz() {
     data={contas}
     keyExtractor={(item) => item.id}
     refreshControl={<RefreshControl refreshing={atualizando} onRefresh={atualizarPagina} tintColor={Colors.primary} colors={[Colors.primary]} />}
-    ListHeaderComponent={<View><View style={styles.heading}><TouchableOpacity accessibilityLabel="Voltar" onPress={() => router.back()} style={styles.back}><Ionicons name="chevron-back" size={23} color={Colors.text} /></TouchableOpacity><View><Text style={styles.title}>Conta de luz</Text><Text style={styles.subtitle}>Selecione o PDF da concessionária</Text></View></View></View>}
+    ListHeaderComponent={<View><View style={styles.heading}><TouchableOpacity accessibilityLabel="Voltar" onPress={() => router.back()} style={styles.back}><Ionicons name="chevron-back" size={23} color={Colors.text} /></TouchableOpacity><View><Text style={styles.title}>Faturas Cemig</Text><Text style={styles.subtitle}>Selecione o PDF da concessionária</Text></View></View></View>}
     ListEmptyComponent={<View style={styles.empty}><EmptyState icon={error ? "alert-circle-outline" : "document-outline"} title={error ? "Não foi possível carregar" : "Nenhuma conta de luz"} subtitle={error ? "Confira sua conexão e tente novamente." : "Os PDFs da concessionária aparecerão aqui quando forem disponibilizados."} /></View>}
     renderItem={({ item }) => {
       const disponivel = Boolean(item.pdf_cemig_url); const carregando = baixando === item.id;
