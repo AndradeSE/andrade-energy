@@ -1,7 +1,8 @@
 const COOKIE = "__Secure-andrade_web_session";
 const SESSION_MARKER = "cookie-session";
 const PRIMARY = "https://andrade-energy-api-vda.onrender.com";
-const UPSTREAMS = new Set([PRIMARY, "https://andrade-energy-api-homologacao.onrender.com"]);
+// Preview portal (andrade-energy-portal-preview) talks to the Preview API andrade-energy-api-hml.
+const UPSTREAMS = new Set([PRIMARY, "https://andrade-energy-api-homologacao.onrender.com", "https://andrade-energy-api-hml.onrender.com"]);
 // Same routing the apps use: the reserve publishes which server owns production right now.
 const ROUTING = {
   control: "https://andrade-energy-api-reserva-producao.onrender.com/api/contingencia/estado",
