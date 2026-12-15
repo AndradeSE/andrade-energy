@@ -6,6 +6,7 @@ import { TextInput, TouchableOpacity } from "../../components/assistant/Assistan
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { ElasticScrollView as ScrollView } from "../../components/ui/ElasticScroll";
+import PortalBrandLogo from "../../components/brand/PortalBrandLogo";
 import { useAuth } from "../../contexts/AuthContext";
 import { login } from "../../services/auth.service";
 import { ativarDigital, autenticarComDigital, verificarDigitalDisponivel } from "../../services/biometric.service";
@@ -98,7 +99,8 @@ export default function Login() {
             style={styles.brandArea}
           >
             <View style={styles.logoPanel}>
-              <Image source={require("../../assets/images/andrade-logo-horizontal.png")} style={styles.brandLogo} />
+              {/* Logo nova (vetor), a mesma do topo do app; a imagem antiga trazia a logo velha. */}
+              <PortalBrandLogo height={86} light={false} width={300} />
             </View>
             <View style={styles.brandCaption}>
               <Text style={styles.appName}>{APP_DISPLAY_NAME}</Text>
