@@ -29,7 +29,11 @@ const moeda = (valor: unknown) => Number(valor ?? 0).toLocaleString("pt-BR", { s
 export default function Faturas() {
   const proprietario = IS_GERADOR_APP;
   const { user, unidadeSelecionada } = useAuth();
-  const { origem, solarFiltro } = useLocalSearchParams<{ origem?: string; solarFiltro?: string }>();
+  const { origem, solarFiltro, ids } = useLocalSearchParams<{ origem?: string; solarFiltro?: string; ids?: string }>();
+  // Aviso "Contas Cemig vencem hoje": mostra só as faturas do aviso até a pessoa pedir todas.
+  const idsAviso = useMemo(() => new Set(String(ids ?? "").split(",").map(id => id.trim()).filter(Boolean)), [ids]);
+  const [somenteAviso, setSomenteAviso] = useState(true);
+  useEffect(() => { setSomenteAviso(true); }, [ids]);
   useFocusEffect(useCallback(() => {
     if (origem !== "faturamento") return undefined;
     const listener = BackHandler.addEventListener("hardwareBackPress", () => {
@@ -87,7 +91,8 @@ export default function Faturas() {
     if (filtro === "abertas") return invoiceDisplayStatus(item).label === "Em aberto";
     if (filtro === "vencidas") return estaVencida(item);
     return true;
-  }).filter((item: any) => !mes || formatarCompetenciaBrasileira(item.referencia) === mes), [faturas, filtro, mes]);
+  }).filter((item: any) => !mes || formatarCompetenciaBrasileira(item.referencia) === mes)
+    .filter((item: any) => !somenteAviso || !idsAviso.size || idsAviso.has(String(item.id))), [faturas, filtro, mes, somenteAviso, idsAviso]);
   const meses = useMemo(() => [...new Set(ordenarFaturasRecentes(faturas).map((item: any) => formatarCompetenciaBrasileira(item.referencia)))], [faturas]);
 
   async function atualizarPagina() {
@@ -187,6 +192,7 @@ export default function Faturas() {
             {!faturasCemig.length ? <EmptyState icon="document-outline" title="Nenhuma conta CEMIG" subtitle="As contas recebidas ou anexadas aparecerão aqui." /> : null}
             <TouchableOpacity onPress={() => router.push({ pathname: "/clientes/faturas-anexadas" as never, params: { clienteId: String(user?.cliente_id ?? "") } })} style={styles.anexarConta}><Ionicons name="add-circle-outline" size={19} color={Colors.primary} /><Text style={styles.anexarContaText}>Ver ou anexar conta CEMIG</Text></TouchableOpacity>
           </View> : null}
+          {somenteAviso && idsAviso.size ? <TouchableOpacity accessibilityRole="button" onPress={() => setSomenteAviso(false)} style={styles.avisoFiltro}><Ionicons name="notifications-outline" size={18} color={Colors.primary} /><Text style={styles.avisoFiltroTexto}>Mostrando só as faturas do aviso · Ver todas</Text></TouchableOpacity> : null}
           {categoria === "andrade" || proprietario ? <View style={styles.filterTabs}>
             <FilterButton active={filtro === "todas"} label="Todas" onPress={() => setFiltro("todas")} />
             <FilterButton active={filtro === "abertas"} label="Abertas" onPress={() => setFiltro("abertas")} />
@@ -290,6 +296,8 @@ function DownloadLink({ available, label, loading, onPress }: { available: boole
 }
 
 const styles = StyleSheet.create({
+  avisoFiltro: { flexDirection: "row", alignItems: "center", gap: Spacing.xs, paddingVertical: Spacing.sm, marginBottom: Spacing.sm },
+  avisoFiltroTexto: { color: Colors.primary, fontWeight: "600", flexShrink: 1 },
   content: { flexGrow: 1, padding: Spacing.lg, paddingBottom: Spacing.xxl * 2 },
   heading: { flexDirection: "row", alignItems: "center", marginBottom: Spacing.lg, paddingBottom: Spacing.md, borderBottomWidth: 1, borderBottomColor: Colors.border },
   back: { width: 38, height: 38, alignItems: "center", justifyContent: "center", marginRight: Spacing.xs },
