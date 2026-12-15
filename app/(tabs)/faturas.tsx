@@ -10,7 +10,7 @@ import TabDataPending from "../../components/ui/TabDataPending";
 import { IS_GERADOR_APP } from "../../config/appVariant";
 import { useAuth } from "../../contexts/AuthContext";
 import { useFaturas } from "../../hooks/useFaturas";
-import { formatarCompetenciaBrasileira, formatarDataBrasileira } from "../../services/faturas.service";
+import { formatarCompetenciaBrasileira, formatarDataBrasileira, referenciaContaCemig } from "../../services/faturas.service";
 import { Colors, Radius, Spacing, Typography } from "../../theme";
 import { ordenarFaturasRecentes } from "../../services/ordem-faturas";
 import { invoiceDisplayStatus } from "../../services/invoice-display-status";
@@ -24,7 +24,7 @@ const moeda = (valor: unknown) => Number(valor ?? 0).toLocaleString("pt-BR", { s
 export default function Faturas() {
   const proprietario = IS_GERADOR_APP;
   const { user, unidadeSelecionada } = useAuth();
-  const { origem, solarFiltro } = useLocalSearchParams<{ origem?: string; solarFiltro?: string }>();
+  const { origem, solarFiltro, secao: secaoParam } = useLocalSearchParams<{ origem?: string; solarFiltro?: string; secao?: string }>();
   useFocusEffect(useCallback(() => {
     if (origem !== "faturamento") return undefined;
     const listener = BackHandler.addEventListener("hardwareBackPress", () => {
@@ -35,6 +35,10 @@ export default function Faturas() {
   }, [origem]));
   const { data, isLoading, error, refetch } = useFaturas();
   const [filtro, setFiltro] = useState<Filtro>("todas");
+  // Um menu só "Faturas": dentro da tela, Andrade Energy (nossa cobrança) e Cemig (conta da concessionária).
+  const [secao, setSecao] = useState<"andrade" | "cemig">(secaoParam === "cemig" ? "cemig" : "andrade");
+  useEffect(() => { if (secaoParam === "cemig" || secaoParam === "andrade") setSecao(secaoParam); }, [secaoParam]);
+  const cemig = !proprietario && secao === "cemig";
   useEffect(() => {
     if (["todas", "abertas", "vencidas", "pagas"].includes(String(solarFiltro))) setFiltro(solarFiltro as Filtro);
   }, [solarFiltro]);
@@ -68,7 +72,7 @@ export default function Faturas() {
         overScrollMode="always"
         refreshControl={<RefreshControl refreshing={atualizando} onRefresh={atualizarPagina} tintColor={Colors.primary} colors={[Colors.primary]} />}
         contentContainerStyle={styles.content}
-        data={lista}
+        data={cemig ? ordenarFaturasRecentes(faturas) : lista}
         keyExtractor={(item) => item.id}
         showsVerticalScrollIndicator={false}
         ListHeaderComponent={<>
@@ -76,17 +80,20 @@ export default function Faturas() {
             {!proprietario ? <TouchableOpacity accessibilityLabel="Voltar" onPress={() => router.back()} style={styles.back}>
               <Ionicons name="chevron-back" size={23} color={Colors.text} />
             </TouchableOpacity> : null}
-            <View><Text style={styles.title}>{proprietario ? "Todas as faturas" : "Faturas Andrade"}</Text>{proprietario ? <Text style={styles.subtitle}>Acompanhe as cobranças de toda a carteira.</Text> : null}</View>
+            <View><Text style={styles.title}>{proprietario ? "Todas as faturas" : "Faturas"}</Text>{proprietario ? <Text style={styles.subtitle}>Acompanhe as cobranças de toda a carteira.</Text> : null}</View>
           </View>
 
-          <View style={styles.filterTabs}>
+          {!proprietario ? <View style={styles.categoryTabs}>
+            {(["andrade", "cemig"] as const).map((item) => <TouchableOpacity key={item} accessibilityRole="tab" accessibilityState={{ selected: secao === item }} onPress={() => setSecao(item)} style={[styles.categoryButton, secao === item && styles.categoryButtonActive]}><Text style={[styles.categoryText, secao === item && styles.categoryTextActive]}>{item === "andrade" ? "Andrade Energy" : "Cemig"}</Text></TouchableOpacity>)}
+          </View> : null}
+          {cemig ? <Text style={styles.categoryHint}>Contas da concessionária. Toque para abrir o PDF.</Text> : <View style={styles.filterTabs}>
             <FilterButton active={filtro === "todas"} label="Todas" onPress={() => setFiltro("todas")} />
             <FilterButton active={filtro === "abertas"} label="Abertas" onPress={() => setFiltro("abertas")} />
             <FilterButton active={filtro === "vencidas"} label="Vencidas" onPress={() => setFiltro("vencidas")} />
             <FilterButton active={filtro === "pagas"} label="Pagas" onPress={() => setFiltro("pagas")} />
-          </View>
+          </View>}
         </>}
-        ListEmptyComponent={<View style={styles.empty}>
+        ListEmptyComponent={cemig ? <View style={styles.empty}><EmptyState icon={error ? "alert-circle-outline" : "document-outline"} title={error ? "Não foi possível carregar" : "Nenhuma conta da Cemig"} subtitle={error ? "Confira sua conexão e tente novamente." : "Os PDFs da concessionária aparecem aqui quando forem disponibilizados."} /></View> : <View style={styles.empty}>
           <EmptyState
             icon={error ? "alert-circle-outline" : "receipt-outline"}
             title={error ? "Não foi possível carregar as faturas" : `0 faturas ${filtro === "todas" ? "" : filtro}`.trim()}
@@ -94,6 +101,14 @@ export default function Faturas() {
           />
         </View>}
         renderItem={({ item }) => {
+          if (cemig) {
+            const disponivel = Boolean(item.pdf_cemig_url);
+            return <TouchableOpacity accessibilityRole="button" activeOpacity={0.84} disabled={!disponivel} onPress={() => router.push({ pathname: "/documento-fatura", params: { uri: item.pdf_cemig_url } })} style={[styles.cemigCard, !disponivel && { opacity: 0.6 }]}>
+              <Ionicons name="document-text-outline" size={24} color={Colors.primary} />
+              <View style={styles.cemigCopy}><Text style={styles.cemigTitle}>{referenciaContaCemig(item) ? `Referência ${referenciaContaCemig(item)}` : "Conta de luz"}</Text><Text style={styles.cemigDetail}>{!disponivel ? "PDF em preparação" : item.pdf_cemig_demonstrativo ? "Demonstrativa · já incluída na fatura Andrade Energy" : "PDF da concessionária"}</Text></View>
+              <Ionicons name={disponivel ? "open-outline" : "time-outline"} size={21} color={disponivel ? Colors.primary : Colors.subtitle} />
+            </TouchableOpacity>;
+          }
           const exibicao = invoiceDisplayStatus(item);
           const paga = exibicao.paga;
           const vencida = estaVencida(item);
