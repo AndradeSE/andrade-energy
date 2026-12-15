@@ -48,6 +48,10 @@ export default function AppTabBarFrame({ children }: PropsWithChildren) {
   );
 }
 
+// Include the raised icon in the actual touch bounds, including its parent.
+const HOME_RISE = 40;
+const HOME_OVERLAP = HOME_RISE - APP_TAB_BAR_METRICS.paddingTop - 1;
+
 export const appTabBarStyles = StyleSheet.create({
   item: {
     flex: 1,
@@ -68,10 +72,16 @@ export const appTabBarStyles = StyleSheet.create({
   },
   tabIcon: { height: 30, justifyContent: "center", alignItems: "center" },
   labelActive: { color: SELECTED_TAB, fontWeight: "800" },
+  homeTarget: { paddingTop: HOME_RISE + 1 },
   homeLabel: { color: HOME_GOLD, fontSize: 12, fontWeight: "800" },
 });
 
 const styles = StyleSheet.create({
+  raisedFrame: { marginTop: -HOME_OVERLAP, paddingTop: HOME_OVERLAP, zIndex: 1 },
+  homeSlot: {
+    position: "absolute", top: 0, left: 0, zIndex: 2, elevation: 16,
+    height: APP_TAB_BAR_METRICS.itemMinHeight + HOME_RISE,
+  },
   cornerFill: {
     backgroundColor: "#F7F9F7",
     overflow: "visible",
@@ -144,21 +154,28 @@ export function SlidingTabs({ children, hasHome, activeIndex = -1 }: {
   }, [activeIndex, hasHome, step, tabs.length, visible]);
 
   return (
-    <AppTabBarFrame>
-      {hasHome && <View style={{ width: homeWidth }}>{children[0]}</View>}
-      <ScrollView ref={scroll} horizontal showsHorizontalScrollIndicator={false}
-        snapToInterval={step} decelerationRate="fast" bounces={false} overScrollMode="never"
-        onScroll={event => {
-          const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
-          offset.current = contentOffset.x;
-          const fim = contentOffset.x + layoutMeasurement.width >= contentSize.width - 4;
-          if (fim !== noFim) setNoFim(fim);
-        }}
-        scrollEventThrottle={32}
-        style={{ flex: 1, height: APP_TAB_BAR_METRICS.itemMinHeight }} contentContainerStyle={{ alignItems: "flex-start" }}>
-        {tabs.map(tab => <View key={tab.key} style={{ width: step, height: APP_TAB_BAR_METRICS.itemMinHeight }}>{tab}</View>)}
-      </ScrollView>
-      {!noFim ? <LinearGradient pointerEvents="none" colors={["rgba(0,56,47,0)", "rgba(0,56,47,0.7)"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.fade} /> : null}
-    </AppTabBarFrame>
+    <View pointerEvents="box-none" style={hasHome && styles.raisedFrame}>
+      <AppTabBarFrame>
+        {hasHome && <View pointerEvents="none" style={{ width: homeWidth }} />}
+        <ScrollView ref={scroll} horizontal showsHorizontalScrollIndicator={false}
+          snapToInterval={step} decelerationRate="fast" bounces={false} overScrollMode="never"
+          onScroll={event => {
+            const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
+            offset.current = contentOffset.x;
+            const fim = contentOffset.x + layoutMeasurement.width >= contentSize.width - 4;
+            if (fim !== noFim) setNoFim(fim);
+          }}
+          scrollEventThrottle={32}
+          style={{ flex: 1, height: APP_TAB_BAR_METRICS.itemMinHeight }} contentContainerStyle={{ alignItems: "flex-start" }}>
+          {tabs.map(tab => <View key={tab.key} style={{ width: step, height: APP_TAB_BAR_METRICS.itemMinHeight }}>{tab}</View>)}
+        </ScrollView>
+        {!noFim ? <LinearGradient pointerEvents="none" colors={["rgba(0,56,47,0)", "rgba(0,56,47,0.7)"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.fade} /> : null}
+      </AppTabBarFrame>
+      {hasHome && (
+        <View pointerEvents="box-none" style={[styles.homeSlot, { width: homeWidth }]}>
+          {children[0]}
+        </View>
+      )}
+    </View>
   );
 }
