@@ -34,13 +34,20 @@ export function cobradaPelaAndrade(fatura: any): boolean {
   return (fatura?.cobrancas ?? []).some((c: any) => c?.pago_em || !cobrancasCanceladas.has(String(c?.status ?? "").toUpperCase()));
 }
 
-/** Conta a conferir: integralmente da Cemig, sem baixa, vencida ou vencendo hoje. */
+/** Último vencimento elegível na consulta diária, a partir da data civil de São Paulo. */
+export function limiteQuitacaoCemig(hoje: string): string {
+  const amanha = new Date(hoje + "T00:00:00Z");
+  amanha.setUTCDate(amanha.getUTCDate() + 1);
+  return amanha.toISOString().slice(0, 10);
+}
+
+/** Conta integral da Cemig, sem baixa, a partir da véspera do vencimento. */
 export function aguardaQuitacaoCemig(fatura: any, hoje: string): boolean {
   if (!pagamentoDiretoCemig(fatura)) return false;
   if (encerradas.has(String(fatura?.status ?? "").toUpperCase())) return false;
   if (cobradaPelaAndrade(fatura)) return false;
   const vencimento = String(fatura?.vencimento ?? "").slice(0, 10);
-  return /^\d{4}-\d{2}-\d{2}$/.test(vencimento) && vencimento <= hoje && Boolean(ucDaFatura(fatura));
+  return /^\d{4}-\d{2}-\d{2}$/.test(vencimento) && vencimento <= limiteQuitacaoCemig(hoje) && Boolean(ucDaFatura(fatura));
 }
 
 /** Já paga pela Andrade (cobrança) ou encerrada por outro motivo: fora da conferência da Cemig. */

@@ -17,9 +17,11 @@ test("competência da Cemig em vários formatos", () => {
   assert.equal(competenciaCemig("112026"), "2026-11");
 });
 
-test("confere só conta integral da Cemig a partir do vencimento", () => {
+test("confere só conta integral da Cemig a partir da véspera do vencimento", () => {
   assert.equal(aguardaQuitacaoCemig(fatura, "2026-12-10"), true);
-  assert.equal(aguardaQuitacaoCemig(fatura, "2026-12-09"), false);
+  assert.equal(aguardaQuitacaoCemig(fatura, "2026-12-08"), false);
+  assert.equal(aguardaQuitacaoCemig(fatura, "2026-12-09"), true);
+  assert.equal(aguardaQuitacaoCemig(fatura, "2026-12-11"), true);
   assert.equal(aguardaQuitacaoCemig({ ...fatura, valor_usina: 20, valor_total_unificado: 202.4 }, "2026-12-11"), false);
   assert.equal(aguardaQuitacaoCemig({ ...fatura, status: "PAGA_CEMIG" }, "2026-12-11"), false);
 });
@@ -53,4 +55,14 @@ test("fatura da regra antiga, com cobrança da Andrade em aberto, não é confer
   assert.equal(aguardaQuitacaoCemig(antiga, "2026-12-20"), false);
   assert.equal(encerradaForaDaCemig(antiga), true);
   assert.equal(aguardaQuitacaoCemig({ ...antiga, cobrancas: [{ status: "CANCELADA" }] }, "2026-12-20"), true);
+});
+
+test("inclui a conta do dia 17 no dia 16 e respeita viradas de mês e ano", () => {
+  const conta = { ...fatura, vencimento: "2026-12-17" };
+  assert.equal(aguardaQuitacaoCemig(conta, "2026-12-15"), false);
+  assert.equal(aguardaQuitacaoCemig(conta, "2026-12-16"), true);
+  assert.equal(aguardaQuitacaoCemig({ ...conta, status: "PAGA_CEMIG" }, "2026-12-16"), false);
+  assert.equal(aguardaQuitacaoCemig({ ...conta, vencimento: "2027-01-01" }, "2026-12-31"), true);
+  assert.equal(aguardaQuitacaoCemig({ ...conta, vencimento: "2028-03-01" }, "2028-02-28"), false);
+  assert.equal(aguardaQuitacaoCemig({ ...conta, vencimento: "2028-03-01" }, "2028-02-29"), true);
 });

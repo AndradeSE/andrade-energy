@@ -1,5 +1,5 @@
 import { supabase } from "../../config/supabase";
-import { aguardaQuitacaoCemig, encerradaForaDaCemig, quitadaNaCemig, STATUS_PAGA_CEMIG, ucDaFatura, type ContaCemig } from "./quitacaoCemig.policy";
+import { aguardaQuitacaoCemig, encerradaForaDaCemig, limiteQuitacaoCemig, quitadaNaCemig, STATUS_PAGA_CEMIG, ucDaFatura, type ContaCemig } from "./quitacaoCemig.policy";
 import { pagamentoDiretoCemig } from "./pagamentoCemig.policy";
 
 const hojeSaoPaulo = () => new Intl.DateTimeFormat("en-CA", {
@@ -21,7 +21,7 @@ async function faturasAguardando(usinaId: string, empresaId: string) {
   const { data, error } = await supabase.from("faturas")
     .select("id,referencia,vencimento,status,numero_instalacao,valor_cemig,valor_total,valor_total_unificado,valor_usina,valor_andrade,fatura_somente_andrade,unidades_consumidoras(numero),cobrancas(status,pago_em)")
     .eq("empresa_id", empresaId).eq("usina_id", usinaId)
-    .gte("vencimento", inicio).lte("vencimento", hoje)
+    .gte("vencimento", inicio).lte("vencimento", limiteQuitacaoCemig(hoje))
     .limit(300);
   if (error) throw error;
   return (data ?? []).filter(fatura => aguardaQuitacaoCemig(fatura, hoje));
