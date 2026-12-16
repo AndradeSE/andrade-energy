@@ -5,6 +5,7 @@ const atendimentoPreview = gerador && preview && process.env.ANDRADE_PREVIEW_ATE
 const emulatorBuild = preview && process.env.ANDRADE_ANDROID_EMULATOR === "1";
 const universalBuild = process.env.ANDRADE_ANDROID_UNIVERSAL === "1";
 const generatorShareBuild = gerador && !preview && process.env.ANDRADE_GENERATOR_SHARE_BUILD === "1";
+const atendimentoProducao = generatorShareBuild && process.env.ANDRADE_ATENDIMENTO_PRODUCAO === "1";
 const consumerCameraBuild = !gerador && !preview && process.env.ANDRADE_CONSUMER_CAMERA_BUILD === "1";
 const nativeRefreshFixed = process.env.ANDRADE_NATIVE_REFRESH_FIXED === "1";
 const compatibility32 = process.env.ANDRADE_ANDROID_32BIT === "1" || universalBuild;
@@ -59,7 +60,7 @@ module.exports = {
 
       package: packageId,
 
-      versionCode: atendimentoPreview ? 67 : gerador && preview ? 9 : generatorShareBuild && process.env.ANDRADE_PDF_PRINT_BUILD === "1" ? (process.env.ANDRADE_CEMIG_LOGIN_BUILD === "1" ? 19 : 16) : generatorShareBuild ? 14 : consumerCameraBuild ? 13 : gerador ? (preview ? 4 : 12) : nativeRefreshFixed ? (preview ? 3 : 10) : preview ? 2 : universalBuild ? 9 : gerador ? (nativeCemigAutomation ? 8 : nativeCemigBrowser ? 7 : 5) : 8,
+      versionCode: atendimentoProducao ? 71 : atendimentoPreview ? 67 : gerador && preview ? 9 : generatorShareBuild && process.env.ANDRADE_PDF_PRINT_BUILD === "1" ? (process.env.ANDRADE_CEMIG_LOGIN_BUILD === "1" ? 19 : 16) : generatorShareBuild ? 14 : consumerCameraBuild ? 13 : gerador ? (preview ? 4 : 12) : nativeRefreshFixed ? (preview ? 3 : 10) : preview ? 2 : universalBuild ? 9 : gerador ? (nativeCemigAutomation ? 8 : nativeCemigBrowser ? 7 : 5) : 8,
       permissions: ["android.permission.REQUEST_INSTALL_PACKAGES", "android.permission.POST_NOTIFICATIONS", ...(assistantNative ? ["android.permission.RECORD_AUDIO"] : [])],
 
       predictiveBackGestureEnabled: false,
@@ -169,7 +170,7 @@ module.exports = {
       },
     },
 
-    runtimeVersion: atendimentoPreview ? "1.0.67-preview-gerador-atendimento" : !gerador && preview && process.env.ANDRADE_CONSUMER_PREVIEW_PDF === "1" ? "1.0.12-preview-consumidor-pdf" : gerador && preview ? "1.0.16-preview-gerador-pdf-print" : generatorShareBuild && process.env.ANDRADE_PDF_PRINT_BUILD === "1" ? "1.0.16-production-gerador-pdf-print" : generatorShareBuild ? "1.0.15-production-gerador-share" : consumerCameraBuild ? "1.0.14-production-consumidor-camera" : gerador && !preview && nativeCemigBrowser ? "1.0.13-production-autoleitura" : gerador && process.env.ANDRADE_OTA_LEGACY_GENERATOR !== "1" ? `1.0.12-${preview ? "preview" : "production"}-pdf-voice` : nativeRefreshFixed ? `1.0.11-${preview ? "preview" : "production"}-refresh-fixed` : compatibility32 ? (preview ? "1.0.10-preview-arm32" : "1.0.10-production-arm32") : nativeCemigAutomation ? (preview ? "1.0.9-preview-cemig-worker" : "1.0.9-production-cemig-worker") : nativeCemigBrowser ? (preview ? "1.0.8-preview-cemig-vault" : "1.0.8-production-cemig-vault") : preview ? "1.0.4-preview-live-awake" : assistantNative ? "1.0.4-production-live-awake" : {
+    runtimeVersion: atendimentoProducao ? "1.0.71-production-gerador-atendimento" : atendimentoPreview ? "1.0.67-preview-gerador-atendimento" : !gerador && preview && process.env.ANDRADE_CONSUMER_PREVIEW_PDF === "1" ? "1.0.12-preview-consumidor-pdf" : gerador && preview ? "1.0.16-preview-gerador-pdf-print" : generatorShareBuild && process.env.ANDRADE_PDF_PRINT_BUILD === "1" ? "1.0.16-production-gerador-pdf-print" : generatorShareBuild ? "1.0.15-production-gerador-share" : consumerCameraBuild ? "1.0.14-production-consumidor-camera" : gerador && !preview && nativeCemigBrowser ? "1.0.13-production-autoleitura" : gerador && process.env.ANDRADE_OTA_LEGACY_GENERATOR !== "1" ? `1.0.12-${preview ? "preview" : "production"}-pdf-voice` : nativeRefreshFixed ? `1.0.11-${preview ? "preview" : "production"}-refresh-fixed` : compatibility32 ? (preview ? "1.0.10-preview-arm32" : "1.0.10-production-arm32") : nativeCemigAutomation ? (preview ? "1.0.9-preview-cemig-worker" : "1.0.9-production-cemig-worker") : nativeCemigBrowser ? (preview ? "1.0.8-preview-cemig-vault" : "1.0.8-production-cemig-vault") : preview ? "1.0.4-preview-live-awake" : assistantNative ? "1.0.4-production-live-awake" : {
       policy: "appVersion",
     },
 
