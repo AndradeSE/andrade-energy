@@ -1,3 +1,4 @@
+import { notificarFaltaEnergia } from "./faltaEnergiaNotificacao";
 import { Router } from "express";
 import { supabase } from "../../config/supabase";
 import { exigirGestor } from "../../middlewares/auth.middleware";
@@ -64,6 +65,7 @@ router.post("/minhas-unidades/:unidadeId/falta-energia", async (req, res) => {
     .select(campos).single();
   if (error?.code === "23505") return res.status(409).json({ message: "Já existe um chamado em aberto para esta UC." });
   if (error) return res.status(503).json({ message: "Não foi possível registrar o chamado." });
+  await notificarFaltaEnergia(empresa_id, data.id, usina_id);
   return res.status(202).json(data);
 });
 
@@ -133,9 +135,13 @@ router.put(`${rotaChamadoDaUsina}/protocolo`, async (req, res) => {
   const { data, error } = await supabase.from("chamados_falta_energia")
     .update({ estado: "CONFIRMADO", protocolo, confirmado_em: new Date().toISOString() })
     .eq("empresa_id", empresa).eq("usina_id", req.params.id).eq("id", req.params.chamadoId)
-    .eq("estado", "EM_ENVIO").select(campos).maybeSingle();
+    .eq("estado", "EM_ENVIO").select(`${campos},cliente_id`).maybeSingle();
   if (error) return res.status(503).json({ message: "Não foi possível gravar o protocolo." });
-  if (data) return res.json(data);
+  if (data) {
+    const { cliente_id, ...registro } = data;
+    if (cliente_id) await notificarFaltaEnergia(empresa, registro.id, req.params.id, cliente_id);
+    return res.json(registro);
+  }
   const repeticao = await supabase.from("chamados_falta_energia").select(campos)
     .eq("empresa_id", empresa).eq("usina_id", req.params.id).eq("id", req.params.chamadoId)
     .eq("estado", "CONFIRMADO").eq("protocolo", protocolo).maybeSingle();

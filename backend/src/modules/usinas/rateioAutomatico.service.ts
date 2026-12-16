@@ -1,3 +1,4 @@
+import { avisarAcessoAusente } from "../usinas/cemigAcessoAviso";
 import {createHash} from "node:crypto";
 import {supabase} from "../../config/supabase";
 import {chaveCompetencia} from "../dashboard/competencia.policy";
@@ -19,6 +20,7 @@ async function todas(query:()=>any) {
 
 export async function notificarRateioGerado(usinaId:string,empresaId:string,plano:Awaited<ReturnType<typeof prepararPlanilhaRateio>>,fechamentoCompleto=false) {
   const destino=await destinatarioDoRateio(usinaId,empresaId);
+  await avisarAcessoAusente(empresaId,usinaId,[destino.id],"rateio");
   const hash=createHash("sha256").update(plano.csv).digest("hex").slice(0,24);
   await criarNotificacaoApp({usuario_id:destino.id,empresa_id:empresaId,usina_id:usinaId,tipo:"RATEIO_GERADO",
     titulo:`${fechamentoCompleto?'Rateio do mês pronto para conferência':plano.rascunho?'Rascunho de rateio gerado':'Rateio gerado'} · ${plano.competencia}`,
