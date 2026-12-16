@@ -21,8 +21,8 @@ export async function handler(event: object, context: object) {
       if(state.data.executor==='RENDER' && !relayed)return isOAuthIngress(method,path)
         ? await forwardOAuthIngress(event,fullEnvironment) : await forwardProviderIngress(event,fullEnvironment);
       // Provider callbacks also follow the Render reserve when it owns production.
-      if(state.data.executor==='RENDER_RESERVA' && isProviderIngress(method,path) && !relayed)
-        return await forwardProviderIngress(event,fullEnvironment,fetch,'RENDER_RESERVA');
+      if(['RENDER_RESERVA','RENDER_RESERVA_2'].includes(state.data.executor) && isProviderIngress(method,path) && !relayed)
+        return await forwardProviderIngress(event,fullEnvironment,fetch,state.data.executor);
     } catch {return {statusCode:503,body:JSON.stringify({error:'Provedor: processamento não confirmado. Tente novamente pelo mecanismo de reenvio.'})};}
   }
   if(fullEnvironment && method==="GET" && ["/health","/contingency/runtime"].includes(path)) {

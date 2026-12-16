@@ -17,7 +17,7 @@ export function primaryReadyForReturn(env: NodeJS.ProcessEnv, control: any): boo
   if (!primaryEnvironment(env) || !/^[a-f0-9]{40}$/.test(commit ?? '')) return false;
   if (control?.render_principal_commit_validado === commit && !!control?.render_principal_validado_em) return true;
   if (control?.executor === 'NETLIFY') return control?.commit_validado === commit && !!control?.validado_em;
-  if (control?.executor === 'RENDER_RESERVA') return control?.render_reserva_commit_validado === commit && !!control?.render_reserva_validado_em;
+  if (control?.executor === 'RENDER_RESERVA' || control?.executor === 'RENDER_RESERVA_2') return control?.render_reserva_commit_validado === commit && !!control?.render_reserva_validado_em;
   return false;
 }
 

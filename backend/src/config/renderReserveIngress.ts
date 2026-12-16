@@ -5,18 +5,18 @@ import {isProviderIngress,isOAuthIngress,forwardProviderIngress,forwardOAuthIngr
 /** Only provider callbacks may relay. Ordinary app requests always use ownership fencing. */
 export function createRenderReserveIngress(store:any,env:NodeJS.ProcessEnv=process.env,request:typeof fetch=fetch):RequestHandler {
  return async(req,res,next)=>{
-  if(contingencyExecutor(env)!=='RENDER_RESERVA' ||
+  if(!['RENDER_RESERVA','RENDER_RESERVA_2'].includes(contingencyExecutor(env)) ||
     (!isProviderIngress(req.method,req.path)&&!isOAuthIngress(req.method,req.path))) return next();
   // Already relayed once: handle here (the ownership guard still fences it).
   if(isProviderIngress(req.method,req.path)&&isRelayedIngress(req.headers as any)) return next();
   try {
     const {data,error}=await store.from('contingencia_controle').select('executor').eq('id',true).single();
     if(error||!data) throw new Error('control unavailable');
-    if(data.executor==='RENDER_RESERVA') return next();
+    if(data.executor===contingencyExecutor(env)) return next();
     const owner=data.executor;
     // Provider callbacks follow whichever server owns production (Render or Netlify).
     // OAuth codes still go only to the fixed primary.
-    if(owner!=='RENDER' && !(owner==='NETLIFY' && isProviderIngress(req.method,req.path)))
+    if(owner!=='RENDER' && !(['NETLIFY','RENDER_RESERVA','RENDER_RESERVA_2'].includes(owner) && isProviderIngress(req.method,req.path)))
       return res.status(503).json({message:'Callback aguardando conferência do servidor ativo.'});
     const event={httpMethod:req.method,path:req.path,headers:req.headers,queryStringParameters:req.query};
     const reply=async(body?:Buffer)=>{

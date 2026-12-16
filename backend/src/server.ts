@@ -218,7 +218,7 @@ app.use("/api/oauth", oauthEmailRouter);
 |--------------------------------------------------------------------------
 */
 
-app.get("/health", async (_, res) => {
+app.get(["/health","/standby"], async (_, res) => {
   if (recoveryActive()) return res.setHeader("Cache-Control", "no-store").json({ status: "read-only", environment: "production", database: "NEON" });
   let reserveReady=false;
   let primaryReady=false;
@@ -230,7 +230,7 @@ app.get("/health", async (_, res) => {
       primaryReady=!error && primaryReadyForReturn(process.env,data);
     } catch { primaryReady=false; }
   }
-  if(executorIdentity==='RENDER_RESERVA') {
+  if(executorIdentity==='RENDER_RESERVA' || executorIdentity==='RENDER_RESERVA_2') {
     try {
       const {data,error}=await supabase.from('contingencia_controle')
         .select('render_reserva_commit_validado,render_reserva_validado_em').eq('id',true).single();
@@ -243,7 +243,8 @@ app.get("/health", async (_, res) => {
     commit: (process.env.RENDER_GIT_COMMIT ?? process.env.COMMIT_REF)?.slice(0, 7) ?? "local",
     ...(primaryEnv ? {environment:primaryEnv,releaseCommit:process.env.RENDER_GIT_COMMIT,
       contingency:{executor:'RENDER',readyForReturn:primaryReady}} : {}),
-    ...(executorIdentity === 'RENDER_RESERVA' ? {
+    ...(['RENDER_RESERVA','RENDER_RESERVA_2'].includes(executorIdentity) ? {
+      releaseCommit: process.env.RENDER_GIT_COMMIT,
       environment: renderReserveEnvironment(process.env),
       contingency: { executor: executorIdentity, readyForFailover: reserveReady, writes: reserveReady,
         monitor:lastRenderReserveObservation(),
