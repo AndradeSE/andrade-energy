@@ -66,3 +66,16 @@ test("inclui a conta do dia 17 no dia 16 e respeita viradas de mês e ano", () =
   assert.equal(aguardaQuitacaoCemig({ ...conta, vencimento: "2028-03-01" }, "2028-02-28"), false);
   assert.equal(aguardaQuitacaoCemig({ ...conta, vencimento: "2028-03-01" }, "2028-02-29"), true);
 });
+
+test("mantém vencidas há mais de 120 dias até a confirmação da conta certa", () => {
+  const vencida = { ...fatura, status: "VENCIDA" };
+  const conta = { uc: fatura.numero_instalacao, referencia: fatura.referencia };
+  for (const dia of ["2026-12-09", "2026-12-10", "2026-12-11", "2027-12-10"]) {
+    assert.equal(aguardaQuitacaoCemig(vencida, dia), true);
+    assert.equal(quitadaNaCemig(vencida, []), false);
+    assert.equal(quitadaNaCemig(vencida, [{ ...conta, status: "PastDue" }]), false);
+  }
+  assert.equal(quitadaNaCemig({ ...vencida, referencia: null }, [{ uc: conta.uc, status: "Paid" }]), false);
+  assert.equal(quitadaNaCemig(vencida, [{ ...conta, status: "Paid" }]), true);
+  assert.equal(aguardaQuitacaoCemig({ ...vencida, status: "PAGA_CEMIG" }, "2027-12-11"), false);
+});

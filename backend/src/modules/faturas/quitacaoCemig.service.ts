@@ -17,14 +17,27 @@ async function usinaDoGerador(usinaId: string, empresaId: string) {
 
 async function faturasAguardando(usinaId: string, empresaId: string) {
   const hoje = hojeSaoPaulo();
-  const inicio = new Date(Date.now() - 120 * 86400000).toISOString().slice(0, 10);
-  const { data, error } = await supabase.from("faturas")
-    .select("id,referencia,vencimento,status,numero_instalacao,valor_cemig,valor_total,valor_total_unificado,valor_usina,valor_andrade,fatura_somente_andrade,unidades_consumidoras(numero),cobrancas(status,pago_em)")
-    .eq("empresa_id", empresaId).eq("usina_id", usinaId)
-    .gte("vencimento", inicio).lte("vencimento", limiteQuitacaoCemig(hoje))
-    .limit(300);
-  if (error) throw error;
-  return (data ?? []).filter(fatura => aguardaQuitacaoCemig(fatura, hoje));
+  const limite = limiteQuitacaoCemig(hoje);
+  const pendentes = [];
+  const tamanho = 300;
+  let ultimoId: string | undefined;
+  // O histórico exibido na tela é limitado, mas uma pendência não expira.
+  for (;;) {
+    const consulta = supabase.from("faturas")
+      .select("id,referencia,vencimento,status,numero_instalacao,valor_cemig,valor_total,valor_total_unificado,valor_usina,valor_andrade,fatura_somente_andrade,unidades_consumidoras(numero),cobrancas(status,pago_em)")
+      .eq("empresa_id", empresaId).eq("usina_id", usinaId)
+      .gt("valor_cemig", 0).lte("vencimento", limite)
+      .or("status.is.null,status.neq.PAGA_CEMIG")
+      .order("id", { ascending: true }).limit(tamanho);
+    if (ultimoId) consulta.gt("id", ultimoId);
+    const { data, error } = await consulta;
+    if (error) throw error;
+    if (!data?.length) break;
+    pendentes.push(...data.filter(fatura => aguardaQuitacaoCemig(fatura, hoje)));
+    if (data.length < tamanho) break;
+    ultimoId = data[data.length - 1].id;
+  }
+  return pendentes;
 }
 
 export async function listarQuitacoesCemigPendentes(usinaId: string, empresaId: string) {

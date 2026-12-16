@@ -64,5 +64,6 @@ export function quitadaNaCemig(fatura: any, contas: ContaCemig[]): boolean {
   const vencimento = String(fatura?.vencimento ?? "").slice(0, 10);
   return contas.some(conta => digitos(conta.uc) === uc &&
     String(conta.status ?? "").trim().toUpperCase() === "PAID" &&
-    (competenciaCemig(conta.referencia) === competencia || String(conta.vencimento ?? "").slice(0, 10) === vencimento));
+    ((competencia !== "" && competenciaCemig(conta.referencia) === competencia) ||
+      (vencimento !== "" && String(conta.vencimento ?? "").slice(0, 10) === vencimento)));
 }
