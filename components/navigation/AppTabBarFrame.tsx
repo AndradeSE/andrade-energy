@@ -1,3 +1,4 @@
+import { useMobileTheme } from "../../theme/MobileTheme";
 import { LinearGradient } from "expo-linear-gradient";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useRef, useEffect, useState, type ReactElement, type PropsWithChildren } from "react";
@@ -11,10 +12,11 @@ export const HOME_GOLD = "#FFD43B";
 export const SELECTED_TAB = "#82F2C2";
 
 export function HomeTabIcon() {
+  const { dark } = useMobileTheme();
   return (
     <View pointerEvents="none" style={{ width: 30, height: 30, alignItems: "center" }}>
       <Svg width={84} height={62} style={{ position: "absolute", top: -38 }}>
-        <Path d="M0 27 H84 V28 C69 28 76 60 42 60 C8 60 15 28 0 28 Z" fill="#F7F9F7" />
+        <Path d="M0 27 H84 V28 C69 28 76 60 42 60 C8 60 15 28 0 28 Z" fill={dark ? "#0B141B" : "#F7F9F7"} />
         <Circle cx={42} cy={29} r={27} fill="#004B3B" />
         <Path transform="translate(27 14) scale(0.9375)" d="M2 15L16 3L30 15 M5 13V28H12V20H20V28H27V13"
           stroke={HOME_GOLD} strokeWidth={2.8} strokeLinecap="round" strokeLinejoin="round" fill="none" />
