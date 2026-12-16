@@ -32,6 +32,7 @@ import { obterRecebimentoFaturas } from "../../services/recebimento-faturas.serv
 export default function ClienteHome() {
   const { logout, user, unidadeSelecionada } = useAuth();
   const faturas = useFaturas();
+  const [hidden, setHidden] = useState(false);
   const { empresa } = useEmpresa();
   const { data, isLoading, error, refetch } = useDashboard();
   const [atualizando, setAtualizando] = useState(false);
@@ -164,25 +165,27 @@ export default function ClienteHome() {
         }
         contentContainerStyle={styles.content}
       >
-        {unidadeSelecionada?.numero && <OverdueNotice bills={faturas.data ?? []} />}
         <View style={styles.overviewHero}>
-          <View style={styles.overviewCopy}>
-            <Text style={styles.overviewEyebrow}>ECONOMIA ACUMULADA</Text>
-            <Text style={styles.overviewValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}>{moeda(economiaAcumulada)}</Text>
-            <Text style={styles.overviewCaption}>
-              Sua energia gerando valor desde o início do contrato
-            </Text>
-            <View style={styles.monthSaving}>
-              <Ionicons name="trending-up-outline" size={17} color="#A7F3D0" />
-              <Text style={styles.monthSavingText}>
-                {moeda(economiaMes)} nesta competência
+          <View style={styles.overviewRow}>
+            <View style={styles.overviewCopy}>
+              <View style={{flexDirection:"row",alignItems:"center"}}><Text style={styles.overviewEyebrow}>ECONOMIA ACUMULADA</Text><TouchableOpacity accessibilityRole="button" accessibilityLabel={hidden ? "Mostrar valores do resumo" : "Ocultar valores do resumo"} onPress={() => setHidden(!hidden)} style={{ padding: 10 }}><Ionicons name={hidden ? "eye-off-outline" : "eye-outline"} size={22} color="white" /></TouchableOpacity></View>
+              <Text style={styles.overviewValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}>{hidden ? "•••••" : moeda(economiaAcumulada)}</Text>
+              <Text style={styles.overviewCaption}>
+                Sua energia gerando valor desde o início do contrato
               </Text>
+              <View style={styles.monthSaving}>
+                <Ionicons name="trending-up-outline" size={17} color="#A7F3D0" />
+                <Text style={styles.monthSavingText}>
+                  {hidden ? "•••••" : moeda(economiaMes)} nesta competência
+                </Text>
+              </View>
+            </View>
+            <View style={styles.compensationOrbit}>
+              <Text style={styles.compensationValue}>{compensacao}%</Text>
+              <Text style={styles.compensationLabel}>compensado</Text>
             </View>
           </View>
-          <View style={styles.compensationOrbit}>
-            <Text style={styles.compensationValue}>{compensacao}%</Text>
-            <Text style={styles.compensationLabel}>compensado</Text>
-          </View>
+          {unidadeSelecionada?.numero && <OverdueNotice bills={faturas.data ?? []} hidden={hidden} />}
         </View>
 
         <View style={styles.quickHeader}>
@@ -367,14 +370,13 @@ const styles = StyleSheet.create({
   },
   overviewHero: {
     minHeight: 188,
-    flexDirection: "row",
-    alignItems: "center",
     marginBottom: Spacing.lg,
     padding: Spacing.lg,
     borderRadius: Radius.xl,
     backgroundColor: "#063E31",
     ...Shadows.card,
   },
+  overviewRow: { flexDirection: "row", alignItems: "center" },
   overviewCopy: { flex: 1, paddingRight: Spacing.sm },
   overviewEyebrow: {
     color: "#86EFAC",

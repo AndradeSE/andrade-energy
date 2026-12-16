@@ -1,15 +1,18 @@
+import { useState } from "react";
+import { OverdueNotice, type Bill } from "../ui/OverdueNotice";
 import { Ionicons } from "@expo/vector-icons";
-import { StyleSheet, Text, View } from "react-native";
+import { TouchableOpacity, StyleSheet, Text, View } from "react-native";
 
 import { Radius, Shadows, Spacing, Typography } from "../../theme";
 
-type Props = { previsto: number; recebido: number };
+type Props = { bills: Bill[]; previsto: number; recebido: number };
 
 function formatarMoeda(valor: number) {
   return Number(valor).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 }
 
-export default function RevenueChart({ previsto, recebido }: Props) {
+export default function RevenueChart({ previsto, recebido, bills }: Props) {
+  const [hidden, setHidden] = useState(false);
   const previstoSeguro = Math.max(0, Number(previsto) || 0);
   const recebidoSeguro = Math.max(0, Number(recebido) || 0);
   const percentual = previstoSeguro > 0 ? Math.min(100, recebidoSeguro / previstoSeguro * 100) : 0;
@@ -22,12 +25,12 @@ export default function RevenueChart({ previsto, recebido }: Props) {
           <Text style={styles.eyebrow}>RECEITA DA COMPETÊNCIA</Text>
           <Text style={styles.title}>Evolução dos recebimentos</Text>
         </View>
-        <View style={styles.icon}><Ionicons name="stats-chart" size={21} color="#F6CC32" /></View>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={hidden ? "Mostrar valores do resumo" : "Ocultar valores do resumo"} onPress={() => setHidden(!hidden)} style={{ padding: 10 }}><Ionicons name={hidden ? "eye-off-outline" : "eye-outline"} size={22} color="white" /></TouchableOpacity>
       </View>
       <View style={styles.heroRow}>
         <View>
           <Text style={styles.heroLabel}>Recebido até agora</Text>
-          <Text style={styles.heroValue}>{formatarMoeda(recebidoSeguro)}</Text>
+          <Text style={styles.heroValue}>{hidden ? '•••••' : formatarMoeda(recebidoSeguro)}</Text>
         </View>
         <View style={styles.percentBadge}><Text style={styles.percentText}>{percentual.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%</Text></View>
       </View>
@@ -36,11 +39,12 @@ export default function RevenueChart({ previsto, recebido }: Props) {
         {percentual > 0 ? <View style={[styles.glow, { left: `${Math.max(0, percentual - 1)}%` }]} /> : null}
       </View>
       <View style={styles.legend}>
-        <View style={styles.legendItem}><View style={[styles.dot, styles.receivedDot]} /><View><Text style={styles.legendLabel}>Realizado</Text><Text style={styles.legendValue}>{formatarMoeda(recebidoSeguro)}</Text></View></View>
+        <View style={styles.legendItem}><View style={[styles.dot, styles.receivedDot]} /><View><Text style={styles.legendLabel}>Realizado</Text><Text style={styles.legendValue}>{hidden ? '•••••' : formatarMoeda(recebidoSeguro)}</Text></View></View>
         <View style={styles.divider} />
-        <View style={styles.legendItem}><View style={[styles.dot, styles.pendingDot]} /><View><Text style={styles.legendLabel}>A receber</Text><Text style={styles.legendValue}>{formatarMoeda(pendente)}</Text></View></View>
+        <View style={styles.legendItem}><View style={[styles.dot, styles.pendingDot]} /><View><Text style={styles.legendLabel}>A receber</Text><Text style={styles.legendValue}>{hidden ? '•••••' : formatarMoeda(pendente)}</Text></View></View>
       </View>
-      <View style={styles.goal}><Ionicons name="flag-outline" size={15} color="#B9D8CC" /><Text style={styles.goalText}>Previsão do mês: <Text style={styles.goalStrong}>{formatarMoeda(previstoSeguro)}</Text></Text></View>
+      <View style={styles.goal}><Ionicons name="flag-outline" size={15} color="#B9D8CC" /><Text style={styles.goalText}>Previsão do mês: <Text style={styles.goalStrong}>{hidden ? '•••••' : formatarMoeda(previstoSeguro)}</Text></Text></View>
+      <OverdueNotice bills={bills} hidden={hidden} />
     </View>
   );
 }
