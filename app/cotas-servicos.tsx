@@ -32,7 +32,6 @@ const serviceCategory: Record<string, Category> = {
 const categoryOf = (service: string): Category => serviceCategory[service] ?? "outros";
 const confirmedQuotaUsage: Record<string, { used: number; limit: number; label: string }> = {
   "NEON:compute_reserva": { used: 32.43, limit: 100, label: "CU-horas no ciclo" },
-  "NETLIFY:creditos": { used: 1662.9, limit: 300, label: "créditos no ciclo" },
   "GEMINI:gemini_35_flash_lite": { used: 3, limit: 500, label: "solicitações no dia de pico do mês" },
   "GEMINI:gemini_38_live": { used: 15530, limit: 65000, label: "tokens no minuto de pico do mês" },
   "GEMINI:gemini_38_flash_lite_tts": { used: 0, limit: 10, label: "solicitações no dia de pico do mês" },
@@ -50,7 +49,7 @@ function QuotaUsageBar({ percent, label = "utilizado", exhausted = false }: { pe
 
 export default function ServiceQuotasScreen() {
   const { usuario } = useAuth();
-  const allowed = IS_GERADOR_APP && canViewServiceQuotas(usuario);
+  const allowed = canViewServiceQuotas(usuario);
   const [data, setData] = useState<ServiceQuotas | null>(null);
   const [busy, setBusy] = useState(false);
   const [selectedCategory, setCategory] = useState<Category>("bancos");
@@ -88,7 +87,8 @@ export default function ServiceQuotasScreen() {
   const renderQuotas = visibleGroups.find(group => group[0].servico === "RENDER") ?? [];
   const renderAccounts = [
     { id: "principal", label: "Principal" },
-    { id: "reserva", label: "Reserva" },
+    { id: "reserva", label: "Reserva 1" },
+    { id: "reserva2", label: "Reserva 2" },
     { id: "homologacao", label: "Homologação" },
   ] as const;
   function renderMetric(item: ServiceQuotas["servicos"][number], index: number, showLabel: boolean) {
@@ -98,24 +98,18 @@ export default function ServiceQuotasScreen() {
       item.consulta.consultado_em.startsWith("2026-11-23")
       ? confirmedQuotaUsage[`${item.servico}:${item.metrica}`] : undefined;
     const partialReadingFresh = item.consulta?.status === "SEM_DADOS_COMPLETOS" && reading && Date.parse(reading.verificado_em) >= Date.parse(item.consulta.consultado_em) - 60_000;
-    const stale = reading?.desatualizada || (item.automatico && item.consulta?.status !== "OK" && !partialReadingFresh);
+    const stale = reading?.desatualizada || (reading?.origem !== "PAINEL_CONFIRMADO" && item.automatico && item.consulta?.status !== "OK" && !partialReadingFresh);
     return <View key={item.metrica} style={index > 0 ? styles.quotaDivider : undefined}>
       {item.servico === "RESEND" ? <Text style={styles.period}>{item.metrica === "emails_dia" ? "Cota diária" : "Cota mensal"}</Text> : showLabel ? <Text style={styles.period}>{item.rotulo}</Text> : null}
                   {item.servico === "SUPABASE" && item.metrica === "banco_bytes" && reading?.limite == null
         ? <Text style={styles.note}>Plano Free · 500 MB por projeto. O tamanho do banco é medido pelo PostgreSQL.</Text>
         : item.observacao && !(confirmed && item.servico === "NETLIFY") ? <Text style={styles.note}>{item.observacao}</Text> : null}
       {item.servico==='CAPMONSTER' && item.saldoDisponivel!=null ? <Text style={styles.balance}>US$ {item.saldoDisponivel.toLocaleString('pt-BR',{minimumFractionDigits:4,maximumFractionDigits:4})} disponíveis</Text> : null}
-      {confirmed && item.servico === "NETLIFY" ? <>
-        <Text style={styles.period}>Leitura histórica · 23/11/2026</Text>
-        <Text style={styles.balance}>0 créditos disponíveis na consulta</Text>
-        <Text style={styles.text}>{number(confirmed.used)} créditos reportados · franquia de {number(confirmed.limit)} créditos</Text>
-        <QuotaUsageBar percent={Math.min(confirmed.used / confirmed.limit * 100, 100)} label="da franquia atingida na consulta" />
-      </> : null}
-      {confirmed && item.servico !== "NETLIFY" ? <>
+      {confirmed ? <>
         <Text style={styles.text}>{number(confirmed.used)} de {number(confirmed.limit)} {confirmed.label}</Text>
         <QuotaUsageBar percent={confirmed.used / confirmed.limit * 100} label={item.servico === "GEMINI" ? "do limite no pico" : "utilizado na leitura"} />
       </> : null}
-      {item.servico === "NETLIFY" && !reading ? <Text style={styles.note}>Saldo atual indisponível no app. Consulte o painel do Netlify. A leitura histórica de créditos não indica a disponibilidade da API.</Text> : null}
+      {item.servico === "NETLIFY" && !reading ? <Text style={styles.note}>Saldo atual indisponível no app. Consulte o painel do Netlify.</Text> : null}
       {reading ? <>
         <Text style={styles.balance}>{reading.limite === null ? (item.servico === "SUPABASE" ? "Uso do banco" : "Consumo disponível · limite do plano não confirmado") : `${item.servico === "AZURE" ? "Estimativa: " : ""}${number(item.unidade === "bytes" ? (reading.restante ?? 0) / 1048576 : reading.restante ?? 0)} ${item.unidade === "bytes" ? "MB" : item.unidade} restantes`}</Text>
         <Text style={styles.text}>Utilizado: {number(item.unidade === "bytes" ? reading.usado / 1048576 : reading.usado)}{reading.limite === null ? "" : ` de ${number(item.unidade === "bytes" ? reading.limite / 1048576 : reading.limite)}`} {item.unidade === "bytes" ? "MB" : item.unidade}</Text>
@@ -183,12 +177,13 @@ export default function ServiceQuotasScreen() {
                   <Text style={styles.title}>{account.label}</Text>
                   <Ionicons name={expanded ? "chevron-up" : "chevron-down"} size={20} color={Colors.primary} />
                 </TouchableOpacity>
+                {expanded && account.id === "reserva2" && <Text style={styles.link} accessibilityRole="link" onPress={() => void Linking.openURL("https://dashboard.render.com/w/tea-dch5mug473hc738apikg/billing").catch(() => setError("Não foi possível abrir o painel."))}>Abrir painel da Reserva 2</Text>}
                 {expanded && (
                   account.id === "homologacao" ? <>
                     <Text style={styles.note}>Consulte as cotas da conta de homologação no Render.</Text>
                     <Text style={styles.link} accessibilityRole="link" onPress={() => void Linking.openURL(renderHomologacaoBilling).catch(() => setError("Não foi possível abrir o painel."))}>Abrir painel de Homologação</Text>
                   </> : metrics.length ? metrics.map((item, index) => renderMetric(item, index, true)) :
-                    <Text style={styles.note}>Nenhuma cota disponível para esta conta.</Text>
+                    <Text style={styles.note}>Sem leitura disponível neste ambiente.</Text>
                 )}
               </View>;
             })}
@@ -199,7 +194,7 @@ export default function ServiceQuotasScreen() {
           {group.map((item, index) => renderMetric(item, index, group.length > 1))}
           {(panels[group[0].servico] || group[0].servico === "CAPMONSTER") ? <Text style={styles.link} accessibilityRole="link" onPress={() => void Linking.openURL(group[0].servico==='CAPMONSTER'?'https://dash.capmonster.cloud/':panels[group[0].servico]).catch(() => setError("Não foi possível abrir o painel."))}>Abrir painel do provedor</Text> : null}
         </Card>)}
-        {category === "servidores" && contingencyRoutingEnabled ? <>
+        {category === "servidores" && IS_GERADOR_APP && contingencyRoutingEnabled ? <>
           <Text style={styles.note}>Confira a política de troca e o estado dos servidores no controle abaixo.</Text>
           <ContingencyControl/>
         </> : null}
