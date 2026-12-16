@@ -1,7 +1,9 @@
-export type SolarFlow = { section: string; mode?: "create" | "manualBilling" | "email" | "notifications"; selection?: { kind: "unit" | "plant"; value: string } };
-import { normalizeSolarRequest } from "../../shared/solar-language.ts";
+export type SolarFlow = { section: string; mode?: "meterReading" | "unitRequest" | "create" | "manualBilling" | "rateio" | "email" | "notifications"; selection?: { kind: "unit" | "plant"; value: string } };
+import { normalizeSolarRequest } from "../shared/solar-language.ts";
 const normalize = normalizeSolarRequest;
 const topics: Array<[RegExp, string]> = [
+  [/cotas? de servicos|limites? dos? servicos|cota.*(?:resend|brevo|azure|render)/, "Cotas de serviços"],
+  [/rateio|csv|planilha.*cemig/, "Operação"],
   [/notificac|avisos|push/, "Notificações"],
   [/hotmail|outlook|gmail|recebimento|faturamento automatico/, "Recebimento"],
   [/contas? de luz|concessionaria/, "Contas de luz"],
@@ -14,7 +16,7 @@ const topics: Array<[RegExp, string]> = [
   [/cliente|consumidor/, "Clientes"], [/usina|producao|geracao/, "Usinas"],
   [/\buc\b|\bucs\b|unidade/, "Unidades consumidoras"],
   [/economia|consumo|credito|injetada|compensada/, "Economia"],
-  [/operacao|fechamento/, "Operação"], [/tutoria|ajuda/, "Tutoriais da web"],
+  [/operacao|fechamento/, "Operação"],
   [/aplicativo|download/, "Aplicativos"], [/configurac/, "Configurações"],
   [/home|inicio|visao geral|painel/, "Visão geral"],
 ];
@@ -25,12 +27,14 @@ export function solarTopic(question: string, variant: "GERADOR" | "CONSUMIDOR") 
 }
 export function planSolarFlow(question: string, variant: "GERADOR" | "CONSUMIDOR", allowed: string[]): SolarFlow | null {
   const text = normalize(question);
-  if (!/\b(abrir|abra|ir|va|mostrar|mostre|selecionar|selecione|trocar|troque|criar|crie|cadastrar|cadastre|emitir|emita|faturar|fature|enviar|envie|pagar|pague|transferir|transfira|assinar|assine|cancelar|cancele|excluir|exclua|apagar|apague|alterar|altere|ativar|ative|desativar|desative|configurar|configure|editar|edite)\b/.test(text)) return null;
-  const section = solarTopic(question, variant);
+  if (!/\b(informar|solicitar|solicite|abrir|abra|ir|va|mostrar|mostre|selecionar|selecione|trocar|troque|criar|crie|cadastrar|cadastre|emitir|emita|faturar|fature|enviar|envie|pagar|pague|transferir|transfira|assinar|assine|cancelar|cancele|excluir|exclua|apagar|apague|alterar|altere|ativar|ative|desativar|desative|configurar|configure|editar|edite)\b/.test(text)) return null;
+  let section = solarTopic(question, variant);
+  if (section === "Contas de luz" && !allowed.includes(section) && allowed.includes("Faturas")) section = "Faturas";
   if (!section) return null;
   if (section === "Notificações") return { section, mode: "notifications" };
   if (section === "Recebimento") return allowed.includes("Faturas") ? { section, mode: "email" } : null;
   if (!allowed.includes(section)) return null;
+  if (variant === "GERADOR" && section === "Operação" && /\brateio\b/.test(text)) return { section, mode: "rateio" };
   if (/\b(selecionar|selecione|trocar|troque)\b/.test(text)) {
     const match = text.match(/\buc\s+(\d+)\b/) ?? text.match(/\busina\s+(.+)$/);
     if (match) return { section, selection: { kind: /\buc\s+\d/.test(text) ? "unit" : "plant", value: match[1] } };

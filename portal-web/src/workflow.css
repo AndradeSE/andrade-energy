@@ -1,0 +1,38 @@
+.ae-management .wf-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr));gap:12px;margin:16px 0}
+.wf-strip>*{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:6px;padding:16px 18px;text-align:left;background:#f3f8f5;color:#164739;border:1px solid #cfe3d9;border-radius:14px;min-width:0;font:inherit}
+.wf-strip span{font-size:.84rem;font-weight:600}.wf-strip strong{font-size:1.32rem;letter-spacing:-.025em;overflow-wrap:anywhere}
+.wf-strip button:hover{border-color:#138556}.wf-strip button[aria-pressed=true],.ae-management .wf-wallet button[aria-pressed=true]{background:linear-gradient(120deg,#073b30,#08754a);color:white;border-color:transparent}
+.ae-management .ae-summary .wf-strip>div{background:#ffffff12;color:white;border-color:#ffffff30}
+.wf-status{display:inline-block;font-size:.8rem;font-weight:650;padding:5px 10px;border-radius:14px;background:#eff2f4;color:#344958}
+.wf-status:is([data-tone=Ativo],[data-tone=Ativa],[data-tone=Pagas],[data-tone=Assinado]){background:#dcf6e9;color:#095e39}
+.wf-status[data-tone=Vencidas]{color:#9b2522;background:#ffe4de}
+.wf-status:is([data-tone=Pendentes],[data-tone*="pendente"],[data-tone=Rascunho]){color:#825000;background:#fff0c5}
+.ae-management .data-table-wrap{max-height:68vh;overflow:auto;isolation:isolate}
+.ae-management .data-table thead th{position:sticky;top:0;background:#edf5f0;color:#204c38;z-index:1}
+.ae-management .data-table th button{color:inherit}
+.ae-management .data-table td{vertical-align:middle;min-width:86px}
+.ae-management .data-table tr:focus-visible{outline:2px solid #0b9855;outline-offset:-2px}
+.ae-management .wallet-layout [hidden]{display:none!important}
+.ae-management .wallet-columns[data-view]{display:grid;grid-template-columns:1fr;gap:16px}
+.ae-management .wallet-columns[data-view]>*{min-width:0;grid-column:1}
+.wf-auth{max-width:420px;padding:14px 0}.wf-auth input{display:block;margin:8px 0;width:100%;padding:12px;border:1px solid #abcbbb;border-radius:10px}
+.wf-paper{background:white;padding:18px;border-radius:10px;border-top:6px solid;display:grid;gap:12px;overflow-wrap:anywhere}
+.ae-management .wf-paper :is(small,span,p){color:#214539}
+.wf-home{font:inherit;color:inherit;background:none;border:0;padding:4px 0;cursor:pointer}
+.wf-home:hover{text-decoration:underline}
+.wf-steps{display:flex;gap:12px;flex-wrap:wrap;list-style:none;counter-reset:flow;padding:0;margin:18px 0}
+.wf-steps li{display:flex;align-items:center;gap:10px;flex:1 1 180px;font-weight:600}
+.wf-steps li:before{counter-increment:flow;content:counter(flow);background:#d8f4e5;color:#085f3b;border-radius:50%;display:grid;place-items:center;width:30px;height:30px;flex:none}
+.ae-management.ae-dark .wf-strip button:not([aria-pressed=true]),.ae-management.ae-dark .data-table thead th{background:#153e34;color:#edfff5}
+@media print{.ae-management .data-table-wrap{max-height:none;overflow:visible}}
+@media(max-width:640px){.ae-management .wf-strip{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.wf-strip>*{padding:12px}.wf-strip strong{font-size:1.08rem}}
+
+@media(min-width:821px){main.ae-management.sidebar-collapsed #portal-sidebar nav button[data-portal-section]{width:58px!important;min-width:0!important;max-width:58px!important;justify-content:center;padding-inline:0!important;gap:0!important;overflow:hidden}main.ae-management.sidebar-collapsed #portal-sidebar nav button[data-portal-section]>span{display:none!important}}
+
+@media(min-width:821px){
+ main.ae-management #portal-sidebar nav .nav-group{padding-block:6px!important;margin-block:0!important;gap:4px!important}
+ main.ae-management #portal-sidebar nav .nav-group button.ae-fold{display:flex!important;height:25px!important;min-height:25px!important;flex:none}
+ main.ae-management.sidebar-collapsed #portal-sidebar nav .nav-group button.ae-fold{visibility:hidden;pointer-events:none}
+ main.ae-management #portal-sidebar nav button[data-portal-section]{height:44px!important;flex:none;white-space:nowrap}
+ main.ae-management #portal-sidebar nav{overflow-anchor:none}
+}

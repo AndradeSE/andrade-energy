@@ -1,7 +1,35 @@
+import { AdminWorkspaceChoice, AccessPicker } from "./Directory";
+import {ToolIcon,PortalDialog,InvoiceBreakdown,ServerCheck} from "./PortalTools";
+import UnitSummary from "./UnitSummary";
+import ConsumerInsights from "./ConsumerInsights";
+import OutageRequest from "./OutageRequest";
+import {category as noticeCategory,direct,originalOnly} from "./consumerPolicy";
+import "./consumer-portal.css";
+import FinanceReport from "./FinanceReport";
+import {portfolio,brMonth} from "./portfolio";
+import GeneratorOverview from "./GeneratorOverview";
+import { documentMask, formatPortalMask, phoneMask } from "./portalMasks";
+import plantPickerCover from "./assets/usina-selecao.png";
+import EconomyCalculatorWeb from "./EconomyCalculatorWeb";
+import RateioUcWeb from "./RateioUcWeb";
+import ConsumerReadingsWeb, { useConsumerReading } from "./ConsumerReadingsWeb";
+import { ConsumerMeterReading, GeneratorMeterReading, GeneratorUnitLocation } from "./MeterReadingWeb";
+import { completedRecord, summaryBars } from "./sectionSummary";
+import UnitNickname from "./UnitNickname";
+import { TransactionHistoryWeb, RecoverAuthenticatorWeb, ServiceQuotasWeb } from "./FinancialUpdatesWeb";
+import PasswordVisibilityIcon from "./PasswordVisibilityIcon";
+import PlantWeatherWeb from "./PlantWeatherWeb";
+import ConsumerInvoiceUpload from "./ConsumerInvoiceUpload";
+import WebDialog from "./WebDialog";
+import OperationPanel, { OperationDetails } from "./OperationWeb";
+import { rateioDestination } from './rateioNavigation';
+import './App.css';
+import { invoiceGroup, invoicePeriod, type InvoiceGroup } from "./invoiceStatus";
+import { hojeBrasilia } from "./readingWindow";
 import { transferAttempt, type TransferAttempt } from "./transferAttempt";
 import { apiFetch as fetch } from "./apiClient";
 import { hasVerifiedSignature, validWalletResponse, sessionAccessType, safeRead, safeRemove, safeWrite } from "./flowSafety";
-import { CSSProperties, FormEvent, MouseEvent, useCallback, useEffect, useRef, useState } from "react";
+import { CSSProperties, FormEvent, MouseEvent, ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import bulbImage from "./assets/lampada-dourada.png";
 import defaultBrandLogo from "./assets/andrade-energy-logo-clara.png";
 import generatorAppIcon from "./assets/app-gerador.png";
@@ -18,10 +46,16 @@ import CollaboratorsPanel from "./CollaboratorsPanel";
 import EmailProviderSetupWeb from "./EmailProviderSetupWeb";
 import PrivacyRequestsWeb from "./PrivacyRequestsWeb";
 import SolarAssistantWeb from "./SolarAssistantWeb";
+import PortalSearch from "./PortalSearch";
 import { findSolarSelection, type SolarFlow } from "./assistantFlows";
 import { consumerEnergySummary } from "./consumerEnergySummary";
 import { mergeNotificationIds, readNotificationIds } from "./notificationPreferences";
 import "./mobile.css";
+import "./sidebar-motion.css";
+import "./workflow.css";
+import { statusText, StatusOverview, InvoiceDates } from "./Workflow";
+import "./management.css";
+import "./customer-home-summary.css";
 import "./download.css";
 
 const APP_GERADOR_URL = String(import.meta.env.VITE_APP_GERADOR_DOWNLOAD_URL ?? "/downloads/andrade-energy-gerador.apk?v=2026-10-09").trim();
@@ -51,6 +85,33 @@ type PortalSession = {
 type WebRecord = Record<string, unknown>;
 type PortalCompany = { nome: string; logo_url?: string | null; email_suporte?: string | null; cor_primaria: string; cor_secundaria: string; identidade_personalizada: boolean };
 const DEFAULT_COMPANY: PortalCompany = { nome: "Andrade Energy", email_suporte: "contato@andradese.com.br", cor_primaria: "#087A46", cor_secundaria: "#F7D75C", identidade_personalizada: true };
+
+function SidebarIcon({ name }: { name: string }) {
+  const paths: Record<string, ReactNode> = {
+    home: <><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z" /></>,
+    users: <><circle cx="8" cy="8" r="3" /><path d="M2 20v-2a6 6 0 0 1 12 0v2zM17 5a3 3 0 0 1 0 6M16 15a5 5 0 0 1 6 5" /></>,
+    team: <><circle cx="7" cy="8" r="2.5" /><circle cx="17" cy="8" r="2.5" /><path d="M1.5 20v-2a5.5 5.5 0 0 1 11 0v2zm10 0v-2a5.5 5.5 0 0 1 11 0v2z" /></>,
+    bolt: <path d="m13 2-9 12h7l-1 8 10-13h-7z" />,
+    tools: <><path d="m4 20 9-9M15 3a5 5 0 0 0-4 7l3 3a5 5 0 0 0 7-4l-3 2-3-3zM3 16l5 5" /></>,
+    receipt: <><path d="M5 2h14v20l-3-2-4 2-4-2-3 2zM8 7h8M8 11h8M8 15h5" /></>,
+    file: <><path d="M5 2h9l5 5v15H5zM14 2v5h5M8 12h8M8 16h8" /></>,
+    contract: <><path d="M5 2h9l5 5v15H5zM14 2v5h5M8 11h8M8 15h8M8 19h5" /></>,
+    wallet: <><rect x="2" y="6" width="20" height="15" rx="2" /><path d="M2 9V5a2 2 0 0 1 2-2h15M17 13h5v5h-5a2.5 2.5 0 0 1 0-5z" /></>,
+    card: <><rect x="2" y="4" width="20" height="16" rx="2" /><path d="M2 10h20M6 16h5" /></>,
+    apps: <><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /></>,
+    settings: <><circle cx="12" cy="12" r="3" /><path d="M10 2h4l.7 2.6 2.1.9 2.3-1.3 2.8 2.8-1.3 2.3.9 2.1L24 12l-2.5.7-.9 2.1 1.3 2.3-2.8 2.8-2.3-1.3-2.1.9L14 22h-4l-.7-2.5-2.1-.9-2.3 1.3-2.8-2.8 1.3-2.3-.9-2.1L0 12l2.5-.7.9-2.1-1.3-2.3 2.8-2.8 2.3 1.3 2.1-.9z" /></>,
+    sun: <><circle cx="12" cy="12" r="4" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2" /></>,
+    building: <><path d="M3 22V4l9-2v20M12 9h9v13M1 22h22M6 7h3M6 11h3M6 15h3M15 12h3M15 16h3" /></>,
+    briefcase: <><rect x="2" y="7" width="20" height="15" rx="2" /><path d="M8 7V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v3M2 13h20M10 12v3h4v-3" /></>,
+    tag: <><path d="M2 4h10l10 8-10 10L2 12z" /><circle cx="7" cy="8" r="1" /></>,
+    sparkles: <><path d="m12 2 2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z" /></>,
+    switch: <><path d="M3 7h18m-4-4 4 4-4 4M21 17H3m4-4-4 4 4 4" /></>,
+    play: <><circle cx="12" cy="12" r="10" /><path d="m10 8 6 4-6 4z" /></>,
+    person: <><circle cx="12" cy="7" r="4" /><path d="M4 22v-2a8 8 0 0 1 16 0v2z" /></>,
+    chart: <><path d="M3 3v18h18M6 17l5-5 3 2 6-7" /></>,
+  };
+  return <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" focusable="false">{paths[name]}</svg>;
+}
 
 function AppDownloadLink({
   href,
@@ -94,29 +155,88 @@ type PortalQuickAction = {
   badge?: boolean;
 };
 
-function PortalQuickAccess({ items, storageKey }: { items: PortalQuickAction[]; storageKey: string }) {
+function PortalQuickAccess({ items, storageKey, economyToken }: { items: PortalQuickAction[]; storageKey: string; economyToken?: string }) {
   const key = `andrade.portal.quick-access.${storageKey}.v1`;
+  const quickTrack = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const track = quickTrack.current;
+    if (!track) return;
+    function onWheel(event: WheelEvent) {
+      if (event.ctrlKey || !event.cancelable || event.defaultPrevented) return;
+      const delta = Math.abs(event.deltaX) >= Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+      if (!delta) return;
+      const row = quickTrack.current;
+      if (!row) return;
+      const firstButton = row.querySelector("button");
+      const lastButton = row.querySelector("button:last-child");
+      if (!firstButton || !lastButton) return;
+      const first = firstButton.getBoundingClientRect();
+      const last = lastButton.getBoundingClientRect();
+      if (event.clientY < first.top || event.clientY >= first.bottom ||
+          event.clientX < first.left || event.clientX >= last.right) return;
+      const remaining = row.scrollWidth - row.clientWidth - row.scrollLeft;
+      if (delta > 0 ? remaining < 1 : row.scrollLeft < 1) return;
+      const scale = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? row.clientWidth : 1;
+      event.preventDefault();
+      row.scrollLeft += delta * scale;
+    }
+    let drag: { id: number; x: number; scroll: number } | null = null;
+    let moved = false;
+    function startDrag(event: PointerEvent) {
+      moved = false;
+      if (event.pointerType !== "mouse" || event.button !== 0 || !track || track.scrollWidth <= track.clientWidth) return;
+      drag = { id: event.pointerId, x: event.clientX, scroll: track.scrollLeft };
+    }
+    function moveDrag(event: PointerEvent) {
+      if (!drag || !track || drag.id !== event.pointerId) return;
+      const distance = event.clientX - drag.x;
+      if (!moved && Math.abs(distance) < 6) return;
+      if (!moved) {
+        moved = true;
+        track.setPointerCapture(event.pointerId);
+      }
+      track.scrollLeft = drag.scroll - distance;
+    }
+    function endDrag() { drag = null; }
+    function stopDraggedClick(event: Event) {
+      if (!moved) return;
+      moved = false;
+      event.preventDefault();
+      event.stopPropagation();
+    }
+    track.addEventListener("pointerdown", startDrag);
+    track.addEventListener("pointermove", moveDrag);
+    window.addEventListener("pointerup", endDrag);
+    window.addEventListener("pointercancel", endDrag);
+    track.addEventListener("click", stopDraggedClick, true);
+    track.addEventListener("wheel", onWheel, { passive: false });
+    return () => {
+      track.removeEventListener("wheel", onWheel);
+      track.removeEventListener("pointerdown", startDrag);
+      track.removeEventListener("pointermove", moveDrag);
+      window.removeEventListener("pointerup", endDrag);
+      window.removeEventListener("pointercancel", endDrag);
+      track.removeEventListener("click", stopDraggedClick, true);
+    };
+  }, []);
+  function scrollActions(direction: number) {
+    const track = quickTrack.current;
+    if (!track) return;
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    track.scrollBy({ left: direction * Math.max(150, track.clientWidth * .75), behavior: reduceMotion ? "instant" : "smooth" });
+  }
   const [lastUsed, setLastUsed] = useState(() => safeRead(localStorage, key) ?? "");
+  const [calculatorOpen, setCalculatorOpen] = useState(false);
+  const actions: PortalQuickAction[] = economyToken ? [...items, { label: "Calculadora de economia", detail: "Compare Cemig e Andrade", icon: "%", onClick: () => setCalculatorOpen(true) }] : items;
   const ordered = lastUsed
-    ? [...items].sort((a, b) => Number(b.label === lastUsed) - Number(a.label === lastUsed))
-    : items;
-  return <section className="portal-quick-access" aria-label="Acesso rápido">
-    <header><strong>Acesso rápido</strong><small>O último acesso aparece primeiro</small></header>
-    <div>{ordered.map((item) => <button key={item.label} onClick={() => { safeWrite(localStorage, key, item.label); setLastUsed(item.label); item.onClick(); }}>
+    ? [...actions].sort((a, b) => Number(b.label === "Rateio mensal") - Number(a.label === "Rateio mensal") || Number(b.label === lastUsed) - Number(a.label === lastUsed))
+    : actions;
+  return <><section className="portal-quick-access" aria-label="Acesso rápido">
+    <header><strong>Acesso rápido</strong><div className="quick-access-controls"><button type="button" aria-label="Atalhos anteriores" onClick={() => scrollActions(-1)}>‹</button><button type="button" aria-label="Próximos atalhos" onClick={() => scrollActions(1)}>›</button></div></header>
+    <div ref={quickTrack} className="quick-access-track" tabIndex={0} aria-label="Lista de atalhos">{ordered.map((item) => <button key={item.label} onClick={() => { safeWrite(localStorage, key, item.label); setLastUsed(item.label); item.onClick(); }}>
       {item.badge ? <em>NOVO</em> : null}<b aria-hidden="true">{item.icon}</b><span><strong>{item.label}</strong><small>{item.detail}</small></span>
     </button>)}</div>
-  </section>;
-}
-
-function AdminWorkspaceChoice({ name, onChoose, onLogout }: { name?: string; onChoose: (workspace: AdminWorkspace) => void; onLogout: () => void }) {
-  return <main className="admin-workspace-page">
-    <section className="admin-workspace-hero"><span className="brand-logo-wrap"><AnimatedLogo /><img className="brand-lightbulb" src={bulbImage} alt="" aria-hidden="true" /></span><small>ACESSO ADMINISTRATIVO</small><h1>Olá, {name ?? "Administrador"}</h1><p>Escolha o ambiente que deseja acessar. A administração comercial fica separada da operação das usinas.</p></section>
-    <section className="admin-workspace-options">
-      <button onClick={() => onChoose("COMERCIAL")}><i className="commercial">$</i><span><strong>Gestão Comercial</strong><small>Planos, assinaturas, mensalidades, equipe e contas geradoras.</small><em>Acessar ambiente →</em></span></button>
-      <button onClick={() => onChoose("USINAS")}><i className="plants">☀</i><span><strong>Gestão de Usinas</strong><small>Usinas, clientes, unidades, geração, faturas, carteira e operação.</small><em>Acessar ambiente →</em></span></button>
-      <button className="admin-workspace-logout" onClick={onLogout}>Sair da conta</button>
-    </section>
-  </main>;
+  </section>{calculatorOpen && economyToken ? <EconomyCalculatorWeb token={economyToken} onClose={() => setCalculatorOpen(false)} /> : null}</>;
 }
 
 const API_URL = "/api";
@@ -156,7 +276,7 @@ function formatPortalValue(field: string, value: unknown) {
       style: "currency",
       currency: "BRL",
     });
-  return text;
+  return formatPortalMask(field, text);
 }
 
 function Icon({
@@ -290,130 +410,107 @@ function readSession(): PortalSession | null {
 function ClientOverview({
   data,
   onNavigate,
+  onOpenInvoice,
   companyName,
   onConfigureAutomaticBilling,
+  onRequestUnit,
+  token, unitNumber, onSwitchUnit, unit, reading,
 }: {
   data: WebRecord | null;
   onNavigate: (section: string) => void;
+  onOpenInvoice: (invoice: WebRecord) => void;
   companyName: string;
   onConfigureAutomaticBilling?: () => void;
+  onRequestUnit?: () => void;
+  token: string; unitNumber: string; onSwitchUnit: () => void;unit:WebRecord;reading:ReturnType<typeof useConsumerReading>;
 }) {
-  const energySummary = consumerEnergySummary(data);
-  const consumption = energySummary.consumed;
-  const credits = energySummary.compensated;
-  const savings = Number(data?.economiaMes ?? 0);
-  const compensation = energySummary.percentage;
-  const invoice = (
-    data?.ultimaFatura && typeof data.ultimaFatura === "object"
-      ? data.ultimaFatura
-      : {}
-  ) as WebRecord;
+  const { consumed, compensated, percentage } = consumerEnergySummary(data);
+  const invoice = data?.ultimaFatura as WebRecord | undefined;
+  const reference = invoice?.competencia ? formatPortalValue("competencia", invoice.competencia) : null;
+  const money = (value: unknown) => value == null || !Number.isFinite(Number(value)) ? "—" : Number(value).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  const energy = (value: number) => `${value.toLocaleString("pt-BR")} kWh`;
+  const [comparison, setComparison] = useState<{ unit: string; rows: WebRecord[]; status: "ready" | "error" } | null>(null);
+  useEffect(() => {
+    if (!token || !unitNumber) return;
+    const controller = new AbortController();
+    fetch(`${API_URL}/faturas?uc=${encodeURIComponent(unitNumber)}`, { headers: { Authorization: `Bearer ${token}` }, signal: controller.signal })
+      .then(async response => {
+        if (!response.ok) throw new Error("Consulta de faturas indisponível");
+        const payload = await response.json();
+        const rows = Array.isArray(payload) ? payload : payload.data ?? payload.items ?? [];
+        if (!controller.signal.aborted) setComparison({ unit: unitNumber, rows: Array.isArray(rows) ? rows : [], status: "ready" });
+      })
+      .catch(() => { if (!controller.signal.aborted) setComparison({ unit: unitNumber, rows: [], status: "error" }); });
+    return () => controller.abort();
+  }, [token, unitNumber]);
+  const activeComparison = comparison?.unit === unitNumber ? comparison : null;
+  const pendingInvoices = (activeComparison?.rows ?? []).filter(row => {
+    if(/^(ANEXADA|CADASTRO|EXCLUIDA)$/i.test(String(row.status))||invoicePeriod(row.referencia)>hojeBrasilia().slice(0,7))return false;
+    const group = invoiceGroup(row);
+    return group === "Pendentes" || group === "Vencidas";
+  });
+  const currentPeriod = hojeBrasilia().slice(0, 7);
+  const currentInvoice = pendingInvoices.find(row => row.id && invoicePeriod(row.referencia) === currentPeriod);
+  const hasCurrentSummary = invoicePeriod(invoice?.competencia) === currentPeriod;
+  const pendingValues = pendingInvoices.map(row => row.valor_total_unificado ?? row.valor_total);
+  const pendingTotal = pendingValues.every(value => value != null && value !== "" && Number.isFinite(Number(value)))
+    ? pendingValues.reduce<number>((total, value) => total + Number(value), 0)
+    : null;
+  const hasCompensation = Boolean(reference && consumed > 0);
   return (
     <>
-      <div className="client-hero">
-        <div>
-          <small>ECONOMIA NESTE MÊS</small>
-          <strong>
-            {savings.toLocaleString("pt-BR", {
-              style: "currency",
-              currency: "BRL",
-            })}
-          </strong>
-          <span>Sua energia gerando valor todos os dias</span>
+      <section className="energy-home eh-customer" aria-labelledby="customer-home-title">
+        <div className="eh-head">
+          <div><h2 id="customer-home-title">{String(unit.apelido||"Minha energia")}</h2>
+            <small>UC {unitNumber}{data?.distribuidora ? " · "+String(data.distribuidora):""}</small></div>
+          <button type="button" onClick={onSwitchUnit}>Trocar unidade</button>
         </div>
-        <div className="client-orbit">
-          <b>{compensation}%</b>
-          <small>compensado</small>
+        <div className="eh-grid">
+          <article className="eh-hero">
+            <span>Economia do mês · {formatPortalValue("competencia",currentPeriod)}</span>
+            <strong>{hasCurrentSummary ? money(data?.economiaMes) : "—"}</strong>
+            <span>Economia acumulada</span>
+            <div className="eh-line"><b>{money(data?.economiaAcumulada)}</b><button onClick={()=>onNavigate("Economia")}>Ver histórico ↗</button></div>
+          </article>
+          <article className="eh-card eh-bill">
+            {currentInvoice ? <>
+              <div className="eh-line"><span>{direct(currentInvoice)?"Conta Cemig":"Fatura do mês"}</span>
+              <em className={invoiceGroup(currentInvoice)==="Vencidas"?"late":""}>{invoiceGroup(currentInvoice)==="Vencidas"?"Vencida":"Em aberto"}</em></div>
+              <strong>{money(currentInvoice.valor_total_unificado ?? currentInvoice.valor_total)}</strong>
+              <small>{currentInvoice.vencimento?"Vencimento em "+formatPortalValue("vencimento",currentInvoice.vencimento):"Sem vencimento informado"}</small>
+              {direct(currentInvoice)&&<small>Você não recebeu energia da Andrade Energy. Pague apenas a Cemig.</small>}
+              <button onClick={()=>onOpenInvoice(currentInvoice)}>Ver detalhes da fatura</button>
+            </> : <>
+              <span>Minhas faturas</span>
+              <b role="status">{activeComparison?.status==="ready" ? pendingInvoices.length ? "Há faturas em aberto" : "Nenhuma fatura em aberto" : activeComparison?.status==="error"?"Consulta indisponível":"Consultando faturas…"}</b>
+              <button onClick={()=>onNavigate("Faturas")}>Consultar faturas</button>
+            </>}
+          </article>
         </div>
-      </div>
+        <article className="eh-card eh-meter">
+          <div className="eh-ring" style={{background:"conic-gradient(#078465 "+(hasCompensation?percentage:0)+"%,#e6efeb 0)"}}><b>{hasCompensation ? percentage+"%" : "—"}</b></div>
+          <div><b>Consumo compensado</b><small>{reference||"Sem referência"}</small></div>
+          <div><small>Consumo</small><b>{hasCompensation ? energy(consumed) : "—"}</b></div>
+          <div><small>Energia compensada</small><b>{hasCompensation ? energy(compensated) : "—"}</b></div>
+        </article>
+        {activeComparison?.status==="ready" && pendingInvoices.length>0 && <div className="eh-line eh-total"><span>{pendingInvoices.length} {pendingInvoices.length===1?"fatura em aberto":"faturas em aberto"}{pendingTotal!=null?" · "+money(pendingTotal):""}</span><button onClick={()=>onNavigate("Faturas")}>Ver todas</button></div>}
+      </section>
+      <section className="cx-panel"><div className="cx-line"><h2>Próximas ações</h2><button onClick={()=>onNavigate("Minha unidade")}>Minha unidade</button></div>
+      {pendingInvoices.length>0&&<div className="cx-list">{pendingInvoices.map(r=><button key={String(r.id??r.referencia)} onClick={()=>onOpenInvoice(r)}>{direct(r)?"Cemig":"Fatura"} · {String(r.referencia??"")} · {invoiceGroup(r)==="Vencidas"?"Vencida":"Em aberto"} · {r.vencimento?formatPortalValue("vencimento",r.vencimento):"Sem vencimento informado"} · {money(r.valor_total_unificado??r.valor_total)} →</button>)}</div>}
+      {activeComparison?.status==="ready"&&!pendingInvoices.length&&<p>Nenhuma fatura em aberto nesta unidade.</p>}
+      {activeComparison?.status==="error"&&<p role="alert">Não foi possível conferir os pagamentos. Consulte Faturas.</p>}
+      <ConsumerReadingsWeb key={reading.id} reading={reading} onInform={()=>onNavigate("Minha unidade")}/></section>
+      <OutageRequest unit={unit} token={token} api={API_URL}/>
       <PortalQuickAccess storageKey="consumidor-home" items={[
+        { icon: "⇄", label: "Trocar unidade", detail: "Escolher outra UC", onClick: onSwitchUnit },
         { icon: "▤", label: `Faturas ${companyName}`, detail: "Cobranças e pagamentos", onClick: () => onNavigate("Faturas") },
-        { icon: "⌁", label: `Fatura ${String(data?.distribuidora ?? "da concessionária")}`, detail: "Conta de energia original", onClick: () => onNavigate("Contas de luz") },
-        { icon: "↥", label: "Anexar fatura da concessionária", detail: "Vincular uma conta ao seu CPF", onClick: () => onNavigate("Perfil") },
+        { icon: "⌁", label: `Fatura ${String(data?.distribuidora ?? "da concessionária")}`, detail: "Consultar contas da concessionária", onClick: () => onNavigate("Contas de luz") },
+        { icon: "↥", label: "Solicitar cadastro de nova UC", detail: "Enviar a fatura para análise", onClick: onRequestUnit ?? (() => onNavigate("Perfil")) },
         ...(onConfigureAutomaticBilling ? [{ icon: "✉", label: "Envio automático de faturas", detail: "Conta da UC selecionada", onClick: onConfigureAutomaticBilling }] : []),
         { icon: "↗", label: "Economia", detail: "Histórico e evolução", onClick: () => onNavigate("Economia") },
         { icon: "≡", label: "Contrato", detail: "Dados da unidade", onClick: () => onNavigate("Contratos") },
       ]} />
-      <div className="dashboard-metrics top-metrics client-metrics">
-        <article>
-          <small>Consumo</small>
-          <strong>{consumption.toLocaleString("pt-BR")} kWh</strong>
-          <span>Competência atual</span>
-        </article>
-        <article>
-          <small>Energia recebida</small>
-          <strong>{credits.toLocaleString("pt-BR")} kWh</strong>
-          <span className="metric-up">Energia compensada</span>
-        </article>
-        <article>
-          <small>Minha unidade</small>
-          <strong>{String(data?.uc ?? "—")}</strong>
-          <span>
-            {String(data?.distribuidora ?? "Distribuidora não informada")}
-          </span>
-        </article>
-        <article>
-          <small>Última fatura</small>
-          <strong>
-            {Number(invoice.valor ?? 0).toLocaleString("pt-BR", {
-              style: "currency",
-              currency: "BRL",
-            })}
-          </strong>
-          <span>{formatPortalValue("competencia", invoice.competencia ?? "Sem competência")}</span>
-        </article>
-      </div>
-      <div className="client-columns">
-        <article className="consumption-card">
-          <div className="card-heading">
-            <div>
-              <small>CONSUMO E ENERGIA</small>
-              <h2>Balanço da sua energia</h2>
-            </div>
-          </div>
-          <div className="energy-balance">
-            <div>
-              <span style={{ width: "100%" }} />
-              <small>Consumo</small>
-              <strong>{consumption.toLocaleString("pt-BR")} kWh</strong>
-            </div>
-            <div>
-              <span className="credit" style={{ width: `${compensation}%` }} />
-              <small>Energia recebida</small>
-              <strong>{credits.toLocaleString("pt-BR")} kWh</strong>
-            </div>
-          </div>
-          <p>
-            {compensation}% do consumo desta competência foi compensado por
-            energia limpa.
-          </p>
-        </article>
-        <article className="invoice-card">
-          <small>PRÓXIMO VENCIMENTO</small>
-          <h2>{formatPortalValue("vencimento", invoice.vencimento ?? "Não informado")}</h2>
-          <p>Referência {formatPortalValue("competencia", invoice.competencia ?? "—")}</p>
-          <button onClick={() => onNavigate("Faturas")}>
-            Ver minhas faturas →
-          </button>
-        </article>
-      </div>
-      <div className="smart-row">
-        <div>
-          <span className="smart-icon">☀</span>
-          <div>
-            <small>RESULTADO SUSTENTÁVEL</small>
-            <strong>
-              Você economizou{" "}
-              {savings.toLocaleString("pt-BR", {
-                style: "currency",
-                currency: "BRL",
-              })}{" "}
-              nesta competência usando energia renovável.
-            </strong>
-          </div>
-        </div>
-        <button onClick={() => onNavigate("Economia")}>Ver histórico →</button>
-      </div>
+      {activeComparison?.status==="ready"&&<ConsumerInsights rows={activeComparison.rows} unit={unitNumber}/>}
     </>
   );
 }
@@ -618,6 +715,7 @@ function GeneratorInvitePanel({ token }: { token: string }) {
 
 function CompaniesPanel({ token }: { token: string }) {
   const [companies, setCompanies] = useState<any[]>([]);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [message, setMessage] = useState("");
   const emptyCompany = { nome: "", slug: "", razaoSocial: "", documento: "", emailSuporte: "", telefoneSuporte: "", dominio: "", logoUrl: "", corPrimaria: "#087A46", corSecundaria: "#F7D75C", identidadePersonalizada: true };
   const [form, setForm] = useState(emptyCompany);
@@ -635,6 +733,21 @@ function CompaniesPanel({ token }: { token: string }) {
     setMessage("");
   }
   function reset() { setEditingId(null); setForm(emptyCompany); }
+  async function remove(company: any) {
+    if (deletingId || company.empresa_proprietaria) return;
+    const name = window.prompt(`Excluir ${company.nome}? A empresa ficará sem acesso e o histórico será preservado.\n\nDigite o nome da empresa para confirmar:`);
+    if (name === null) return;
+    if (name.trim() !== String(company.nome).trim()) { setMessage("O nome informado não confere. A empresa não foi excluída."); return; }
+    setDeletingId(company.id); setMessage("");
+    try {
+      const response = await fetch(`${API_URL}/empresas/${encodeURIComponent(company.id)}`, { method: "DELETE", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify({ confirmacaoNome: name.trim() }) });
+      if (!response.ok) { const payload = await response.json().catch(() => ({})); throw new Error(payload.message ?? "Não foi possível excluir a empresa."); }
+      setCompanies(current => current.filter(item => item.id !== company.id));
+      if (editingId === company.id) reset();
+      setMessage("Empresa excluída. O acesso foi desativado e o histórico preservado.");
+    } catch (error) { setMessage(error instanceof Error ? error.message : "Falha de conexão. Tente novamente."); }
+    finally { setDeletingId(null); }
+  }
   async function save(event: FormEvent) {
     try {
     event.preventDefault(); setMessage("");
@@ -648,7 +761,7 @@ function CompaniesPanel({ token }: { token: string }) {
 
     } catch (error) { setMessage(error instanceof Error ? error.message : "Falha de conexão. Tente novamente."); }
   }
-  return <div className="commercial-stack"><section className="commercial-home-hero"><div><small>ECOSSISTEMA ANDRADE ENERGY</small><h2>Empresas parceiras</h2><p>Cada ambiente possui usuários e operação isolados. Andrade Energy permanece como identidade padrão.</p></div><b>{companies.length}</b></section><div className="commercial-columns"><section className="section-workspace"><span className="section-label">{editingId ? "EDITAR EMPRESA" : "NOVA EMPRESA"}</span><h2>{editingId ? "Identidade e atendimento" : "Cadastrar parceira"}</h2><form className="commercial-form" onSubmit={save}><label>Nome<input required value={form.nome} onChange={(event)=>setForm({...form,nome:event.target.value})}/></label><div className="commercial-form-row"><label>Identificador (slug)<input value={form.slug} onChange={(event)=>setForm({...form,slug:event.target.value})}/></label><label>Razão social<input value={form.razaoSocial} onChange={(event)=>setForm({...form,razaoSocial:event.target.value})}/></label></div><label>CPF/CNPJ<input value={form.documento} onChange={(event)=>setForm({...form,documento:event.target.value})}/></label><div className="commercial-form-row"><label>E-mail de suporte<input type="email" value={form.emailSuporte} onChange={(event)=>setForm({...form,emailSuporte:event.target.value})}/></label><label>Telefone de suporte<input value={form.telefoneSuporte} onChange={(event)=>setForm({...form,telefoneSuporte:event.target.value})}/></label></div><label>Domínio<input placeholder="empresa.com.br" value={form.dominio} onChange={(event)=>setForm({...form,dominio:event.target.value})}/></label><label>URL da logo<input placeholder="https://..." value={form.logoUrl} onChange={(event)=>setForm({...form,logoUrl:event.target.value})}/></label><div className="commercial-form-row"><label>Cor principal<input type="color" value={form.corPrimaria} onChange={(event)=>setForm({...form,corPrimaria:event.target.value})}/></label><label>Cor de destaque<input type="color" value={form.corSecundaria} onChange={(event)=>setForm({...form,corSecundaria:event.target.value})}/></label></div><label className="checkbox-field"><input checked={form.identidadePersonalizada} type="checkbox" onChange={(event)=>setForm({...form,identidadePersonalizada:event.target.checked})}/> Usar logo e cores próprios</label><div className="company-form-actions"><button className="primary-action">{editingId ? "Salvar alterações" : "Cadastrar empresa"}</button>{editingId?<button className="secondary-action" type="button" onClick={reset}>Cancelar</button>:null}</div></form>{message?<div className="invite-message">{message}</div>:null}</section><section className="section-workspace"><span className="section-label">AMBIENTES ISOLADOS</span><h2>{companies.length} empresa(s)</h2><p className="company-list-hint">Selecione uma empresa para editar sua identidade visual e dados de atendimento.</p><div className="document-grid company-grid">{companies.map((company)=><button className={editingId===company.id?"company-card selected":"company-card"} key={company.id} onClick={()=>edit(company)}><b style={{background:company.cor_primaria,color:company.cor_secundaria}}>{String(company.nome).slice(0,2).toUpperCase()}</b><div><strong>{company.nome}</strong><small>{company.empresa_proprietaria?"Empresa proprietária · padrão":company.identidade_personalizada?"Identidade personalizada":"Identidade Andrade Energy"} · {company.ativo?"Ativa":"Inativa"}</small><em>{company.dominio || company.email_suporte || company.slug}</em></div><span>Editar →</span></button>)}</div></section></div></div>;
+  return <div className="commercial-stack"><section className="commercial-home-hero"><div><small>ECOSSISTEMA ANDRADE ENERGY</small><h2>Empresas parceiras</h2><p>Cada ambiente possui usuários e operação isolados. Andrade Energy permanece como identidade padrão.</p></div><b>{companies.length}</b></section><div className="commercial-columns"><section className="section-workspace"><span className="section-label">{editingId ? "EDITAR EMPRESA" : "NOVA EMPRESA"}</span><h2>{editingId ? "Identidade e atendimento" : "Cadastrar parceira"}</h2><form className="commercial-form" onSubmit={save}><label>Nome<input required value={form.nome} onChange={(event)=>setForm({...form,nome:event.target.value})}/></label><div className="commercial-form-row"><label>Identificador (slug)<input value={form.slug} onChange={(event)=>setForm({...form,slug:event.target.value})}/></label><label>Razão social<input value={form.razaoSocial} onChange={(event)=>setForm({...form,razaoSocial:event.target.value})}/></label></div><label>CPF/CNPJ<input value={form.documento} onChange={(event)=>setForm({...form,documento:event.target.value})}/></label><div className="commercial-form-row"><label>E-mail de suporte<input type="email" value={form.emailSuporte} onChange={(event)=>setForm({...form,emailSuporte:event.target.value})}/></label><label>Telefone de suporte<input value={form.telefoneSuporte} onChange={(event)=>setForm({...form,telefoneSuporte:event.target.value})}/></label></div><label>Domínio<input placeholder="empresa.com.br" value={form.dominio} onChange={(event)=>setForm({...form,dominio:event.target.value})}/></label><label>URL da logo<input placeholder="https://..." value={form.logoUrl} onChange={(event)=>setForm({...form,logoUrl:event.target.value})}/></label><div className="commercial-form-row"><label>Cor principal<input type="color" value={form.corPrimaria} onChange={(event)=>setForm({...form,corPrimaria:event.target.value})}/></label><label>Cor de destaque<input type="color" value={form.corSecundaria} onChange={(event)=>setForm({...form,corSecundaria:event.target.value})}/></label></div><label className="checkbox-field"><input checked={form.identidadePersonalizada} type="checkbox" onChange={(event)=>setForm({...form,identidadePersonalizada:event.target.checked})}/> Usar logo e cores próprios</label><div className="company-form-actions"><button className="primary-action">{editingId ? "Salvar alterações" : "Cadastrar empresa"}</button>{editingId?<button className="secondary-action" type="button" onClick={reset}>Cancelar</button>:null}</div></form>{message?<div className="invite-message">{message}</div>:null}</section><section className="section-workspace"><span className="section-label">AMBIENTES ISOLADOS</span><h2>{companies.length} empresa(s)</h2><p className="company-list-hint">Selecione uma empresa para editar sua identidade visual e dados de atendimento.</p><div className="document-grid company-grid">{companies.map((company)=><article key={company.id}><button className={editingId===company.id?"company-card selected":"company-card"} onClick={()=>edit(company)}><b style={{background:company.cor_primaria,color:company.cor_secundaria}}>{String(company.nome).slice(0,2).toUpperCase()}</b><div><strong>{company.nome}</strong><small>{company.empresa_proprietaria?"Empresa proprietária · padrão":company.identidade_personalizada?"Identidade personalizada":"Identidade Andrade Energy"} · {company.ativo?"Ativa":"Inativa"}</small><em>{company.dominio || company.email_suporte || company.slug}</em></div><span>Editar →</span></button>{!company.empresa_proprietaria?<button type="button" className="table-action danger" disabled={Boolean(deletingId)} onClick={()=>void remove(company)} aria-label={`Excluir empresa ${company.nome}`} style={{marginTop:12,minHeight:44}}>{deletingId===company.id?"Excluindo…":"Excluir empresa"}</button>:null}</article>)}</div></section></div></div>;
 }
 
 const REMEMBER_LOGIN_KEY = "andrade_energy_portal_remembered_login";
@@ -766,6 +879,7 @@ function CommercialManagementPanel({ token }: { token: string }) {
   const selectedSubscription = (data?.assinaturas ?? []).find((item: any) => String(item.gerador_id) === selectedGeneratorId);
   return <div className="commercial-stack">
     <section className="commercial-home-hero"><div><small>GESTÃO DE GERADORES</small><h2>Operação comercial do software</h2><p>Geradores, licenças, planos, cobranças e conformidade em uma visão profissional.</p></div><b>↗</b></section>
+    <nav className="nova-shortcuts" aria-label="Áreas comerciais">{["Pagamentos","Monitoramento","Geradores","Planos","Assinaturas","Aplicativos"].map(label=><button key={label} onClick={()=>document.getElementById("comercial-"+label.toLowerCase())?.scrollIntoView({block:"start"})}>{label}</button>)}</nav>
     <section className="commercial-finance" id="comercial-resumo"><article className="commercial-revenue"><small>RECEITA MENSAL PREVISTA</small><strong>{money(data?.resumo?.receitaMensalPrevista)}</strong><footer><span>Recebido {money(data?.financeiro?.recebidoNoMes)}</span><span>Pendente {money(data?.financeiro?.pendenteNoMes)}</span></footer></article><article className="commercial-wallet"><small>CARTEIRA COMERCIAL</small><strong>{money(data?.financeiro?.totalRecebido)}</strong><span>Total confirmado</span><footer><b>{data?.financeiro?.cobrancasPendentes ?? 0} pendentes</b><b className="danger-text">{data?.financeiro?.cobrancasVencidas ?? 0} vencidas</b></footer></article></section>
     <div className="commercial-metrics">
       <article><small>ASSINATURAS</small><strong>{data?.resumo?.total ?? 0}</strong><span>Contas comercializadas</span></article>
@@ -782,6 +896,7 @@ function CommercialManagementPanel({ token }: { token: string }) {
     </section>
     {wallet?<section className="section-workspace commercial-transfer"><div className="data-toolbar"><div><small>TRANSFERÊNCIAS ASAAS</small><strong>{money(wallet.saldoDisponivel)} disponível</strong></div><span>{money(wallet.recebidoAssinaturas??data?.financeiro?.totalRecebido)} em assinaturas recebidas</span></div><form className="commercial-form" onSubmit={withdraw}><div className="commercial-form-row"><label>Tipo da chave Pix<select value={walletForm.pixTipo} onChange={e=>setWalletForm({...walletForm,pixTipo:e.target.value})}><option>CPF</option><option>CNPJ</option><option>EMAIL</option><option>PHONE</option><option>EVP</option></select></label><label>Chave Pix<input value={walletForm.pixChave} onChange={e=>setWalletForm({...walletForm,pixChave:e.target.value})} placeholder={wallet.pixChaveMascarada??"Informe a chave"}/></label></div>{wallet.pixTitularNome?<div className="commercial-pix-confirmation"><small>TITULAR VALIDADO</small><strong>{wallet.pixTitularNome}</strong><span>Confira o nome antes de ativar transferências automáticas.</span></div>:null}<label>Senha atual<input required type="password" value={walletForm.senhaAtual} onChange={e=>setWalletForm({...walletForm,senhaAtual:e.target.value})}/></label><div className="row-actions"><button type="button" className="table-action" onClick={()=>void saveWallet()}>Validar titular e salvar</button><button type="button" className="table-action" onClick={()=>void saveWallet(!wallet.transferenciaAutomatica)}>{wallet.transferenciaAutomatica?"Desativar transferência automática":"Ativar transferência automática"}</button></div><div className="commercial-form-row"><label>Valor da transferência<input inputMode="decimal" value={walletForm.valor} onChange={e=>setWalletForm({...walletForm,valor:e.target.value})} placeholder="0,00"/></label><button className="primary-action" disabled={transferring || !wallet?.asaasConectado}>{transferring ? "Enviando…" : "Transferir via Pix"}</button></div></form></section>:null}
     {wallet ? <FinancialAuthenticator token={token} base="/comercial/financeiro" active={Boolean(wallet.autenticadorAtivo)} password={walletForm.senhaAtual} code={walletForm.codigoAutenticador} onCode={code => setWalletForm(current => ({ ...current, codigoAutenticador: code }))} onActive={() => void load()} /> : null}
+    {wallet ? <TransactionHistoryWeb transfers={wallet.transferencias ?? []}/> : null}
     <div className="commercial-columns">
       <section className="section-workspace" id="comercial-geradores">
         <span className="section-label">NOVA ASSINATURA</span><h2>Vincular plano ao gerador</h2><p>Crie o contrato comercial sem misturar a mensalidade do software com as faturas de energia.</p>
@@ -803,16 +918,22 @@ function CommercialManagementPanel({ token }: { token: string }) {
   </div>;
 }
 
+function portalSectionLabel(type: AccessType, section: string) {
+  if (type === "CONSUMIDOR" && section === "Contratos") return "Contrato";
+  if (type === "CONSUMIDOR" && section === "Aplicativos") return "Aplicativo";
+  return section;
+}
+
 function AppDownloadsPanel({ type }: { type: AccessType }) {
-  return <section className="section-workspace commercial-apps app-downloads-panel">
-    <span className="section-label">APLICATIVOS ANDRADE ENERGY</span>
-    <h2>Instale o aplicativo ideal para seu perfil</h2>
-    <p>Baixe diretamente a versão Android mais recente. O app Gerador reúne a operação das usinas e a gestão comercial; o app Consumidor concentra faturas, economia e contratos.</p>
+  return <section className={`section-workspace commercial-apps app-downloads-panel${type === "CONSUMIDOR" ? " consumer-app-download" : ""}`}>
+    <span className="section-label">{type === "CONSUMIDOR" ? "ANDROID" : "APLICATIVOS ANDRADE ENERGY"}</span>
+    <h2>{type === "CONSUMIDOR" ? "Andrade Energy Consumidor" : "Aplicativos Andrade Energy"}</h2>
+    <p>{type === "CONSUMIDOR" ? "Acompanhe suas faturas, sua economia e o contrato da sua unidade no celular." : "Baixe a versão Android para gestão de usinas ou para acompanhar sua unidade consumidora."}</p>
     <div>
       {type === "GERADOR" ? <AppDownloadLink href={APP_GERADOR_URL} app="Gerador" description="Gestão comercial e gestão de usinas · aprox. 141 MB" detailed /> : null}
-      <AppDownloadLink href={APP_CONSUMIDOR_URL} app="Consumidor" description="Faturas, economia e contratos · aprox. 141 MB" detailed />
+      <AppDownloadLink href={APP_CONSUMIDOR_URL} app="Consumidor" description="Faturas, economia e contrato" detailed />
     </div>
-    <small className="app-download-security">Arquivos oficiais para Android. Depois que o download terminar, abra o arquivo na área Downloads do celular para iniciar a instalação.</small>
+    <small className="app-download-security">Após baixar, abra o APK na pasta Downloads do celular para instalar.</small>
   </section>;
 }
 
@@ -820,10 +941,12 @@ function ProfilePanel({
   token,
   fallback,
   type,
+  clientId,
 }: {
   token: string;
   type: AccessType;
   fallback?: PortalSession["usuario"];
+  clientId?: string;
 }) {
   const [profile, setProfile] = useState({
     nome: fallback?.nome ?? "",
@@ -981,9 +1104,9 @@ function ProfilePanel({
           <label>
             Telefone
             <input
-              value={profile.telefone}
+              type="tel" autoComplete="tel" value={phoneMask(profile.telefone)}
               onChange={(event) =>
-                setProfile({ ...profile, telefone: event.target.value })
+                setProfile({ ...profile, telefone: event.target.value.replace(/\D/g, "") })
               }
             />
           </label>
@@ -1059,88 +1182,28 @@ function ProfilePanel({
         </form>
         {privacyMessage ? <div className="invite-message" role="status">{privacyMessage}</div> : null}
       </section>
+      {type === "CONSUMIDOR" ? <ConsumerInvoiceUpload token={token} clientId={clientId} /> : null}
       <PrivacyRequestsWeb requests={myPrivacyRequests} />
       <PrivacyRequestsWeb requests={privacyRequests} received />
     </div>
   );
 }
 
-function AccountSettingsPanel() {
-  const initial = (() => {
-    try {
-      return JSON.parse(
-        safeRead(localStorage, "andrade_energy_preferences") ?? "null",
-      );
-    } catch {
-      return null;
-    }
-  })() ?? { email: true, vencimentos: true, relatorios: false, compact: false };
-  const [settings, setSettings] = useState<Record<string, boolean>>(initial);
-  const [saved, setSaved] = useState(false);
-  function toggle(key: string) {
-    setSettings((current) => ({ ...current, [key]: !current[key] }));
-    setSaved(false);
-  }
-  function save() {
-    safeWrite(localStorage,
-      "andrade_energy_preferences",
-      JSON.stringify(settings),
-    );
-    setSaved(true);
-  }
+function AccountSettingsPanel({ sidebarManualMode, onSidebarPreference }: { sidebarManualMode: boolean; onSidebarPreference: (pinned: boolean) => void }) {
   return (
     <div className="settings-layout">
       <section className="section-workspace">
         <span className="section-label">PREFERÊNCIAS</span>
         <h2>Configurações da conta</h2>
         <p className="settings-lead">
-          Escolha como deseja acompanhar sua energia e receber avisos do portal.
+          Gerencie as opções da assistente e consulte como funcionam os avisos da conta.
         </p>
-        {[
-          [
-            "email",
-            "Notificações por e-mail",
-            "Avisos importantes sobre sua conta e documentos.",
-          ],
-          [
-            "vencimentos",
-            "Lembretes de vencimento",
-            "Receba alertas antes do vencimento das faturas.",
-          ],
-          [
-            "relatorios",
-            "Resumo mensal",
-            "Receba um relatório mensal de energia e economia.",
-          ],
-          [
-            "compact",
-            "Visualização compacta",
-            "Exiba mais informações por linha nas tabelas.",
-          ],
-        ].map(([key, title, description]) => (
-          <button
-            type="button"
-            className="setting-row"
-            key={key}
-            onClick={() => toggle(key)}
-          >
-            <span>
-              <strong>{title}</strong>
-              <small>{description}</small>
-            </span>
-            <i className={settings[key] ? "on" : ""}>
-              <b />
-            </i>
-          </button>
-        ))}
-        <button className="settings-save" onClick={save}>
-          Salvar preferências
-        </button>
-        {saved && (
-          <div className="invite-message">
-            Preferências salvas neste navegador.
-          </div>
-        )}
+        <div className="invite-message" role="note">
+          Os avisos de faturas e contratos seguem as regras de envio do sistema.
+          As preferências de e-mail e lembretes ainda não podem ser alteradas por esta tela.
+        </div>
+        <button type="button" className="setting-row menu-switch-row" role="switch" aria-label="Recolher menu automaticamente" aria-checked={!sidebarManualMode} onClick={() => onSidebarPreference(!sidebarManualMode)}><span><strong>Recolher menu automaticamente</strong><small>Ative para deslizar ao passar o mouse. Desative para manter o menu aberto.</small></span><i className="menu-switch-track" aria-hidden="true" /></button>
+        <button type="button" className="setting-row" onClick={() => window.dispatchEvent(new Event("andrade-solar-settings"))}><span><strong>Configurações da Solar</strong><small>Botão flutuante, início por voz, conversa e autorizações de áudio.</small></span><span aria-hidden="true">→</span></button>
       </section>
       <aside className="security-summary">
         <small>CONTA PROTEGIDA</small>
@@ -1176,7 +1239,7 @@ function FinancialAuthenticator({ token, base, active, password, code, onCode, o
     catch (error) { setMessage(error instanceof Error ? error.message : "Código inválido."); }
     finally { setBusy(false); }
   }
-  return <section className="section-workspace"><h3>Proteção das transferências</h3><p>{active ? "Use um código novo do aplicativo autenticador para cada alteração da chave Pix, da automação ou transferência." : "Cadastre um aplicativo autenticador antes de movimentar dinheiro. Informe sua senha atual para começar."}</p>{!active && !secret ? <button type="button" disabled={busy || !password} onClick={() => void begin()}>Cadastrar autenticador</button> : null}{secret ? <p>Adicione uma conta manualmente no aplicativo autenticador com esta chave, mostrada apenas agora: <code>{secret}</code></p> : null}{active || secret ? <label>Código de 6 dígitos<input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={event => onCode(event.target.value.replace(/\D/g, "").slice(0, 6))} /></label> : null}{secret ? <button type="button" disabled={busy || code.length !== 6} onClick={() => void confirm()}>Confirmar autenticador</button> : null}{message ? <p role="status">{message}</p> : null}</section>;
+  return <section className="section-workspace"><h3>Proteção das transferências</h3><p>{active ? "Use um código novo do aplicativo autenticador para cada alteração da chave Pix, da automação ou transferência." : "Cadastre um aplicativo autenticador antes de movimentar dinheiro. Informe sua senha atual para começar."}</p>{!active && !secret ? <button type="button" disabled={busy || !password} onClick={() => void begin()}>Cadastrar autenticador</button> : null}{secret ? <p>Adicione uma conta manualmente no aplicativo autenticador com esta chave, mostrada apenas agora: <code>{secret}</code></p> : null}{active || secret ? <label>Código de 6 dígitos<input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={event => onCode(event.target.value.replace(/\D/g, "").slice(0, 6))} /></label> : null}{secret ? <button type="button" disabled={busy || code.length !== 6} onClick={() => void confirm()}>Confirmar autenticador</button> : null}{message ? <p role="status">{message}</p> : null}<RecoverAuthenticatorWeb token={token} base={base} password={password} onDone={() => { setSecret(""); onCode(""); onActive(); }}/></section>;
 }
 
 type WalletSummary = {
@@ -1190,10 +1253,12 @@ type WalletSummary = {
   saldoPendente: number;
   totalRecebido: number;
   totalTransferido: number;
+  cobrancas?: Array<Record<string, any>>;
   transferencias: Array<Record<string, unknown>>;
 };
 
 function WalletPanel({ token }: { token: string }) {
+  const [view,setView]=useState("Extrato");
   const transferInFlight = useRef(false);
   const transferRef = useRef<TransferAttempt | null>(null);
   const [wallet, setWallet] = useState<WalletSummary | null>(null);
@@ -1224,6 +1289,7 @@ function WalletPanel({ token }: { token: string }) {
       ...data,
       transferencias: (data.transferencias ?? []).map((item: WebRecord) => ({
         ...item,
+        rawStatus: item.status,
         status: formatPortalValue("status", item.status),
       })),
     };
@@ -1304,7 +1370,7 @@ function WalletPanel({ token }: { token: string }) {
   }
   if (!wallet)
     return (
-      <div className="section-workspace data-state">
+      <div className="wallet-loading" role="status">
         Carregando sua carteira...
       </div>
     );
@@ -1332,9 +1398,11 @@ function WalletPanel({ token }: { token: string }) {
           <strong>{wallet.asaasConectado ? "Conectada" : "Pendente"}</strong>
         </article>
       </div>
-      <div className="wallet-columns">
-        <FinancialAuthenticator token={token} base="/carteira" active={wallet.autenticadorAtivo} password={financialPassword} code={authenticatorCode} onCode={setAuthenticatorCode} onActive={() => void load()} />
-        <section className="section-workspace wallet-settings">
+      <div className="ae-tools wf-wallet">{["Extrato","Transferir","Destino e automação","Segurança"].map(name=><button key={name} aria-pressed={view===name} onClick={()=>{if(name!==view){setFinancialPassword("");setAuthenticatorCode("");setView(name)}}}>{name}</button>)}</div>
+      <div className="wallet-columns" data-view={view}>
+        <div hidden={view!=="Extrato"}><TransactionHistoryWeb charges={wallet.cobrancas} transfers={wallet.transferencias.map(item => ({...item, status:item.rawStatus ?? item.status}))}/>
+        </div><div hidden={view!=="Segurança" && view!=="Transferir" && view!=="Destino e automação"}><div className="wf-auth"><label>Senha atual<input type="password" autoComplete="current-password" value={financialPassword} onChange={event => setFinancialPassword(event.target.value)} /></label></div><FinancialAuthenticator token={token} base="/carteira" active={wallet.autenticadorAtivo} password={financialPassword} code={authenticatorCode} onCode={setAuthenticatorCode} onActive={() => void load()} />
+        </div><section hidden={view!=="Destino e automação"} className="section-workspace wallet-settings">
           <span className="section-label">RECEBIMENTO</span>
           <h2>Destino e automação</h2>
           <p>
@@ -1342,7 +1410,6 @@ function WalletPanel({ token }: { token: string }) {
             terão carteiras e destinos separados.
           </p>
           <form onSubmit={save}>
-            <label>Senha atual<input type="password" autoComplete="current-password" value={financialPassword} onChange={event => setFinancialPassword(event.target.value)} /></label>
             <label>
               Tipo da chave
               <select
@@ -1393,7 +1460,7 @@ function WalletPanel({ token }: { token: string }) {
             </button>
           </form>
         </section>
-        <section className="section-workspace wallet-withdraw">
+        <section hidden={view!=="Transferir"} className="section-workspace wallet-withdraw">
           <span className="section-label">SAQUE MANUAL</span>
           <h2>Transferir saldo</h2>
           <p>
@@ -1427,7 +1494,7 @@ function WalletPanel({ token }: { token: string }) {
         </section>
       </div>
       {message && <div className="invite-message">{message}</div>}
-      <section className="section-workspace wallet-history">
+      <section hidden={view!=="Extrato"} className="section-workspace wallet-history">
         <div className="data-toolbar">
           <div>
             <small>EXTRATO</small>
@@ -1477,19 +1544,22 @@ function WalletPanel({ token }: { token: string }) {
 }
 
 function SectionInsights({
+  unified=false,
   section,
   records,
 }: {
   section: string;
   records: WebRecord[];
+  unified?:boolean;
 }) {
+  const paidCount=unified?records.filter(item=>invoicePeriod(item.referencia)<=hojeBrasilia().slice(0,7) && invoiceGroup(item)==="Pagas").length:0;
+  if(unified) records=portfolio(records).filter(m=>m.period<=hojeBrasilia().slice(0,7)).map(m=>({referencia:brMonth(m.period),valor_total:m.total/100}));
   if (
     ![
       "Operação",
       "Financeiro",
       "Economia",
       "Faturas",
-      "Contratos",
       "Contas de luz",
     ].includes(section)
   )
@@ -1521,14 +1591,7 @@ function SectionInsights({
       ),
     0,
   );
-  const bars = (
-    amounts.length ? amounts.slice(-8) : [22, 38, 31, 54, 47, 65, 58, 78]
-  ).map((value) =>
-    Math.max(
-      10,
-      Math.min(100, value ? (value / Math.max(...amounts, value)) * 100 : 18),
-    ),
-  );
+  const bars = summaryBars(amounts);
   return (
     <div className={`section-insights${section === "Financeiro" ? " finance-insights" : ""}`}>
       <article>
@@ -1548,37 +1611,63 @@ function SectionInsights({
               })}
         </strong>
         <span>
-          {records.length} lançamento{records.length === 1 ? "" : "s"} no
+          {records.length} {unified?"competência":"lançamento"}{records.length === 1 ? "" : "s"} no
           período
         </span>
       </article>
-      <article className="mini-chart-card">
-        <div>
-          <small>EVOLUÇÃO</small>
-          <strong>{section === "Financeiro" ? "Movimentações recentes" : "Últimos lançamentos"}</strong>
-        </div>
-        <div className="mini-bars">
-          {bars.map((value, index) => (
-            <i key={index} style={{ height: `${value}%` }} />
-          ))}
-        </div>
-      </article>
+      <figure className="section-summary-chart">
+        <figcaption>{unified?"Faturamento até o mês atual":section === "Financeiro" ? "Movimentações recentes" : "Últimos lançamentos"}</figcaption>
+        {bars.some(value => value > 0) ? (
+          <ol className="section-summary-bars">
+            {bars.map((value, index) => {
+              const recordIndex = records.length - bars.length + index;
+              const record = records[recordIndex];
+              const reference = record.competencia ?? record.referencia;
+              const label = reference ? formatPortalValue("competencia", reference) : `Lançamento ${recordIndex + 1}`;
+              const amount = amounts[recordIndex];
+              return <li key={recordIndex}>
+                <div className="section-summary-bar-track" aria-hidden="true"><i style={{ height: `${value}%` }} /></div>
+                <span>{label}</span>
+                <strong>{Number.isFinite(amount) ? amount.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) : "—"}</strong>
+              </li>;
+            })}
+          </ol>
+        ) : <p>Sem valores para exibir no período.</p>}
+      </figure>
       <article>
         <small>{section === "Financeiro" ? "FECHAMENTOS CONCLUÍDOS" : "STATUS DA CARTEIRA"}</small>
         <strong>
           {
-            records.filter((item) =>
-              /pago|ativo|fechado|aceito/i.test(String(item.status ?? "")),
+            unified?paidCount:records.filter((item) =>
+              completedRecord(item.status),
             ).length
           }
         </strong>
-        <span>registros concluídos ou ativos</span>
+        <span>{unified?"faturas pagas":"registros concluídos ou ativos"}</span>
       </article>
     </div>
   );
 }
 
-function FinancialOverviewPanel({
+function BillingModeActions({ onStartPdfBilling, onStartManualBilling, onConfigureAutomaticBilling }: { onStartPdfBilling?: () => void; onStartManualBilling?: () => void; onConfigureAutomaticBilling: () => void }) {
+  const modes = [
+    { icon: "PDF", title: "Faturamento via PDF", description: "Importe o PDF da conta da concessionária para extrair os dados e revisá-los antes de gerar a fatura.", action: "Importar PDF", run: onStartPdfBilling },
+    { icon: "✎", title: "Faturamento manual", description: "Use quando você não tiver o PDF. Selecione a unidade e a competência e preencha os dados da cobrança.", action: "Abrir lançamento manual", run: onStartManualBilling },
+    { icon: "✉", title: "Fatura automática", description: "Configure o recebimento por e-mail para o portal importar os PDFs das contas das unidades elegíveis.", action: "Configurar recebimento", run: onConfigureAutomaticBilling },
+  ];
+  return <section className="billing-mode-grid" aria-label="Opções de faturamento">
+    {modes.map(({ icon, title, description, action, run }) => <article className="billing-mode-card" key={title}>
+      <span className="billing-mode-icon" aria-hidden="true">{icon}</span>
+      <h2>{title}</h2>
+      <p>{description}</p>
+      {icon==="PDF"&&run&&<ol className="nova-steps"><li>Importar conta</li><li>Conferir leitura</li><li>Emitir fatura</li></ol>}
+      {run ? <button type="button" className="primary-action" onClick={run}>{action}<span aria-hidden="true"> →</span></button> :
+        <small className="billing-mode-access">Acesso reservado a gestores</small>}
+    </article>)}
+  </section>;
+}
+
+function BillingOverviewPanel({
   records,
   loading,
   error,
@@ -1586,7 +1675,6 @@ function FinancialOverviewPanel({
   onStartManualBilling,
   onConfigureAutomaticBilling,
   onOpenInvoices,
-  token,
 }: {
   records: WebRecord[];
   loading: boolean;
@@ -1595,21 +1683,19 @@ function FinancialOverviewPanel({
   onStartManualBilling: () => void;
   onConfigureAutomaticBilling: () => void;
   onOpenInvoices: () => void;
-  token: string;
 }) {
-  const valueOf = (item: WebRecord) => Number(item.valor_total_unificado ?? item.valor_total ?? item.valor ?? 0);
-  const total = records.reduce((sum, item) => sum + valueOf(item), 0);
-  const received = records.filter((item) => /pago|recebido/i.test(String(item.status ?? ""))).reduce((sum, item) => sum + valueOf(item), 0);
-  const overdue = records.filter((item) => /vencid|atras/i.test(String(item.status ?? ""))).reduce((sum, item) => sum + valueOf(item), 0);
+  const periods = portfolio(records).filter(m=>m.period<=hojeBrasilia().slice(0,7));
+  const total=periods.reduce((sum,m)=>sum+m.total,0)/100;
+  const received=periods.reduce((sum,m)=>sum+m.paid,0)/100;
+  const overdue=periods.reduce((sum,m)=>sum+m.late,0)/100;
   const open = Math.max(0, total - received);
   const percent = total > 0 ? Math.min(100, (received / total) * 100) : 0;
   const money = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-  if (loading) return <div className="section-workspace data-state">Carregando visão financeira...</div>;
+  if (loading) return <div className="section-workspace data-state">Carregando faturamento…</div>;
   if (error) return <div className="section-workspace data-state error-message">{error}</div>;
   return <div className="finance-overview">
     <section className="finance-overview-hero"><div><small>RECEITA DA CARTEIRA</small><strong>{money(received)}</strong><span>{percent.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}% do faturamento recebido</span></div><div className="finance-progress" aria-label={`${percent.toFixed(1)}% recebido`}><i style={{ width: `${percent}%` }} /></div></section>
-    <section><span className="section-label">FATURAMENTO</span><div className="finance-overview-actions" aria-label="Opções de faturamento"><button onClick={onStartPdfBilling}><b>PDF</b><span><strong>Faturamento via PDF</strong><small>Selecionar conta da concessionária</small></span><i>→</i></button><button onClick={onStartManualBilling}><b>✎</b><span><strong>Faturamento manual</strong><small>Lançar uma competência sem PDF</small></span><i>→</i></button><button onClick={onConfigureAutomaticBilling}><b>✉</b><span><strong>Fatura automática</strong><small>Configurar recebimento por e-mail</small></span><i>→</i></button></div></section>
-    <section className="finance-wallet-explicit"><span className="section-label">MOVIMENTAÇÃO FINANCEIRA</span><p>Recebíveis, chave Pix e transferências manuais ou automáticas.</p><WalletPanel token={token} /></section>
+    <ol className="wf-steps"><li>Escolha a origem</li><li>Confira a UC e os valores</li><li>Acompanhe em Faturas</li></ol><BillingModeActions onStartPdfBilling={onStartPdfBilling} onStartManualBilling={onStartManualBilling} onConfigureAutomaticBilling={onConfigureAutomaticBilling} />
     <button className="finance-history-link" onClick={onOpenInvoices}>Consultar histórico completo de faturas <span>→</span></button>
     <section className="finance-overview-metrics"><article><small>FATURAMENTO TOTAL</small><strong>{money(total)}</strong><span>{records.length} fatura{records.length === 1 ? "" : "s"}</span></article><article><small>EM ABERTO</small><strong>{money(open)}</strong><span>Aguardando recebimento</span></article><article className={overdue > 0 ? "attention" : ""}><small>VENCIDO</small><strong>{money(overdue)}</strong><span>{overdue > 0 ? "Requer acompanhamento" : "Nenhuma pendência vencida"}</span></article></section>
   </div>;
@@ -1636,7 +1722,7 @@ function ManualBillingModal({ token, onClose, onSuccess }: { token: string; onCl
   return <div className="modal-backdrop"><section className="modal-card manual-billing-modal"><button className="modal-close" type="button" onClick={onClose}>×</button><span className="section-label">FINANCEIRO</span><h2>Criar fatura manualmente</h2><p>Use os valores da competência. A UC precisa estar cadastrada e vinculada a uma usina.</p><form className="commercial-form" onSubmit={submit}>{field("cliente", "Nome do cliente", true)}{field("uc", "Unidade consumidora", true)}<div className="commercial-form-row">{field("referencia", "Competência (ex.: SET/2026)", true)}{field("vencimento", "Vencimento", true, "date")}</div><div className="commercial-form-row">{field("consumo", "Consumo (kWh)", true)}{field("tarifaCheia", "Tarifa cheia por kWh", true)}</div><div className="commercial-form-row">{field("energiaCompensada", "Energia compensada (kWh)")}{field("energiaInjetada", "Energia injetada (kWh)")}</div><div className="commercial-form-row">{field("valorTotal", "Valor atual da concessionária", true)}{field("saldoAtual", "Saldo atual (kWh)")}</div>{error ? <div className="error-message">{error}</div> : null}<button className="primary-action" disabled={saving}>{saving ? "Gerando..." : "Gerar fatura"}</button></form></section></div>;
 }
 
-function AutomaticBillingModal({ token, unit, accessType, onClose }: { token: string; unit: WebRecord; accessType: AccessType; onClose: () => void }) {
+function AutomaticBillingPage({ token, unit, accessType, onClose }: { token: string; unit: WebRecord; accessType: AccessType; onClose: () => void }) {
   const [receipt, setReceipt] = useState<WebRecord | null>(null);
   const [connections, setConnections] = useState<WebRecord[]>([]);
   const loadController = useRef<AbortController | null>(null);
@@ -1646,15 +1732,15 @@ function AutomaticBillingModal({ token, unit, accessType, onClose }: { token: st
   const [message, setMessage] = useState("");
   const unitId = String(unit.id ?? "");
   const isGenerator = accessType === "GERADOR";
-  const load = useCallback(async () => {
-    if (!unitId) return;
+  const load = useCallback(async (background = false) => {
+    if (!unitId || (background && loadController.current)) return;
     loadController.current?.abort(); const controller = new AbortController(); loadController.current = controller;
-    setLoading(true);
+    if (!background) setLoading(true);
     try {
       const headers = { Authorization: `Bearer ${token}` };
       const [receiptResponse, connectionsResponse] = await Promise.all([
-        fetch(`${API_URL}/recebimento-faturas/unidades/${unitId}`, { headers, signal: controller.signal }),
-        fetch(`${API_URL}/conexoes-email/unidades/${unitId}`, { headers, signal: controller.signal }),
+        fetch(`${API_URL}/recebimento-faturas/unidades/${unitId}`, { headers, cache: "no-store", signal: controller.signal }),
+        fetch(`${API_URL}/conexoes-email/unidades/${unitId}`, { headers, cache: "no-store", signal: controller.signal }),
       ]);
       const receiptData = await receiptResponse.json().catch(() => ({}));
       const connectionsData = await connectionsResponse.json().catch(() => ({}));
@@ -1664,10 +1750,25 @@ function AutomaticBillingModal({ token, unit, accessType, onClose }: { token: st
       setReceipt(receiptData);
       setConnections(Array.isArray(connectionsData.conexoes) ? connectionsData.conexoes : []);
     } catch (reason) {
-      if (!controller.signal.aborted) { setReceipt(null); setMessage(reason instanceof Error ? reason.message : "Não foi possível carregar a configuração."); }
-    } finally { if (!controller.signal.aborted) setLoading(false); }
+      if (!controller.signal.aborted && !background) { setReceipt(null); setMessage(reason instanceof Error ? reason.message : "Não foi possível carregar a configuração."); }
+    } finally {
+      if (loadController.current === controller) loadController.current = null;
+      if (!controller.signal.aborted && !background) setLoading(false);
+    }
   }, [token, unitId]);
-  useEffect(() => { void load(); return () => loadController.current?.abort(); }, [load]);
+  useEffect(() => {
+    void load();
+    const refreshOnReturn = () => {
+      if (document.visibilityState === "visible") void load(true);
+    };
+    window.addEventListener("focus", refreshOnReturn);
+    document.addEventListener("visibilitychange", refreshOnReturn);
+    return () => {
+      window.removeEventListener("focus", refreshOnReturn);
+      document.removeEventListener("visibilitychange", refreshOnReturn);
+      loadController.current?.abort();
+    };
+  }, [load]);
 
   async function toggle(active: boolean) {
     if (inFlight.current || loading || !receipt) return;
@@ -1684,15 +1785,92 @@ function AutomaticBillingModal({ token, unit, accessType, onClose }: { token: st
     } catch (reason) { setMessage(reason instanceof Error ? reason.message : "Não foi possível salvar."); }
     finally { inFlight.current = false; setBusy(false); }
   }
+  async function regenerateAddress() {
+    if (inFlight.current || loading || !receipt?.endereco) return;
+    if (!window.confirm("Gerar um novo endereço? O endereço atual deixará de receber faturas. Atualize as regras de encaminhamento que usam o endereço antigo.")) return;
+    inFlight.current = true;
+    setBusy(true);
+    setMessage("");
+    try {
+      const response = await fetch(`${API_URL}/recebimento-faturas/unidades/${encodeURIComponent(unitId)}/regenerar`, {
+        method: "POST", headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.message ?? "Não foi possível gerar um novo endereço.");
+      await load();
+      setMessage("Novo endereço gerado. Atualize as regras de encaminhamento.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Não foi possível gerar um novo endereço.");
+    } finally {
+      inFlight.current = false;
+      setBusy(false);
+    }
+  }
+
+  useEffect(() => { window.scrollTo({ top: 0 }); }, []);
+
   const active = Boolean(receipt?.ativo);
-  return <div className="modal-backdrop"><section className="modal-card automatic-billing-modal"><button className="modal-close" type="button" disabled={busy} onClick={onClose}>×</button><span className="section-label">FATURA AUTOMÁTICA</span><h2>{isGenerator ? "Uma configuração para todas as UCs elegíveis" : `Recebimento da UC ${String(unit.numero ?? "selecionada")}`}</h2><p>{isGenerator ? "A configuração é única e atende todas as UCs cuja titularidade está definida como Gerador." : "Esta opção está disponível porque a titularidade das UCs foi definida como Consumidor pelo gerador."}</p><div className="automatic-scope"><b>✓</b><span><strong>{isGenerator ? "Todas as UCs elegíveis da operação" : "Unidade consumidora selecionada"}</strong><small>O sistema lê o PDF e identifica automaticamente a unidade correta.</small></span></div>{loading ? <p role="status">Carregando configuração…</p> : !receipt ? <button type="button" onClick={() => void load()}>Tentar carregar configuração novamente</button> : receipt.configurado === false ? <div className="error-message">O domínio de recebimento ainda não foi configurado no servidor.</div> : <><div className={`automatic-status ${active ? "active" : ""}`}><span><small>STATUS</small><strong>{active ? "Recebimento automático ativo" : "Recebimento automático desativado"}</strong></span><button disabled={busy} onClick={() => void toggle(!active)}>{busy ? "Salvando..." : active ? "Desativar" : "Ativar para todas"}</button></div>{active && receipt?.endereco ? <section className="email-setup-card"><div className="email-setup-heading"><span className="email-setup-icon">✉</span><div><small>ENDEREÇO EXCLUSIVO</small><strong>Encaminhe as contas para este endereço</strong><p>Use uma única regra de e-mail. Os PDFs das UCs do escopo serão reconhecidos automaticamente.</p></div></div><button className="automatic-address" type="button" onClick={() => { void navigator.clipboard.writeText(String(receipt.endereco)).then(() => setMessage("Endereço copiado.")).catch(() => setMessage("Não foi possível copiar. Selecione e copie o endereço exibido.")); }}><code>{String(receipt.endereco)}</code><span>Copiar</span></button><EmailProviderSetupWeb apiUrl={API_URL} token={token} unitId={unitId} accessType={accessType} connections={connections} reload={load} /></section> : null}</>}{message ? <div className="automatic-message">{message}</div> : null}</section></div>;
+  const address = typeof receipt?.endereco === "string" ? receipt.endereco : "";
+  const lastReceipt = typeof receipt?.ultimoRecebimentoEm === "string" ? new Date(receipt.ultimoRecebimentoEm) : null;
+  const lastReceiptLabel = lastReceipt && !Number.isNaN(lastReceipt.getTime())
+    ? lastReceipt.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" })
+    : null;
+  const scope = isGenerator ? "Todas as UCs elegíveis da operação" : `UC ${String(unit.numero ?? "selecionada")}`;
+  return (
+    <section className="automatic-billing-page" aria-labelledby="automatic-billing-title">
+        <header className="automatic-billing-header">
+          <button className="automatic-billing-back" type="button" disabled={busy} onClick={onClose}>← Voltar</button>
+          <span className="section-label">FATURA AUTOMÁTICA</span>
+          <h2 id="automatic-billing-title">Receber contas automaticamente</h2>
+          <p>{isGenerator ? "Uma configuração para as UCs cuja titularidade está definida como Gerador." : "Receba as contas da concessionária da unidade selecionada."}</p>
+        </header>
+        {loading ? <p role="status">Carregando configuração…</p> : !receipt ? (
+          <button type="button" onClick={() => void load()}>Tentar carregar novamente</button>
+        ) : receipt.configurado === false ? (
+          <div className="error-message">O domínio de recebimento ainda está em preparação.</div>
+        ) : (
+          <>
+            <div className={`automatic-status ${active ? "active" : ""}`}>
+              <div><strong>{active ? "Recebimento automático ativo" : "Recebimento automático desativado"}</strong><p>{scope}</p></div>
+              <button type="button" disabled={busy} onClick={() => void toggle(!active)}>{busy ? "Salvando…" : active ? "Desativar recebimento" : "Ativar recebimento"}</button>
+            </div>
+            {active && address ? (
+              <>
+                <section className="automatic-billing-section">
+                  <h3>Seu endereço exclusivo</h3>
+                  <p>Use este endereço para encaminhar as faturas. O portal identifica a unidade pelo PDF recebido.</p>
+                  <div className="automatic-copy-row">
+                    <code>{address}</code>
+                    <button type="button" onClick={() => {
+                      void navigator.clipboard.writeText(address).then(
+                        () => setMessage("Endereço copiado."),
+                        () => setMessage("Selecione o endereço e copie manualmente."),
+                      );
+                    }}>Copiar endereço</button>
+                  </div>
+                  <button className="automatic-manual-toggle" type="button" disabled={busy} onClick={() => void regenerateAddress()}>Gerar novo endereço</button>
+                </section>
+                <section className="automatic-billing-section">
+                  <EmailProviderSetupWeb apiUrl={API_URL} token={token} unitId={unitId} accessType={accessType} connections={connections} reload={load} />
+                </section>
+                {lastReceiptLabel ? <p className="automatic-last-receipt">Último recebimento · {lastReceiptLabel}</p> : null}
+                {receipt.erro ? <p role="alert" className="error-message">{String(receipt.erro)}</p> : null}
+              </>
+            ) : null}
+          </>
+        )}
+        {message ? <p role="status" className="automatic-message">{message}</p> : null}
+      </section>
+  );
 }
 
 function UnitTools({
   unit,
   token,
   onChanged,
+  editable,
 }: {
+  editable: boolean;
   unit: WebRecord;
   token: string;
   onChanged: () => void;
@@ -1700,8 +1878,9 @@ function UnitTools({
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [latestInvoice, setLatestInvoice] = useState<WebRecord | null>(null);
+  const [latestBilledDiscount, setLatestBilledDiscount] = useState<{ applied: number; target: number | null } | null>(null);
   const [toolsRefresh, setToolsRefresh] = useState(0);
-  const [expanded, setExpanded] = useState(false);
+
   const [editOpen, setEditOpen] = useState(false);
   const [contractOpen, setContractOpen] = useState(false);
   const [contractRevision, setContractRevision] = useState(false);
@@ -1753,6 +1932,10 @@ function UnitTools({
           const invoiceData = item?.dadosFatura && typeof item.dadosFatura === "object" ? item.dadosFatura as WebRecord : {};
           return String(invoiceData.uc ?? invoiceData.numero_instalacao ?? "").replace(/\D/g, "") === unitNumber.replace(/\D/g, "");
         });
+        const billedInvoice = invoices.find((invoice: WebRecord) =>
+          (invoice.desconto_contratado_percentual ?? invoice.desconto_percentual) != null
+          && !["RASCUNHO", "CANCELADO", "CANCELADA", "ERRO", "PROCESSANDO"].includes(String(invoice.status).toUpperCase()));
+        setLatestBilledDiscount(billedInvoice ? { applied: Number(billedInvoice.desconto_contratado_percentual ?? billedInvoice.desconto_percentual), target: billedInvoice.meta_desconto_real_percentual == null ? null : Number(billedInvoice.meta_desconto_real_percentual) } : null);
         setLatestInvoice(invoices[0] ?? (matchingAttachment?.dadosFatura as WebRecord) ?? null);
       })
       .catch(() => undefined);
@@ -1899,8 +2082,10 @@ function UnitTools({
       setBusy(false);
     }
   }
+  const [rural, setRural] = useState(unit.zona_localizacao === "RURAL");
   const unitFields = [
-    ["Titular", unit.titular],
+    ["Localização", unit.tipo === "GERADORA" ? null : rural ? "Rural" : "Urbana"],
+    ["Titular da fatura", unit.titular_fatura ?? unit.titular],
     ["Distribuidora", unit.distribuidora],
     ["Modalidade", unit.modalidade],
     ["Desconto", unit.desconto_percentual ?? unit.desconto],
@@ -1926,7 +2111,7 @@ function UnitTools({
     if (!editOpen || allocation.modalidade !== "COMPENSACAO") return;
     const consumo = Math.max(0, Number(String(allocation.consumoMedio).replace(",", ".")) || 0);
     if (projectedPlantProduction <= 0 || consumo <= 0) return;
-    const calculado = Math.min(100, consumo * 1.15 / projectedPlantProduction * 100).toFixed(2);
+    const calculado = Math.min(100, consumo / projectedPlantProduction * 100).toFixed(2);
     setAllocation((atual) => atual.percentual === calculado ? atual : { ...atual, percentual: calculado });
   }, [allocation.consumoMedio, allocation.modalidade, editOpen, projectedPlantProduction]);
   const projectedInjectedEnergy = allocation.modalidade === "INJECAO"
@@ -1936,21 +2121,9 @@ function UnitTools({
   const contractSummary = unit.contrato_resumo as WebRecord | undefined;
   const signedContract = hasVerifiedSignature(contractSummary);
   return (
-    <article className={`unit-tool-card ${expanded ? "expanded" : ""}`}>
-      <button
-        className="unit-summary"
-        type="button"
-        onClick={() => setExpanded((value) => !value)}
-      >
-        <span>
-          <small>UNIDADE CONSUMIDORA</small>
-          <strong>{String(unit.numero ?? unit.uc ?? "Sem número")}</strong>
-          <em>{String(unit.titular ?? unit.distribuidora ?? "")}</em>
-        </span>
-        <b>{expanded ? "Fechar detalhes ↑" : "Abrir UC →"}</b>
-      </button>
-      {expanded ? (
-        <>
+    <div className="unit-detail-view">
+          <section className="unit-information-panel" aria-label="Informações da unidade">
+          <h3>{String((unit.clientes as WebRecord | undefined)?.nome ?? unit.cliente_nome ?? "Cliente não identificado")}</h3>
           <div className="unit-detail-grid">
             {unitFields
               .filter(
@@ -1960,12 +2133,36 @@ function UnitTools({
               .map(([label, value]) => (
                 <div key={String(label)}>
                   <small>{String(label)}</small>
-                  <strong>{String(value)}</strong>
+                  {label === "Titular da fatura" ? <span>{String(value)}</span> : <strong>{formatPortalValue(String(label).toLowerCase(), value)}</strong>}
                 </div>
               ))}
           </div>
+          <div className="unit-settings-stack">
+      <RateioUcWeb token={token} id={String(unit.id)} editable={editable}/>
+      {unit.tipo !== "GERADORA" && rural ? <GeneratorMeterReading key={String(unit.id)} token={token} unit={unit} /> : null}
+          </div>
+          </section>
+          <div className="unit-actions unit-direct-actions" aria-label="Ações da unidade">
+              <input ref={pdfInputRef} hidden type="file" accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png" onChange={(event) => void addInvoicePdf(event.target.files?.[0] ?? null)} />
+              <button disabled={busy || !unit.cliente_id} onClick={() => pdfInputRef.current?.click()}>
+                Adicionar UC por PDF
+              </button>
+              {pdfPasswordOpen ? <form className="pdf-password-form" onSubmit={(event) => { event.preventDefault(); void addInvoicePdf(pendingPdf, pdfPassword); }}>
+                <label>Senha do PDF<input autoFocus inputMode="numeric" maxLength={4} pattern="[0-9]{4}" placeholder="4 primeiros números do CPF" required type="password" value={pdfPassword} onChange={(event) => setPdfPassword(event.target.value.replace(/\D/g, "").slice(0, 4))} /></label>
+                <small>O arquivo será validado novamente com esta senha.</small>
+                <span><button type="button" onClick={() => { setPendingPdf(null); setPdfPassword(""); setPdfPasswordOpen(false); }}>Cancelar</button><button disabled={busy || pdfPassword.length !== 4}>Validar PDF</button></span>
+              </form> : null}
+              <button
+                disabled={busy}
+                onClick={() => void openAllocationEditor()}
+              >
+                Configurar UC
+              </button>
+              <button disabled={busy} onClick={() => { setContractRevision(false); setContractOpen(true); }}>{signedContract ? "Ver contrato" : "Continuar ou gerar contrato"}</button>
+
+            </div>
           {editOpen ? (
-            <form className="unit-edit-form" onSubmit={saveAllocation}>
+            <WebDialog title="Configurar UC" onClose={() => { if (!busy) setEditOpen(false); }}>{editable && unit.tipo !== "GERADORA" && <GeneratorUnitLocation token={token} unit={{ ...unit, zona_localizacao: rural ? "RURAL" : "URBANA" }} onSaved={setRural} />}<form className="unit-edit-form" onSubmit={saveAllocation}>
               <label>Plano do contrato<select value={allocation.planoContrato} onChange={event => {
                 const planoContrato = event.target.value;
                 const gd = String(allocation.tipoGd || selectedPlant?.tipo_gd || unit.tipo_gd || "").toUpperCase();
@@ -1973,28 +2170,6 @@ function UnitTools({
               }}><option value="COM_FIDELIDADE">Com fidelidade</option><option value="SEM_FIDELIDADE">Sem fidelidade</option></select></label>
               {allocation.planoContrato === "SEM_FIDELIDADE" ? <p>Prazo indeterminado e aviso prévio de 90 dias. Desconto inicial de 30% em GD2 ou 20% em GD1, editável antes do envio para aceite.</p> : null}
               <div>
-                <label>
-                  Usina
-                  <select
-                    required
-                    value={allocation.usinaId}
-                    onChange={(event) => {
-                      const nextPlant = plants.find((plant) => String(plant.id) === event.target.value);
-                      setAllocation({
-                        ...allocation,
-                        usinaId: event.target.value,
-                        tipoGd: String(nextPlant?.tipo_gd ?? "").toUpperCase(),
-                      });
-                    }}
-                  >
-                    <option value="">Selecione</option>
-                    {plants.map((plant) => (
-                      <option key={String(plant.id)} value={String(plant.id)}>
-                        {String(plant.nome ?? plant.numero_instalacao)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
                 <label>
                   Modalidade
                   <select
@@ -2138,36 +2313,25 @@ function UnitTools({
                 gd2={allocation.gd2}
                 fioB={allocation.fioB}
               />
+              {detectedGd === "GD2" ? <p className="form-hint"><strong>Desconto aplicado na GD II</strong><br />
+                {latestBilledDiscount != null && Number.isFinite(latestBilledDiscount.applied)
+                  ? `Na última fatura com cálculo disponível, o desconto aplicado sobre a energia foi de ${latestBilledDiscount.applied.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%.`
+                  : "O percentual aplicado aparecerá aqui após o faturamento da UC."}
+                {latestBilledDiscount?.target != null && Number.isFinite(latestBilledDiscount.target)
+                  ? ` Esse foi o percentual aplicado para atingir a meta de ${latestBilledDiscount.target.toLocaleString("pt-BR")}% de desconto real nessa fatura.` : ""}</p> : null}
               <footer>
                 <button type="button" onClick={() => setEditOpen(false)}>
                   Cancelar
                 </button>
                 <button disabled={busy}>Salvar alterações</button>
               </footer>
-            </form>
+            </form>{message && <p role="status">{message}</p>}</WebDialog>
           ) : null}
-          <details className="unit-action-menu">
-            <summary>
-              Ações da UC <span>⌄</span>
-            </summary>
-            <div className="unit-actions">
-              <input ref={pdfInputRef} hidden type="file" accept="application/pdf,.pdf" onChange={(event) => void addInvoicePdf(event.target.files?.[0] ?? null)} />
-              <button disabled={busy || !unit.cliente_id} onClick={() => pdfInputRef.current?.click()}>
-                Adicionar UC por PDF
-              </button>
-              {pdfPasswordOpen ? <form className="pdf-password-form" onSubmit={(event) => { event.preventDefault(); void addInvoicePdf(pendingPdf, pdfPassword); }}>
-                <label>Senha do PDF<input autoFocus inputMode="numeric" maxLength={4} pattern="[0-9]{4}" placeholder="4 primeiros números do CPF" required type="password" value={pdfPassword} onChange={(event) => setPdfPassword(event.target.value.replace(/\D/g, "").slice(0, 4))} /></label>
-                <small>O arquivo será validado novamente com esta senha.</small>
-                <span><button type="button" onClick={() => { setPendingPdf(null); setPdfPassword(""); setPdfPasswordOpen(false); }}>Cancelar</button><button disabled={busy || pdfPassword.length !== 4}>Validar PDF</button></span>
-              </form> : null}
-              <button
-                disabled={busy}
-                onClick={() => void openAllocationEditor()}
-              >
-                Editar alocação e faturamento
-              </button>
-              <button disabled={busy} onClick={() => { setContractRevision(false); setContractOpen(true); }}>Abrir contrato da UC</button>
-              <button
+
+          {signedContract ? <button className="unit-billing-next-step" type="button" onClick={() => {
+            document.querySelector<HTMLButtonElement>('button[data-portal-section="Faturamento"]')?.click();
+          }}><b>R$</b><span><small>PRÓXIMO PASSO</small><strong>Escolha como faturar esta UC</strong><em>Abra Faturamento e selecione faturamento via PDF, manual ou automático.</em></span><i>→</i></button> : null}
+          {editable ? <div className="unit-delete-action">              <button
                 className="danger-tool"
                 disabled={busy}
                 onClick={() =>
@@ -2175,18 +2339,11 @@ function UnitTools({
                   void request(`/clientes/unidade/${unit.id}`, "DELETE")
                 }
               >
-                Excluir unidade
-              </button>
-            </div>
-          </details>
-          {signedContract ? <button className="unit-billing-next-step" type="button" onClick={() => {
-            document.querySelector<HTMLButtonElement>('button[data-portal-section="Financeiro"]')?.click();
-          }}><b>R$</b><span><small>PRÓXIMO PASSO</small><strong>Escolha como faturar esta UC</strong><em>Abra Financeiro e selecione faturamento via PDF, manual ou automático.</em></span><i>→</i></button> : null}
+                Excluir unidade consumidora
+              </button></div> : null}
           {message && <small className="unit-message">{message}</small>}
           {contractOpen ? <ContractWorkflowWeb key={String(unit.id)} apiUrl={API_URL} token={token} unit={unit} revisionMode={contractRevision} onClose={() => setContractOpen(false)} onChanged={onChanged} /> : null}
-        </>
-      ) : null}
-    </article>
+    </div>
   );
 }
 
@@ -2248,7 +2405,7 @@ function RecordDetails({
       Faturas: `/faturas/${id}`,
       Operação: `/fechamentos/${id}`,
       "Minha unidade": `/clientes/unidade/${id}`,
-      Contratos: `/contratos/unidade/${record.unidade_consumidora_id ?? id}`,
+      Contratos: `/contratos/unidade/${encodeURIComponent(String(record.unidade_consumidora_id ?? id))}${isGenerator ? "" : "?revisaoEnviada=1"}`,
     };
     const endpoint = endpoints[section];
     if (!endpoint) return;
@@ -2322,6 +2479,7 @@ function RecordDetails({
         ) : (
           <UnitTools
             unit={details}
+            editable={isGenerator}
             token={token}
             onChanged={() => setRelatedKey((value) => value + 1)}
           />
@@ -2333,6 +2491,7 @@ function RecordDetails({
       ? { ...details, ...(details.usina as WebRecord) }
       : details
   ) as WebRecord;
+  if (section === "Operação") return <section className="section-workspace"><button className="back-button" onClick={onClose}>← Voltar</button><h2>Fechamento operacional · {String(source.competencia ?? "").slice(0, 7).split("-").reverse().join("/")}</h2>{loading ? <div className="data-state" role="status">Carregando fechamento...</div> : message ? <div className="error-message" role="alert">{message}</div> : <OperationDetails data={source} />}</section>;
   const preferred = [
     "nome",
     "titular",
@@ -2361,7 +2520,7 @@ function RecordDetails({
     nome: "Nome",
     titular: "Titular",
     numero_instalacao: "Instalação",
-    numero: "Número da UC",
+    numero: section === "Contratos" ? "Número do contrato" : "Número da UC",
     referencia: "Referência",
     competencia: "Competência",
     email: "E-mail",
@@ -2389,20 +2548,22 @@ function RecordDetails({
       !(key === "energia_gerada" && source.energiaGerada !== undefined) &&
       !(key === "valor_total" && source.valor_total_unificado !== undefined),
   );
+  const cemigOnly=!isGenerator&&(direct(source)||direct(record));
+  const cemigDemonstrativa = !isGenerator && !cemigOnly && source.fatura_somente_andrade !== true;
   const documentLinks = [
     [
-      "Fatura Andrade",
-      source.pdf_unificada_url ??
+      cemigOnly?"Conta para pagamento na Cemig":"Fatura Andrade",
+      !isGenerator&&(originalOnly(source)||originalOnly(record))?null:source.pdf_unificada_url ??
         source.pdf_usina_url ??
         source.pdf_url ??
         source.pdf_andrade_url ??
         source.documento_url,
     ],
     [
-      "Conta da concessionária",
-      source.pdf_cemig_url ?? source.conta_luz_url ?? source.arquivo_url,
+      cemigDemonstrativa || (cemigOnly&&source.pdf_cemig_demonstrativo===true) ? "Fatura Cemig demonstrativa" : "Conta da concessionária",
+      cemigDemonstrativa ? (source.pdf_cemig_demonstrativo === true ? source.pdf_cemig_url : null) : source.pdf_cemig_url ?? source.conta_luz_url ?? source.arquivo_url,
     ],
-    ["Boleto", source.pdf_boleto_url],
+    ["Boleto", cemigOnly?null:source.pdf_boleto_url],
     ["Contrato", source.contrato_url ?? source.documento_contrato_url],
     ["Contrato assinado", source.contrato_assinado_url],
   ].filter((item) => typeof item[1] === "string" && item[1]);
@@ -2605,13 +2766,23 @@ function RecordDetails({
     );
     setWorking(false);
   }
+  const consumerContract = section === "Contratos" && !isGenerator;
+  const contractSnapshot = source.configuracao_uc_snapshot as WebRecord | undefined;
+  const contractDocument = source.dados_documento as WebRecord | undefined;
+  const plan = contractSnapshot?.plano_contrato ?? contractDocument?.plano_contrato;
+  const monthly = source.economia_mensal_estimada;
+  const yearly = source.economia_anual_estimada ?? (monthly != null ? Number(monthly) * 12 : null);
+  const currency = (amount: unknown) => amount != null && Number.isFinite(Number(amount)) ? Number(amount).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) : "—";
+  if (consumerContract && !loading && !source.unidade_consumidora_id) {
+    return <section className="section-workspace" role="status">{message || "Nenhum contrato disponível para esta unidade."}</section>;
+  }
   return (
     <section className="section-workspace detail-page">
       <button className="detail-back" onClick={onClose}>
-        ← Voltar para {section.toLowerCase()}
+        ← Voltar para {consumerContract ? "a visão geral" : section.toLowerCase()}
       </button>
       <div className="detail-title">
-        <div>
+        {!consumerContract && <div>
           <span className="section-label">DETALHES</span>
           <h2>
             {String(
@@ -2622,19 +2793,31 @@ function RecordDetails({
                 section,
             )}
           </h2>
-        </div>
-        <span className="table-status">{String(source.status ?? "ATIVO")}</span>
+        </div>}
+        <span className="table-status">{String(source.status ?? (consumerContract ? "—" : "ATIVO"))}</span>
       </div>
       {loading ? (
         <div className="detail-loading">
           Carregando informações completas...
         </div>
+      ) : consumerContract ? (
+        <dl className="consumer-contract-summary" aria-label="Resumo do contrato">
+          {[
+            ["Plano", plan === "SEM_FIDELIDADE" ? "Sem fidelidade · aviso prévio de 90 dias" : plan === "COM_FIDELIDADE" ? "Com fidelidade" : "—"],
+            ["Desconto contratado", source.desconto != null ? `${Number(source.desconto).toLocaleString("pt-BR")}%` : "—"],
+            ["Termo de adesão", source.termo_adesao ?? source.numero ?? "—"],
+            ["Economia mensal estimada", currency(monthly)],
+            ["Economia anual estimada", currency(yearly)],
+            ["Início da vigência", source.vigencia_inicio ? formatPortalValue("vencimento", source.vigencia_inicio) : "—"],
+            ["Fim da vigência", plan === "SEM_FIDELIDADE" ? "Indeterminado" : source.vigencia_fim ? formatPortalValue("vencimento", source.vigencia_fim) : "—"],
+          ].map(([label, value]) => <div key={String(label)}><dt>{String(label)}</dt><dd>{String(value)}</dd></div>)}
+        </dl>
       ) : (
         <div className="detail-fields">
           {fields.map((key) => (
             <div key={key}>
               <small>{labels[key] ?? key}</small>
-              <strong>{String(source[key])}</strong>
+              <strong>{formatPortalValue(key, source[key])}</strong>
             </div>
           ))}
         </div>
@@ -2650,6 +2833,8 @@ function RecordDetails({
       <div className="detail-tools">
         <h3>Ferramentas</h3>
         <div>
+          {!isGenerator && ["Faturas","Contas de luz"].includes(section)&&!loading&&<div className="cx-line">{cemigOnly?<p role="status">{invoiceGroup(source)==="Pagas"?"Pagamento da conta Cemig confirmado.":"Você não recebeu energia da Andrade Energy. Pague apenas a Cemig."}</p>:section==="Faturas"&&["Pendentes","Vencidas"].includes(invoiceGroup(source))&&[["Pix",source.codigo_pix],["linha digitável",source.linha_digitavel??source.codigo_barras]].map(([label,value])=>typeof value==="string"&&value.trim()?<button key={String(label)} onClick={async()=>{try{await navigator.clipboard.writeText(value);setMessage("Código copiado.")}catch{setMessage("Não foi possível copiar. Consulte a fatura em PDF.")}}}>Copiar {String(label)}</button>:null)}</div>}
+          {cemigDemonstrativa && invoiceGroup(source)!=="Pagas" && ["Faturas", "Contas de luz"].includes(section) ? <p>Para cobrança unificada, pague somente a fatura Andrade Energy.</p> : null}
           {documentLinks.map(([label, url]) => (
             <a
               className="tool-button"
@@ -2661,7 +2846,7 @@ function RecordDetails({
               ↓ Baixar {String(label)}
             </a>
           ))}
-          {section === "Faturas" && source.id && isGenerator ? (
+          {section === "Faturas" && source.id && isGenerator && invoiceGroup(source) !== "Pagas" ? (
             <>
               <button
                 disabled={working}
@@ -2738,7 +2923,7 @@ function RecordDetails({
               <label className="tool-button file-tool">
                 Importar produção manualmente
                 <input
-                  accept="application/pdf"
+                  accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png"
                   type="file"
                   onChange={(event) =>
                     void importProduction(event.target.files?.[0] ?? null)
@@ -2813,6 +2998,26 @@ function ActionDialog({
   onSuccess: () => void;
 }) {
   const [form, setForm] = useState<Record<string, string>>({});
+  const [cepStatus, setCepStatus] = useState("");
+  async function preencherEnderecoPorCep() {
+    const cep = (form.cep ?? "").replace(/\D/g, "");
+    if (cep.length !== 8 || createdClientId) return;
+    setCepStatus("Consultando CEP…");
+    try {
+      const response = await fetch("https://viacep.com.br/ws/" + cep + "/json/");
+      const data = await response.json();
+      if (!response.ok || data.erro) throw new Error();
+      setForm(current => (current.cep ?? "").replace(/\D/g, "") !== cep ? current : {
+        ...current, rua: data.logradouro || current.rua || "", bairro: data.bairro || current.bairro || "",
+        cidade: data.localidade || current.cidade || "", uf: data.uf || current.uf || "",
+      });
+      setCepStatus("");
+    } catch {
+      setCepStatus("Não foi possível consultar o CEP. Preencha o endereço manualmente.");
+    }
+  }
+  const [createdClientId, setCreatedClientId] = useState("");
+  const [invoiceInputKey, setInvoiceInputKey] = useState(0);
   const [file, setFile] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -2836,6 +3041,7 @@ function ActionDialog({
       title: "Cadastrar cliente e primeira UC",
       fields: [
         ["nome", "Nome", "text"],
+        ["sobrenome", "Sobrenome", "text"],
         ["cpf", "CPF", "text"],
         ["email", "E-mail", "email"],
         ["telefone", "Telefone / WhatsApp (opcional)", "text"],
@@ -2860,7 +3066,7 @@ function ActionDialog({
     try {
       let response: Response;
       if (section === "Faturas") {
-        if (!file) throw new Error("Selecione uma conta de energia em PDF.");
+        if (!file) throw new Error("Selecione a conta de energia em PDF, JPG ou PNG.");
         const body = new FormData();
         body.append("arquivo", file);
         response = await fetch(`${API_URL}/faturas/importar`, {
@@ -2874,16 +3080,23 @@ function ActionDialog({
         if (cpf.length !== 11) throw new Error("Informe um CPF válido com 11 números.");
         const email = String(form.email ?? "").trim().toLocaleLowerCase("pt-BR");
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Informe um e-mail válido.");
-        response = await fetch(`${API_URL}/clientes`, {
-          method: "POST",
-          headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-          body: JSON.stringify({ nome: form.nome?.trim(), cpf, email, telefone: form.telefone?.trim() || null, whatsapp: form.telefone?.replace(/\D/g, "") || null, status: "ATIVO" }),
-        });
-        const client = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(client.message ?? "Não foi possível cadastrar o cliente.");
+        let clientId = createdClientId;
+        if (!clientId) {
+          response = await fetch(`${API_URL}/clientes`, {
+            method: "POST",
+            headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+            body: JSON.stringify({ nome: [form.nome, form.sobrenome].map(value => value.trim()).join(" "), cpf, email, telefone: form.telefone?.trim() || null, whatsapp: form.telefone?.replace(/\D/g, "") || null, endereco: [["Logradouro", form.rua], ["Número", form.numero], ["Complemento", form.complemento], ["Bairro", form.bairro], ["Cidade", form.cidade], ["UF", form.uf], ["CEP", form.cep]].map(([label, value]) => label + ": " + (value ?? "").trim()).join("\n"), status: "INATIVO" }),
+          });
+          const client = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(client.message ?? "Não foi possível cadastrar o cliente.");
+          if (!client.id) throw new Error("Cadastro sem identificador.");
+          clientId = String(client.id);
+          setCreatedClientId(clientId);
+        }
         const attachment = new FormData();
         attachment.append("arquivo", file);
-        const attached = await fetch(`${API_URL}/clientes/${client.id}/faturas-anexadas`, { method: "POST", headers: { Authorization: `Bearer ${token}` }, body: attachment });
+        if (form.senhaPdf) attachment.append("senhaPdf", form.senhaPdf);
+        const attached = await fetch(`${API_URL}/clientes/${clientId}/faturas-anexadas`, { method: "POST", headers: { Authorization: `Bearer ${token}` }, body: attachment });
         const attachedPayload = await attached.json().catch(() => ({}));
         if (!attached.ok) throw new Error(attachedPayload.message ?? "Cliente criado, mas a UC não pôde ser criada pela fatura.");
         response = new Response(JSON.stringify(attachedPayload), {
@@ -2952,7 +3165,7 @@ function ActionDialog({
             <label>
               Arquivo PDF
               <input
-                accept="application/pdf"
+                accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png"
                 required
                 type="file"
                 onChange={(event) => setFile(event.target.files?.[0] ?? null)}
@@ -2968,20 +3181,39 @@ function ActionDialog({
                     key === "numero_instalacao" ||
                     key === "usina_id" ||
                     key === "competencia" ||
-                    (section === "Clientes" && ["cpf", "email"].includes(key))
+                    (section === "Clientes" && ["sobrenome", "cpf", "email"].includes(key))
                   }
                   type={type}
+                  disabled={section === "Clientes" && Boolean(createdClientId)}
+                  inputMode={key === "cpf" ? "numeric" : key === "telefone" ? "tel" : undefined}
                   value={form[key] ?? ""}
                   onChange={(event) =>
                     setForm({ ...form, [key]: event.target.value })
                   }
                 />
               </label>
-            ))}{section === "Clientes" ? <label>Fatura da concessionária (obrigatória)<input accept="application/pdf" required type="file" onChange={(event) => setFile(event.target.files?.[0] ?? null)} /><small>Os dados da conta serão usados para criar e vincular a primeira UC.</small></label> : null}</>
+            ))}{section === "Clientes" ? <><fieldset className="customer-address" disabled={Boolean(createdClientId) || saving}>
+  <legend>Endereço do cliente</legend>
+  <div className="customer-address-grid">
+    <label>CEP<input required value={form.cep ?? ""} autoComplete="postal-code" inputMode="numeric" pattern="[0-9]{5}-?[0-9]{3}" maxLength={9} onBlur={() => void preencherEnderecoPorCep()} onChange={event => { const cep = event.target.value.replace(/\D/g, "").slice(0, 8); setForm(current => ({ ...current, cep: cep.replace(/^(\d{5})(\d)/, "$1-$2") })); setCepStatus(""); }} /></label>
+    {([["rua", "Logradouro"], ["numero", "Número (ou S/N)"], ["complemento", "Complemento (opcional)"], ["bairro", "Bairro"], ["cidade", "Cidade"], ["uf", "UF"]] as const).map(([key, label]) =>
+      <label key={key}>{label}<input required={key !== "complemento"} maxLength={key === "uf" ? 2 : undefined} pattern={key === "uf" ? "[A-Za-z]{2}" : undefined} value={form[key] ?? ""} onChange={event => setForm(current => ({ ...current, [key]: key === "uf" ? event.target.value.toUpperCase() : event.target.value }))} /></label>
+    )}
+  </div>
+  {cepStatus ? <p role="status">{cepStatus}</p> : null}
+</fieldset>
+<div className="customer-invoice-upload">
+  <label>Fatura da concessionária (obrigatória)
+    <input key={invoiceInputKey} accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png" required type="file" onChange={event => { setFile(event.target.files?.[0] ?? null); setForm(current => ({ ...current, senhaPdf: "" })); }} />
+    <small>Anexe um PDF, JPG ou PNG para cadastrar a primeira UC.</small>
+  </label>
+  {file ? <button type="button" className="table-action" disabled={saving} onClick={() => { setFile(null); setInvoiceInputKey(key => key + 1); setForm(current => ({ ...current, senhaPdf: "" })); }}>Remover arquivo</button> : null}
+  {/\.pdf$/i.test(file?.name ?? "") ? <label>Senha do PDF (se protegido)<input type="password" value={form.senhaPdf ?? ""} onChange={event => setForm(current => ({ ...current, senhaPdf: event.target.value }))} /></label> : null}
+</div></> : null}</>
           )}
           {error && <div className="error-message">{error}</div>}
           <button className="submit-operation" disabled={saving}>
-            {saving ? "Salvando..." : "Confirmar"}
+            {saving ? "Salvando..." : section === "Clientes" ? (createdClientId ? "Concluir cadastro da UC" : "Cadastrar cliente e UC") : "Confirmar"}
           </button>
         </form>
       </div>
@@ -2997,7 +3229,7 @@ function GeneratorIdentityPanel({ token }: { token: string }) {
   useEffect(() => { void fetch(`${API_URL}/empresas/minha-identidade`, { headers: { Authorization: `Bearer ${token}` } }).then(async (response) => { const payload = await response.json().catch(() => ({})); if (!response.ok) throw new Error(payload.message ?? "Não foi possível carregar sua marca."); const identity = payload.identidade ?? {}; setForm({ ...defaults, nome: identity.nome ?? "", logoUrl: identity.logo_url ?? "", corPrimaria: identity.cor_primaria ?? defaults.corPrimaria, corSecundaria: identity.cor_secundaria ?? defaults.corSecundaria, emailSuporte: identity.email_suporte ?? "", telefoneSuporte: identity.telefone_suporte ?? "", dominio: identity.dominio ?? "", ativo: identity.ativo !== false }); setStatus({ loading: false, saving: false, liberada: Boolean(payload.liberada), assinatura: payload.assinaturaStatus ?? "" }); }).catch((error) => { setMessage(error.message); setStatus((current) => ({ ...current, loading: false })); }); }, [token]);
   async function save(event: FormEvent) { try { event.preventDefault(); setStatus((current) => ({ ...current, saving: true })); setMessage(""); const response = await fetch(`${API_URL}/empresas/minha-identidade`, { method: "PATCH", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify(form) }); const payload = await response.json().catch(() => ({})); setStatus((current) => ({ ...current, saving: false })); if (!response.ok) return setMessage(payload.message ?? "Não foi possível salvar sua marca."); setForm((current) => ({ ...current, ...(payload.identidade ?? {}) })); setMessage("Identidade atualizada. Ela será aplicada no próximo acesso ao portal e ao app Gerador.");  } catch (error) { setMessage(error instanceof Error ? error.message : "Falha de conexão."); } finally { setStatus(current => ({...current, saving:false})); } }
   if (status.loading) return <div className="data-state">Carregando identidade visual...</div>;
-  return <div className="generator-brand-page"><section className="subscription-hero"><div><small>IDENTIDADE DO GERADOR</small><h2>Sua marca, tecnologia Andrade Energy</h2><p>Personalize seu ambiente sem perder a segurança e a estrutura da plataforma.</p></div><span>{status.liberada ? "LIBERADA" : status.assinatura || "INDISPONÍVEL"}</span></section><div className="generator-brand-layout"><section className="section-workspace"><span className="section-label">PERSONALIZAÇÃO</span><h2>Identidade visual</h2><form className="commercial-form" onSubmit={save}><label>Nome exibido<input required value={form.nome} onChange={(event)=>setForm({...form,nome:event.target.value})}/></label><label>URL da logo<input placeholder="https://..." value={form.logoUrl} onChange={(event)=>setForm({...form,logoUrl:event.target.value})}/></label><div className="commercial-form-row"><label>Cor principal<input type="color" value={form.corPrimaria} onChange={(event)=>setForm({...form,corPrimaria:event.target.value})}/></label><label>Cor de destaque<input type="color" value={form.corSecundaria} onChange={(event)=>setForm({...form,corSecundaria:event.target.value})}/></label></div><div className="commercial-form-row"><label>E-mail de suporte<input type="email" value={form.emailSuporte} onChange={(event)=>setForm({...form,emailSuporte:event.target.value})}/></label><label>Telefone<input value={form.telefoneSuporte} onChange={(event)=>setForm({...form,telefoneSuporte:event.target.value})}/></label></div><label>Domínio ou site<input placeholder="empresa.com.br" value={form.dominio} onChange={(event)=>setForm({...form,dominio:event.target.value})}/></label><label className="checkbox-field"><input checked={form.ativo} type="checkbox" onChange={(event)=>setForm({...form,ativo:event.target.checked})}/> Usar minha identidade visual</label><button className="primary-action" disabled={!status.liberada || status.saving}>{status.saving ? "Salvando..." : "Salvar identidade"}</button></form>{!status.liberada?<div className="error-message">Disponível para geradores com assinatura ativa ou período de teste vigente.</div>:null}{message?<div className="invite-message">{message}</div>:null}</section><aside className="generator-brand-preview" style={{ background: `linear-gradient(145deg, ${form.corPrimaria}, color-mix(in srgb, ${form.corPrimaria} 72%, #071f18))` }}><small>PRÉVIA DO AMBIENTE</small>{form.logoUrl?<img src={form.logoUrl} alt="Prévia da logo"/>:<b style={{color:form.corSecundaria}}>{(form.nome || "Sua empresa").slice(0,2).toUpperCase()}</b>}<h3>{form.nome || "Sua empresa"}</h3><p>Tecnologia Andrade Energy</p><i style={{background:form.corSecundaria}}/></aside></div></div>;
+  return <div className="generator-brand-page"><section className="subscription-hero"><div><small>IDENTIDADE DO GERADOR</small><h2>Sua marca, tecnologia Andrade Energy</h2><p>Personalize seu ambiente sem perder a segurança e a estrutura da plataforma.</p></div><span>{status.liberada ? "LIBERADA" : status.assinatura || "INDISPONÍVEL"}</span></section><div className="generator-brand-layout"><section className="section-workspace"><span className="section-label">PERSONALIZAÇÃO</span><h2>Identidade visual</h2><form className="commercial-form" onSubmit={save}><label>Nome exibido<input required value={form.nome} onChange={(event)=>setForm({...form,nome:event.target.value})}/></label><label>URL da logo<input placeholder="https://..." value={form.logoUrl} onChange={(event)=>setForm({...form,logoUrl:event.target.value})}/></label><div className="commercial-form-row"><label>Cor principal<input type="color" value={form.corPrimaria} onChange={(event)=>setForm({...form,corPrimaria:event.target.value})}/></label><label>Cor de destaque<input type="color" value={form.corSecundaria} onChange={(event)=>setForm({...form,corSecundaria:event.target.value})}/></label></div><div className="commercial-form-row"><label>E-mail de suporte<input type="email" value={form.emailSuporte} onChange={(event)=>setForm({...form,emailSuporte:event.target.value})}/></label><label>Telefone<input value={form.telefoneSuporte} onChange={(event)=>setForm({...form,telefoneSuporte:event.target.value})}/></label></div><label>Domínio ou site<input placeholder="empresa.com.br" value={form.dominio} onChange={(event)=>setForm({...form,dominio:event.target.value})}/></label><label className="checkbox-field"><input checked={form.ativo} type="checkbox" onChange={(event)=>setForm({...form,ativo:event.target.checked})}/> Usar minha identidade visual</label><button className="primary-action" disabled={!status.liberada || status.saving}>{status.saving ? "Salvando..." : "Salvar identidade"}</button></form>{!status.liberada?<div className="error-message">Disponível para geradores com assinatura ativa ou período de teste vigente.</div>:null}{message?<div className="invite-message">{message}</div>:null}</section><aside className="generator-brand-preview" style={{ background: `linear-gradient(145deg, ${form.corPrimaria}, color-mix(in srgb, ${form.corPrimaria} 72%, #071f18))` }}><small>PRÉVIA DO AMBIENTE</small>{form.logoUrl?<img src={form.logoUrl} alt="Prévia da logo"/>:<b style={{color:form.corSecundaria}}>{(form.nome || "Sua empresa").slice(0,2).toUpperCase()}</b>}<h3>{form.nome || "Sua empresa"}</h3><p>Tecnologia Andrade Energy</p><i style={{background:form.corSecundaria}}/><div className="wf-paper" style={{borderTopColor:form.corSecundaria}}><strong style={{color:form.corPrimaria}}>{form.nome||"Sua empresa"}</strong><small>FATURA • EXEMPLO</small><p>Energia compensada</p><hr/><span>{form.emailSuporte||"Contato de suporte"}</span></div></aside></div></div>;
 }
 
 function MySubscriptionPanel({ token }: { token: string }) {
@@ -3035,30 +3267,52 @@ function PortalHome({
   workspace?: AdminWorkspace;
   onChangeWorkspace: (workspace: AdminWorkspace | null) => void;
 }) {
+  useEffect(() => {
+    const icon = `/app-icon-${type === "CONSUMIDOR" ? "consumidor" : "gerador"}-20261009.png`;
+    document.querySelectorAll<HTMLLinkElement>('link[rel="icon"], link[rel="apple-touch-icon"]').forEach(link => { link.href = icon; });
+  }, [type]);
   const name =
     session.usuario?.nome ?? (type === "GERADOR" ? "Gerador" : "Cliente");
   const [dashboard, setDashboard] = useState<Record<string, any> | null>(null);
   const [dashboardError, setDashboardError] = useState("");
   const [chartPeriod, setChartPeriod] = useState<6 | 12>(12);
   const [activeSection, setActiveSection] = useState(workspace === "COMERCIAL" ? "Gestão comercial" : "Visão geral");
+  const [showOutages,setShowOutages]=useState(false);
+  useEffect(()=>{if(activeSection!=="Operação") setShowOutages(false)},[activeSection]);
+  const [rateioVisible, setRateioVisible] = useState(false);
+  const [rateioEntry, setRateioEntry] = useState<{period: string; stamp: number} | null>(null);
   const [sectionData, setSectionData] = useState<WebRecord[]>([]);
   const [workspacePlants, setWorkspacePlants] = useState<WebRecord[]>([]);
   const [activePlantId, setActivePlantId] = useState("");
   const [workspacePlantsReady, setWorkspacePlantsReady] = useState(false);
+  const [workspacePlantsError, setWorkspacePlantsError] = useState(false);
   const [sectionLoading, setSectionLoading] = useState(false);
   const [sectionError, setSectionError] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
-  const [globalSearch, setGlobalSearch] = useState("");
-  const [globalSearchFeedback, setGlobalSearchFeedback] = useState("");
+  const [invoiceFilter, setInvoiceFilter] = useState<"Todas" | InvoiceGroup>("Todas");
   const [actionOpen, setActionOpen] = useState(false);
   const [manualBillingOpen, setManualBillingOpen] = useState(false);
   const [automaticBillingUnit, setAutomaticBillingUnit] = useState<WebRecord | null>(null);
+  const [unitRequestOpen, setUnitRequestOpen] = useState(false);
   const [consumerAutomaticBillingUnit, setConsumerAutomaticBillingUnit] = useState<WebRecord | null>(null);
   const [consumerUnits, setConsumerUnits] = useState<WebRecord[]>([]);
+  const [consumerUnitsReady, setConsumerUnitsReady] = useState(false);
+  const [consumerUnitsError, setConsumerUnitsError] = useState("");
+  const [contractAccessError, setContractAccessError] = useState("");
+  const [unitPickerOpen, setUnitPickerOpen] = useState(false);
   const [selectedConsumerUnitId, setSelectedConsumerUnitId] = useState("");
   const selectedConsumerUnit = consumerUnits.find(unit => String(unit.id) === selectedConsumerUnitId);
   const [selectedRecord, setSelectedRecord] = useState<WebRecord | null>(null);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => safeRead(localStorage, "andrade_portal_sidebar_collapsed") === "1");
+  const [sidebarManualMode, setSidebarManualMode] = useState(() => safeRead(localStorage, "andrade_portal_sidebar_pinned") === "1");
+  const enterMenu=useRef<ReturnType<typeof setTimeout>|undefined>(undefined);
+  useEffect(()=>()=>clearTimeout(enterMenu.current),[]);
+  const [sidebarHovered, setSidebarHovered] = useState(false);
+  const sidebarCollapsed = !sidebarManualMode && !sidebarHovered;
+  function saveSidebarMode(manual: boolean) {
+    setSidebarManualMode(manual);
+    setSidebarHovered(false);
+    safeWrite(localStorage, "andrade_portal_sidebar_pinned", manual ? "1" : "0");
+  }
   const [refreshKey, setRefreshKey] = useState(0);
   const [contractAccessKey, setContractAccessKey] = useState(0);
   const [contractAccess, setContractAccess] = useState<WebRecord[] | null>(null);
@@ -3067,6 +3321,24 @@ function PortalHome({
   const [company, setCompany] = useState<PortalCompany>(DEFAULT_COMPANY);
   const [notifications, setNotifications] = useState<WebRecord[]>([]);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const notificationCenterRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!notificationsOpen) return;
+    function outside(event: PointerEvent) {
+      if (event.target instanceof Node && !notificationCenterRef.current?.contains(event.target)) setNotificationsOpen(false);
+    }
+    function escape(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      setNotificationsOpen(false);
+      notificationCenterRef.current?.querySelector<HTMLButtonElement>(".notification-bell")?.focus();
+    }
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [notificationsOpen]);
   const notificationReadKey = `andrade_web_notifications_read:${session.usuario?.id ?? "user"}`;
   const [readNotificationIds, setReadNotificationIds] = useState<string[]>(() => readNotificationIdsFromStorage(notificationReadKey));
   const notificationHiddenKey = `andrade_web_notifications_hidden:${session.usuario?.id ?? "user"}`;
@@ -3089,10 +3361,11 @@ function PortalHome({
       .then((payload) => {
         const plants = Array.isArray(payload) ? payload : Array.isArray(payload?.data) ? payload.data : [];
         setWorkspacePlants(plants);
-        setActivePlantId((current) => plants.some((plant: WebRecord) => String(plant.id) === current) ? current : String(plants[0]?.id ?? ""));
+        setWorkspacePlantsError(false);
+        setActivePlantId((current) => plants.some((plant: WebRecord) => String(plant.id) === current) ? current : "");
         setWorkspacePlantsReady(true);
       })
-      .catch(() => { setWorkspacePlants([]); setWorkspacePlantsReady(true); });
+      .catch(() => setWorkspacePlantsError(true));
   }, [isCommercialWorkspace, session.token, type, refreshKey]);
 
   useEffect(() => {
@@ -3109,17 +3382,19 @@ function PortalHome({
   useEffect(() => {
     if (type !== "CONSUMIDOR" || !session.token) return;
     const controller = new AbortController();
+    setConsumerUnitsReady(false); setConsumerUnitsError("");
     void fetch(`${API_URL}/clientes/minhas-unidades`, { headers: { Authorization: `Bearer ${session.token}` }, signal: controller.signal })
       .then(async (response) => response.ok ? response.json() : Promise.reject())
       .then((payload) => {
         if (controller.signal.aborted) return;
         const units = Array.isArray(payload) ? payload : Array.isArray(payload?.data) ? payload.data : [];
         setConsumerUnits(units);
-        setSelectedConsumerUnitId(current => units.some((unit: WebRecord) => String(unit.id) === current) ? current : String(units[0]?.id ?? ""));
+        setSelectedConsumerUnitId(current => units.some((unit: WebRecord) => String(unit.id) === current) ? current : "");
         const eligible = units.find((unit: WebRecord) => hasAutomaticBillingOwnership(unit, "CLIENTE"));
         setConsumerAutomaticBillingUnit(eligible ?? null);
       })
-      .catch(() => { if (!controller.signal.aborted) { setConsumerAutomaticBillingUnit(null); setConsumerUnits([]); } });
+      .catch(() => { if (!controller.signal.aborted) { setConsumerAutomaticBillingUnit(null); setConsumerUnits([]); setSelectedConsumerUnitId(""); setDashboard(null); setConsumerUnitsError("Não foi possível carregar suas unidades. Tente novamente."); } })
+      .finally(() => { if (!controller.signal.aborted) setConsumerUnitsReady(true); });
     return () => controller.abort();
   }, [session.token, type, refreshKey]);
   useEffect(() => {
@@ -3132,13 +3407,17 @@ function PortalHome({
       setContractAccess(null);
       return;
     }
-    void fetch(`${API_URL}/contratos/acesso/minhas-unidades`, { headers: { Authorization: `Bearer ${session.token}` } })
+    const controller = new AbortController();
+    setContractAccess(null); setContractAccessError("");
+    void fetch(`${API_URL}/contratos/acesso/minhas-unidades`, { headers: { Authorization: `Bearer ${session.token}` }, signal: controller.signal })
       .then(async (response) => {
         const payload = await response.json().catch(() => []);
         if (!response.ok) throw new Error(payload?.message ?? "Não foi possível verificar seus contratos.");
-        setContractAccess(Array.isArray(payload) ? payload : []);
+        if (!Array.isArray(payload)) throw new Error("Resposta de contratos inválida.");
+        if (!controller.signal.aborted) setContractAccess(payload);
       })
-      .catch(() => setContractAccess([]));
+      .catch(() => { if (!controller.signal.aborted) setContractAccessError("Não foi possível verificar os contratos. Tente novamente."); });
+    return () => controller.abort();
   }, [contractAccessKey, session.token, type]);
 
   useEffect(() => {
@@ -3173,6 +3452,9 @@ function PortalHome({
     return () => { active = false; window.clearInterval(timer); };
   }, [session.token]);
 
+  const noticeKey="ae.notice.category."+String(session.usuario?.id);
+  const [noticeFilter,filterNotices]=useState(()=>type==="CONSUMIDOR"?safeRead(localStorage,noticeKey)||"":"");
+  const [preferredNotice,preferNotice]=useState(()=>safeRead(localStorage,noticeKey)||"");
   const visibleNotifications = notifications.filter(item => !hiddenNotificationIds.includes(String(item.id)));
   const unreadNotifications = visibleNotifications.filter((item) => !readNotificationIds.includes(String(item.id))).length;
   function clearNotificationList() {
@@ -3191,7 +3473,7 @@ function PortalHome({
 
   useEffect(() => {
     setActiveSection((current) => {
-      if (isCommercialWorkspace && !["Gestão comercial", "Empresas", "Geradores", "Colaboradores", "Aplicativos", "Tutoriais da web", "Perfil", "Configurações"].includes(current)) return "Gestão comercial";
+      if (isCommercialWorkspace && !["Gestão comercial", "Empresas", "Geradores", "Colaboradores", "Aplicativos", "Perfil", "Configurações"].includes(current)) return "Gestão comercial";
       if (!isCommercialWorkspace && ["Gestão comercial", "Geradores"].includes(current)) return "Visão geral";
       return current;
     });
@@ -3202,7 +3484,7 @@ function PortalHome({
     const headers = { Authorization: `Bearer ${session.token}` };
     if (type === "CONSUMIDOR") {
       const clienteId = session.usuario?.cliente_id ?? session.usuario?.id;
-      if (!clienteId || !selectedConsumerUnit?.numero) return;
+      if (!clienteId || !selectedConsumerUnit?.numero) { setDashboard(null); setDashboardError(""); return; }
       const controller = new AbortController();
       setDashboard(null); setDashboardError("");
       void fetch(
@@ -3251,6 +3533,8 @@ function PortalHome({
     setActiveSection("Carteira");
   }
 
+  useEffect(() => { setAutomaticBillingUnit(null); }, [activeSection, activePlantId, selectedConsumerUnitId, session.token]);
+
   async function openAutomaticBilling() {
     if (!session.token) return;
     if (type === "CONSUMIDOR") {
@@ -3283,22 +3567,27 @@ function PortalHome({
 
   useEffect(() => {
     if (activeSection === "Visão geral" || !session.token) return;
+    if (type === "CONSUMIDOR" && activeSection === "Minha unidade") {
+      setSectionLoading(false);
+      setSectionError("");
+      return;
+    }
     const clientId = session.usuario?.cliente_id ?? session.usuario?.id ?? "";
     const endpoints: Record<string, string> = {
       Usinas: "/usinas",
       Clientes: "/clientes",
       "Unidades consumidoras": "/clientes/unidades",
       Faturas: "/faturas",
-      Contratos: type === "GERADOR" ? "/contratos" : "/clientes/minhas-unidades",
-      Financeiro: "/faturas",
+      Contratos: type === "GERADOR" ? "/contratos" : "",
+      Faturamento: "/faturas",
+      ...(type==="GERADOR" && !isCommercialWorkspace && !isCollaborator ? {Financeiro:"/faturas"} : {}),
       Operação: "/fechamentos",
       "Contas de luz": "/faturas?categoria=concessionaria",
-      "Minha unidade": "/clientes/minhas-unidades",
-      Economia: `/dashboard/cliente?clienteId=${encodeURIComponent(clientId)}`,
+      Economia: type==="CONSUMIDOR"?"/faturas":`/dashboard/cliente?clienteId=${encodeURIComponent(clientId)}`,
     };
     const endpoint = endpoints[activeSection];
     if (!endpoint) return;
-    const plantScoped = type === "GERADOR" && !isCommercialWorkspace && ["Clientes", "Unidades consumidoras", "Faturas", "Contratos", "Financeiro"].includes(activeSection);
+    const plantScoped = type === "GERADOR" && !isCommercialWorkspace && ["Clientes", "Unidades consumidoras", "Faturas", "Contratos", "Faturamento","Financeiro"].includes(activeSection);
     if (plantScoped && !workspacePlantsReady) return;
     if (plantScoped && !activePlantId) { setSectionData([]); setSectionError("Selecione ou cadastre uma usina para ver os registros."); return; }
     setSectionLoading(true);
@@ -3340,7 +3629,13 @@ function PortalHome({
                 contract_status: signed ? "Assinado" : item.revisao_configuracao_pendente ? "Nova versão necessária" : item.status ?? "Rascunho",
               };
             })
-          : rawRecords;
+          : activeSection === "Unidades consumidoras" && type === "GERADOR"
+            ? rawRecords.map((item: WebRecord) => {
+                const client = Array.isArray(item.clientes) ? item.clientes[0] : item.clientes;
+                const name = (client as WebRecord | undefined)?.nome;
+                return { ...item, unit_client: typeof name === "string" && name.trim() ? name : "Cliente não identificado" };
+              })
+            : rawRecords;
         if (!controller.signal.aborted) setSectionData(records);
       })
       .catch((reason) => {
@@ -3375,38 +3670,88 @@ function PortalHome({
     : null;
   const hasReleasedContractUnit = Boolean(contractAccess?.some((unit) => unit.liberado));
   const contractOnboardingBlocked = type === "CONSUMIDOR" && Boolean(pendingContractUnit) && (!hasReleasedContractUnit || Boolean(selectedConsumerUnitId));
+  const consumerReading = useConsumerReading(API_URL, session.token ?? "", type === "CONSUMIDOR" && !contractOnboardingBlocked ? selectedConsumerUnit ?? null : null);
   const permissionBySection: Record<string, string> = { Usinas: "usinas", Clientes: "clientes", "Unidades consumidoras": "unidades", Contratos: "contratos", Faturas: "faturas", Operação: "operacao", Geradores: "geradores" };
   const hasSectionPermission = (section: string) => !isCollaborator || !permissionBySection[section] || session.usuario?.permissoes?.[permissionBySection[section]] !== false;
+  const management = type === "GERADOR" && !isCommercialWorkspace;
+  const [favorites,setFavorites]=useState<string[]>(()=>{try{const list=JSON.parse(localStorage.getItem("ae.fav."+String(session.usuario?.id))||"[]");return Array.isArray(list)?list:[]}catch{return []}});
+  const [dark,setDark]=useState(()=>localStorage.getItem("ae.dark."+String(session.usuario?.id))==="1");
+  const [drawer,setDrawer]=useState(false);
+  const [overlay,setOverlay]=useState<"menu"|"support"|null>(null);
+  const [cards,setCards]=useState(()=>window.matchMedia("(max-width: 820px)").matches);
+  const [masked,setMasked]=useState(false);
+  const [advanced,setAdvanced]=useState(false);
+  const toggleTheme=()=>{safeWrite(localStorage,"ae.dark."+String(session.usuario?.id),dark?"0":"1");setDark(!dark)};
+  useEffect(()=>{setOverlay(null);setAdvanced(false)},[activeSection,activePlantId,selectedConsumerUnitId]);
+  const foldKey="ae.groups."+String(session.usuario?.id ?? "");
+  const [hoverFold,setHoverFold]=useState<string[]>([]);
+  const [folded,setFolded] = useState<string[]>(()=>{try{const v=JSON.parse(localStorage.getItem(foldKey)||"[]");return Array.isArray(v)?v:[]}catch{return []}});
+  useEffect(()=>{try{localStorage.setItem(foldKey,JSON.stringify(folded))}catch{}},[foldKey,folded]);
+  const [extras,setExtras]=useState<{scope:string;units?:WebRecord[];invoices?:WebRecord[]}>({scope:""});
+  const extraScope=JSON.stringify([activePlantId,activeSection,refreshKey,session.usuario?.id]);
+  const withUnits=management&&activeSection==="Clientes"&&hasSectionPermission("Unidades consumidoras");
+  const withInvoices=management&&["Clientes","Unidades consumidoras"].includes(activeSection)&&hasSectionPermission("Faturas");
+  useEffect(()=>{
+    setExtras({scope:extraScope});
+    if(!activePlantId||!workspacePlantsReady||!session.token||contractOnboardingBlocked)return;
+    const controller=new AbortController();
+    async function loadRelated(path:string,key:"units"|"invoices"){
+      try{
+        const response=await fetch(API_URL+path+"?usinaId="+encodeURIComponent(activePlantId),{headers:{Authorization:"Bearer "+session.token},signal:controller.signal});
+        if(!response.ok)return;
+        const data=await response.json();
+        const rows=data?.items??data?.data??data;
+        if(Array.isArray(rows)&&!controller.signal.aborted)setExtras(old=>({...old,[key]:rows}));
+      }catch{/* A coluna permanece indisponível quando a consulta falha. */}
+    }
+    if(withUnits)void loadRelated("/clientes/unidades","units");
+    if(withInvoices)void loadRelated("/faturas","invoices");
+    return ()=>controller.abort();
+  },[extraScope,activePlantId,workspacePlantsReady,session.token,withUnits,withInvoices,contractOnboardingBlocked]);
+  const [due,setDue]=useState("");
+  const collapsedGroups=sidebarManualMode||drawer?folded:hoverFold;
+  const changeGroups=sidebarManualMode||drawer?setFolded:setHoverFold;
+  useEffect(()=>{if(type==="CONSUMIDOR"){setSearchQuery("");setInvoiceFilter("Todas");setDue("");setFilter("");setPage(0);setSelectedRecord(null)}},[selectedConsumerUnitId,type]);
+  const [filter,setFilter]=useState("");
+  const [sort,setSort]=useState({field:"",dir:1});
+  const [page,setPage]=useState(0);
+  useEffect(()=>{setDrawer(false);setDue("");setFilter("");setSort({field:"",dir:1});},[activeSection,activePlantId]);
+  useEffect(()=>setPage(0),[due,filter,activePlantId,activeSection,searchQuery,invoiceFilter,sort]);
+
+  useEffect(()=>{
+    const dismiss=(event:Event)=>{
+      document.querySelectorAll<HTMLDetailsElement>(".ae-pop[open]").forEach(menu=>{
+        if(!(event.target instanceof Node && menu.contains(event.target)) || (event.target instanceof Element && event.target.closest("button")) || event.type==="keydown") menu.open=false;
+      });
+    };
+    const keys=(e:KeyboardEvent)=>{
+      if(e.key==="Escape"){dismiss(e);setDrawer(false)}
+      if(!document.querySelector("dialog[open]") && (e.ctrlKey || e.metaKey) && e.key.toLowerCase()==="k"){
+        e.preventDefault(); dismiss(e);
+        const box=document.querySelector<HTMLInputElement>(".portal-global-search input"); if(box?.offsetWidth)box.focus();else setOverlay("menu");
+      }
+    };
+    document.addEventListener("click",dismiss,true);
+    document.addEventListener("keydown",keys);
+    return ()=>{document.removeEventListener("click",dismiss,true);document.removeEventListener("keydown",keys)};
+  },[management]);
   const menuGroups = (
     type === "GERADOR"
       ? isCommercialWorkspace
         ? [
             { label: "Gestão comercial", items: ["Gestão comercial", "Empresas", "Geradores", ...(canManageTeam ? ["Colaboradores"] : []), "Aplicativos"] },
-            { label: "Conta", items: ["Configurações"] },
-            { label: "Ambiente", items: ["Alternar ambiente", "Tutoriais da web"] },
+            { label: "Conta", items: [...(session.usuario?.perfil === "ADMIN" ? ["Cotas de serviços"] : []), "Perfil", "Configurações"] },
+            { label: "Ambiente", items: ["Alternar ambiente"] },
           ]
       : [
           { label: "Painel", items: ["Visão geral"] },
-          {
-            label: "Gestão de energia",
-            items: ["Clientes", "Unidades consumidoras", "Operação"],
-          },
-          {
-            label: "Documentos e cobrança",
-            items: isCollaborator ? [
-              "Faturas", "Contas de luz", "Contratos",
-            ] : [
-              "Faturas",
-              "Contas de luz",
-              "Contratos",
-              "Financeiro",
-              "Carteira",
-            ],
-          },
+          { label: "Gestão", items: ["Clientes","Unidades consumidoras","Contratos"] },
+          { label: "Energia", items: ["Operação"] },
+          { label: "Cobranças", items: ["Faturas", ...(!isCollaborator ? ["Faturamento"] : []), ...(!isCollaborator ? ["Financeiro","Carteira"] : [])] },
           ...(session.usuario?.perfil === "ADMIN"
-            ? [{ label: "Administração", items: workspace === "COMERCIAL" ? ["Gestão comercial", "Geradores", "Alternar ambiente", "Tutoriais da web"] : ["Alternar ambiente", "Tutoriais da web"] }]
+            ? [{ label: "Administração", items: workspace === "COMERCIAL" ? ["Gestão comercial", "Geradores", "Cotas de serviços", "Alternar ambiente"] : ["Cotas de serviços", "Alternar ambiente"] }]
             : []),
-          { label: "Conta", items: [...(canManageTeam ? ["Colaboradores"] : []), ...(!isCollaborator ? ["Meu plano", "Minha marca"] : []), "Aplicativos", "Configurações"] },
+          { label: "Conta", items: [...(canManageTeam ? ["Colaboradores"] : []), ...(!isCollaborator ? ["Meu plano", "Minha marca"] : []), "Aplicativos", "Perfil", "Configurações"] },
         ]
         : [
           { label: "Painel", items: ["Visão geral", "Economia"] },
@@ -3414,8 +3759,18 @@ function PortalHome({
             label: "Minha energia",
             items: ["Minha unidade", "Faturas", "Contas de luz", "Contratos"],
           },
-          { label: "Conta", items: ["Tutoriais da web", "Aplicativos", "Perfil", "Configurações"] },
-        ]).map((group) => ({ ...group, items: group.items.filter(item => item !== "Tutoriais da web" && hasSectionPermission(item)) }));
+          { label: "Conta", items: ["Aplicativos", "Perfil", "Configurações"] },
+        ]).map((group) => ({ ...group, items: group.items.filter(item => hasSectionPermission(item)) }));
+  if(management){
+    const account=menuGroups.find(g=>g.label==="Conta")!;
+    account.label="Sistema";
+    if(account.items.includes("Colaboradores")){
+      account.items=account.items.filter(i=>i!=="Colaboradores");
+      const admin=menuGroups.find(g=>g.label==="Administração");
+      if(admin) admin.items.unshift("Colaboradores");
+      else menuGroups.splice(menuGroups.indexOf(account),0,{label:"Administração",items:["Colaboradores"]});
+    }
+  }
   const globalSearchOptions = menuGroups.flatMap((group) => group.items).filter((item) => item !== "Alternar ambiente");
   const solarSections = contractOnboardingBlocked ? ["Contratos", "Perfil", "Configurações"] : [...globalSearchOptions, "Perfil", ...(type === "GERADOR" && !isCommercialWorkspace && hasSectionPermission("Usinas") ? ["Usinas"] : [])];
   async function runSolarFlow(flow: SolarFlow): Promise<string> {
@@ -3432,6 +3787,18 @@ function PortalHome({
       return "Escolha a UC recebedora em Unidades consumidoras e abra sua configuração de e-mail. A conexão será confirmada nesse fluxo.";
     }
     if (!solarSections.includes(flow.section)) throw new Error("Fluxo indisponível nas permissões do seu acesso.");
+    if (flow.mode === "meterReading") {
+      if (type !== "CONSUMIDOR" || selectedConsumerUnit?.status !== "ATIVA" || selectedConsumerUnit.autoleitura_rural_ativa !== true) {
+        return "A unidade selecionada precisa estar ativa e habilitada para autoleitura.";
+      }
+      setSelectedRecord(null);
+      setActiveSection("Minha unidade");
+      return "Abri Minha unidade, onde você pode informar a leitura do medidor.";
+    }
+    if (flow.mode === "unitRequest" && type === "CONSUMIDOR") {
+      setUnitRequestOpen(true);
+      return "Abri o formulário de solicitação de nova UC.";
+    }
     if (flow.selection) {
       const rows = flow.selection.kind === "plant" ? workspacePlants : consumerUnits;
       const id = findSolarSelection(rows, flow.selection.kind, flow.selection.value);
@@ -3439,6 +3806,13 @@ function PortalHome({
       setSelectedRecord(null);
       if (flow.selection.kind === "plant") setActivePlantId(id); else setSelectedConsumerUnitId(id);
       return "Seleção atualizada. As próximas consultas usarão a unidade escolhida.";
+    }
+    if (flow.mode === "rateio") {
+      if (!activePlantId) throw new Error("Selecione a usina para abrir o rateio.");
+      setSelectedRecord(null);
+      setRateioEntry({ period: "", stamp: Date.now() });
+      setActiveSection("Operação");
+      return "Abri o Rateio mensal da usina selecionada.";
     }
     setSelectedRecord(null); setSearchQuery(""); setActiveSection(flow.section);
     if (flow.mode === "manualBilling") {
@@ -3454,47 +3828,28 @@ function PortalHome({
   const mobileTabsBase = isCommercialWorkspace
     ? ["Geradores", "Gestão comercial", "Aplicativos"]
     : type === "GERADOR"
-    ? ["Clientes", "Colaboradores", "Operação", "Visão geral", "Faturas", "Contratos", "Financeiro"]
-    : ["Economia", "Visão geral", "Contratos"];
-  const mobileTabs = mobileTabsBase.filter(hasSectionPermission);
-  const mobileTabIcons: Record<string, string> = {
-    Clientes: "♟",
-    Usinas: "ϟ",
-    Operação: "⚙",
-    "Visão geral": "⌂",
-    Faturas: "▤",
-    Contratos: "▣",
-    Financeiro: "R$",
-    Economia: "↯",
-    Geradores: "♜",
-    "Gestão comercial": "⌂",
-    Aplicativos: "▦",
+    ? ["Visão geral","Clientes","Operação","Faturas"]
+    : ["Visão geral","Economia","Faturas","Minha unidade"];
+  const mobileTabs = mobileTabsBase.filter(item=>solarSections.includes(item));
+  const sidebarIcons: Record<string, ReactNode> = {
+    "Visão geral": <SidebarIcon name="home" />, Clientes: <SidebarIcon name="users" />,
+    "Unidades consumidoras": <SidebarIcon name="bolt" />, Operação: <SidebarIcon name="tools" />,
+    Faturas: <SidebarIcon name="receipt" />, "Contas de luz": <SidebarIcon name="file" />,
+    Contratos: <SidebarIcon name="contract" />, Faturamento: <SidebarIcon name="receipt" />, Financeiro: <SidebarIcon name="wallet" />,
+    Carteira: <SidebarIcon name="card" />, Colaboradores: <SidebarIcon name="team" />,
+    Aplicativos: <SidebarIcon name="apps" />, Configurações: <SidebarIcon name="settings" />,
+    Geradores: <SidebarIcon name="sun" />, Empresas: <SidebarIcon name="building" />,
+    "Gestão comercial": <SidebarIcon name="briefcase" />, "Meu plano": <SidebarIcon name="tag" />,
+    "Minha marca": <SidebarIcon name="sparkles" />, "Alternar ambiente": <SidebarIcon name="switch" />,
+    "Cotas de serviços": <SidebarIcon name="chart" />, Perfil: <SidebarIcon name="person" />,
+    Economia: <SidebarIcon name="chart" />, "Minha unidade": <SidebarIcon name="bolt" />,
+    Usinas: <SidebarIcon name="sun" />,
   };
-  const sidebarIcons: Record<string, string> = {
-    "Visão geral": "⌂", Clientes: "♧", "Unidades consumidoras": "ϟ", Operação: "⚙",
-    Faturas: "▤", "Contas de luz": "▥", Contratos: "▣", Financeiro: "R$",
-    Carteira: "◈", Colaboradores: "♧", Aplicativos: "▦", Configurações: "⚙",
-    Geradores: "☀", Empresas: "◇", "Gestão comercial": "⌂", "Meu plano": "◉",
-    "Minha marca": "✦", "Alternar ambiente": "⇄", "Tutoriais da web": "▶",
-    Perfil: "♙", Economia: "↯", "Minha unidade": "ϟ", Usinas: "☀",
-  };
-  function submitGlobalSearch(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const query = globalSearch.trim().toLocaleLowerCase("pt-BR");
-    if (!query) {
-      setGlobalSearchFeedback("Digite o que deseja encontrar");
-      return;
-    }
-    const target = globalSearchOptions.find((item) => item.toLocaleLowerCase("pt-BR").includes(query));
-    if (!target) {
-      setGlobalSearchFeedback("Nenhum resultado encontrado");
-      return;
-    }
-    setGlobalSearchFeedback("");
+  function selectGlobalSearch(target: string) {
     setSelectedRecord(null);
+    setDrawer(false); setOverlay(null); if(target==="Operação"){setRateioEntry(null);setRateioVisible(false)}
     setActiveSection(target);
     setSearchQuery("");
-    setGlobalSearch("");
   }
   const generationHistory = (Array.isArray(dashboard?.historico) ? dashboard.historico : [])
     .slice(0, chartPeriod)
@@ -3523,15 +3878,20 @@ function PortalHome({
       ["nome", "Cliente"],
       ["cpf", "CPF/CNPJ"],
       ["email", "E-mail"],
+      ...(withUnits?[["unit_count","UCs"]] as [string,string][]:[]),
+      ...(withInvoices?[["late_count","Faturas vencidas"]] as [string,string][]:[]),
       ["status", "Status"],
     ],
     "Unidades consumidoras": [
       ["numero", "Número da UC"],
-      ["titular", "Titular"],
+      ["unit_client", "Cliente"],
+      ...(management ? [["apelido","Apelido"] as [string,string]] : []),
+      ...(withInvoices?[["energy_month","Referência"],["energy_used","Consumo (kWh)"],["energy_credit","Saldo (kWh)"]] as [string,string][]:[]),
       ["distribuidora", "Distribuidora"],
       ["status", "Status"],
     ],
     Faturas: [
+      ...(management ? [["invoice_client","Cliente"],["numero_instalacao","UC"]] as [string,string][] : []),
       ["referencia", "Referência"],
       ["valor_total_unificado", "Valor"],
       ["vencimento", "Vencimento"],
@@ -3584,15 +3944,45 @@ function PortalHome({
   const formatCell = (field: string, value: unknown) => {
     return formatPortalValue(field, value);
   };
-  const visibleData = sectionData.filter(
+  const related=extras.scope===extraScope?extras:undefined;
+  const recordsForSection = (withUnits||withInvoices)?sectionData.map(row=>{
+    if(activeSection==="Clientes"){
+      const belongs=(r:WebRecord)=>!!row.id&&r.cliente_id===row.id;
+      return {...row,unit_count:related?.units?.filter(belongs).length,late_count:related?.invoices?.filter(r=>belongs(r)&&invoiceGroup(r)==="Vencidas").length} as WebRecord;
+    }
+    const latest=related?.invoices?.filter(r=>(r.unidade_consumidora_id?r.unidade_consumidora_id===row.id:!!row.numero&&String(r.numero_instalacao)===String(row.numero))&&invoicePeriod(r.referencia)&&invoicePeriod(r.referencia)<=hojeBrasilia().slice(0,7)&&invoiceGroup(r)!=="Outras"&&!/^(ANEXADA|CADASTRO|EXCLUIDA)$/i.test(String(r.status))).sort((a,b)=>invoicePeriod(b.referencia).localeCompare(invoicePeriod(a.referencia)))[0];
+    return {...row,energy_month:latest?brMonth(invoicePeriod(latest.referencia)):undefined,energy_used:latest?.consumo_kwh??latest?.consumo,energy_credit:latest?.saldo_atual} as WebRecord;
+  }):management && activeSection==="Faturas" ? sectionData.map(item=>{const c=Array.isArray(item.clientes)?item.clientes[0]:item.clientes;return {...item,invoice_client:(c as WebRecord)?.nome ?? item.titular ?? "—"} as WebRecord}) : type === "CONSUMIDOR" && activeSection === "Minha unidade"
+    ? (selectedConsumerUnit ? [selectedConsumerUnit] : [])
+    : sectionData;
+  const tableMode=(type==="CONSUMIDOR"&&activeSection==="Faturas")||management && ["Faturas","Clientes","Unidades consumidoras","Contratos"].includes(activeSection);
+  const category=(item:WebRecord)=>String(activeSection==="Faturas" ? invoicePeriod(item.referencia) : item.contract_status ?? item.status ?? "");
+  const filters=tableMode ? [...new Set(recordsForSection.map(category).filter(Boolean))].sort().reverse():[];
+  const searchedData = recordsForSection.filter(item=>!tableMode||activeSection!=="Faturas"||!due||String(item.vencimento??"").slice(0,7)===due).filter(item=>!tableMode||!filter||category(item)===filter).filter(
     (item) =>
       !searchQuery.trim() ||
       Object.values(item).some((value) =>
-        String(value ?? "")
-          .toLocaleLowerCase("pt-BR")
-          .includes(searchQuery.trim().toLocaleLowerCase("pt-BR")),
+        String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("pt-BR")
+          .includes(searchQuery.trim().normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("pt-BR")),
       ),
   );
+  const matchesTable = activeSection === "Faturas" && invoiceFilter !== "Todas" ? searchedData.filter(item => invoiceGroup(item) === invoiceFilter) : searchedData;
+  const field=sort.field || (activeSection==="Faturas"?"referencia":"");
+  const order=sort.field?sort.dir:-1;
+  const valueOf=(row:WebRecord,k:string)=> k==="referencia"?invoicePeriod(row[k]) : k==="valor_total_unificado"?Number(row[k]??row.valor_total??0):k==="status" && activeSection==="Faturas"?invoiceGroup(row):String(row[k]??"");
+  const visibleData=tableMode && field ? [...matchesTable].sort((a,b)=>{
+    const x=valueOf(a,field),y=valueOf(b,field);
+    return order*(typeof x==="number" && typeof y==="number"?x-y:String(x).localeCompare(String(y),"pt-BR",{numeric:true}));
+  }):matchesTable;
+  const lastPage=Math.max(0,Math.ceil(visibleData.length/15)-1);
+  const currentPage=Math.min(page,lastPage);
+  const shownRows=tableMode?visibleData.slice(currentPage*15,currentPage*15+15):visibleData;
+  function downloadTable(){
+    const keys=columns[activeSection]??[];
+    const escape=(v:unknown)=>{const t=String(v??"");return '"'+(/^[\s]*[=+@-]/.test(t)?"'":"")+t.replaceAll('"','""')+'"'};
+    const csv=[keys.map(([,label])=>label),...visibleData.map(row=>keys.map(([k])=>valueOf(row,k)))].map(r=>r.map(escape).join(";")).join("\r\n");
+    const link=document.createElement("a");link.href=URL.createObjectURL(new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"}));link.download=activeSection+".csv";link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+  }
   const canCreate =
     type === "GERADOR" &&
     ["Usinas", "Clientes", "Faturas", "Financeiro"].includes(activeSection) &&
@@ -3600,6 +3990,7 @@ function PortalHome({
   const profileAppIcon = type === "CONSUMIDOR" ? consumerAppIcon : generatorAppIcon;
   const usesCustomLogo = Boolean(company.logo_url);
   async function deleteRecord(item: WebRecord) {
+    if(type==="CONSUMIDOR")return;
     if (
       !session.token ||
       !item.id ||
@@ -3624,43 +4015,171 @@ function PortalHome({
     }
     setRefreshKey((value) => value + 1);
   }
+  if (type === "GERADOR" && !isCommercialWorkspace && !activePlantId && (!workspacePlantsReady || workspacePlants.length > 0)) {
+    return <main className="admin-workspace-page plant-picker">
+      <section className="admin-workspace-hero">
+        <img src={profileAppIcon} alt="" width="64" height="64" />
+        <h1>Escolha uma usina</h1>
+        <p>Selecione a usina para ver seus clientes, faturas e operação.</p>
+      </section>
+      {workspacePlantsError ? <div role="alert"><p>Não foi possível carregar suas usinas.</p><button onClick={() => { setWorkspacePlantsError(false); setRefreshKey(value => value + 1); }}>Tentar novamente</button></div>
+        : !workspacePlantsReady ? <p role="status">Carregando usinas…</p>
+        : <AccessPicker account={String(session.usuario?.id)} rows={workspacePlants} plant={true} label="Suas usinas" render={plant => {
+            const inactive = /^INATIV[AO]$/i.test(String(plant.status ?? ""));
+            const generation = (value: unknown) => typeof value === "number" && Number.isFinite(value)
+              ? value.toLocaleString("pt-BR", { maximumFractionDigits: 0 }) + " kWh" : "Indisponível";
+            const closing = plant.fechamento_atual as WebRecord | undefined;
+            return <button type="button" className="plant-picker-card" key={String(plant.id)} onClick={() => {
+              setActivePlantId(String(plant.id));
+              setSelectedRecord(null);
+              setActiveSection("Visão geral");
+            }}>
+              <PlantWeatherWeb apiUrl={API_URL} token={session.token} plantId={String(plant.id)} userId={String(session.usuario?.id ?? "")} name={String(plant.nome ?? "Usina")} pickerFallback={plantPickerCover}>
+                <span className="plant-picker-status">{inactive ? "Inativa" : plant.status === "ATIVA" ? "Em operação" : "Cadastrada"}</span>
+                <span className="plant-picker-generation"><small>Geração nesta competência</small><strong>{generation(closing?.energia_gerada)}</strong></span>
+                <span className="plant-picker-metrics">
+                  <span><small>Média mensal</small><strong>{generation(plant.producao_media_12_meses)}</strong></span>
+                  <span><small>Acumulada</small><strong>{generation(plant.geracao_total)}</strong></span>
+                </span>
+              </PlantWeatherWeb>
+              <span className="plant-picker-body">
+                <span className="plant-picker-identity">
+                  <img src={profileAppIcon} alt="" width="48" height="48" />
+                  <span><small>Usina geradora</small><strong>{String(plant.nome ?? "Usina")}</strong></span>
+                </span>
+                {plant.numero_instalacao ? <span>Instalação {String(plant.numero_instalacao)}</span> : null}
+                {plant.distribuidora ? <span>{String(plant.distribuidora)}</span> : null}
+                {typeof plant.endereco === "string" && plant.endereco ? <span>{plant.endereco}</span> : null}
+                <span className="plant-picker-action">Acessar gestão da usina <span aria-hidden="true">→</span></span>
+              </span>
+            </button>;
+          }} />}
+      <div className="row-actions">{session.usuario?.perfil === "ADMIN" ? <button onClick={() => onChangeWorkspace(null)}>Trocar ambiente</button> : null}<button onClick={onLogout}>Sair</button></div>
+    </main>;
+  }
+  if (type === "CONSUMIDOR" && (unitPickerOpen || !consumerUnitsReady || consumerUnitsError || (!selectedConsumerUnit && consumerUnits.length > 0))) {
+    return <main className="admin-workspace-page plant-picker consumer-unit-picker-page">
+      <section className="admin-workspace-hero">
+        <img src={profileAppIcon} alt="" width="64" height="64" />
+        <h1>Escolha uma unidade</h1>
+        <p>Selecione a UC para consultar suas faturas, consumo e economia.</p>
+      </section>
+      {!consumerUnitsReady ? <p role="status">Consultando suas unidades…</p> : null}
+      {consumerUnitsError ? <div role="alert">
+        <p>{consumerUnitsError}</p>
+        <button type="button" className="secondary-action" onClick={() => setRefreshKey(key => key + 1)}>Tentar novamente</button>
+      </div> : null}
+      <AccessPicker account={String(session.usuario?.id)} rows={consumerUnits} plant={false} label="Suas unidades consumidoras" render={unit => {
+          const id = String(unit.id);
+          const access = contractAccess?.find(item => String(item.id) === id);
+          const awaitingContract = access?.liberado === false && !access.contratoId;
+          const nome = String(unit.apelido || `UC ${unit.numero}`);
+          const consumoMedio = Number(unit.consumo_medio_kwh);
+          const status = awaitingContract ? "Contrato em preparação"
+            : access?.liberado === false ? "Contrato pendente"
+            : id === selectedConsumerUnitId ? "Unidade atual"
+            : unit.status === "ATIVA" ? "Ativa" : String(unit.status ?? "Cadastrada").toLowerCase().replaceAll("_", " ");
+          return <button key={id} type="button" className="plant-picker-card consumer-unit-picker-card" disabled={awaitingContract} onClick={() => {
+            if (id !== selectedConsumerUnitId) setDashboard(null);
+            setSelectedConsumerUnitId(id);
+            setSelectedRecord(null);
+            setActiveSection(access?.liberado === false ? "Contratos" : "Visão geral");
+            setUnitPickerOpen(false);
+            window.scrollTo(0, 0);
+          }}>
+            <span className="plant-picker-cover consumer-unit-cover">
+              <span className="plant-picker-status">{status}</span>
+              <span className="plant-picker-generation">
+                <small>Unidade consumidora</small>
+                <strong>UC {String(unit.numero)}</strong>
+              </span>
+              <span className="plant-picker-metrics">
+                {unit.distribuidora ? <span><small>Concessionária</small><strong>{String(unit.distribuidora)}</strong></span> : null}
+                {Number.isFinite(consumoMedio) && consumoMedio > 0 ? <span><small>Consumo médio</small><strong>{consumoMedio.toLocaleString("pt-BR")} kWh</strong></span> : null}
+              </span>
+            </span>
+            <span className="plant-picker-body">{access?.liberado!==false&&unit.numero&&session.token?<UnitSummary number={String(unit.numero)} token={session.token} api={API_URL}/>:null}
+              <span className="plant-picker-identity">
+                <img src={profileAppIcon} alt="" width="48" height="48" />
+                <span><small>Portal do consumidor</small><strong>{nome}</strong></span>
+              </span>
+              {typeof unit.endereco === "string" && unit.endereco.trim() ? <span>{unit.endereco}</span> : null}
+              <span className="plant-picker-action">
+                {awaitingContract ? "Aguardando contrato" : access?.liberado === false ? "Abrir contrato" : "Acessar unidade"}
+                {!awaitingContract ? <span aria-hidden="true">→</span> : null}
+              </span>
+            </span>
+          </button>;
+        }} />
+      <div className="row-actions">
+        {selectedConsumerUnit
+          ? <button type="button" onClick={() => setUnitPickerOpen(false)}>← Voltar</button>
+          : <button type="button" onClick={onLogout}>Sair</button>}
+      </div>
+    </main>;
+  }
   return (
-    <main className={`portal-home${sidebarCollapsed ? " sidebar-collapsed" : ""}`} style={{ "--brand-primary": company.cor_primaria, "--brand-secondary": company.cor_secundaria } as CSSProperties}>
+    <main data-area={activeSection} data-mask={masked} className={`portal-home nova-portal${management ? " ae-management"+(dark?" ae-dark":"")+(drawer?" ae-drawer":"") : type==="CONSUMIDOR"?" cx-client"+(dark?" cx-dark":""):""}${sidebarCollapsed ? " sidebar-collapsed" : sidebarManualMode ? " sidebar-pinned" : ""}`} style={{ "--brand-primary": company.cor_primaria, "--brand-secondary": company.cor_secundaria } as CSSProperties}>
+      {overlay && <PortalDialog title={overlay==="menu"?"Navegação":"Atendimento"} close={()=>setOverlay(null)}>
+        {overlay==="menu" ? <>
+        {menuGroups.map(group=>{const items=group.items.filter(i=>i==="Alternar ambiente"||solarSections.includes(i));return items.length?<section key={group.label}><h3>{group.label}</h3>
+          {items.map(i=><button key={i} aria-current={i===activeSection?"page":undefined} onClick={()=>{setOverlay(null); if(i==="Alternar ambiente")onChangeWorkspace(null);else selectGlobalSearch(i)}}>{sidebarIcons[i]} {portalSectionLabel(type,i)}</button>)}
+        </section>:null})}
+        <section><h3>Preferências</h3>
+          {(management||type==="CONSUMIDOR")&&<button onClick={toggleTheme}><ToolIcon name={dark?"sun":"moon"}/>{dark?"Modo claro":"Modo escuro"}</button>}
+          <button onClick={()=>setOverlay("support")}><ToolIcon name="help"/>Atendimento</button>
+          <button onClick={onLogout}>Sair</button></section></> :
+        <><p>Escolha o que precisa resolver.</p><section>
+          {([["Faturas","Consultar fatura e segunda via"],["Minha unidade","Autoleitura e dados da unidade"],["Economia","Entender minha economia"],["Operação","Operação e interrupções"],["Contratos","Consultar contratos"],["Perfil","Atualizar meu cadastro"]]).filter(([i])=>solarSections.includes(i)).map(([i,label])=><button key={i} onClick={()=>selectGlobalSearch(i)}>{sidebarIcons[i]}{label}</button>)}
+        </section><a href={"mailto:"+(company.email_suporte||DEFAULT_COMPANY.email_suporte)}>Falar com o suporte por e-mail</a></>}
+      </PortalDialog>}
       <header className="portal-topbar">
         <div className="topbar-brand">
+          {management && <button type="button" className="ae-hamb" aria-label="Menu de navegação" aria-expanded={overlay==="menu"} aria-haspopup="dialog" onClick={()=>setOverlay("menu")}><ToolIcon name="more"/></button>}
           <span className={`profile-brand-mark${usesCustomLogo ? " custom" : ""}`}>
             <img src={company.logo_url || defaultBrandLogo} alt={`Logo ${company.nome}`} />
           </span>
-          <span><strong>{company.nome}</strong><small>{isCommercialWorkspace ? "Gestão comercial" : type === "GERADOR" ? "Gestão de energia" : "Portal do consumidor"}</small></span>
+          {management ? <strong>Portal de Gestão</strong> : <span><strong>{company.nome}</strong><small>{isCommercialWorkspace ? "Gestão comercial" : type === "GERADOR" ? "Gestão de energia" : "Portal do consumidor"}</small></span>}
         </div>
-        {type === "GERADOR" && !isCommercialWorkspace && workspacePlants.length > 0 ? <select className="portal-plant-select" aria-label="Usina ativa" value={activePlantId} onChange={(event) => { setActivePlantId(event.target.value); setSelectedRecord(null); }}>
-          {workspacePlants.map((plant) => <option key={String(plant.id)} value={String(plant.id)}>{String(plant.nome ?? "Usina")}</option>)}
-        </select> : null}
-        {type === "GERADOR" && !isCommercialWorkspace && !isCollaborator ? <button type="button" className="portal-plant-manage" onClick={() => { setActiveSection("Usinas"); setSelectedRecord(workspacePlants.find((plant) => String(plant.id) === activePlantId) ?? null); }}>{activePlantId ? "Editar usina" : "Cadastrar usina"}</button> : null}
-        <form className="portal-global-search" onSubmit={submitGlobalSearch}>
-          <span aria-hidden="true">⌕</span>
-          <input aria-label="Pesquisar no portal" aria-describedby={globalSearchFeedback ? "portal-search-feedback" : undefined} list="portal-search-options" onChange={(event) => { setGlobalSearch(event.target.value); setGlobalSearchFeedback(""); }} placeholder="Pesquisar" value={globalSearch} />
-          <datalist id="portal-search-options">{globalSearchOptions.map((item) => <option key={item} value={item} />)}</datalist>
-          <button aria-label="Abrir resultado da pesquisa" type="submit">Ir</button>
-          {globalSearchFeedback ? <output className="portal-search-feedback" id="portal-search-feedback">{globalSearchFeedback}</output> : null}
-        </form>
+        <PortalSearch options={globalSearchOptions.filter(i=>solarSections.includes(i))} onSelect={selectGlobalSearch}
+          searchable={management?["Clientes","Unidades consumidoras","Faturas","Contratos"]:type==="CONSUMIDOR"?["Faturas"]:[]}
+          onQuery={(area,q)=>{selectGlobalSearch(area);setSearchQuery(q);setInvoiceFilter("Todas");setFilter("");setDue("");setPage(0)}}/>
+        {management && (activePlantId || !isCollaborator) ? <details className="ae-pop ae-plant">
+          <summary><SidebarIcon name="sun"/><span>{String(workspacePlants.find(p=>String(p.id)===activePlantId)?.nome || "Usinas")}</span></summary>
+          <div>        {type === "GERADOR" && !isCommercialWorkspace && !isCollaborator && (workspacePlantsReady || workspacePlantsError) ? <button type="button" className="portal-plant-manage" onClick={() => { if (workspacePlantsError) { window.location.reload(); return; } setActiveSection("Usinas"); setSelectedRecord(workspacePlants.find((plant) => String(plant.id) === activePlantId) ?? null); }}>{workspacePlantsError ? "Falha ao carregar usinas · Tentar novamente" : activePlantId ? "Editar usina" : "Cadastrar usina"}</button> : null}
+        {type === "GERADOR" && !isCommercialWorkspace && activePlantId ? <button type="button" className="portal-plant-manage" onClick={() => setActivePlantId("")}>Trocar usina</button> : null}
+</div>
+        </details> : null}
         <div className="topbar-actions">
-          <div className="notification-center">
+          {type === "CONSUMIDOR" && selectedConsumerUnit && <button type="button" className="topbar-unit-switch" title={String(selectedConsumerUnit.apelido||"Unidade")+" · UC "+String(selectedConsumerUnit.numero)} onClick={() => setUnitPickerOpen(true)}>{type==="CONSUMIDOR"&&selectedConsumerUnit?<span className="cx-current">UC {String(selectedConsumerUnit.numero)} · </span>:null}Trocar unidade</button>}
+          <button className="nova-icon nova-help" aria-label="Atendimento" title="Atendimento" onClick={()=>setOverlay("support")}><ToolIcon name="help"/></button>
+          {(management||type==="CONSUMIDOR")&&<button className="nova-icon nova-theme" aria-label={dark?"Modo claro":"Modo escuro"} title={dark?"Modo claro":"Modo escuro"} onClick={toggleTheme}><ToolIcon name={dark?"sun":"moon"}/></button>}
+          <button type="button" className="topbar-menu-pin" aria-controls="portal-sidebar" aria-pressed={sidebarManualMode} aria-label={sidebarManualMode ? "Desafixar menu lateral" : "Fixar menu lateral"} title={sidebarManualMode ? "Desafixar menu lateral" : "Fixar menu lateral"} onClick={() => saveSidebarMode(!sidebarManualMode)}>
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 5h16v14H4zM9 5v14M13 9h4m-4 4h4" /></svg>
+          </button>
+          <div className="notification-center" ref={notificationCenterRef}>
             <button className="notification-bell" type="button" aria-label={`Notificações${unreadNotifications ? `, ${unreadNotifications} novas` : ""}`} aria-expanded={notificationsOpen} onClick={toggleNotifications}>
               <span aria-hidden="true">🔔</span>{unreadNotifications ? <b>{Math.min(99, unreadNotifications)}</b> : null}
             </button>
-            {notificationsOpen ? <section className="notification-panel">
-              <header><strong>Notificações</strong><div className="notification-header-actions">{visibleNotifications.length > 0 ? <button className="notification-clear-list" type="button" onClick={clearNotificationList}>Limpar lista</button> : null}<button className="notification-close" type="button" aria-label="Fechar notificações" onClick={() => setNotificationsOpen(false)}>×</button></div></header>
+            {notificationsOpen ? <section className="notification-panel" aria-label="Notificações">
+              <header><strong>Notificações</strong><small>{unreadNotifications ? `${unreadNotifications} nova${unreadNotifications === 1 ? "" : "s"}` : "Tudo em dia"}</small><span className="notification-header-actions">{visibleNotifications.length > 0 ? <button className="notification-clear-list" type="button" onClick={clearNotificationList}>Limpar lista</button> : null}<button className="notification-close" type="button" aria-label="Fechar notificações" onClick={() => setNotificationsOpen(false)}>×</button></span></header>
               {unreadNotifications > 0 ? <button className="notification-mark-all" type="button" onClick={() => markNotificationsRead(notifications.map((item) => String(item.id)))}>Marcar todas como lidas</button> : null}
               {notificationsError ? <p className="notification-error" role="status">{notificationsError}</p> : null}
-              <div>{visibleNotifications.length ? visibleNotifications.map((item) => {
+              {type==="CONSUMIDOR"&&<select aria-label="Categoria de notificações" value={noticeFilter} onChange={e=>filterNotices(e.target.value)}><option value="">Todas as categorias</option>{["Pagamentos","Leituras","Contratos","Avisos"].map(x=><option key={x}>{x}</option>)}</select>}<div>{visibleNotifications.some(i=>!noticeFilter||noticeCategory(i)===noticeFilter) ? visibleNotifications.filter(i=>!noticeFilter||noticeCategory(i)===noticeFilter).map((item) => {
                 const read = readNotificationIds.includes(String(item.id));
-                return <article className={read ? "notification-read" : "notification-unread"} key={String(item.id)}><i aria-hidden="true">{read ? "✓" : "!"}</i><span><strong>{String(item.titulo ?? "Aviso")}</strong><small>{String(item.detalhe ?? "")}</small><time>{item.criado_em ? new Date(String(item.criado_em)).toLocaleString("pt-BR") : ""}</time>{!read ? <button type="button" onClick={() => markNotificationsRead([String(item.id)])}>Marcar como lida</button> : null}{typeof item.rota === "string" && /^\/contratos?(?:[/?]|$)|^\/faturas(?:[/?]|$)/.test(item.rota) ? <button type="button" onClick={() => { const route = new URL(String(item.rota), "https://portal.local"); const section = route.pathname.startsWith("/faturas") ? "Faturas" : "Contratos"; const unitId = route.searchParams.get("unidadeId"); if (unitId && type === "CONSUMIDOR") { if (!consumerUnits.some(unit => String(unit.id) === unitId)) { setNotificationsError("Esta UC não está disponível na sua conta."); return; } setSelectedConsumerUnitId(unitId); } void runSolarFlow({ section }).then(() => { setNotificationsOpen(false); markNotificationsRead([String(item.id)]); }).catch(reason => setNotificationsError(reason.message)); }}>Abrir aviso</button> : null}</span></article>;
-              }) : !notificationsError ? <p>Nenhuma notificação por enquanto.</p> : null}</div>
+                const rateioTarget = type === 'GERADOR' && !isCommercialWorkspace && solarSections.includes('Operação') ? rateioDestination(item.rota, workspacePlants.map(plant => String(plant.id))) : null;
+                return <article className={read ? "notification-read" : "notification-unread"} key={String(item.id)}><i aria-hidden="true">{read ? "✓" : "!"}</i><span><strong>{String(item.titulo ?? "Aviso")}</strong><small>{String(item.detalhe ?? "")}</small><time>{item.criado_em ? new Date(String(item.criado_em)).toLocaleString("pt-BR") : ""}</time>{rateioTarget ? <button type="button" onClick={() => { setActivePlantId(rateioTarget.plantId); setSelectedRecord(null); setRateioEntry({period: rateioTarget.period, stamp: Date.now()}); setActiveSection('Operação'); setNotificationsOpen(false); markNotificationsRead([String(item.id)]); }}>Conferir rateio do mês</button> : null}{!read ? <button type="button" onClick={() => markNotificationsRead([String(item.id)])}>Marcar como lida</button> : null}</span></article>;
+              }) : !notificationsError ? <p>{noticeFilter?"Nenhuma notificação nessa categoria.":"Nenhuma notificação por enquanto."}</p> : null}</div>
             </section> : null}
           </div>
-          <button
-            className="user-menu-button"
+          {management ? <details className="ae-pop ae-account">
+            <summary aria-label="Menu da conta"><b>{String(name||"G").trim().split(/ +/).slice(0,2).map(w=>w[0]).join("").toUpperCase()}</b></summary>
+            <div><strong>{name}</strong><button onClick={()=>{localStorage.setItem("ae.dark."+String(session.usuario?.id),dark?"0":"1");setDark(!dark)}}>{dark?"Modo claro":"Modo escuro"}</button>
+              {["Perfil","Configurações"].filter(item=>solarSections.includes(item)).map(item=><button key={item} onClick={()=>selectGlobalSearch(item)}>{sidebarIcons[item]} {item}</button>)}
+              <button onClick={onLogout}>Sair</button>
+            </div>
+          </details> : <>          <button
+            className="user-menu-button" aria-label="Meu perfil"
             onClick={() => {
               setSelectedRecord(null);
               setActiveSection("Perfil");
@@ -3668,32 +4187,40 @@ function PortalHome({
           >
             Olá, {name}
           </button>
-          <button onClick={onLogout}>Sair</button>
+          <button onClick={onLogout}>Sair</button></>}
         </div>
       </header>
       <div className="portal-layout">
-        <aside className="portal-sidebar">
-          <div className="sidebar-brand">
-            <span className={`profile-app-icon${usesCustomLogo ? " custom" : ""}`}>
-              <img src={company.logo_url || profileAppIcon} alt={`Ícone do app ${type === "CONSUMIDOR" ? "Consumidor" : "Gerador"}`} />
-            </span>
-            <span>
-              <strong>{company.nome}</strong>
-              <small>Portal de gestão</small>
-            </span>
-            <button type="button" className="sidebar-toggle" aria-label={sidebarCollapsed ? "Expandir menu" : "Recolher menu"} aria-expanded={!sidebarCollapsed} title={sidebarCollapsed ? "Expandir menu" : "Recolher menu"} onClick={() => setSidebarCollapsed((current) => { safeWrite(localStorage, "andrade_portal_sidebar_collapsed", current ? "0" : "1"); return !current; })}>{sidebarCollapsed ? "›" : "‹"}</button>
-          </div>
+        <div className="portal-sidebar-shade" aria-hidden="true" onClick={() => {setSidebarHovered(false);setDrawer(false)}} />
+        <aside id="portal-sidebar" className="portal-sidebar" onPointerEnter={event => {
+          if (event.pointerType === "mouse") {clearTimeout(enterMenu.current); if((management||type==="CONSUMIDOR")&&!sidebarManualMode)enterMenu.current=setTimeout(()=>setSidebarHovered(true),180);else setSidebarHovered(true)}
+        }} onPointerLeave={event => {
+          if (event.pointerType === "mouse") {clearTimeout(enterMenu.current);setSidebarHovered(false);setHoverFold([])}
+        }}>
+          {type === "CONSUMIDOR" && (
+            <div className="sidebar-brand">
+              <span className={`profile-app-icon${usesCustomLogo ? " custom" : ""}`}>
+                <img src={company.logo_url || profileAppIcon} alt="Ícone do app Consumidor" />
+              </span>
+              <span>
+                <strong>{company.nome}</strong>
+                <small>Portal de gestão</small>
+              </span>
+            </div>
+          )}
+          {management && drawer && <button className="ae-close" onClick={()=>setDrawer(false)}>Fechar menu ×</button>}
           <nav>
-            {menuGroups.map((group) => (
+            {management && favorites.some(i=>solarSections.includes(i)) && <div className="nav-group"><span>Favoritos</span>{favorites.filter(i=>solarSections.includes(i)).map(i=><button key={i} aria-label={"Favorito "+i} onClick={()=>{setDrawer(false);selectGlobalSearch(i)}}><b>★</b><span>{i}</span></button>)}</div>}
+            {menuGroups.filter(group=>group.items.length).map((group) => (
               <div className="nav-group" key={group.label}>
-                <span>{group.label}</span>
+                {management && group.items.length>1 ? <button className="ae-fold" aria-expanded={!collapsedGroups.includes(group.label)} onClick={()=>changeGroups(old=>old.includes(group.label)?old.filter(g=>g!==group.label):[...old,group.label])}>{group.label}</button> : <span>{group.label}</span>}
                 {group.items.map((item) => (
                   <button
-                    data-portal-section={item}
-                    aria-label={item}
-                    title={item}
+                    aria-current={activeSection===item?"page":undefined} data-folded={management && collapsedGroups.includes(group.label)} data-portal-section={item}
+                    aria-label={portalSectionLabel(type, item)}
+                    title={portalSectionLabel(type, item)}
                     onClick={() => {
-                      if (item === "Alternar ambiente") { onChangeWorkspace(null); return; }
+                      setDrawer(false); if(item==="Operação"){setRateioEntry(null);setRateioVisible(false)} if (item === "Alternar ambiente") { onChangeWorkspace(null); return; }
                       setSelectedRecord(null);
                       setActiveSection(item);
                       setSearchQuery("");
@@ -3703,7 +4230,7 @@ function PortalHome({
                     key={item}
                   >
                     <b aria-hidden="true">{sidebarIcons[item] ?? item.slice(0, 1)}</b>
-                    <span>{item}</span>
+                    <span>{portalSectionLabel(type, item)}</span>
                     {walletNotice && item === "Carteira" ? (
                       <em className="wallet-menu-badge">NOVO</em>
                     ) : null}
@@ -3713,16 +4240,17 @@ function PortalHome({
               </div>
             ))}
           </nav>
+
           <div className="sidebar-help">
             <small>PRECISA DE AJUDA?</small>
             <strong>Fale com o suporte</strong>
             <a href={`mailto:${company.email_suporte || DEFAULT_COMPANY.email_suporte}`}>Entrar em contato →</a>
           </div>
         </aside>
-        <nav className={`portal-mobile-tabs ${type === "GERADOR" ? "generator" : "consumer"}`} aria-label="Navegação principal">
+        <nav style={{"--tab-count":"repeat("+(mobileTabs.length+1)+",minmax(0,1fr))"} as CSSProperties} className={`portal-mobile-tabs ${type === "GERADOR" ? "generator" : "consumer"}`} aria-label="Navegação principal">
           {mobileTabs.map((item) => (
             <button
-              aria-current={activeSection === item ? "page" : undefined}
+              aria-current={activeSection === item ? "page" : undefined} aria-label={item === mobileHomeSection ? "Home" : item}
               className={`${item === mobileHomeSection ? "mobile-home-tab" : ""}${activeSection === item ? " active" : ""}`}
               key={item}
               onClick={() => {
@@ -3732,26 +4260,31 @@ function PortalHome({
               }}
               type="button"
             >
-              <b aria-hidden="true">{mobileTabIcons[item]}</b>
-              <span>{item === mobileHomeSection ? "Home" : item}</span>
+              <b aria-hidden="true">{sidebarIcons[item] ?? <SidebarIcon name="home" />}</b>
+              <span>{item === mobileHomeSection ? "Início" : item==="Minha unidade"?"Unidade":item === "Colaboradores" ? "Equipe" : item === "Financeiro" ? "Finanças" : item}</span>
             </button>
           ))}
+          <button type="button" aria-haspopup="dialog" aria-expanded={overlay==="menu"} onClick={()=>setOverlay("menu")}><b><ToolIcon name="more"/></b><span>Mais</span></button>
         </nav>
         <section className="portal-dashboard">
-          {activeSection === "Carteira" && session.token ? (
-            <WalletPanel token={session.token} />
-          ) : null}
+          {automaticBillingUnit?.id && session.token ? (
+            <AutomaticBillingPage token={session.token} unit={automaticBillingUnit} accessType={type} onClose={() => setAutomaticBillingUnit(null)} />
+          ) : (<>
+
           <div className="dashboard-heading">
             <div>
-              <span className="section-label">
-                PORTAL {type === "GERADOR" ? "DO GERADOR" : "DO CLIENTE"}
-              </span>
-              <h1>{activeSection}</h1>
-              {type === "CONSUMIDOR" && consumerUnits.length > 0 ? <label className="consumer-unit-select">Unidade consumidora <select value={selectedConsumerUnitId} onChange={event => { setSelectedConsumerUnitId(event.target.value); setSelectedRecord(null); }}>{consumerUnits.map(unit => <option key={String(unit.id)} value={String(unit.id)}>UC {String(unit.numero ?? "Não informada")}</option>)}</select></label> : null}
+              {management ? <span className="section-label">{activeSection!=="Visão geral" && <><button className="wf-home" onClick={()=>selectGlobalSearch("Visão geral")}>Início</button> › </>}{menuGroups.find(g=>g.items.includes(activeSection))?.label || "Gestão"}</span> : <span className="section-label">
+                {isCommercialWorkspace?"ADMINISTRAÇÃO":type==="GERADOR"?"PORTAL DO GERADOR":"PORTAL DO CLIENTE"}
+              </span>}
+              <h1>{activeSection === "Operação" && (rateioVisible || Boolean(rateioEntry)) ? "Rateio" : portalSectionLabel(type, activeSection)}{management && globalSearchOptions.includes(activeSection) && <button type="button" className="ae-star" aria-label={favorites.includes(activeSection)?"Remover dos favoritos":"Adicionar aos favoritos"} aria-pressed={favorites.includes(activeSection)} onClick={()=>{const list=favorites.includes(activeSection)?favorites.filter(i=>i!==activeSection):[...favorites,activeSection];setFavorites(list);localStorage.setItem("ae.fav."+String(session.usuario?.id),JSON.stringify(list))}}>{favorites.includes(activeSection)?"★":"☆"}</button>}</h1>
+              {type === "CONSUMIDOR" && selectedConsumerUnit ? <details className="consumer-switch-details">
+                <summary>Detalhes da unidade</summary>
+                <div>{selectedConsumerUnit.apelido ? <strong>{String(selectedConsumerUnit.apelido)}</strong> : null}<span>UC {String(selectedConsumerUnit.numero ?? "não informada")}</span></div>
+              </details> : null}
               <p className="dashboard-lead">
                 {activeSection === "Visão geral"
-                  ? "Decisões mais claras com os dados da sua operação."
-                  : `Gestão completa de ${activeSection.toLowerCase()} em um só lugar.`}
+                  ? type==="CONSUMIDOR"?"Confira sua economia e os próximos vencimentos.":""
+                  : type === "CONSUMIDOR" && activeSection === "Aplicativos" ? "Instale o app Consumidor no seu celular Android." : type === "CONSUMIDOR" && activeSection === "Contratos" ? "Consulte as condições da unidade selecionada." : ""}
               </p>
             </div>
             {canCreate && !selectedRecord ? (
@@ -3771,7 +4304,24 @@ function PortalHome({
               </div>
             ) : null}
           </div>
-          {contractOnboardingBlocked && pendingContractUnit ? (
+          {!contractOnboardingBlocked && !isCommercialWorkspace && <div className="nova-shortcuts">
+            {(["Visão geral","Financeiro","Faturas","Carteira","Economia"].includes(activeSection))&&<button aria-pressed={masked} onClick={()=>setMasked(!masked)}><ToolIcon name={masked?"hide":"eye"}/>{masked?"Mostrar":"Ocultar"} valores do painel</button>}
+            {activeSection!=="Visão geral"&&({
+              Clientes:["Unidades consumidoras","Contratos","Faturas"],"Unidades consumidoras":["Clientes","Faturas"],"Operação":["Faturamento","Faturas"],Faturamento:["Faturas","Operação"],Faturas:["Faturamento","Financeiro","Contas de luz","Economia"],Financeiro:["Carteira","Faturas"],Carteira:["Financeiro"],Contratos:["Clientes","Minha unidade"],"Minha unidade":["Economia","Faturas"],Economia:["Faturas","Minha unidade"],"Contas de luz":["Faturas"],Perfil:["Configurações"],Configurações:["Perfil","Aplicativos"]
+            } as Record<string,string[]>)[activeSection]?.filter(i=>solarSections.includes(i)).map(i=><button key={i} onClick={()=>selectGlobalSearch(i)}>{sidebarIcons[i]}{i}</button>)}
+            {management && activePlantId && solarSections.includes("Operação") && ["Operação","Unidades consumidoras"].includes(activeSection) && !rateioVisible && <button onClick={()=>{selectGlobalSearch("Operação");setRateioEntry({period:"",stamp:Date.now()})}}>Rateio mensal</button>}
+          </div>}
+          {type === "CONSUMIDOR" && activeSection === "Minha unidade" && selectedConsumerUnit && session.token ? (
+            <div className="consumer-unit-settings" key={String(selectedConsumerUnit.id)}>
+              <UnitNickname unitId={String(selectedConsumerUnit.id)} number={String(selectedConsumerUnit.numero ?? "")}
+                nickname={String(selectedConsumerUnit.apelido ?? "")} token={session.token}
+                onSaved={apelido => setConsumerUnits(current => current.map(unit => String(unit.id) === String(selectedConsumerUnit.id) ? { ...unit, apelido } : unit))} />
+              {!contractOnboardingBlocked && <ConsumerMeterReading token={session.token} unit={selectedConsumerUnit}
+                acesso={consumerReading.acesso} onRegistered={consumerReading.refreshAfterSubmit} />}
+            </div>
+          ) : null}
+{type === "GERADOR" && !isCommercialWorkspace && activeSection === "Visão geral" && activePlantId ? <PlantWeatherWeb key={`${session.usuario?.id}:${activePlantId}`} apiUrl={API_URL} token={session.token} plantId={activePlantId} userId={String(session.usuario?.id ?? "")} name={String(workspacePlants.find(plant => String(plant.id) === activePlantId)?.nome ?? "Usina")} /> : null}
+          {type === "CONSUMIDOR" && consumerUnitsError ? <div className="error-message" role="alert">{consumerUnitsError}<button onClick={() => setRefreshKey(value => value + 1)}>Tentar novamente</button></div> : type === "CONSUMIDOR" && !consumerUnitsReady ? <p role="status">Carregando suas unidades…</p> : type === "CONSUMIDOR" && !consumerUnits.length && activeSection === "Visão geral" ? <p role="status">Nenhuma UC vinculada à sua conta. Entre em contato com o gerador.</p> : type === "CONSUMIDOR" && contractAccessError && ["Contratos", "Visão geral", "Minha unidade"].includes(activeSection) ? <div className="error-message" role="alert">{contractAccessError}<button onClick={() => setContractAccessKey(value => value + 1)}>Tentar novamente</button></div> : contractOnboardingBlocked && pendingContractUnit ? (
             <RecordDetails key={`${activeSection}:${selectedRecord?.id ?? ""}`}
               section="Contratos"
               record={{ id: pendingContractUnit.id }}
@@ -3785,16 +4335,23 @@ function PortalHome({
                 setRefreshKey((value) => value + 1);
               }}
             />
+          ) : type === "CONSUMIDOR" && activeSection === "Contratos" && session.token ? (
+            selectedConsumerUnit ? <RecordDetails key={String(selectedConsumerUnit.id)} section="Contratos" record={selectedConsumerUnit} token={session.token} isGenerator={false} onClose={() => setActiveSection("Visão geral")} /> : <p role="status">Selecione uma unidade para consultar seu contrato.</p>
           ) : activeSection === "Visão geral" && dashboardError ? <div className="error-message" role="alert">{dashboardError}</div> : activeSection === "Visão geral" && !dashboard && (type === "CONSUMIDOR" || activePlantId) ? <div className="data-state" role="status">Carregando indicadores da unidade selecionada…</div> : activeSection === "Visão geral" ? (
             type === "CONSUMIDOR" ? (
-              <ClientOverview data={dashboard} onNavigate={setActiveSection} companyName={company.nome} onConfigureAutomaticBilling={consumerAutomaticBillingUnit?.id ? () => void openAutomaticBilling() : undefined} />
+              <><ClientOverview key={selectedConsumerUnitId} unit={selectedConsumerUnit??{}} reading={consumerReading} token={session.token??""} unitNumber={String(selectedConsumerUnit?.numero ?? "")} onSwitchUnit={() => setUnitPickerOpen(true)} data={dashboard} onNavigate={setActiveSection} onOpenInvoice={record => { setActiveSection("Faturas"); setSelectedRecord(record._detail_id ? { ...record, id: record._detail_id } : record); }} companyName={company.nome} onRequestUnit={() => setUnitRequestOpen(true)} onConfigureAutomaticBilling={consumerAutomaticBillingUnit?.id ? () => void openAutomaticBilling() : undefined} /></>
             ) : (
               <>
-                <PortalQuickAccess storageKey="gerador-home" items={[
-                  { icon: "R$", label: "Saldo em carteira", detail: walletHome ? formatPortalValue("saldo", walletHome.saldoDisponivel) : "Consultar saldo", badge: walletNotice, onClick: openWallet },
+                <GeneratorOverview links={{
+                  id:activePlantId,
+                  operation:solarSections.includes("Operação")?()=>{setRateioEntry(null);setRateioVisible(false);selectGlobalSearch("Operação")}:undefined,
+                  allocation:solarSections.includes("Operação")?()=>{setRateioEntry({period:hojeBrasilia().slice(0,7),stamp:Date.now()});selectGlobalSearch("Operação")}:undefined,
+                  outages:!isCollaborator&&solarSections.includes("Operação")?()=>{setShowOutages(true);setRateioEntry(null);setRateioVisible(false);selectGlobalSearch("Operação")}:undefined
+                }} overdueEndpoint={activePlantId && solarSections.includes("Faturas") ? API_URL + "/faturas?usinaId=" + encodeURIComponent(activePlantId) : undefined} openOverdue={() => { setInvoiceFilter("Vencidas"); selectGlobalSearch("Faturas"); }} key={activePlantId} dashboard={dashboard ?? {}} plant={workspacePlants.find(plant => String(plant.id) === activePlantId)} openFinance={solarSections.includes("Financeiro") ? () => setActiveSection("Financeiro") : undefined} inverterEndpoint={activePlantId && !isCollaborator ? API_URL + "/usinas/" + encodeURIComponent(activePlantId) + "/inversores" : undefined} token={session.token}>
+                <PortalQuickAccess storageKey="gerador-home" economyToken={session.token} items={[
+                  ...(hasSectionPermission('Operação') && activePlantId ? [{ icon: '↗', label: 'Rateio mensal', detail: 'Planilha e UCs âncora', onClick: () => { setSelectedRecord(null); setRateioEntry({period: '', stamp: Date.now()}); setActiveSection('Operação'); } }] : []),
                   { icon: "C", label: "Clientes", detail: "Cadastros e unidades", onClick: () => setActiveSection("Clientes") },
                   { icon: "✎", label: "Editar dados da usina", detail: "Usina selecionada", onClick: () => { setActiveSection("Usinas"); setSelectedRecord(workspacePlants.find((plant) => String(plant.id) === activePlantId) ?? null); } },
-                  { icon: "C", label: "Colaboradores", detail: "Equipe e permissões", onClick: () => setActiveSection("Colaboradores") },
                   { icon: "⚡", label: "Unidades consumidoras", detail: "Alocação e faturamento", onClick: () => setActiveSection("Unidades consumidoras") },
                   { icon: "PDF", label: "Faturamento via PDF", detail: "Importar conta de energia", onClick: () => { setActiveSection("Faturas"); setActionOpen(true); } },
                   { icon: "▤", label: "Faturas", detail: "Histórico da carteira", onClick: () => setActiveSection("Faturas") },
@@ -3802,141 +4359,7 @@ function PortalHome({
                   { icon: "$", label: "Financeiro", detail: "Receita e transferências", onClick: () => setActiveSection("Financeiro") },
                   { icon: "◇", label: "Meu plano", detail: "Assinatura, recursos e upgrade", onClick: () => setActiveSection("Meu plano") },
                 ]} />
-                {walletHome ? (
-                  <button
-                    className={`wallet-home-card ${walletNotice ? "has-notice" : ""}`}
-                    onClick={openWallet}
-                  >
-                    <span className="wallet-home-icon">R$</span>
-                    <span>
-                      <small>SALDO EM CARTEIRA</small>
-                      <strong>
-                        {walletHome.saldoDisponivel.toLocaleString("pt-BR", {
-                          style: "currency",
-                          currency: "BRL",
-                        })}
-                      </strong>
-                      <em>
-                        {walletHome.transferenciaAutomatica
-                          ? "Transferência automática ativa"
-                          : "Transferência manual"}
-                      </em>
-                    </span>
-                    <span className="wallet-home-side">
-                      {walletNotice ? <b>Novo recebimento</b> : null}
-                      <small>Total recebido</small>
-                      <strong>
-                        {walletHome.totalRecebido.toLocaleString("pt-BR", {
-                          style: "currency",
-                          currency: "BRL",
-                        })}
-                      </strong>
-                      <i>Abrir carteira →</i>
-                    </span>
-                  </button>
-                ) : null}
-                <div className="dashboard-metrics top-metrics">
-                  <article>
-                    <small>Geração no mês</small>
-                    <strong>{energy} kWh</strong>
-                    <span className="metric-up">Competência atual</span>
-                  </article>
-                  <article>
-                    <small>Clientes ativos</small>
-                    <strong>{clients}</strong>
-                    <span>Carteira atual</span>
-                  </article>
-                  <article>
-                    <small>Receita prevista</small>
-                    <strong>{revenue}</strong>
-                    <span className="metric-up">Receita informada no fechamento</span>
-                  </article>
-                  <article>
-                    <small>Energia disponível</small>
-                    <strong>
-                      {available.toLocaleString("pt-BR", {
-                        maximumFractionDigits: 0,
-                      })}{" "}
-                      kWh
-                    </strong>
-                    <span>Pronta para alocação</span>
-                  </article>
-                </div>
-                <div className="analytics-grid">
-                  <article className="chart-card">
-                    <div className="card-heading">
-                      <div>
-                        <small>DESEMPENHO</small>
-                        <h2>Geração de energia</h2>
-                      </div>
-                      <select aria-label="Período" value={chartPeriod} onChange={(event) => setChartPeriod(Number(event.target.value) === 6 ? 6 : 12)}>
-                        <option value={12}>Últimos 12 meses</option>
-                        <option value={6}>Últimos 6 meses</option>
-                      </select>
-                    </div>
-                    {generationHistory.length ? (
-                      <div className="bar-chart">
-                        {generationHistory.map((item) => (
-                          <div key={item.competencia} title={`${item.energia.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} kWh · ${item.competencia}`}>
-                            <b>{item.energia.toLocaleString("pt-BR", { maximumFractionDigits: 0 })}</b>
-                            <span style={{ height: `${Math.max(4, item.energia / chartMaximum * 100)}%` }} />
-                            <small>{monthLabel(item.competencia)}</small>
-                          </div>
-                        ))}
-                      </div>
-                    ) : <div className="chart-empty">Ainda não há produção mensal processada.</div>}
-                  </article>
-                  <article className="allocation-card">
-                    <div className="card-heading">
-                      <div>
-                        <small>ALOCAÇÃO</small>
-                        <h2>Uso da energia</h2>
-                      </div>
-                    </div>
-                    <div
-                      className="donut"
-                      style={{
-                        background: `conic-gradient(#0a9b57 0 ${occupancy}%, #e5eee9 ${occupancy}% 100%)`,
-                      }}
-                    >
-                      <div>
-                        <strong>
-                          {occupancy.toLocaleString("pt-BR", {
-                            maximumFractionDigits: 0,
-                          })}
-                          %
-                        </strong>
-                        <small>alocada</small>
-                      </div>
-                    </div>
-                    <div className="allocation-legend">
-                      <span>
-                        <i className="allocated" />
-                        Energia alocada
-                      </span>
-                      <span>
-                        <i />
-                        Disponível
-                      </span>
-                    </div>
-                  </article>
-                </div>
-                <div className="smart-row">
-                  <div>
-                    <span className="smart-icon">✦</span>
-                    <div>
-                      <small>ANÁLISE DA ALOCAÇÃO</small>
-                      <strong>
-                        {available > 0
-                          ? `Você possui ${available.toLocaleString("pt-BR")} kWh disponíveis para novos clientes.`
-                          : "Consulte a produção e a alocação da usina antes de definir novos rateios."}
-                      </strong>
-                    </div>
-                  </div>
-                  <button onClick={() => setActiveSection("Financeiro")}>
-                    Ver análise completa →
-                  </button>
-                </div>
+                </GeneratorOverview>
               </>
             )
           ) : selectedPendingContractUnit && session.token ? (
@@ -3974,7 +4397,7 @@ function PortalHome({
           ) : activeSection === "Colaboradores" && session.token ? (
             <CollaboratorsPanel token={session.token} apiUrl={API_URL} commercial={isCommercialWorkspace} />
           ) : activeSection === "Gestão comercial" && session.token ? (
-            <><PortalQuickAccess storageKey="comercial-home" items={[
+            <><PortalQuickAccess storageKey="comercial-home" economyToken={session.token} items={[
               { icon: "G", label: "Contas geradoras", detail: "Convites e acessos", onClick: () => setActiveSection("Geradores") },
               { icon: "E", label: "Empresas parceiras", detail: "Identidade e isolamento", onClick: () => setActiveSection("Empresas") },
               { icon: "☀", label: "Gestão de Usinas", detail: "Alternar ambiente", onClick: () => onChangeWorkspace("USINAS") },
@@ -3988,29 +4411,38 @@ function PortalHome({
             <MySubscriptionPanel token={session.token} />
           ) : activeSection === "Aplicativos" ? (
             <AppDownloadsPanel type={type} />
+          ) : activeSection === "Carteira" && session.token ? (
+            <WalletPanel token={session.token} />
+          ) : activeSection === "Financeiro" && management && !isCollaborator ? (
+            sectionLoading ? <p role="status">Consultando faturas…</p> : sectionError ? <p role="alert">{sectionError}</p> :
+            <FinanceReport key={activePlantId} rows={sectionData} invoices={()=>{setInvoiceFilter("Todas");selectGlobalSearch("Faturas")}} wallet={()=>selectGlobalSearch("Carteira")} />
           ) : activeSection === "Financeiro" && session.token ? (
-            <FinancialOverviewPanel token={session.token} records={visibleData} loading={sectionLoading} error={sectionError} onStartPdfBilling={() => { setActiveSection("Faturas"); setActionOpen(true); }} onStartManualBilling={() => setManualBillingOpen(true)} onConfigureAutomaticBilling={() => void openAutomaticBilling()} onOpenInvoices={() => setActiveSection("Faturas")} />
+            <section className="finance-wallet-explicit"><p>Recebíveis, chave Pix e transferências manuais ou automáticas.</p><WalletPanel token={session.token} /></section>
+          ) : type==="CONSUMIDOR"&&activeSection==="Economia" ? (sectionLoading?<p role="status">Consultando faturas…</p>:sectionError?<p role="alert">{sectionError}</p>:<ConsumerInsights key={selectedConsumerUnitId} rows={sectionData} unit={String(selectedConsumerUnit?.numero??"")}/>) : activeSection === "Faturamento" && session.token ? (
+            <BillingOverviewPanel records={visibleData} loading={sectionLoading} error={sectionError} onStartPdfBilling={() => { setActiveSection("Faturas"); setActionOpen(true); }} onStartManualBilling={() => setManualBillingOpen(true)} onConfigureAutomaticBilling={() => void openAutomaticBilling()} onOpenInvoices={() => setActiveSection("Faturas")} />
           ) : activeSection === "Operação" && session.token ? (
-            <OperationPanel token={session.token} onOpen={(record) => setSelectedRecord(record)} />
-          ) : activeSection === "Tutoriais da web" ? (
-            <section className="section-workspace"><span className="section-label">CENTRAL DE AJUDA</span><h2>Tutoriais da web</h2><p>Aprenda as funções do portal no ambiente correspondente ao seu perfil.</p><TutorialCenter profile={type} defaultOpen /></section>
+            <OperationPanel showOutages={showOutages} allowActivity={!isCollaborator} onRateioChange={visible => { setRateioVisible(visible); }} key={`${activePlantId}:${rateioEntry?.stamp ?? ''}`} apiUrl={API_URL} plantId={activePlantId} token={session.token} initialPeriod={rateioEntry?.period} initialRateio={Boolean(rateioEntry)} onOpen={(record) => setSelectedRecord(record)} />
           ) : activeSection === "Perfil" && session.token ? (
-            <>{type === "GERADOR" && session.usuario?.perfil === "ADMIN" ? <div className="profile-workspace-switch"><span><small>AMBIENTE ADMINISTRATIVO</small><strong>{workspace === "COMERCIAL" ? "Gestão Comercial" : "Gestão de Usinas"}</strong></span><button onClick={() => onChangeWorkspace(workspace === "COMERCIAL" ? "USINAS" : "COMERCIAL")}>Alternar para {workspace === "COMERCIAL" ? "Gestão de Usinas" : "Gestão Comercial"}</button><button onClick={() => onChangeWorkspace(null)}>Escolher ambiente</button></div> : null}<ProfilePanel key={refreshKey} type={type} token={session.token} fallback={session.usuario} /></>
+            <>{type === "GERADOR" && session.usuario?.perfil === "ADMIN" ? <div className="profile-workspace-switch"><span><small>AMBIENTE ADMINISTRATIVO</small><strong>{workspace === "COMERCIAL" ? "Gestão Comercial" : "Gestão de Usinas"}</strong></span><button onClick={() => onChangeWorkspace(workspace === "COMERCIAL" ? "USINAS" : "COMERCIAL")}>Alternar para {workspace === "COMERCIAL" ? "Gestão de Usinas" : "Gestão Comercial"}</button><button onClick={() => onChangeWorkspace(null)}>Escolher ambiente</button></div> : null}<ProfilePanel key={refreshKey} type={type} token={session.token} fallback={session.usuario} clientId={String(selectedConsumerUnit?.cliente_id ?? session.usuario?.cliente_id ?? "")} /></>
+          ) : activeSection === "Cotas de serviços" && session.usuario?.perfil === "ADMIN" && session.token ? (
+            <><ServerCheck/><ServiceQuotasWeb token={session.token}/></>
           ) : activeSection === "Configurações" ? (
-            <AccountSettingsPanel />
+            <>{(management||type==="CONSUMIDOR")&&<div className="ae-tools">{type==="CONSUMIDOR"&&<button aria-pressed={dark} onClick={()=>{localStorage.setItem("ae.dark."+String(session.usuario?.id),dark?"0":"1");setDark(!dark)}}>{dark?"Usar tema claro":"Usar tema escuro"}</button>}{type==="CONSUMIDOR"&&<label>Categoria inicial no sino <select value={preferredNotice} onChange={e=>{preferNotice(e.target.value);filterNotices(e.target.value);safeWrite(localStorage,noticeKey,e.target.value)}}><option value="">Todas</option>{["Pagamentos","Leituras","Contratos","Avisos"].map(n=><option key={n}>{n}</option>)}</select></label>}<button onClick={()=>selectGlobalSearch("Perfil")}>Perfil e segurança</button><button onClick={()=>setNotificationsOpen(true)}>Notificações</button></div>}<AccountSettingsPanel sidebarManualMode={sidebarManualMode} onSidebarPreference={saveSidebarMode} /></>
           ) : (
             <>
-              <SectionInsights section={activeSection} records={visibleData} />
+              {!sectionLoading && !sectionError && activeSection==="Faturas" && tableMode && <InvoiceBreakdown rows={searchedData} selected={invoiceFilter} select={setInvoiceFilter}/> }
+              {!sectionLoading && !sectionError && (tableMode && activeSection==="Faturas" ? <details className="nova-chart"><summary>Histórico de faturamento</summary><SectionInsights section={activeSection} records={visibleData} unified /></details> : <SectionInsights section={activeSection} records={visibleData} />)}
               <div className={`section-workspace${activeSection === "Financeiro" ? " finance-workspace" : ""}`}>
                 <div className="data-toolbar">
                   <div>
-                    <small>DADOS ATUALIZADOS</small>
+                    <small>{sectionLoading?"CONSULTANDO":sectionError?"CONSULTA INDISPONÍVEL":"REGISTROS"}</small>
                     <strong>
                       {visibleData.length} registro
                       {visibleData.length === 1 ? "" : "s"}
                     </strong>
                   </div>
                   <div className="toolbar-actions">
+                    {tableMode&&<button type="button" className="nova-view" onClick={()=>setCards(!cards)}><ToolIcon name={cards?"list":"grid"}/>{cards?"Tabela":"Cartões"}</button>}
                     <input
                       aria-label="Buscar"
                       value={searchQuery}
@@ -4022,37 +4454,47 @@ function PortalHome({
                     </button>
                   </div>
                 </div>
+                {tableMode && !sectionLoading && !sectionError && activeSection!=="Faturas" && <StatusOverview groups={recordsForSection.map(category)} selected={filter} choose={setFilter}/>}
+                {tableMode && !sectionLoading && !sectionError && <button className="nova-filter-toggle" aria-expanded={advanced} onClick={()=>setAdvanced(!advanced)}>{advanced?"Recolher filtros":"Filtros e exportação"}{due||filter?" · ativos":""}</button>}
+                {tableMode && !sectionLoading && !sectionError && <div className="ae-tools nova-filters" data-expanded={advanced}>
+                  {activeSection==="Faturas" && <InvoiceDates value={due} change={setDue} rows={recordsForSection}/> }
+                  {(due||filter||searchQuery||activeSection==="Faturas"&&invoiceFilter!=="Todas")&&<button onClick={()=>{setDue("");setFilter("");setSearchQuery("");setInvoiceFilter("Todas")}}>Limpar filtros</button>}
+                  <select aria-label="Filtrar registros" value={filter} onChange={e=>setFilter(e.target.value)}><option value="">{activeSection==="Faturas"?"Todas as competências":"Todos os status"}</option>{filters.map(f=><option key={f} value={f}>{activeSection==="Faturas"?brMonth(f):statusText(f)}</option>)}</select>
+                  <button disabled={!visibleData.length} onClick={downloadTable}>Exportar CSV</button>
+                  <button disabled={!visibleData.length} onClick={()=>window.print()}>Imprimir página / PDF</button>
+                </div>}
+                {activeSection === "Faturas" ? <><div className="invoice-status-tabs" aria-label="Situação das faturas">{(["Todas", "Pendentes", "Vencidas", "Pagas", "Outras"] as const).map(group => <button key={group} type="button" aria-pressed={invoiceFilter === group} onClick={() => setInvoiceFilter(group)}>{group} <b>{group === "Todas" ? searchedData.length : searchedData.filter(item => invoiceGroup(item) === group).length}</b></button>)}</div><p className="invoice-list-note">Confira a orientação de pagamento de cada competência. Pendentes: ainda no prazo; vencidas: pagamento em atraso.</p></> : null}
                 {sectionLoading ? (
                   <div className="data-state">Carregando dados...</div>
                 ) : sectionError ? (
                   <div className="data-state error-message">{sectionError}</div>
                 ) : visibleData.length ? (
-                  <div className="data-table-wrap">
+                  <div className={"data-table-wrap"+(tableMode&&cards?" nova-cards":"")}>
                     <table className="data-table">
                       <thead>
                         <tr>
-                          {(columns[activeSection] ?? []).map(([, label]) => (
-                            <th key={label}>{label}</th>
+                          {(columns[activeSection] ?? []).map(([k, label]) => (
+                            <th key={label} aria-sort={tableMode && field===k?(order===1?"ascending":"descending"):undefined}>{tableMode?<button className="ae-sort" onClick={()=>setSort({field:k,dir:field===k?-order:1})}>{label} {field===k?(order===1?"▲":"▼"):"↕"}</button>:label}</th>
                           ))}
-                          {["Usinas", "Clientes", "Faturas"].includes(
+                          {(tableMode || ["Usinas", "Clientes", "Faturas"].includes(
                             activeSection,
-                          ) ? (
-                            <th>Ações</th>
+                          )) ? (
+                            <>{activeSection === "Faturas" ? <th>Documentos</th> : null}<th>Ações</th></>
                           ) : null}
                         </tr>
                       </thead>
                       <tbody>
-                        {visibleData.map((item, index) => (
+                        {shownRows.map((item, index) => (
                           <tr
-                            className="clickable-row"
+                            className="clickable-row" tabIndex={tableMode?0:undefined} onKeyDown={e=>{if(tableMode && e.target===e.currentTarget && e.key==="Enter") e.currentTarget.click()}}
                             onClick={() => setSelectedRecord(item._detail_id ? { ...item, id: item._detail_id } : item)}
                             key={String(item.id ?? index)}
                           >
-                            {(columns[activeSection] ?? []).map(([field]) => (
-                              <td key={field}>
-                                {field === "status" ? (
+                            {(columns[activeSection] ?? []).map(([field,label]) => (
+                              <td key={field} data-label={label} data-field={field}>
+                                {tableMode && field==="referencia" && invoicePeriod(item[field]) ? brMonth(invoicePeriod(item[field])) : tableMode && (field==="status"||field==="contract_status") ? <span className="wf-status" data-tone={statusText(activeSection==="Faturas"?invoiceGroup(item):item[field])}>{statusText(activeSection==="Faturas"&&invoiceGroup(item)!=="Outras"?invoiceGroup(item):item[field])}</span> : field === "status" ? (
                                   <span className="table-status">
-                                    {formatCell(field, item[field])}
+                                    {activeSection === "Faturas" ? (invoiceGroup(item) === "Outras" ? formatCell(field, item[field]) : invoiceGroup(item)) : formatCell(field, item[field])}
                                   </span>
                                 ) : (
                                   formatCell(
@@ -4067,10 +4509,10 @@ function PortalHome({
                                 )}
                               </td>
                             ))}
-                            {["Usinas", "Clientes", "Faturas"].includes(
+                            {tableMode && ["Contratos","Unidades consumidoras"].includes(activeSection)?<td><button className="table-action" onClick={e=>{e.stopPropagation();setSelectedRecord(item._detail_id?{...item,id:item._detail_id}:item)}}>Detalhes</button></td>:["Usinas", "Clientes", "Faturas"].includes(
                               activeSection,
                             ) ? (
-                              <td>
+                              <>{activeSection === "Faturas" ? <td><div className="invoice-documents" onClick={event => event.stopPropagation()}>{type==="CONSUMIDOR"&&direct(item)?<>{item.pdf_cemig_url&&item.pdf_cemig_demonstrativo!==true?<a href={String(item.pdf_cemig_url)} target="_blank" rel="noopener noreferrer">Conta Cemig ↗</a>:<span>Apenas Cemig · abra os detalhes</span>}</>:<>{item.pdf_unificada_url || item.pdf_usina_url || item.pdf_url || item.pdf_andrade_url || item.documento_url ? <a href={String(item.pdf_unificada_url ?? item.pdf_usina_url ?? item.pdf_url ?? item.pdf_andrade_url ?? item.documento_url)} target="_blank" rel="noopener noreferrer">Andrade Energy ↗</a> : <span>Andrade Energy: abra os detalhes</span>}{(type === "GERADOR" || item.fatura_somente_andrade === true || (item.pdf_cemig_demonstrativo === true && item.pdf_cemig_url)) && (item.pdf_cemig_url || item.conta_luz_url || item.arquivo_url) ? <a href={String(item.pdf_cemig_url ?? item.conta_luz_url ?? item.arquivo_url)} target="_blank" rel="noopener noreferrer">CEMIG ↗</a> : null}</>}</div></td> : null}<td>
                                 <div className="row-actions">
                                   <button
                                     className="table-action"
@@ -4081,7 +4523,7 @@ function PortalHome({
                                   >
                                     Abrir
                                   </button>
-                                  <button
+                                  {type!=="CONSUMIDOR"&&<button
                                     className="table-action danger"
                                     onClick={(event) => {
                                       event.stopPropagation();
@@ -4089,14 +4531,15 @@ function PortalHome({
                                     }}
                                   >
                                     Excluir
-                                  </button>
+                                  </button>}
                                 </div>
-                              </td>
+                              </td></>
                             ) : null}
                           </tr>
                         ))}
                       </tbody>
                     </table>
+                    {tableMode && lastPage>0 && <div className="ae-tools"><button disabled={!currentPage} onClick={()=>setPage(currentPage-1)}>Anterior</button>{currentPage+1} / {lastPage+1}<button disabled={currentPage===lastPage} onClick={()=>setPage(currentPage+1)}>Próxima</button></div>}
                   </div>
                 ) : (
                   <div className="data-state">
@@ -4113,6 +4556,8 @@ function PortalHome({
               </div>
             </>
           )}
+          {type === "CONSUMIDOR" && consumerUnitsReady && !consumerUnitsError && !consumerUnits.length && activeSection === "Visão geral" ? <button className="primary-action" type="button" onClick={() => setUnitRequestOpen(true)}>Solicitar cadastro de nova UC</button> : null}
+          {unitRequestOpen && type === "CONSUMIDOR" && session.token ? <WebDialog title="Solicitar cadastro de nova UC" onClose={() => setUnitRequestOpen(false)}><ConsumerInvoiceUpload embedded token={session.token} clientId={String(session.usuario?.cliente_id ?? "")} /></WebDialog> : null}
           {actionOpen && session.token ? (
             <ActionDialog
               section={activeSection}
@@ -4122,77 +4567,11 @@ function PortalHome({
             />
           ) : null}
           {manualBillingOpen && session.token ? <ManualBillingModal token={session.token} onClose={() => setManualBillingOpen(false)} onSuccess={() => { setRefreshKey((value) => value + 1); setActiveSection("Faturas"); }} /> : null}
-          {automaticBillingUnit?.id && session.token ? <AutomaticBillingModal token={session.token} unit={automaticBillingUnit} accessType={type} onClose={() => setAutomaticBillingUnit(null)} /> : null}
+          </>)}
         </section>
       </div>
-      {session.token ? <SolarAssistantWeb key={`${session.usuario?.id}:${type}:${workspace}:${activePlantId}:${selectedConsumerUnitId}`} apiUrl={API_URL} token={session.token} variant={type} context={{ variant: type, plantId: activePlantId, unit: selectedConsumerUnit, clientId: session.usuario?.cliente_id, allowedSections: solarSections, scope: JSON.stringify([session.usuario?.id, type, workspace, activePlantId, selectedConsumerUnitId, session.usuario?.papel_empresa, session.usuario?.permissoes, solarSections]) }} onChanged={() => { setSelectedRecord(null); setRefreshKey(value => value + 1); }} onFlow={runSolarFlow} onNavigate={section => { if (solarSections.includes(section)) void runSolarFlow({ section }).catch(reason => window.alert(reason.message)); }} /> : null}
+      {session.token ? <SolarAssistantWeb key={`${session.usuario?.id}:${type}:${workspace}:${activePlantId}:${selectedConsumerUnitId}`} apiUrl={API_URL} token={session.token} variant={type} launcherAvailable={type === "GERADOR" ? isCommercialWorkspace || Boolean(activePlantId) : Boolean(selectedConsumerUnit)} context={{ variant: type, userFirstName: session.usuario?.nome?.trim().split(/\s+/)[0], plantId: activePlantId, plant: workspacePlants.find(plant => String(plant.id) === activePlantId), unit: selectedConsumerUnit, clientId: session.usuario?.cliente_id, allowedSections: solarSections, scope: JSON.stringify([session.usuario?.id, type, workspace, activePlantId, selectedConsumerUnitId, session.usuario?.papel_empresa, session.usuario?.permissoes, solarSections]) }} onChanged={() => { setSelectedRecord(null); setRefreshKey(value => value + 1); }} onFlow={runSolarFlow} onNavigate={section => { if (solarSections.includes(section)) void runSolarFlow({ section }).catch(reason => window.alert(reason.message)); }} /> : null}
     </main>
-  );
-}
-
-function OperationPanel({ token, onOpen }: { token: string; onOpen: (record: WebRecord) => void }) {
-  const [summary, setSummary] = useState<any>();
-  const [records, setRecords] = useState<WebRecord[]>([]);
-  const [selected, setSelected] = useState("");
-  const [loading, setLoading] = useState(true);
-  const load = useCallback(async (competencia?: string) => {
-    setLoading(true);
-    try {
-      const headers = { Authorization: `Bearer ${token}` };
-      const suffix = competencia ? `?competencia=${encodeURIComponent(competencia)}` : "";
-      const [summaryResponse, recordsResponse] = await Promise.all([fetch(`${API_URL}/fechamentos/resumo${suffix}`, { headers }), fetch(`${API_URL}/fechamentos`, { headers })]);
-      const nextSummary = await summaryResponse.json();
-      const nextRecords = await recordsResponse.json();
-      if (!summaryResponse.ok) throw new Error(nextSummary.message ?? "Não foi possível carregar a operação.");
-      setSummary(nextSummary);
-      setSelected(nextSummary.competencia);
-      setRecords((Array.isArray(nextRecords) ? nextRecords : []).filter((item) => String(item.competencia ?? "").slice(0, 7) === nextSummary.competencia));
-    } catch (error) { window.alert(error instanceof Error ? error.message : "Não foi possível carregar a operação."); }
-    finally { setLoading(false); }
-  }, [token]);
-  useEffect(() => { void load(); }, [load]);
-  const money = (value: unknown) => Number(value ?? 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-  const power = (value: unknown) => `${Number(value ?? 0).toLocaleString("pt-BR", { maximumFractionDigits: 0 })} kWh`;
-  if (loading && !summary) return <div className="data-state">Consolidando a competência...</div>;
-  return <div className="operation-workspace">
-    <div className="operation-periods">{(summary?.competencias ?? []).map((item: string) => <button className={selected === item ? "active" : ""} key={item} onClick={() => void load(item)}>{item.split("-").reverse().join("/")}</button>)}</div>
-    <section className="operation-hero"><div><small>FECHAMENTO DA COMPETÊNCIA</small><h2>{selected.split("-").reverse().join("/")}</h2><p>Produção, rateio, faturamento e recebimentos consolidados automaticamente.</p></div><span className={summary?.prontoParaFechar ? "ready" : "pending"}>{summary?.prontoParaFechar ? "Conferida" : `${summary?.alertas?.length ?? 0} pendência(s)`}</span></section>
-    <div className="operation-metrics"><article><small>ENERGIA GERADA</small><strong>{power(summary?.energiaGerada)}</strong></article><article><small>ENERGIA ALOCADA</small><strong>{power(summary?.energiaAlocada)}</strong></article><article><small>DISPONÍVEL</small><strong>{power(summary?.energiaDisponivel)}</strong></article><article><small>OCUPAÇÃO</small><strong>{Number(summary?.ocupacao ?? 0).toFixed(1)}%</strong></article></div>
-    <div className="operation-columns"><section className="operation-finance"><small>RESULTADO FINANCEIRO</small><h3>{money(summary?.receitaPrevista)}</h3><div><span>Recebido <b>{money(summary?.receitaRecebida)}</b></span><span>Pendente <b>{money(summary?.receitaPendente)}</b></span><span>Vencidas <b>{summary?.faturasVencidas ?? 0}</b></span></div></section><section className="operation-check"><small>CONFERÊNCIA</small><div><span>Usinas processadas <b>{summary?.fechamentos ?? 0}/{summary?.totalUsinas ?? 0}</b></span><span>Faturas emitidas <b>{summary?.totalFaturas ?? 0}</b></span><span>Faturas pagas <b>{summary?.faturasPagas ?? 0}</b></span><span>Faturas pendentes <b>{summary?.faturasPendentes ?? 0}</b></span></div></section></div>
-    {(summary?.alertas ?? []).length ? <section className="operation-alerts"><strong>Pendências antes do fechamento</strong>{summary.alertas.map((alert: string) => <p key={alert}>• {alert}</p>)}</section> : null}
-    <section className="section-workspace"><span className="section-label">USINAS NESTA COMPETÊNCIA</span><div className="operation-plants">{records.length ? records.map((item: any) => <button key={item.id} onClick={() => onOpen(item)}><span><strong>{item.usinas?.nome ?? "Usina"}</strong><small>{power(item.energia_gerada)} gerados · {power(item.energia_alocada)} alocados</small></span><b>{Number(item.ocupacao ?? 0).toFixed(1)}%</b></button>) : <div className="data-state">Nenhuma usina processada nesta competência.</div>}</div></section>
-  </div>;
-}
-
-function TutorialCenter({ profile, defaultOpen = false }: { profile: AccessType; defaultOpen?: boolean }) {
-  const generator = profile === "GERADOR";
-  const [tutorialSearch, setTutorialSearch] = useState("");
-  const normalizedSearch = tutorialSearch.trim().toLocaleLowerCase("pt-BR");
-  const tutorials = generator ? [
-    { file: "web-gerador-convite-e-uc", title: "Do convite ao cadastro da UC", detail: "Convite, aceite, conta vinculada, alocação e desconto" },
-    { file: "web-gerador-recebimento-automatico", title: "Ativar recebimento automático", detail: "UC, endereço exclusivo e encaminhamento de e-mail" },
-    { file: "web-gerador-faturamento", title: "Faturar pela conta de energia", detail: "Importação, revisão, documentos e pagamento" },
-    { file: "web-gerador-multiempresa-e-marca", title: "Multiempresa e identidade própria", detail: "Novo ambiente, plano, logo e cores" },
-  ] : [
-    { file: "web-consumidor-conta-vinculada", title: "Vincular uma conta ao CPF", detail: "Envio do PDF, análise e disponibilidade para o gerador" },
-    { file: "web-consumidor-fatura-e-pagamento", title: "Entender e pagar a fatura", detail: "Composição unificada, economia, Pix e boleto" },
-  ];
-  const visibleTutorials = tutorials.filter((tutorial) => !normalizedSearch || `${tutorial.title} ${tutorial.detail}`.toLocaleLowerCase("pt-BR").includes(normalizedSearch));
-  return (
-    <details className="tutorial-center" open={defaultOpen || undefined}>
-      <summary><span>▶</span><strong>Tutoriais da web — {generator ? "Gerador" : "Consumidor"}</strong><small>Vídeos curtos separados por função</small></summary>
-      <label className="tutorial-search"><span>Buscar tutorial</span><div><Icon name="search" /><input type="search" value={tutorialSearch} onChange={(event) => setTutorialSearch(event.target.value)} placeholder="Digite uma função ou assunto" /></div></label>
-      <div className="tutorial-video-grid">
-        {visibleTutorials.map((tutorial) => <article className="tutorial-profile-video" key={tutorial.file}>
-          <div><b>{generator ? "G" : "C"}</b><span><strong>{tutorial.title}</strong><small>{tutorial.detail}</small></span></div>
-          <video controls playsInline preload="metadata" poster={`/tutorials/${tutorial.file}.png`}>
-            <source src={`/tutorials/${tutorial.file}.mp4`} type="video/mp4" />
-            Seu navegador não oferece suporte a vídeos MP4.
-          </video>
-        </article>)}
-        {!visibleTutorials.length ? <p className="tutorial-empty">Nenhum tutorial encontrado.</p> : null}
-      </div>
-    </details>
   );
 }
 
@@ -4261,8 +4640,11 @@ function PortalApp() {
         }),
       });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok)
+      if (!response.ok) {
+        if (response.status === 401) throw new Error("E-mail ou senha incorretos.");
+        if (response.status === 429) throw new Error("Muitas tentativas de acesso. Aguarde antes de tentar novamente.");
         throw new Error(data.message ?? "Não foi possível acessar sua conta.");
+      }
       if (!data.usuario?.id || data.token !== "cookie-session") throw new Error("O servidor não confirmou a sessão. Tente novamente.");
       setPassword("");
       const confirmedAccessType = sessionAccessType(data.usuario.perfil);
@@ -4356,7 +4738,7 @@ function PortalApp() {
   if (checkingSession) return <main className="page-shell"><p role="status">Verificando sua sessão…</p></main>;
   if (routeType && session) {
     const isAdminGenerator = (session.accessType ?? routeType) === "GERADOR" && session.usuario?.perfil === "ADMIN";
-    if (isAdminGenerator && !session.adminWorkspace) return <AdminWorkspaceChoice name={session.usuario?.nome} onChoose={changeAdminWorkspace} onLogout={logoutPortal} />;
+    if (isAdminGenerator && !session.adminWorkspace) return <AdminWorkspaceChoice account={String(session.usuario?.id)} name={session.usuario?.nome} onChoose={changeAdminWorkspace} onLogout={logoutPortal} />;
     return (
       <PortalHome
         session={session}
@@ -4483,8 +4865,8 @@ function PortalApp() {
               <div className="trial-form-grid">
                 <label className="trial-invite-key">Chave do convite<input required value={trial.convite} onChange={(e)=>setTrial({...trial,convite:e.target.value.trim()})} autoCapitalize="none" placeholder="Cole a chave recebida por e-mail"/></label>
                 <label>Nome completo<input required value={trial.nome} onChange={(e)=>setTrial({...trial,nome:e.target.value})} autoComplete="name"/></label>
-                <label>CPF<input required inputMode="numeric" maxLength={14} value={trial.cpf} onChange={(e)=>setTrial({...trial,cpf:e.target.value})} placeholder="000.000.000-00"/></label>
-                <label>Telefone<input inputMode="tel" value={trial.telefone} onChange={(e)=>setTrial({...trial,telefone:e.target.value})} placeholder="(00) 00000-0000"/></label>
+                <label>CPF<input required inputMode="numeric" maxLength={14} value={documentMask(trial.cpf)} onChange={(e)=>setTrial({...trial,cpf:e.target.value.replace(/\D/g, "")})} placeholder="000.000.000-00"/></label>
+                <label>Telefone<input inputMode="tel" value={phoneMask(trial.telefone)} onChange={(e)=>setTrial({...trial,telefone:e.target.value.replace(/\D/g, "")})} placeholder="(00) 00000-0000"/></label>
                 <label>E-mail<input required type="email" value={trial.email} onChange={(e)=>setTrial({...trial,email:e.target.value})} autoComplete="email"/></label>
                 <label>Senha<input required minLength={6} type="password" value={trial.senha} onChange={(e)=>setTrial({...trial,senha:e.target.value})} autoComplete="new-password"/></label>
                 <label>Confirmar senha<input required minLength={6} type="password" value={trial.confirmarSenha} onChange={(e)=>setTrial({...trial,confirmarSenha:e.target.value})} autoComplete="new-password"/></label>
@@ -4557,10 +4939,10 @@ function PortalApp() {
                 />
                 <button
                   type="button"
-                  aria-label="Mostrar ou ocultar senha"
+                  aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"} aria-pressed={showPassword}
                   onClick={() => setShowPassword((value) => !value)}
                 >
-                  <Icon name="eye" />
+                  <PasswordVisibilityIcon visible={showPassword} />
                 </button>
               </div>
               <div className="form-tools">
@@ -4575,7 +4957,7 @@ function PortalApp() {
                     }}
                   /> <span>Lembrar de mim</span>
                 </label>
-                <a href="#recuperar">Esqueci minha senha</a>
+                <a href={`/recuperar-senha?tipo=${accessType}`}>Esqueci minha senha</a>
               </div>
               {error && (
                 <div className="error-message" role="alert">
@@ -4650,11 +5032,22 @@ function LegalDocumentPage({ kind }: { kind: "politica" | "termos" }) {
   return <main className="privacy-policy-page"><article>
     <a href="/">← Voltar ao portal</a>
     <h1>{policy?.titulo ?? (kind === "politica" ? "Política de Privacidade" : "Termos de Uso")}</h1>
+    {kind === "politica" ? <section aria-label="Informações complementares de privacidade">
+      <h2>Privacidade no portal e no Solar</h2><p>Informações complementares · atualização de 10/10/2026.</p>
+      <h3>Responsável e atendimento</h3><p>Andrade Energy · CNPJ 40.363.047/0001-34. Para exercer seus direitos ou esclarecer o tratamento dos seus dados, escreva para <a href="mailto:andradeenergyltda@gmail.com">andradeenergyltda@gmail.com</a>. Não envie senhas, códigos de acesso ou documentos desnecessários por e-mail. A identidade poderá ser confirmada por um canal seguro.</p>
+      <h3>Assistente e dados enviados</h3><p>Perguntas gerais e trechos recentes da conversa podem ser processados por Google e Groq, conforme a disponibilidade do serviço. Recursos de voz podem utilizar Google, Groq ou Microsoft Azure, conforme a configuração. Consultas reconhecidas de faturas, usinas e unidades usam o acesso autenticado do portal; não se deve presumir que todo texto livre esteja anonimizado. Evite informar dados pessoais desnecessários. A filtragem automática de alguns identificadores é uma proteção adicional, não uma garantia de anonimização.</p>
+      <h3>Gravação de áudio</h3><p>A gravação web depende de autorização explícita e permissão do navegador. Ao ditar, o áudio é enviado ao serviço de transcrição; revise o texto antes de enviá-lo à conversa. A captura é limitada a 25 segundos e interrompida ao fechar o assistente ou ocultar a página. Interromper a gravação não elimina dados já enviados ao servidor ou provedor.</p>
+      <h3>Cookies e armazenamento no navegador</h3><p>O portal usa cookie protegido para autenticação e armazenamento local para preferências, notificações lidas/ocultadas e informações da sessão. O serviço de proteção da hospedagem também pode usar cookies de segurança. Limpar dados do navegador não elimina os registros da plataforma.</p>
+      <h3>Fornecedores, retenção e transferências</h3><p>Infraestrutura, comunicação e inteligência artificial podem envolver processamento fora do Brasil. Solicite pelo canal de privacidade informações sobre operadores, localização, retenção e mecanismos aplicáveis à transferência internacional. O encerramento da conversa não equivale à eliminação de registros nos fornecedores; dados de faturas e contratos também podem estar sujeitos a obrigações de conservação.</p>
+      <h3>Seus direitos</h3><p>Você pode solicitar confirmação, acesso, correção, informações sobre compartilhamento, portabilidade e, quando cabível, oposição, revogação do consentimento, bloqueio ou eliminação. O canal de e-mail permanece disponível mesmo sem acesso à conta. Pedidos autenticados podem ser acompanhados na área de privacidade do perfil.</p>
+    </section> : null}
     {policy ? <><p>Versão {policy.versao} · publicada em {new Date(policy.publicado_em).toLocaleDateString("pt-BR")}</p><div className="privacy-policy-content">{policy.conteudo}</div></> : <p role="status">{error || "Carregando documento vigente..."}</p>}
   </article></main>;
 }
 
 export default function App() {
+  if (window.location.pathname === "/recuperar-senha") return <PasswordRecovery apiUrl={API_URL} mode="request" />;
+  if (window.location.pathname === "/redefinir-senha") return <PasswordRecovery apiUrl={API_URL} mode="reset" />;
   const convite = new URLSearchParams(window.location.search).get("convite")?.trim() ?? "";
   if (window.location.pathname === "/assinar") return <PublicSubscriptionSignup apiUrl={API_URL} />;
   if (window.location.pathname === "/convite-gerador") return <GeneratorInviteSignup apiUrl={API_URL} convite={convite} />;
@@ -4666,3 +5059,5 @@ export default function App() {
   if (window.location.pathname === "/termos") return <LegalDocumentPage kind="termos" />;
   return <PortalApp />;
 }
+
+import PasswordRecovery from "./PasswordRecovery";

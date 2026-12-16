@@ -73,7 +73,8 @@ export default function ConsumerContractSignatureWeb({ apiUrl, token, contract, 
   function finishDrawing() {
     if (!drawingRef.current) return;
     drawingRef.current = false;
-    if (currentStroke.current.length > 1) setStrokes((current) => [...current, currentStroke.current]);
+    const completedStroke = currentStroke.current;
+    if (completedStroke.length > 1) setStrokes((current) => [...current, completedStroke]);
     currentStroke.current = [];
   }
 

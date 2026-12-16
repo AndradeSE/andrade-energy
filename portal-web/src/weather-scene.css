@@ -1,0 +1,32 @@
+.plant-weather .weather-atmosphere,.plant-weather .weather-atmosphere span,.plant-weather::after{position:absolute;pointer-events:none;display:block}
+.plant-weather .weather-atmosphere{inset:0;overflow:hidden;z-index:-2}
+.plant-weather::after{content:"";inset:0;z-index:-1;background:linear-gradient(rgba(2,25,18,.08),rgba(2,25,18,.88))}
+.plant-weather .wx-cloud{left:0;animation:wx-slide linear infinite}
+.plant-weather .wx-cloud>span{width:50%;height:100%;top:0;left:0}
+.plant-weather .wx-cloud>span+span{left:50%}
+.wx-closed{inset:0 0 42%;background:linear-gradient(#111829f0,#111829d1 55%,transparent)}
+.wx-haze{inset:36% 0 24%}
+.wx-wind{inset:0;transform:rotate(9deg)}
+.wx-rain{animation:wx-fall linear infinite}
+.wx-splash{width:13px;height:5px;margin-left:-6px;border-radius:7px;border:.8px solid #e6f1fa;opacity:0;animation:wx-ring 1.15s linear infinite}
+.wx-stars{inset:0;animation:wx-stars linear infinite}
+.wx-meteor{left:30%;top:6%;width:74px;height:1.4px;background:linear-gradient(90deg,transparent,white);animation:wx-meteor 17s linear infinite}
+.wx-glow{animation:wx-glow linear infinite}
+.wx-rays{animation:wx-spin linear infinite}
+.wx-reflection{left:0;top:62%;width:45%;height:38%;background:linear-gradient(90deg,transparent,rgba(255,246,214,.55),transparent);animation:wx-glint 9s linear infinite}
+.wx-flash{inset:0;opacity:0;background:rgba(214,226,255,.2);animation:wx-storm 17.78s ease-in-out infinite}
+@keyframes wx-slide{from{transform:translateX(-50%)}to{transform:translateX(0)}}
+@keyframes wx-fall{from{transform:translateY(0)}to{transform:translateY(var(--dy))}}
+@keyframes wx-ring{0%{transform:scale(.15);opacity:0}3%{opacity:.5}26%,100%{transform:scale(1);opacity:0}}
+@keyframes wx-stars{0%,100%{opacity:.95}35%{opacity:.75}50%{opacity:.2}62%{opacity:.7}}
+@keyframes wx-glow{0%,100%{opacity:var(--lo);transform:scale(1)}50%{opacity:var(--hi);transform:scale(1.07)}}
+@keyframes wx-spin{to{transform:rotate(360deg)}}
+@keyframes wx-storm{0%,4.837%,100%{opacity:0}.337%{opacity:1}.956%{opacity:.25}1.35%{opacity:.8}}
+@keyframes wx-glint{0%{transform:translateX(-66.667%) skewX(-32deg)}0%,10%,50%,100%{opacity:0}30%{opacity:.55}50%,100%{transform:translateX(222.222%) skewX(-32deg)}}
+@keyframes wx-meteor{0%,30%{opacity:0;transform:translate(0,0) rotate(22.5deg)}31%{opacity:.9}33.5%{opacity:.7}34.5%,100%{opacity:0;transform:translate(150px,62px) rotate(22.5deg)}}
+.plant-weather .wx-paused span{animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){
+ .plant-weather .weather-atmosphere span{animation:none!important}
+ .plant-weather .weather-atmosphere :is(.wx-wind,.wx-reflection,.wx-flash,.wx-splash,.wx-meteor){display:none}
+ .weather-atmosphere .wx-glow{opacity:var(--lo)}
+}

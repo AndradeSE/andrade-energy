@@ -1,73 +1,28 @@
-import { apiFetch as fetch } from "./apiClient";
-import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
-
-type Props = { token: string; apiUrl: string; commercial: boolean };
-type PermissionMap = Record<string, boolean>;
-
-const GENERATOR = { usinas: "Usinas", clientes: "Clientes", unidades: "Unidades consumidoras", contratos: "Contratos", faturas: "Faturas", operacao: "Operação" };
-const COMMERCIAL = { geradores: "Geradores", monitoramento: "Monitoramento", documentos: "Documentos operacionais" };
-
-export default function CollaboratorsPanel({ token, apiUrl, commercial }: Props) {
-  const fields = commercial ? COMMERCIAL : GENERATOR;
-  const role = commercial ? "COLABORADOR_COMERCIAL" : "COLABORADOR_GERADOR";
-  const [form, setForm] = useState({ nome: "", cpf: "", email: "", telefone: "" });
-  const [permissions, setPermissions] = useState<PermissionMap>(() => Object.fromEntries(Object.keys(fields).map((key) => [key, true])));
-  const [data, setData] = useState<any>({ colaboradores: [], convites: [] });
-  const [audit, setAudit] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState("");
-
-  const request = useCallback(async (path: string, options: RequestInit = {}) => {
-    const response = await fetch(`${apiUrl}${path}`, { ...options, headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", ...(options.headers ?? {}) } });
-    const payload = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(payload.message ?? "Não foi possível concluir a operação.");
-    return payload;
-  }, [apiUrl, token]);
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const [team, history] = await Promise.all([request("/colaboradores"), request("/colaboradores/auditoria")]);
-      setData(team); setAudit(Array.isArray(history) ? history : []); setMessage("");
-    } catch (error) { setMessage(error instanceof Error ? error.message : "Não foi possível carregar a equipe."); }
-    finally { setLoading(false); }
-  }, [request]);
-  useEffect(() => { void load(); }, [load]);
-  useEffect(() => setPermissions(Object.fromEntries(Object.keys(fields).map((key) => [key, true]))), [commercial]);
-
-  const list = useMemo(() => [
-    ...(data.colaboradores ?? []).map((item: any) => ({ ...item, pending: false })),
-    ...(data.convites ?? []).map((item: any) => ({ ...item, pending: true })),
-  ], [data]);
-
-  async function invite(event: FormEvent) {
-    event.preventDefault(); setSaving(true); setMessage("");
-    try {
-      const result = await request("/colaboradores/convites", { method: "POST", body: JSON.stringify({ ...form, papel: role, permissoes: permissions }) });
-      setForm({ nome: "", cpf: "", email: "", telefone: "" });
-      setMessage(result.emailEnviado ? "Convite enviado por e-mail." : `Convite criado. Código para compartilhar: ${result.token ?? ""}`);
-      await load();
-    } catch (error) { setMessage(error instanceof Error ? error.message : "Não foi possível convidar."); }
-    finally { setSaving(false); }
-  }
-  async function act(path: string, options: RequestInit, success: string) {
-    try { const result = await request(path, options); setMessage(result.token ? `${success} Código: ${result.token}` : success); await load(); }
-    catch (error) { setMessage(error instanceof Error ? error.message : "Não foi possível concluir."); }
-  }
-  const actor = (item: any) => Array.isArray(item.usuarios) ? item.usuarios[0] : item.usuarios;
-  return <div className="collaborators-page">
-    <section className="subscription-hero"><div><small>{commercial ? "EQUIPE COMERCIAL" : "EQUIPE DO GERADOR"}</small><h2>Colaboradores</h2><p>Convide pessoas com login próprio e defina exatamente quais áreas operacionais podem acessar.</p></div><span>ACESSO CONTROLADO</span></section>
-    <div className="collaborators-layout">
-      <section className="section-workspace"><span className="section-label">NOVO CONVITE</span><h2>Convidar colaborador</h2><p>Carteira, recebíveis, transferências, planos e ferramentas do titular permanecem bloqueados.</p>
-        <form className="commercial-form" onSubmit={invite}>
-          <div className="commercial-form-row"><label>Nome completo<input required value={form.nome} onChange={(event) => setForm({ ...form, nome: event.target.value })}/></label><label>CPF<input required inputMode="numeric" maxLength={14} value={form.cpf} onChange={(event) => setForm({ ...form, cpf: event.target.value })}/></label></div>
-          <div className="commercial-form-row"><label>E-mail<input required type="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })}/></label><label>Telefone<input value={form.telefone} onChange={(event) => setForm({ ...form, telefone: event.target.value })}/></label></div>
-          <fieldset className="permission-fieldset"><legend>Permissões operacionais</legend>{Object.entries(fields).map(([key, label]) => <label className="permission-switch" key={key}><span>{label}</span><input checked={permissions[key] !== false} type="checkbox" onChange={(event) => setPermissions({ ...permissions, [key]: event.target.checked })}/></label>)}</fieldset>
-          <button className="primary-action" disabled={saving}>{saving ? "Enviando..." : "Enviar convite"}</button>
-        </form>{message ? <div className="invite-message">{message}</div> : null}
-      </section>
-      <section className="section-workspace"><span className="section-label">EQUIPE E CONVITES</span><h2>{list.length} acesso(s)</h2>{loading ? <div className="data-state">Carregando equipe...</div> : list.length ? <div className="team-list">{list.map((item: any) => { const user = actor(item); const active = item.pending ? item.status === "PENDENTE" : item.ativo; const itemPermissions = item.papel === "COLABORADOR_COMERCIAL" ? COMMERCIAL : GENERATOR; return <article key={`${item.pending}-${item.id}`}><header><b>{String(item.nome ?? user?.nome ?? "C").charAt(0)}</b><span><strong>{item.nome ?? user?.nome ?? "Colaborador"}</strong><small>{item.email ?? user?.email ?? ""}</small></span><em className={active ? "active" : ""}>{item.pending ? item.status : active ? "ATIVO" : "BLOQUEADO"}</em></header>{!item.pending ? <div>{Object.entries(itemPermissions).map(([key, label]) => <label className="permission-switch" key={key}><span>{label}</span><input disabled={!active} checked={item.permissoes?.[key] !== false} type="checkbox" onChange={(event) => void act(`/colaboradores/${item.id}`, { method: "PATCH", body: JSON.stringify({ permissoes: { ...item.permissoes, [key]: event.target.checked } }) }, "Permissões atualizadas.")}/></label>)}</div> : null}<footer>{item.pending ? <><button onClick={() => void act(`/colaboradores/convites/${item.id}/reenviar`, { method: "POST" }, "Convite reenviado.")}>Reenviar</button><button className="danger" onClick={() => void act(`/colaboradores/convites/${item.id}`, { method: "DELETE" }, "Convite cancelado.")}>Cancelar</button></> : <button className={active ? "danger" : ""} onClick={() => void act(`/colaboradores/${item.id}`, { method: "PATCH", body: JSON.stringify({ ativo: !active }) }, active ? "Acesso bloqueado." : "Acesso reativado.")}>{active ? "Bloquear acesso" : "Reativar acesso"}</button>}</footer></article>; })}</div> : <div className="data-state">Nenhum colaborador ou convite cadastrado.</div>}</section>
-    </div>
-    <section className="section-workspace collaborator-audit"><span className="section-label">AUDITORIA INDIVIDUAL</span><h2>Atividades dos colaboradores</h2><p>Cada operação fica associada ao login utilizado, com data, área e resultado.</p>{audit.length ? <div className="audit-list">{audit.map((item: any) => { const user = actor(item); const method = String(item.acao ?? "").replace("COLABORADOR_", ""); return <article key={item.id}><span><strong>{user?.nome ?? "Colaborador removido"}</strong><small>{method} em {item.recurso}</small></span><span><strong>{Number(item.detalhes?.status) < 400 ? "Concluída" : "Falhou"}</strong><small>{new Date(item.criado_em).toLocaleString("pt-BR")}</small></span></article>; })}</div> : <div className="data-state">Nenhuma atividade registrada ainda.</div>}</section>
-  </div>;
+import { apiFetch as fetch } from './apiClient';
+import { FormEvent, useCallback, useEffect, useState } from 'react';
+type Props = {token:string; apiUrl:string; commercial:boolean};
+type Permissions = Record<string,boolean>;
+const GENERATOR: Record<string,string> = {usinas:'Usinas',clientes:'Clientes',unidades:'Unidades consumidoras',contratos:'Contratos',faturas:'Faturas',operacao:'Operação'};
+const COMMERCIAL: Record<string,string> = {geradores:'Consultar geradores',geradores_convidar:'Convidar geradores',geradores_editar:'Editar geradores',monitoramento:'Monitoramento',documentos:'Consultar documentos',documentos_enviar:'Enviar documentos',planos_consultar:'Consultar planos',cobrancas_consultar:'Consultar cobranças',cobrancas_lembrar:'Enviar lembrete de cobrança',propostas_preparar:'Preparar propostas de contratação do sistema',contratos_consultar:'Consultar contratos do sistema',contratos_enviar:'Enviar contratos do sistema'};
+const defaults = (commercial:boolean):Permissions => commercial ? Object.fromEntries([...Object.keys(COMMERCIAL).map(key=>[key,['geradores','monitoramento','documentos'].includes(key)]),['ambientes_gerador',false],...Object.keys(GENERATOR).map(key=>[`gerador_${key}`,false])]) : Object.fromEntries(Object.keys(GENERATOR).map(key=>[key,true]));
+function PermissionGroups({commercial,values,disabled,onChange}:{commercial:boolean;values:Permissions;disabled:boolean;onChange:(value:Permissions)=>void}) {
+ const value=(key:string)=>values[key]??defaults(commercial)[key]??false;
+ const group=(labels:Record<string,string>,prefix='')=>Object.entries(labels).map(([key,label])=><label className="permission-switch" key={prefix+key}><span>{label}</span><input type="checkbox" disabled={disabled} checked={value(prefix+key)} onChange={event=>onChange({...values,[prefix+key]:event.target.checked})}/></label>);
+ return <><fieldset className="permission-fieldset"><legend>{commercial?'Ambiente Comercial':'Ambiente Gerador'}</legend>{group(commercial?COMMERCIAL:GENERATOR)}</fieldset>{commercial?<fieldset className="permission-fieldset"><legend>Ambiente Gerador</legend><label className="permission-switch"><span>Permitir troca e gestão do ambiente Gerador</span><input type="checkbox" checked={value('ambientes_gerador')} disabled={disabled} onChange={event=>onChange({...values,ambientes_gerador:event.target.checked})}/></label>{value('ambientes_gerador')?<div className="permission-subgroup">{group(GENERATOR,'gerador_')}</div>:null}</fieldset>:null}</>;
+}
+export default function CollaboratorsPanel({token,apiUrl,commercial}:Props) {
+ const [inviteOpen,setInviteOpen]=useState(false);const [form,setForm]=useState({nome:'',cpf:'',email:'',telefone:''});const [permissions,setPermissions]=useState<Permissions>(()=>defaults(commercial));
+ const [data,setData]=useState<any>({colaboradores:[],convites:[],administradores:[]});const [audit,setAudit]=useState<any[]>([]);const [loading,setLoading]=useState(true);const [busy,setBusy]=useState(false);const [message,setMessage]=useState('');
+ const request=useCallback(async(path:string,options:RequestInit={})=>{const response=await fetch(`${apiUrl}${path}`,{...options,headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},signal:AbortSignal.timeout(30000)});const result=await response.json().catch(()=>({}));if(!response.ok)throw Error(result.message??'Não foi possível concluir.');return result;},[token,apiUrl]);
+ const load=useCallback(async()=>{setLoading(true);try{const [team,history]=await Promise.all([request('/colaboradores'),request('/colaboradores/auditoria')]);setData(team);setAudit(Array.isArray(history)?history:[]);}catch(error){setMessage((error as Error).message);}finally{setLoading(false);}},[request]);
+ useEffect(()=>{void load();},[load]);useEffect(()=>{setPermissions(defaults(commercial));setInviteOpen(false);},[commercial]);
+ async function act(path:string,options:RequestInit,success:string){if(busy)return;setBusy(true);setMessage('');try{await request(path,options);await load();setMessage(success);}catch(error){setMessage((error as Error).message);}finally{setBusy(false);}}
+ async function invite(event:FormEvent){event.preventDefault();if(busy)return;setBusy(true);setMessage('');try{const result=await request('/colaboradores/convites',{method:'POST',body:JSON.stringify({...form,papel:commercial?'COLABORADOR_COMERCIAL':'COLABORADOR_GERADOR',permissoes:permissions})});setForm({nome:'',cpf:'',email:'',telefone:''});setInviteOpen(false);await load();setMessage(result.emailEnviado?'Convite enviado por e-mail.':'Convite criado; o envio por e-mail não foi confirmado. Consulte o convite para reenviar.');}catch(error){setMessage((error as Error).message);}finally{setBusy(false);}}
+ const actor=(item:any)=>Array.isArray(item.usuarios)?item.usuarios[0]:item.usuarios;
+ const list=[...(data.colaboradores??[]).map((item:any)=>({...item,pending:false})),...(data.convites??[]).map((item:any)=>({...item,pending:true}))];
+ return <div className="collaborators-page"><section className="subscription-hero"><div><small>{commercial?'EQUIPE COMERCIAL':'EQUIPE DO GERADOR'}</small><h2>Permissões de acesso</h2><p>Defina os ambientes e as funções de cada acesso.</p></div><button type="button" disabled={busy} onClick={()=>setInviteOpen(true)}>Convidar colaborador</button></section><p role="status">{message}</p>
+ {inviteOpen?<div className="modal-backdrop"><section role="dialog" aria-modal="true" aria-labelledby="invite-title" className="modal-card"><button className="modal-close" type="button" disabled={busy} aria-label="Fechar convite" onClick={()=>setInviteOpen(false)}>×</button><h2 id="invite-title">Convidar colaborador</h2><form className="commercial-form" onSubmit={invite}><label>Nome completo<input required disabled={busy} value={form.nome} onChange={e=>setForm({...form,nome:e.target.value})}/></label><label>CPF<input required inputMode="numeric" disabled={busy} maxLength={14} value={form.cpf} onChange={e=>{const digits=e.target.value.replace(/\D/g,'').slice(0,11);setForm({...form,cpf:digits.replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d{1,2})$/,'$1-$2')});}}/></label><label>E-mail<input required type="email" disabled={busy} value={form.email} onChange={e=>setForm({...form,email:e.target.value})}/></label><label>Telefone<input disabled={busy} value={form.telefone} onChange={e=>setForm({...form,telefone:e.target.value})}/></label><PermissionGroups commercial={commercial} values={permissions} disabled={busy} onChange={setPermissions}/><button className="primary-action" disabled={busy}>{busy?'Enviando…':'Enviar convite'}</button></form></section></div>:null}
+ {!loading&&list.some((i:any)=>!i.pending)&&<details className="section-workspace"><summary>Matriz de permissões cadastradas</summary><div className="data-table-wrap"><table className="data-table"><thead><tr><th>Colaborador</th>{Object.values(commercial?COMMERCIAL:GENERATOR).map(label=><th key={label}>{label}</th>)}</tr></thead><tbody>{list.filter((i:any)=>!i.pending).map((i:any)=><tr key={i.id}><th>{i.nome??actor(i)?.nome??"Colaborador"}{!i.ativo?" (bloqueado)":""}</th>{Object.keys(commercial?COMMERCIAL:GENERATOR).map(k=><td key={k}>{i.permissoes?.[k]===true?"Sim":i.permissoes?.[k]===false?"Não":"—"}</td>)}</tr>)}</tbody></table></div></details>}<section className="section-workspace"><h2>Equipe e convites</h2>{loading?<p>Carregando…</p>:!list.length?<p>Nenhum colaborador ou convite cadastrado.</p>:<div className="team-list">{list.map((item:any)=>{const user=actor(item);const active=item.pending?item.status==='PENDENTE':item.ativo;return <article key={`${item.pending}:${item.id}`}><header><strong>{item.nome??user?.nome??'Colaborador'}</strong><small>{item.email??user?.email}</small><em>{item.pending?item.status:active?'Ativo':'Bloqueado'}</em></header>{!item.pending?<details><summary>Permissões</summary><PermissionGroups commercial={item.papel==='COLABORADOR_COMERCIAL'} values={item.permissoes??{}} disabled={busy||!active} onChange={value=>void act(`/colaboradores/${item.id}`,{method:'PATCH',body:JSON.stringify({permissoes:value})},'Permissões atualizadas.')}/></details>:null}<footer>{item.pending?<><button disabled={busy} onClick={()=>void act(`/colaboradores/convites/${item.id}/reenviar`,{method:'POST'},'Convite reenviado.')}>Reenviar</button><button disabled={busy} onClick={()=>{if(window.confirm('Cancelar este convite?'))void act(`/colaboradores/convites/${item.id}`,{method:'DELETE'},'Convite cancelado.');}}>Cancelar convite</button></>:<><button disabled={busy} onClick={()=>{if(window.confirm(active?'Bloquear este acesso?':'Reativar este acesso?'))void act(`/colaboradores/${item.id}`,{method:'PATCH',body:JSON.stringify({ativo:!active})},'Acesso atualizado.');}}>{active?'Bloquear':'Reativar'}</button>{active&&data.promocoesPermitidas?.includes('COMPLETO')?<button disabled={busy} onClick={()=>{if(window.confirm('Conceder acesso ADM completo, inclusive financeiro? A pessoa precisará entrar novamente.'))void act(`/colaboradores/${item.id}/promover-administrador`,{method:'POST',body:JSON.stringify({escopo:'COMPLETO',confirmacao:'PROMOVER_ADMINISTRADOR'})},'Acesso ADM completo concedido. Solicite novo login.');}}>Promover a ADM</button>:null}</>}</footer></article>;})}</div>}</section>
+ {data.administradores?.length?<section className="section-workspace"><h2>Administradores da equipe</h2>{data.administradores.map((item:any)=><article key={item.id}><strong>{actor(item)?.nome??'Administrador'}</strong><p>ADM completo, inclusive financeiro.</p><button disabled={busy||!item.podeRevogar} onClick={()=>{if(window.confirm('Revogar o acesso ADM desta pessoa? Ela voltará a colaborador com permissões reiniciadas e precisará entrar novamente.'))void act(`/colaboradores/${item.id}/revogar-administrador`,{method:'POST',body:JSON.stringify({confirmacao:'REVOGAR_ADMINISTRADOR'})},'Acesso administrativo revogado.');}}>Revogar acesso ADM</button></article>)}</section>:null}
+ <section className="section-workspace collaborator-audit"><h2>Atividades da equipe</h2>{audit.length?audit.map(item=><article key={item.id}><strong>{actor(item)?.nome??'Usuário'}</strong><p>{String(item.acao??'Ação registrada')} · {item.recurso}</p><small>{new Date(item.criado_em).toLocaleString('pt-BR')}</small></article>):<p>Nenhuma atividade registrada.</p>}</section></div>;
 }

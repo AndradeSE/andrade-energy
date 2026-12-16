@@ -3,6 +3,8 @@ import { createRoot } from "react-dom/client";
 import App from "./App";
 import "./styles.css";
 import "./wallet.css";
+import "./portal-parity.css";
+import "./energy-home.css";
 import mobileStylesUrl from "./mobile.css?url";
 
 // O CSS responsivo precisa ser a última folha da página. Quando importado como
@@ -18,3 +20,5 @@ createRoot(document.getElementById("root")!).render(
     <App />
   </StrictMode>,
 );
+
+import "./nova.css";

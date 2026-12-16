@@ -1,0 +1,427 @@
+.ae-choice,
+.ae-pick {
+  --ink: #073d32;
+  --line: #d9e7e0;
+  --muted: #526e64;
+  color: var(--ink);
+  font-family: "DM Sans", Arial, sans-serif;
+}
+.ae-choice *,
+.ae-pick * {
+  box-sizing: border-box;
+}
+.ae-choice button,
+.ae-pick button,
+.ae-pick select {
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  border: 0;
+  background: none;
+}
+.ae-choice button:focus-visible,
+.ae-pick :focus-visible,
+.ae-tools label:focus-within {
+  outline: 3px solid #24a675;
+  outline-offset: 2px;
+}
+.ae-choice {
+  min-height: 100dvh;
+  background:
+    radial-gradient(ellipse at 100% 0%, #d9f1e4, transparent 52%), #f5f9f6;
+  padding: 0 5vw 56px;
+}
+.ae-choice header,
+.ae-choice header button,
+.ae-description b,
+.ae-tools,
+.ae-tools label,
+.ae-tools button,
+.ae-head,
+.ae-pick footer,
+.ae-pick footer button,
+.ae-ident span,
+.ae-facts,
+.ae-summary > div {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.ae-choice header {
+  justify-content: space-between;
+  margin: auto;
+  max-width: 1180px;
+  padding: 22px 0;
+  border-bottom: 1px solid #124c3620;
+}
+.ae-choice header img {
+  width: 161px;
+  height: 54px;
+  object-fit: contain;
+}
+.ae-choice header button {
+  font-weight: 600;
+  font-size: 14px;
+}
+.ae-choice section {
+  max-width: 900px;
+  margin: clamp(34px, 7vh, 92px) auto 0;
+  text-align: center;
+}
+.ae-choice small {
+  font-size: 11px;
+  letter-spacing: 0.19em;
+  font-weight: 700;
+  color: #087850;
+}
+.ae-choice h1 {
+  font:
+    800 clamp(34px, 4vw, 50px)/1.15 Manrope,
+    Arial,
+    sans-serif;
+  letter-spacing: -0.045em;
+  margin: 10px 0;
+}
+.ae-choice p {
+  color: var(--muted);
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.5;
+}
+.ae-options {
+  margin-top: 34px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+.ae-options button,
+.ae-summary {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow: 0 8px 28px #00392709;
+}
+.ae-options button {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  padding: 0;
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s;
+}
+.ae-options button:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 15px 32px #00392718;
+}
+.ae-photo {
+  background: url("./assets/capa-usina.png") center 53% / cover;
+}
+.ae-commercial {
+  background: linear-gradient(120deg, #003f34, #008566);
+}
+.ae-options button > div:first-child {
+  height: 164px;
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+}
+.ae-commercial svg {
+  width: 100%;
+  height: 100%;
+}
+.ae-options button > div:first-child span {
+  position: absolute;
+  right: 16px;
+  top: 16px;
+  background: #fff;
+  color: var(--ink);
+  padding: 6px 11px;
+  border-radius: 30px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.ae-description {
+  padding: 0 28px 25px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  width: 100%;
+}
+.ae-description i,
+.ae-head i,
+.ae-summary svg {
+  display: grid;
+  place-items: center;
+  background: #def7e9;
+  color: #006649;
+  border-radius: 14px;
+  width: 44px;
+  height: 44px;
+}
+.ae-description i {
+  margin: -26px 0 15px;
+  position: relative;
+  border: 4px solid white;
+  width: 56px;
+  height: 56px;
+}
+.ae-description strong,
+.ae-ident strong,
+.ae-summary strong {
+  font:
+    800 24px/1.3 Manrope,
+    Arial,
+    sans-serif;
+  letter-spacing: -0.035em;
+}
+.ae-description p {
+  font-size: 15px;
+  margin: 9px 0 24px;
+  flex: 1;
+}
+.ae-description b {
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+  font-size: 15px;
+  color: #00734f;
+}
+@media (max-width: 700px) {
+  .ae-options {
+    grid-template-columns: 1fr;
+    gap: 16px;
+    margin-top: 22px;
+  }
+  .ae-choice header {
+    padding: 14px 0;
+  }
+  .ae-choice header img {
+    width: 127px;
+    height: 44px;
+  }
+  .ae-choice header button {
+    font-size: 12px;
+  }
+  .ae-choice section {
+    margin-top: 26px;
+  }
+  .ae-options button > div:first-child {
+    height: 100px;
+  }
+  .ae-description {
+    padding: 0 18px 16px;
+  }
+  .ae-description strong {
+    font-size: 21px;
+  }
+  .ae-description i {
+    margin-bottom: 6px;
+    width: 46px;
+    height: 46px;
+  }
+  .ae-description p {
+    margin: 6px 0 12px;
+    font-size: 14px;
+  }
+  .ae-description b {
+    padding-top: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ae-options button:hover {
+    transform: none;
+    transition: none;
+  }
+}
+main.plant-picker.admin-workspace-page {
+  display: block;
+  min-height: 100dvh;
+  padding: 34px 5vw;
+  background:
+    radial-gradient(ellipse at 100% 0, #dcf3e7, transparent 56%), #f4f8f5;
+}
+main.plant-picker .admin-workspace-hero,
+main.plant-picker .row-actions,
+.ae-pick {
+  width: 100%;
+  max-width: 1150px;
+  margin: 0 auto;
+}
+main.plant-picker .admin-workspace-hero {
+  background: linear-gradient(110deg, #003c31, #00694d);
+  padding: 24px;
+  color: white;
+  text-align: left;
+  border-radius: 22px;
+}
+main.plant-picker .admin-workspace-hero h1 {
+  color: white;
+  letter-spacing: -0.04em;
+}
+main.plant-picker .admin-workspace-hero p {
+  color: #d3f4e5;
+}
+main.plant-picker .row-actions {
+  margin-top: 22px;
+}
+.ae-pick .ap-tools,
+.ae-pick .ap-tools > * {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ae-pick .ap-tools {
+  margin: 20px 0;
+}
+.ae-pick .ap-tools > * {
+  background: #fff;
+  border: 1px solid #d7e6de;
+  border-radius: 12px;
+  padding: 0 14px;
+  height: 44px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.ae-pick .ap-tools label {
+  flex: 1 1 270px;
+  flex-wrap: nowrap;
+}
+.ae-pick input {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border: none;
+  color: #063c30;
+  font: inherit;
+  font-weight: 400;
+}
+.ae-pick .ap-tools [aria-pressed="true"] {
+  background: #006146;
+  color: white;
+}
+.ae-pick > p {
+  font-size: 14px;
+  font-weight: 600;
+  color: #49675a;
+  text-align: left;
+}
+.ae-pick .plant-picker-grid {
+  width: 100%;
+  margin: 12px 0;
+  max-width: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
+  gap: 18px;
+}
+.ae-pick .ap-cell {
+  position: relative;
+  min-width: 0;
+}
+.ae-pick .ap-cell button.plant-picker-card {
+  width: 100%;
+  height: 100%;
+  background: white;
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  box-shadow: 0 6px 22px #07372b0c;
+  border: 1px solid #d8e6df;
+  border-radius: 20px;
+  overflow: hidden;
+  padding: 0;
+  max-width: none;
+  color: #073d32;
+}
+.ae-pick .ap-cell button.plant-picker-card:hover {
+  border-color: #3a9374;
+}
+.ae-pick .ap-cell .plant-picker-card > .plant-picker-body {
+  padding: 18px;
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+}
+.ae-pick .plant-picker-action {
+  margin-top: auto;
+  padding-top: 14px;
+}
+.ae-pick .plant-picker-identity {
+  padding-right: 38px;
+}
+.ae-pick .ap-cell .plant-picker-cover {
+  width: 100%;
+}
+.ae-pick .ap-cell .consumer-unit-cover {
+  background: linear-gradient(130deg, #005c43, #008566);
+  min-height: 164px;
+}
+.ae-pick .consumer-unit-cover:before {
+  background: repeating-radial-gradient(
+    circle at 110% -20%,
+    transparent 0 16px,
+    #fff2 17px,
+    transparent 18px
+  );
+}
+.ae-pick .ap-cell .ap-star {
+  position: absolute;
+  z-index: 4;
+  right: 12px;
+  bottom: 59px;
+  width: 36px;
+  height: 36px;
+  background: #f3f8f5;
+  color: #416959;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.ae-pick .ap-star[aria-pressed="true"] {
+  color: #af7300;
+  background: #fff2c6;
+}
+.ae-pick .ap-cell .plant-picker-body > span:not(.plant-picker-action) {
+  padding-right: 38px;
+}
+.ae-pick .ap-list {
+  grid-template-columns: 1fr;
+}
+@media (min-width: 800px) {
+  .ae-pick .ap-list .ap-cell button.plant-picker-card,
+  .ae-pick .ap-cell:only-child button.plant-picker-card {
+    display: grid;
+    grid-template-columns: 45% 1fr;
+  }
+}
+@media (max-width: 700px) {
+  main.plant-picker.admin-workspace-page {
+    padding: 16px 12px 60px;
+  }
+  .ae-pick .ap-tools > * {
+    padding: 0 8px;
+    font-size: 12px;
+  }
+  .ae-pick .ap-tools label {
+    flex-basis: 100%;
+  }
+  main.plant-picker .admin-workspace-hero {
+    padding: 16px;
+    gap: 5px 12px;
+  }
+  main.plant-picker .admin-workspace-hero h1 {
+    font-size: 21px;
+  }
+  .ae-pick .ap-list .ap-cell .plant-picker-body {
+    padding: 12px;
+  }
+  .ae-pick .ap-list .plant-picker-identity img {
+    display: none;
+  }
+}
+.ae-pick .ap-cell button.ap-star {padding:0!important; min-width:36px; min-height:36px; line-height:1;}.ae-pick .ap-star svg{display:block;width:18px;height:18px;}
