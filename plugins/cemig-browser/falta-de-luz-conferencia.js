@@ -22,6 +22,24 @@
       .filter(texto => /(?:solicita[cç][aã]o|chamado)\s+(?:de falta de (?:luz|energia)\s+)?(?:registrad[oa]|realizad[oa])\s+com sucesso/i.test(texto) &&
         /falta de (?:luz|energia)/i.test(texto));
     const protocolos = new Set();
+    // O protocolo de navegação do cabeçalho não identifica o atendimento.
+    const paines = Array.from(document.querySelectorAll('[role="dialog"],dialog,mat-dialog-container,.modal.show,.modal.in,[aria-modal="true"]'))
+      .filter(el => el.getClientRects().length && getComputedStyle(el).visibility !== "hidden")
+      .map(el => el.innerText ?? "")
+      .filter(t => /acompanhar atendimento/i.test(t) && /status/i.test(t) && /previs[aã]o de atendimento/i.test(t));
+    if (paines.length) {
+      const ucs = new Set(Array.from(body.matchAll(
+        /voc[eê] est[aá] na unidade consumidora\s*(?:n[º°o.:]*)?\s*(\d[\d.-]*\d)/gi,
+      ), m => m[1].replace(/\D/g, "")));
+      if (ucs.size !== 1 || !ucs.has(uc) || !/solicita[cç][aã]o aberta de falta de luz/i.test(body))
+        return "PROTOCOLO_NAO_CONFIRMADO";
+      for (const painel of paines) {
+        const numeros = [...painel.matchAll(/(?:^|\n)\s*protocolo\s*:\s*([0-9]{6,20})(?![\d./-])/gi)];
+        if (numeros.length !== 1) return "PROTOCOLO_NAO_CONFIRMADO";
+        protocolos.add(numeros[0][1]);
+      }
+      return protocolos.size === 1 ? "PROTOCOLO:" + [...protocolos][0] : "PROTOCOLO_NAO_CONFIRMADO";
+    }
     for (const confirmacao of confirmacoes) {
       const unidadesConfirmadas = [...confirmacao.matchAll(/n[º°o.]\s*da unidade consumidora\s*:\s*([\d.-]+)/gi)];
       const numeros = [...confirmacao.matchAll(/\bprotocolo\s*:\s*([0-9][0-9./-]{0,119})/gi)];
