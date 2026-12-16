@@ -1,3 +1,4 @@
+import { ReadingPair } from "./ReadingPair";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import {consumoConfirmado, rotuloLeitura, type AcessoAutoleitura} from "./readingStatus";
@@ -120,6 +121,7 @@ export function GeneratorMeterReading({ token, unit }: { token: string; unit: Un
     <p>O envio automático à Cemig é configurado no app Gerador. Para envio manual, abra a Cemig e selecione esta UC.</p>
     <a href="https://atende.cemig.com.br/Login" target="_blank" rel="noopener noreferrer">Abrir Cemig para envio manual</a>
     <h4>Histórico de envio</h4>
+    {!historyError && rows && <ReadingPair rows={rows}/>}
     {historyError ? <p role="alert">{historyError}</p> : !rows ? <p>Consultando leituras…</p> : !rows.length ? <p>Nenhuma leitura recebida para esta UC.</p> :
       <ul>{rows.map(row => {
         const consumo = consumoConfirmado(row);

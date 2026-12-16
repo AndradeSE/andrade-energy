@@ -1,3 +1,5 @@
+import { PanelsTopLeft, SunMedium, ArrowRight, LogOut as ExitIcon } from "lucide-react";
+import portalMark from "./assets/andrade-energy-logo-clara.png";
 import {House as ProfileHouse} from "lucide-react"
 import {PaletteHome, Period} from "./PaletteHome"
 import { OverdueNotice } from "./OverdueNotice";
@@ -263,14 +265,27 @@ function PortalQuickAccess({ items, storageKey, economyToken }: { items: PortalQ
   </section>{calculatorOpen && economyToken ? <EconomyCalculatorWeb token={economyToken} onClose={() => setCalculatorOpen(false)} /> : null}</>;
 }
 
-function AdminWorkspaceChoice({ name, onChoose, onLogout }: { name?: string; onChoose: (workspace: AdminWorkspace) => void; onLogout: () => void }) {
-  return <main className="admin-workspace-page">
-    <section className="admin-workspace-hero"><span className="brand-logo-wrap"><AnimatedLogo /><img className="brand-lightbulb" src={bulbImage} alt="" aria-hidden="true" /></span><small>ACESSO ADMINISTRATIVO</small><h1>Olá, {name ?? "Administrador"}</h1><p>Escolha o ambiente que deseja acessar. A administração comercial fica separada da operação das usinas.</p></section>
-    <section className="admin-workspace-options">
-      <button onClick={() => onChoose("COMERCIAL")}><i className="commercial">$</i><span><strong>Gestão Comercial</strong><small>Planos, assinaturas, mensalidades, equipe e contas geradoras.</small><em>Acessar ambiente →</em></span></button>
-      <button onClick={() => onChoose("USINAS")}><i className="plants">☀</i><span><strong>Gestão de Usinas</strong><small>Usinas, clientes, unidades, geração, faturas, carteira e operação.</small><em>Acessar ambiente →</em></span></button>
-      <button className="admin-workspace-logout" onClick={onLogout}>Sair da conta</button>
+function EntryTheme({dark, toggle}: {dark: boolean; toggle: () => void}) {
+  return <button type="button" className="entry-theme" onClick={toggle} aria-label="Modo escuro" aria-pressed={dark}>
+    {dark ? <Sun size={18}/> : <Moon size={18}/>}{dark ? "Modo claro" : "Modo escuro"}
+  </button>;
+}
+
+function AdminWorkspaceChoice({ name, userId, onChoose, onLogout }: { name?: string; userId: string; onChoose: (workspace: AdminWorkspace) => void; onLogout: () => void }) {
+  const key = "ae.dark." + userId;
+  const [dark, setDark] = useState(() => safeRead(localStorage,key) === "1");
+  return <main className="admin-workspace-page entry-page workspace-choice" data-dark={dark}>
+    <EntryTheme dark={dark} toggle={() => {safeWrite(localStorage,key,dark ? "0" : "1"); setDark(!dark)}}/>
+    <header className="entry-intro">
+      <img src={portalMark} alt="Andrade Energy"/>
+      <h1>Olá, {name?.trim().split(/\s+/)[0] || "Administrador"}</h1>
+      <p>Qual ambiente você quer acessar?</p>
+    </header>
+    <section className="entry-options" aria-label="Ambientes">
+      <button onClick={() => onChoose("COMERCIAL")}><PanelsTopLeft/><strong>Gestão Comercial</strong><small>Planos, assinaturas, mensalidades e equipe comercial.</small><span>Acessar comercial <ArrowRight/></span></button>
+      <button onClick={() => onChoose("USINAS")}><SunMedium/><strong>Gestão de Usinas</strong><small>Geração, clientes, unidades consumidoras, faturas e operação.</small><span>Acessar usinas <ArrowRight/></span></button>
     </section>
+    <button className="entry-exit" onClick={onLogout}><ExitIcon size={17}/> Sair da conta</button>
   </main>;
 }
 
@@ -3705,7 +3720,7 @@ function PortalHome({
   const hasSectionPermission = (section: string) => !isCollaborator || !permissionBySection[section] || session.usuario?.permissoes?.[permissionBySection[section]] !== false;
   const management = type === "GERADOR" && !isCommercialWorkspace;
   const [favorites,setFavorites]=useState<string[]>(()=>{try{const list=JSON.parse(localStorage.getItem("ae.fav."+String(session.usuario?.id))||"[]");return Array.isArray(list)?list:[]}catch{return []}});
-  const [dark,setDark]=useState(()=>localStorage.getItem("ae.dark."+String(session.usuario?.id))==="1");
+  const [dark,setDark]=useState(()=>safeRead(localStorage,"ae.dark."+String(session.usuario?.id))==="1");
   const [drawer,setDrawer]=useState(false);
   const [overlay,setOverlay]=useState<"menu"|"support"|null>(null);
   const [cards,setCards]=useState(()=>window.matchMedia("(max-width: 820px)").matches);
@@ -4088,7 +4103,8 @@ function PortalHome({
     setRefreshKey((value) => value + 1);
   }
   if (type === "GERADOR" && !isCommercialWorkspace && !activePlantId && (!workspacePlantsReady || workspacePlants.length > 0)) {
-    return <main className="admin-workspace-page plant-picker">
+    return <main className="admin-workspace-page entry-page plant-picker" data-dark={dark}>
+      <EntryTheme dark={dark} toggle={toggleTheme}/>
       <section className="admin-workspace-hero">
         <img src={profileAppIcon} alt="" width="64" height="64" />
         <h1>Escolha uma usina</h1>
@@ -4097,7 +4113,7 @@ function PortalHome({
       {workspacePlantsError ? <div role="alert"><p>Não foi possível carregar suas usinas.</p><button onClick={() => { setWorkspacePlantsError(false); setRefreshKey(value => value + 1); }}>Tentar novamente</button></div>
         : !workspacePlantsReady ? <p role="status">Carregando usinas…</p>
         : <section className="plant-picker-grid" aria-label="Suas usinas">
-          <SearchPicker rows={workspacePlants} label="Buscar por usina, cidade ou instalação">{plant => {
+          <SearchPicker storageKey={"ae.picker.workspacePlants."+String(session.usuario?.id)} rows={workspacePlants} label="Buscar por usina, cidade ou instalação">{plant => {
             const inactive = /^INATIV[AO]$/i.test(String(plant.status ?? ""));
             const generation = (value: unknown) => typeof value === "number" && Number.isFinite(value)
               ? value.toLocaleString("pt-BR", { maximumFractionDigits: 0 }) + " kWh" : "Indisponível";
@@ -4132,7 +4148,8 @@ function PortalHome({
     </main>;
   }
   if (type === "CONSUMIDOR" && (unitPickerOpen || !consumerUnitsReady || consumerUnitsError || (!selectedConsumerUnit && consumerUnits.length > 0))) {
-    return <main className="admin-workspace-page plant-picker consumer-unit-picker-page">
+    return <main className="admin-workspace-page entry-page plant-picker consumer-unit-picker-page" data-dark={dark}>
+      <EntryTheme dark={dark} toggle={toggleTheme}/>
       <section className="admin-workspace-hero">
         <img src={profileAppIcon} alt="" width="64" height="64" />
         <h1>Escolha uma unidade</h1>
@@ -4144,7 +4161,7 @@ function PortalHome({
         <button type="button" className="secondary-action" onClick={() => setRefreshKey(key => key + 1)}>Tentar novamente</button>
       </div> : null}
       <section className="plant-picker-grid" aria-label="Suas unidades consumidoras">
-        <SearchPicker rows={consumerUnits} label="Buscar por UC, apelido ou titular">{unit => {
+        <SearchPicker storageKey={"ae.picker.consumerUnits."+String(session.usuario?.id)} rows={consumerUnits} label="Buscar por UC, apelido ou titular">{unit => {
           const id = String(unit.id);
           const access = contractAccess?.find(item => String(item.id) === id);
           const awaitingContract = access?.liberado === false && !access.contratoId;
@@ -4195,7 +4212,7 @@ function PortalHome({
     </main>;
   }
   return (
-    <main data-palette={management||clientMode} data-area={activeSection} data-mask={masked} className={`portal-home nova-portal${management ? " ae-management"+(dark?" ae-dark":"")+(drawer?" ae-drawer":"") : type==="CONSUMIDOR"?" cx-client"+(dark?" cx-dark":""):""}${sidebarCollapsed ? " sidebar-collapsed" : sidebarManualMode ? " sidebar-pinned" : ""}`} style={{ "--brand-primary": brandColor(company.cor_primaria, DEFAULT_COMPANY.cor_primaria), "--brand-secondary": brandColor(company.cor_secundaria, DEFAULT_COMPANY.cor_secundaria) } as CSSProperties}>
+    <main data-palette={management||clientMode||(isCommercialWorkspace&&dark)} data-area={activeSection} data-mask={masked} className={`portal-home nova-portal${management ? " ae-management"+(dark?" ae-dark":"")+(drawer?" ae-drawer":"") : type==="CONSUMIDOR"?" cx-client"+(dark?" cx-dark":""):isCommercialWorkspace&&dark?" commercial-dark":""}${sidebarCollapsed ? " sidebar-collapsed" : sidebarManualMode ? " sidebar-pinned" : ""}`} style={{ "--brand-primary": brandColor(company.cor_primaria, DEFAULT_COMPANY.cor_primaria), "--brand-secondary": brandColor(company.cor_secundaria, DEFAULT_COMPANY.cor_secundaria) } as CSSProperties}>
       {preferencesOpen&&<PortalDialog title="Preferências de notificações" close={()=>setPreferencesOpen(false)}>
         <label className="nav-preferences">Categoria inicial no sino
           <select value={preferredNotice} onChange={e=>{preferNotice(e.target.value);filterNotices(e.target.value);safeWrite(localStorage,noticeKey,e.target.value)}}>
@@ -4215,7 +4232,7 @@ function PortalHome({
           <button onClick={()=>selectGlobalSearch("Configurações")}><Bell size={18}/>Notificações</button>
           <button onClick={()=>{setOverlay(null);window.dispatchEvent(new Event("andrade-solar-settings"))}}><Bot size={18}/>Configurações da Solar</button>
           {!contractOnboardingBlocked&&<button onClick={()=>selectGlobalSearch("Aplicativos")}><Smartphone size={18}/>Aplicativos</button>}
-          {(management||type==="CONSUMIDOR")&&<button onClick={toggleTheme}><ToolIcon name={dark?"sun":"moon"}/>{dark?"Modo claro":"Modo escuro"}</button>}
+          {(management||type==="CONSUMIDOR"||isCommercialWorkspace)&&<button onClick={toggleTheme}><ToolIcon name={dark?"sun":"moon"}/>{dark?"Modo claro":"Modo escuro"}</button>}
           <button onClick={()=>setOverlay("support")}><ToolIcon name="help"/>Atendimento</button>
           <button onClick={onLogout}>Sair</button></section></> :
         <><p>Escolha o que precisa resolver.</p><section>
@@ -4241,7 +4258,7 @@ function PortalHome({
 </div>
         </details> : null}
         <div className="topbar-actions">
-          {(management||clientMode)&&<button className="ph-theme" aria-pressed={dark} onClick={toggleTheme} title="Alternar tema">{dark?<Sun size={20}/>:<Moon size={20}/>}<span>Alternar tema</span></button>}
+          {(management||clientMode||isCommercialWorkspace)&&<button className="ph-theme" aria-pressed={dark} onClick={toggleTheme} title="Alternar tema">{dark?<Sun size={20}/>:<Moon size={20}/>}<span>Alternar tema</span></button>}
           {type === "CONSUMIDOR" && selectedConsumerUnit && <button type="button" className="topbar-unit-switch" title={String(selectedConsumerUnit.apelido||"Unidade")+" · UC "+String(selectedConsumerUnit.numero)} onClick={() => setUnitPickerOpen(true)}>{type==="CONSUMIDOR"&&selectedConsumerUnit?<span className="cx-current">UC {String(selectedConsumerUnit.numero)} · </span>:null}Trocar unidade</button>}
           <div className="notification-center" ref={notificationCenterRef}>
             <button className="notification-bell" type="button" aria-label={`Notificações${unreadNotifications ? `, ${unreadNotifications} novas` : ""}`} aria-expanded={notificationsOpen} onClick={toggleNotifications}>
@@ -4265,7 +4282,7 @@ function PortalHome({
               <button onClick={()=>selectGlobalSearch("Segurança e senha")}><ShieldCheck size={18}/>Segurança e senha</button>
               <button onClick={()=>selectGlobalSearch("Configurações")}><BellRing size={18}/>{clientMode?"Preferências de notificações":"Notificações"}</button>
               <button onClick={()=>window.dispatchEvent(new Event("andrade-solar-settings"))}><Bot size={18}/>Configurações da Solar</button>
-              {(management||clientMode)&&<button onClick={toggleTheme}>{dark?<Sun size={18}/>:<Moon size={18}/>} {dark?"Tema claro":"Tema escuro"}</button>}
+              {(management||clientMode||isCommercialWorkspace)&&<button onClick={toggleTheme}>{dark?<Sun size={18}/>:<Moon size={18}/>} {dark?"Tema claro":"Tema escuro"}</button>}
               {!contractOnboardingBlocked&&<button onClick={()=>selectGlobalSearch("Aplicativos")}><Smartphone size={18}/>{clientMode?"Baixar aplicativo":"Aplicativos"}</button>}
               <button onClick={()=>setOverlay("support")}><LifeBuoy size={18}/>Ajuda e suporte</button>
               <button className="ae-logout" onClick={onLogout}><LogOut aria-hidden="true" size={18}/> Sair</button>
@@ -4859,7 +4876,7 @@ function PortalApp() {
   if (checkingSession) return <main className="page-shell"><p role="status">Verificando sua sessão…</p></main>;
   if (routeType && session) {
     const isAdminGenerator = (session.accessType ?? routeType) === "GERADOR" && session.usuario?.perfil === "ADMIN";
-    if (isAdminGenerator && !session.adminWorkspace) return <AdminWorkspaceChoice name={session.usuario?.nome} onChoose={changeAdminWorkspace} onLogout={()=>void logoutPortal()} />;
+    if (isAdminGenerator && !session.adminWorkspace) return <AdminWorkspaceChoice userId={String(session.usuario?.id)} name={session.usuario?.nome} onChoose={changeAdminWorkspace} onLogout={()=>void logoutPortal()} />;
     return (
       <PortalHome
         session={session}

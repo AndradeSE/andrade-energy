@@ -167,3 +167,45 @@ main.nova-portal .portal-quick-access .quick-symbol svg {
 }
 main.nova-portal[data-palette=true] .portal-quick-access strong {color:var(--p-ink)!important}
 main.nova-portal[data-palette=true] .portal-quick-access small {color:var(--p-mut)!important}
+
+/* Telas internas dos dois perfis. Mantém as cores de situação e alertas. */
+main.nova-portal[data-palette=true]:not([data-area="Visão geral"]) {
+  --cx-ink:var(--p-ink); --cx-muted:var(--p-mut); --cx-paper:var(--p-card);
+  --cx-line:var(--p-line); --cx-tint:var(--p-bg);
+  & :is(.id-desk,.id-detail) {
+    --paper:var(--p-card); --ink:var(--p-ink); --muted:var(--p-mut);
+    --line:var(--p-line); --soft:var(--p-bg); --accent:var(--p-green);
+  }
+  & .portal-dashboard .dashboard-heading {
+    background:var(--p-bg)!important; border-color:var(--p-line)!important;
+  }
+  & .dashboard-heading h1 { color:var(--p-ink)!important; }
+  & .dashboard-heading :is(.section-label,.dashboard-lead) { color:var(--p-mut)!important; }
+  & .portal-dashboard :is(.cx-panel,.section-workspace,.plant-panel,.ae-mbars,.data-table) {
+    color:var(--p-ink)!important; background:var(--p-card)!important; border-color:var(--p-line)!important;
+  }
+  & .portal-dashboard :is(.cx-panel,.plant-panel,.section-workspace) > :is(h2,h3) { color:var(--p-ink)!important; }
+  & .portal-dashboard .cx-panel > p {color:var(--p-mut)!important}
+  & .cx-panel .desk-summary > div:not(:last-child), & .data-table thead th {
+    background:var(--p-bg)!important; color:var(--p-ink)!important; border-color:var(--p-line)!important;
+  }
+  & .data-table td { border-color:var(--p-line)!important; }
+  & .portal-dashboard .nova-shortcuts button:not([aria-pressed=true]):not(.active) {
+    background:var(--p-card)!important; color:var(--p-green)!important; border-color:var(--p-line)!important;
+    &:hover {border-color:var(--p-green)!important}
+  }
+  & .portal-dashboard :is(.id-desk,.id-detail,.data-toolbar,.ae-tools,.cx-panel,.section-workspace) :is(select,textarea,input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=color],[type=submit],[type=button])) {
+    background-color:var(--p-card)!important; color:var(--p-ink)!important; border-color:var(--p-line)!important;
+    &::placeholder {color:var(--p-mut);opacity:1}
+    &:focus-visible {outline:2px solid var(--p-green);outline-offset:2px}
+    &:disabled {opacity:.65}
+  }
+  &:is(.ae-dark,.cx-dark) .portal-dashboard :is(input,select,textarea) {color-scheme:dark}
+}
+main.nova-portal[data-palette=true]:not([data-area="Visão geral"]) .portal-dashboard .section-workspace .data-toolbar {
+  background:var(--p-bg)!important; border-color:var(--p-line)!important; color:var(--p-ink)!important;
+  & button:not(.active,[aria-pressed=true],.primary-action) {
+    background:var(--p-card)!important; border-color:var(--p-line)!important; color:var(--p-green)!important;
+    &:hover { border-color:var(--p-green)!important }
+  }
+}

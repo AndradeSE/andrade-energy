@@ -39,7 +39,15 @@ export default function ContractLifecycleWeb({ apiUrl, token, contract, generato
   }
   if (!active) return <section className="contract-lifecycle"><p>Contrato {String(contract.status ?? "não vigente").toLocaleLowerCase("pt-BR")}. Contratos encerrados não geram novas faturas automáticas para esta UC.</p></section>;
   const declined = Boolean(contract.dados_documento?.nao_renovar_informado_em || decision === "nao-renovar");
-  return <section className="contract-lifecycle"><h3>Renovação e desligamento</h3><p>{noFidelity ? "Sem fidelidade: prazo indeterminado e aviso prévio de 90 dias." : "Contratos com prazo recebem aviso nos 30 dias finais. Renovar exige nova proposta e novo aceite."}</p>
+  const dates = [
+    ["Assinatura confirmada", contract.aceite_cliente_em || contract.dados_documento?.assinatura_externa_validada_em],
+    ["Início da vigência", contract.vigencia_inicio],
+    ["Fim previsto", noFidelity ? null : contract.vigencia_fim],
+  ].filter(([,date]) => typeof date === "string" && /^\d{4}-\d{2}-\d{2}/.test(date));
+  return <section className="contract-lifecycle"><h3>Renovação e desligamento</h3>
+    {dates.length > 0 && <ol className="contract-dates">{dates.map(([label,date]) =>
+      <li key={label}>{label}<time dateTime={date}>{date.slice(0,10).split("-").reverse().join("/")}</time></li>
+    )}</ol>}<p>{noFidelity ? "Sem fidelidade: prazo indeterminado e aviso prévio de 90 dias." : "Contratos com prazo recebem aviso nos 30 dias finais. Renovar exige nova proposta e novo aceite."}</p>
     {!generator ? <div className="contract-actions">
       {!noFidelity && contract.vigencia_fim ? <><button disabled={busy || declined || Boolean(decision)} onClick={() => void send("solicitar-renovacao")}>Solicitar renovação para novo aceite</button><button disabled={busy || declined || Boolean(decision)} onClick={() => void send("nao-renovar")}>{declined ? "Não renovação registrada" : "Não renovar no vencimento"}</button></> : null}
       <button disabled={busy || Boolean(decision) || Boolean(contract.cancelamento_pendente)} onClick={() => void send("cancelar")}>Solicitar cancelamento</button>

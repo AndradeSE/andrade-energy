@@ -1,3 +1,4 @@
+import { ReadingPair } from "./ReadingPair";
 import {useEffect,useState} from 'react';
 import {apiFetch} from './apiClient';
 import {acessoAutoleitura,consumoConfirmado,rotuloLeitura} from './readingStatus';
@@ -73,6 +74,7 @@ export default function ConsumerReadingsWeb({reading,onInform}:{reading:ReturnTy
   </div>
   {eligible && <p role="status">{acesso.texto}</p>}
   {open && error?<p role="alert">{error}</p>:null}
+  {open && !error && <ReadingPair rows={rows}/>}
   {open?rows.length?rows.map(row=>{
    const leitura={estado:row.estado,data_programada:row.data_programada,protocolo_cemig:row.protocolo_cemig,consumo_kwh:row.consumo_kwh};
    const consumo=consumoConfirmado(leitura);
