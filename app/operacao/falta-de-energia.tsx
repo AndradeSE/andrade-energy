@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { useFocusEffect } from "expo-router";
-import { Platform, Text, TextInput, View } from "react-native";
+import { Alert, Platform, Text, TextInput, View } from "react-native";
 import Constants from "expo-constants";
 import * as Application from "expo-application";
 import { ResultCode, startActivityAsync } from "expo-intent-launcher";
@@ -61,7 +61,7 @@ export default function FaltaDeEnergiaGerador() {
       setProcessando(false);
     }
   }
-  async function abrirConferencia(chamado?: ChamadoFaltaEnergia) {
+  async function abrirConferencia(chamado?: ChamadoFaltaEnergia, acaoLuz?: "acompanhar" | "novo") {
     const uc = chamado?.unidades_consumidoras?.numero?.replace(/\D/g, "");
     if (chamado && (!uc || !/^\d{6,20}$/.test(uc))) {
       setErro("Não foi possível identificar a UC do chamado.");
@@ -79,7 +79,7 @@ export default function FaltaDeEnergiaGerador() {
         resultado = await startActivityAsync("android.intent.action.VIEW", {
           packageName: Application.applicationId,
           className: "br.com.andradeenergy.cemig.CemigFaltaDeLuzConferenciaActivity",
-          extra: { usina: usinaId, token: sessao.token, api: baseApi, ...(uc ? { ucDoChamado: uc } : {}) },
+          extra: { ...(acaoLuz ? { acaoLuz } : {}), usina: usinaId, token: sessao.token, api: baseApi, ...(uc ? { ucDoChamado: uc } : {}) },
         });
       } catch {
         setErro("Atualize o aplicativo Gerador para usar a conferência na Cemig.");
@@ -92,6 +92,11 @@ export default function FaltaDeEnergiaGerador() {
         return;
       }
       const protocolo = dados.protocolo;
+      if (acaoLuz === "acompanhar" && protocolo === chamado.protocolo) return;
+      if (acaoLuz === "novo" || chamado.estado !== "EM_ENVIO") {
+        Alert.alert("Protocolo consultado na Cemig", protocolo + (chamado.protocolo && chamado.protocolo !== protocolo ? "\nO protocolo anterior foi preservado." : ""));
+        return;
+      }
       setProtocolos(valores => ({ ...valores, [chamado.id]: protocolo }));
       try {
         await gravarProtocoloDaUsina(usinaId, chamado.id, protocolo);
@@ -126,7 +131,19 @@ export default function FaltaDeEnergiaGerador() {
           <Text style={{ color: Colors.text, fontWeight: "700" }}>UC {item.unidades_consumidoras?.numero ?? item.unidade_id}</Text>
           <Text style={{ color: Colors.text }}>{estadoChamado[item.estado]}</Text>
           <Text style={{ color: Colors.subtitle }}>{new Date(item.criado_em).toLocaleString("pt-BR")}</Text>
+          {item.unidades_consumidoras?.numero ? <Text style={{ color: Colors.subtitle }}>UC {item.unidades_consumidoras.numero}</Text> : null}
           {item.protocolo ? <Text style={{ color: Colors.text }}>Protocolo Cemig {item.protocolo}</Text> : null}
+          {conferenciaNativa && Platform.OS === "android" && item.unidades_consumidoras?.numero && (item.estado === "CONFIRMADO" || item.estado === "EM_ENVIO") ? (
+            <View style={{ gap: Spacing.sm, marginTop: Spacing.sm }}>
+              <Button title="Acompanhar atendimento" disabled={processando}
+                onPress={() => void abrirConferencia(item, "acompanhar")} />
+              <Button title="Abrir chamado novamente" disabled={processando}
+                onPress={() => Alert.alert("Abrir chamado novamente?",
+                  "UC " + item.unidades_consumidoras?.numero + ". Se a falta de luz persistir, revise a nova solicitação na Cemig. O protocolo anterior será preservado.",
+                  [{ text: "Cancelar", style: "cancel" },
+                   { text: "Continuar na Cemig", onPress: () => void abrirConferencia(item, "novo") }])} />
+            </View>
+          ) : null}
           {conferenciaNativa && item.estado === "PENDENTE" ? (
             <Button title="Reservar para conferência" disabled={processando} onPress={() => void atualizarChamado(item)} />
           ) : null}

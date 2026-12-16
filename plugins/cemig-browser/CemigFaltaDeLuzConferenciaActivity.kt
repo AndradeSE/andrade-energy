@@ -63,6 +63,7 @@ class CemigFaltaDeLuzConferenciaActivity : Activity() {
             unidade.setText(ucDoChamado)
             unidade.isEnabled = false
         }
+        navegando = savedInstanceState == null && ucDoChamado != null && intent.getStringExtra("acaoLuz") in setOf("novo", "acompanhar")
         agendar = Button(this).apply { text = "Conferir em segundo plano" }
         recarregar = Button(this).apply {
             text = "Recarregar portal"
@@ -99,6 +100,8 @@ class CemigFaltaDeLuzConferenciaActivity : Activity() {
                     if (CemigFaltaDeLuzConferenciaWorker.loginCemig(pagina)) agendarLogin(500)
                     else if (CemigFaltaDeLuzConferenciaWorker.portalCemig(pagina)) {
                         view.removeCallbacks(avisoCarregamento)
+                        view.removeCallbacks(passoAtendimento)
+                        if (navegando) view.postDelayed(passoAtendimento, 700)
                         estado.text = "Portal da Cemig aberto. Informe a UC e toque em Conferir em segundo plano."
                     }
                 }
@@ -138,6 +141,7 @@ class CemigFaltaDeLuzConferenciaActivity : Activity() {
         layout.addView(browser, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         setContentView(layout)
         agendar.setOnClickListener {
+            navegando = false
             val uc = unidade.text.toString()
             if (!uc.matches(Regex("[0-9]{6,20}")) || !usinaId.matches(Regex("[a-fA-F0-9-]{36}"))) {
                 estado.text = "Informe a UC e o ID da usina autorizada."
@@ -258,6 +262,45 @@ class CemigFaltaDeLuzConferenciaActivity : Activity() {
         }
     }
 
+    private var passos = 0
+    private var navegando = false
+    private val passoAtendimento = Runnable { conduzirAtendimento() }
+
+    private fun conduzirAtendimento() {
+        if (!navegando || isDestroyed || isFinishing) return
+        val uc = intent.getStringExtra("ucDoChamado") ?: return
+        val acao = intent.getStringExtra("acaoLuz") ?: return
+        val pagina = browser.url?.let(Uri::parse) ?: return
+        if (!CemigFaltaDeLuzConferenciaWorker.portalCemig(pagina)) return
+        val config = JSONObject().put("uc", uc).put("acao", acao)
+        val script = assets.open("cemig-falta-de-luz-navegacao.js").bufferedReader().use { it.readText() }
+        browser.evaluateJavascript(script.replace("__ANDRADE_CONFIG__", config.toString())) { raw ->
+            if (!navegando || isDestroyed || isFinishing) return@evaluateJavascript
+            when (raw?.trim('"')) {
+                "ACAO_ABERTA" -> {
+                    navegando = false
+                    if (acao == "acompanhar") browser.postDelayed({
+                        if (!isDestroyed && !isFinishing) lerProtocolo(uc, true, tentativas = 8)
+                    }, 600)
+                    estado.text = if (acao == "novo") "Confira a solicitação na Cemig antes de enviar."
+                        else "Consulte o atendimento abaixo. Toque em Ler protocolo para conferir o número."
+                }
+                "FORMULARIO_OU_REVISAO" -> {
+                    estado.text = if (acao == "novo") "Confira o formulário da Cemig. O envio é manual."
+                        else "Nenhum atendimento aberto encontrado nesta tela. Confira a UC."
+                }
+                "UC_NAO_CONFIRMADA" -> estado.text = "Selecione a UC $uc no portal para continuar."
+                else -> estado.text = "Procurando o serviço Estou sem luz para a UC $uc…"
+            }
+            browser.removeCallbacks(passoAtendimento)
+            if (navegando && ++passos < 45) browser.postDelayed(passoAtendimento, 1000)
+            else if (navegando) {
+                navegando = false
+                estado.text = "Confira a UC e o atendimento no portal. Nenhum envio automático."
+            }
+        }
+    }
+
     private fun abrirPortal(url: String) {
         browser.stopLoading()
         browser.removeCallbacks(avisoCarregamento)
@@ -266,7 +309,7 @@ class CemigFaltaDeLuzConferenciaActivity : Activity() {
         browser.postDelayed(avisoCarregamento, 15_000)
     }
 
-    private fun lerProtocolo(uc: String, devolverAoChamado: Boolean) {
+    private fun lerProtocolo(uc: String, devolverAoChamado: Boolean, tentativas: Int = 0) {
         val pagina = browser.url?.let(Uri::parse)
         if (!uc.matches(Regex("[0-9]{6,20}")) || pagina == null ||
             !CemigFaltaDeLuzConferenciaWorker.portalCemig(pagina)) {
@@ -281,11 +324,20 @@ class CemigFaltaDeLuzConferenciaActivity : Activity() {
         val script = assets.open("cemig-falta-de-luz-conferencia.js").bufferedReader().use { it.readText() }
         browser.evaluateJavascript(script.replace("__ANDRADE_CONFIG__", config.toString())) { resposta ->
             val resultado = runCatching { JSONTokener(resposta ?: "null").nextValue() as? String }.getOrNull()
-            val protocolo = resultado?.removePrefix("PROTOCOLO:")?.takeIf { it.matches(Regex("[0-9][0-9./-]{0,119}")) }
+            val protocolo = resultado?.takeIf { it.startsWith("PROTOCOLO:") }?.removePrefix("PROTOCOLO:")?.takeIf { it.matches(Regex("[0-9][0-9./-]{0,119}")) }
+            if (isDestroyed || isFinishing) return@evaluateJavascript
+            if (tentativas > 0 && protocolo == null) {
+                if (tentativas > 1) browser.postDelayed({
+                    if (!isDestroyed && !isFinishing) lerProtocolo(uc, devolverAoChamado, tentativas - 1)
+                }, 700)
+                else estado.text = "Confira o atendimento nesta UC e toque em Ler protocolo."
+                return@evaluateJavascript
+            }
             if (protocolo != null && devolverAoChamado) {
                 CookieManager.getInstance().flush()
                 setResult(RESULT_OK, Intent().putExtra("protocolo", protocolo).putExtra("uc", uc))
-                finish()
+                if (tentativas > 0) estado.text = "Protocolo Cemig: $protocolo. Consulte o andamento abaixo e volte ao Gerador."
+                else finish()
                 return@evaluateJavascript
             }
             estado.text = if (protocolo != null) "Protocolo Cemig: $protocolo"
@@ -337,6 +389,7 @@ class CemigFaltaDeLuzConferenciaActivity : Activity() {
         if (::browser.isInitialized) {
             browser.removeCallbacks(passoLogin)
             browser.removeCallbacks(avisoCarregamento)
+            browser.removeCallbacks(passoAtendimento)
             browser.destroy()
         }
         super.onDestroy()
