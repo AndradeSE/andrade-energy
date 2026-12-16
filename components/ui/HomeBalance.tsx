@@ -1,9 +1,11 @@
+import { OverdueNotice, type Bill } from "./OverdueNotice";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useState } from "react";
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 
 type Props = {
+  bills?: Bill[];
   badge?: string;
   title: string;
   value: string;
@@ -11,7 +13,7 @@ type Props = {
   progress?: number;
 };
 
-export default function HomeBalance({ title, value, details, progress, badge }: Props) {
+export default function HomeBalance({ bills, title, value, details, progress, badge }: Props) {
   const single = details.length===1;
   const [hidden, setHidden] = useState(false);
   return (
@@ -37,6 +39,7 @@ export default function HomeBalance({ title, value, details, progress, badge }: 
           </View>
         ))}
       </View>
+      {bills && <OverdueNotice bills={bills} hidden={hidden} />}
     </LinearGradient>
   );
 }

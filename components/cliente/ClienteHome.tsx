@@ -1,4 +1,3 @@
-import { OverdueNotice } from "../ui/OverdueNotice";
 import HomeBalance from "../ui/HomeBalance";
 import { Image, useWindowDimensions } from "react-native";
 import { Alert, RefreshControl, StatusBar, StyleSheet, Text, View } from "react-native";
@@ -231,6 +230,7 @@ export default function ClienteHome() {
         contentContainerStyle={styles.content}
       >
         <HomeBalance
+          bills={unidadeSelecionada?.numero ? faturas.data : undefined}
           title="Economia do mês"
           badge={resumoDoMesDisponivel && faturaDoMes?.fatura.desconto_real_percentual != null && Number.isFinite(Number(faturaDoMes.fatura.desconto_real_percentual)) ? Number(faturaDoMes.fatura.desconto_real_percentual).toLocaleString("pt-BR",{maximumFractionDigits:1})+"%" : undefined}
           value={resumoDoMesDisponivel && data.economiaMes != null ? moeda(economiaMes) : "Aguardando leitura"}
@@ -299,7 +299,6 @@ export default function ClienteHome() {
             },
           ]}
         />
-        {unidadeSelecionada?.numero && <OverdueNotice bills={faturas.data ?? []} />}
         <View style={styles.paper}>
           <View style={{flexDirection:"row",alignItems:"center",gap:6}}>
             <Text style={[styles.ink,{flex:1}]}>Fatura de {new Intl.DateTimeFormat("pt-BR",{month:"long",timeZone:"America/Sao_Paulo"}).format(new Date())}</Text>
