@@ -1,4 +1,3 @@
-import { OverdueNotice } from "../ui/OverdueNotice";
 import { Ionicons } from "@expo/vector-icons";
 import * as DocumentPicker from "expo-document-picker";
 import { Redirect, router, useFocusEffect } from "expo-router";
@@ -268,7 +267,7 @@ export default function DashboardGestor() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.content}
       >
-        {overdue.length > 0 ? <OverdueNotice bills={overdue} /> : overdueQuery.isError ? <Text accessibilityRole="alert" style={{ color: "#9F1239" }}>Não foi possível conferir as faturas vencidas. Atualize a página para tentar novamente.</Text> : null}
+        {!overdue.length && overdueQuery.isError ? <Text accessibilityRole="alert" style={{ color: "#9F1239" }}>Não foi possível conferir as faturas vencidas. Atualize a página para tentar novamente.</Text> : null}
         <Section title="Acesso rápido" framed={false}>
           <QuickAccessCarousel
             storageKey={`gestor-home-${usuario?.id ?? "anonimo"}`}
@@ -398,6 +397,7 @@ export default function DashboardGestor() {
         ) : null}
 
         <RevenueChart
+          bills={overdue}
           previsto={data.receitaPrevista}
           recebido={data.receitaRealizada}
         />
