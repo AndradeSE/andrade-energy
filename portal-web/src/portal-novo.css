@@ -88,7 +88,7 @@ dialog.ae-message button:focus-visible { outline: 2px solid var(--ae-verde-escur
 .ae-mbars-plot li > button:focus-visible { outline: 2px solid var(--ae-verde); outline-offset: 2px; }
 .ae-mbars-plot li > button:hover .ae-mbars-col i:not(.second) { filter: brightness(.95); }
 .ae-mbars-col { flex: 1; height: var(--plot); max-height: var(--plot); display: flex; align-items: flex-end; justify-content: center; gap: 3px; }
-.ae-mbars-col i { display: block; width: 98%; min-height: 1px; border-radius: 5px 5px 0 0; background: linear-gradient(180deg, #a7e7b2, #59c98b); }
+.ae-mbars-col i { display: block; width: 98%; max-width: 40px; min-height: 1px; border-radius: 5px 5px 0 0; background: linear-gradient(180deg, #a7e7b2, #59c98b); }
 .ae-mbars-col i.last { background: linear-gradient(180deg, #128d50, #28aa73); }
 .ae-mbars-col i.alert { background: linear-gradient(180deg, #f6c56b, #d98e04); }
 .ae-mbars-col i.second { background: #e2f4e8; border: 1.5px solid #59c98b; border-bottom: 0; }

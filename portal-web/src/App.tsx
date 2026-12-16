@@ -258,7 +258,7 @@ function PortalQuickAccess({ items, storageKey, economyToken }: { items: PortalQ
   return <><section className="portal-quick-access" aria-label="Acesso rápido">
     <header><strong>Acesso rápido</strong><div className="quick-access-controls"><button type="button" aria-label="Atalhos anteriores" onClick={() => scrollActions(-1)}>‹</button><button type="button" aria-label="Próximos atalhos" onClick={() => scrollActions(1)}>›</button></div></header>
     <div ref={quickTrack} className="quick-access-track" tabIndex={0} aria-label="Lista de atalhos">{ordered.map((item) => <button key={item.label} onClick={() => { safeWrite(localStorage, key, item.label); setLastUsed(item.label); item.onClick(); }}>
-      {item.badge ? <em>NOVO</em> : null}<b aria-hidden="true"><QuickIcon icon={String(item.icon)} /></b><span><strong>{item.label}</strong><small>{item.detail}</small></span>
+      {item.badge ? <em>NOVO</em> : null}<i className="quick-symbol" aria-hidden="true"><QuickIcon icon={String(item.icon)} /></i><span><strong>{item.label}</strong><small>{item.detail}</small></span>
     </button>)}</div>
   </section>{calculatorOpen && economyToken ? <EconomyCalculatorWeb token={economyToken} onClose={() => setCalculatorOpen(false)} /> : null}</>;
 }
@@ -503,6 +503,15 @@ function ClientOverview({
         history={Array.isArray(data?.historico)?data.historico:[]} details={()=>onNavigate("Economia")} openBills={()=>onNavigate("Faturas")}
         period={<Period><span>{new Date(currentPeriod+"-01T12:00:00Z").toLocaleDateString("pt-BR",{month:"long",year:"numeric"}).replace(/^./,s=>s.toUpperCase())}</span></Period>}
         weather={<PlantWeatherWeb consumer apiUrl={API_URL} token={token} userId={String(unit.id??"")} name={String(unit.apelido||"Minha unidade")} plantId={String(unit.id??"")}/>} />
+      <PortalQuickAccess storageKey="consumidor-home" items={[
+        { icon: "⇄", label: "Trocar unidade", detail: "Escolher outra UC", onClick: onSwitchUnit },
+        { icon: "▤", label: `Faturas ${companyName}`, detail: "Cobranças e pagamentos", onClick: () => onNavigate("Faturas") },
+        { icon: "⌁", label: `Fatura ${String(data?.distribuidora ?? "da concessionária")}`, detail: "Consultar contas da concessionária", onClick: () => onNavigate("Contas de luz") },
+        { icon: "↥", label: "Solicitar cadastro de nova UC", detail: "Enviar a fatura para análise", onClick: onRequestUnit ?? (() => onNavigate("Perfil")) },
+        ...(onConfigureAutomaticBilling ? [{ icon: "✉", label: "Envio automático de faturas", detail: "Conta da UC selecionada", onClick: onConfigureAutomaticBilling }] : []),
+        { icon: "↗", label: "Economia", detail: "Histórico e evolução", onClick: () => onNavigate("Economia") },
+        { icon: "≡", label: "Contrato", detail: "Dados da unidade", onClick: () => onNavigate("Contratos") },
+      ]} />
       <section className="energy-home eh-customer" aria-labelledby="customer-home-title">
         <div className="eh-head">
           <div><h2 id="customer-home-title">{String(unit.apelido||"Minha energia")}</h2>
@@ -531,15 +540,6 @@ function ClientOverview({
             </>}
           </article>
         </div>
-        <PortalQuickAccess storageKey="consumidor-home" items={[
-          { icon: "⇄", label: "Trocar unidade", detail: "Escolher outra UC", onClick: onSwitchUnit },
-          { icon: "▤", label: `Faturas ${companyName}`, detail: "Cobranças e pagamentos", onClick: () => onNavigate("Faturas") },
-          { icon: "⌁", label: `Fatura ${String(data?.distribuidora ?? "da concessionária")}`, detail: "Consultar contas da concessionária", onClick: () => onNavigate("Contas de luz") },
-          { icon: "↥", label: "Solicitar cadastro de nova UC", detail: "Enviar a fatura para análise", onClick: onRequestUnit ?? (() => onNavigate("Perfil")) },
-          ...(onConfigureAutomaticBilling ? [{ icon: "✉", label: "Envio automático de faturas", detail: "Conta da UC selecionada", onClick: onConfigureAutomaticBilling }] : []),
-          { icon: "↗", label: "Economia", detail: "Histórico e evolução", onClick: () => onNavigate("Economia") },
-          { icon: "≡", label: "Contrato", detail: "Dados da unidade", onClick: () => onNavigate("Contratos") },
-        ]} />
         {/* Mesmo cartão "Minha energia" do app Consumidor: usina ligada à casa. */}
         <article className="eh-card ae-my-energy">
           <div className="ae-my-energy-head"><b>Minha energia</b><small>{reference||"Sem referência"}</small></div>

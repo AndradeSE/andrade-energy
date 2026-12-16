@@ -156,3 +156,14 @@ main.nova-portal[data-palette=true] .ph .plant-weather details:not([open]) summa
  & .generator-overview{gap:16px}
  }
 }
+
+main.nova-portal .portal-quick-access .quick-access-track button > .quick-symbol {
+  display:grid; place-items:center; flex:0 0 42px; width:42px; height:42px;
+  border-radius:50%; background:var(--p-card,#fff); color:var(--p-green,#008462);
+  font:600 14px "Segoe UI",sans-serif;
+}
+main.nova-portal .portal-quick-access .quick-symbol svg {
+  display:block; width:22px; height:22px; stroke:currentColor; fill:none;
+}
+main.nova-portal[data-palette=true] .portal-quick-access strong {color:var(--p-ink)!important}
+main.nova-portal[data-palette=true] .portal-quick-access small {color:var(--p-mut)!important}

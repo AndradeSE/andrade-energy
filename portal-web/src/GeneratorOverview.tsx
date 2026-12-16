@@ -162,6 +162,7 @@ export default function GeneratorOverview({ weather,openBills,links,dashboard, p
       period={<Period><select aria-label="Competência do resumo" value={competenciaFinanceira} onChange={e=>setCompetenciaFinanceira(e.target.value)}>
         <option value="">{new Date(Math.floor(today/100),today%100-1,1).toLocaleDateString("pt-BR",{month:"long",year:"numeric"}).replace(/^./,s=>s.toUpperCase())}</option>
         {periods.map(p=><option key={p}>{p}</option>)}</select></Period>}/>
+    {children}
     <details className="ph-more"><summary>Desempenho da usina e ocupação</summary>
     <section className="energy-home" aria-label="Resumo da competência">
       <div className="eh-head"><h2>Desempenho da usina</h2>
@@ -197,7 +198,6 @@ export default function GeneratorOverview({ weather,openBills,links,dashboard, p
       </div>
     </section></details>
     <Pending links={links} token={token} overdue={vencidas} invoiceError={invoiceError} invoices={overdueEndpoint?openOverdue:undefined}/>
-    {children}
 
     {openFinance && unified && <div className="ae-reconcile"><b>Faturas unificadas · {currentLabel}</b><span>Total <strong>{brMoney(unified.total)}</strong></span><span>Pago <strong>{brMoney(unified.paid)}</strong></span><span>Em aberto <strong>{brMoney(unified.total-unified.paid)}</strong></span><button onClick={openFinance}>Ver financeiro</button></div>}
     {variation!=null && variation<0 && <p className="ae-notice">A geração caiu {quantity(-variation,"%")} em relação ao mês anterior. Confira se a medição do período está completa.</p>}
