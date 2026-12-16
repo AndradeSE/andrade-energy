@@ -1,0 +1,192 @@
+/* Entrada e seleção compartilham a preferência do perfil. */
+main.entry-page.admin-workspace-page {
+  --glass: rgb(252 255 254 / 94%);
+  --text: #102d31;
+  --sub: #425d66;
+  --accent: #006747;
+  --field: white;
+  --edge: #c4d8d2;
+  --shade: linear-gradient(135deg, #052e30bc, #06333282 54%, #092a34ae);
+  background: var(--shade), url("./assets/usina-selecao.png") center / cover no-repeat;
+  min-height: 100dvh;
+  padding: clamp(70px,9vh,112px) 5vw 42px;
+  box-sizing: border-box;
+  color: white;
+  position: relative;
+  &[data-dark=true] {
+    --glass: rgb(15 36 46 / 94%);
+    --text: #f1f5f9;
+    --sub: #bdd0dc;
+    --accent: #52e3b3;
+    --field: #1c303c;
+    --edge: #425b68;
+    --shade: linear-gradient(140deg,#031c26e6,#071e29aa 50%,#04161def);
+  }
+  & button:focus-visible, & input:focus-visible { outline: 3px solid #ffce53; outline-offset: 3px }
+  & :is(.entry-theme,.entry-exit,.row-actions button,.entry-star) {
+    display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    border:1px solid #ffffff63; background:#062c32cb; color:white;
+    border-radius:30px; padding:10px 17px; font-size:14px;font-weight:600;line-height:1.4; cursor:pointer;
+  }
+  & .entry-theme { position:absolute; right:4vw; top:20px }
+  & .entry-exit { margin:28px auto 0 }
+  & .row-actions {justify-content:center; margin:24px auto}
+  & .entry-item {position:relative; min-width:0}
+  & .entry-star {position:absolute; top:14px; right:14px; width:42px; height:42px; padding:0; z-index:3}
+  & .entry-star[aria-pressed=true] {color:#ffda69; border-color:#ffda69}
+  & .plant-picker-card {width:100%; height:100%; background:var(--glass); border:1px solid #ffffff42; color:var(--text); box-shadow:0 12px 34px #03242b38}
+  & .plant-picker-status {max-width:calc(100% - 44px)}
+  & .plant-picker-body {color:var(--sub); background:transparent; line-height:1.5}
+  & .plant-picker-body > span:not(.plant-picker-action), & .plant-picker-identity small {color:var(--sub)}
+  & .plant-picker-identity strong {color:var(--text)}
+  & .plant-picker-action {background:#00634c; color:white; border-radius:12px; padding:13px 16px; margin-top:auto}
+  & .admin-workspace-hero {background:transparent; border:0; box-shadow:none; color:white; margin:auto; padding:12px 0; text-shadow:0 2px 8px #041f28aa}
+  & .admin-workspace-hero :is(h1,p) {color:white}
+  & .desk-picker {grid-column:1/-1;display:flex;align-items:center;gap:12px;background:var(--glass);border:1px solid var(--edge);border-radius:16px;color:var(--accent);padding:6px 16px}
+  & .desk-picker input {flex:1;min-width:0;border:0;background:transparent;color:var(--text);font-size:16px;padding:10px 0;box-shadow:none}
+  & .desk-picker input::placeholder, & .desk-picker span {color:var(--sub);opacity:1}
+  & .desk-picker span {white-space:nowrap}
+  & .plant-picker-grid > p {grid-column:1/-1;background:var(--glass);color:var(--text);padding:18px;border-radius:14px}
+}
+main.entry-page.workspace-choice {
+  display:flex; flex-direction:column; justify-content:center; align-items:center;
+  & .entry-intro {text-align:center; color:white;text-shadow:0 2px 16px #04232d8f}
+  & .entry-intro img {width:clamp(180px,19vw,246px);margin:auto}
+  & h1 {color:white; font-size:clamp(30px,3.2vw,46px); letter-spacing:-.04em; margin:26px 0 6px}
+  & p {color:white; font-size:18px; margin:0}
+  & .entry-options {display:grid; width:min(100%,820px);grid-template-columns:repeat(2,1fr);gap:22px;margin-top:34px}
+  & .entry-options button {
+    text-align:left; border-radius:24px; padding:clamp(22px,2.6vw,34px);
+    background:var(--glass);color:var(--text);border:1px solid #ffffff59;
+    box-shadow:0 16px 48px #00232738;backdrop-filter:blur(14px);
+    display:flex;flex-direction:column;align-items:flex-start;gap:10px;cursor:pointer;
+    & > svg {background:#c7f5e6;color:#00634c;box-sizing:content-box;padding:14px;border-radius:17px;width:28px;height:28px}
+    &:last-child > svg {background:#ffedbc;color:#855000}
+    & strong {font-size:clamp(21px,2vw,26px);letter-spacing:-.035em;margin-top:8px}
+    & small {color:var(--sub);font-size:16px;line-height:1.5;margin-bottom:12px}
+    & span {border-top:1px solid var(--edge);padding-top:18px;align-self:stretch;display:flex;justify-content:space-between;align-items:center;margin-top:auto;color:var(--accent);font-size:16px;font-weight:700}
+  }
+}
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  main.entry-page :is(.entry-options button,.plant-picker-card) {transition:transform .18s,box-shadow .18s}
+  main.entry-page :is(.entry-options button,.plant-picker-card):enabled:hover {transform:translateY(-4px);box-shadow:0 18px 50px #03242855}
+}
+@media(max-width:700px){
+  main.entry-page.workspace-choice .entry-options {grid-template-columns:1fr;gap:14px;margin-top:20px}
+  main.entry-page.workspace-choice .entry-options button {padding:20px;gap:6px}
+  main.entry-page.workspace-choice .entry-options button > svg {width:22px;height:22px;padding:10px}
+  main.entry-page.workspace-choice .entry-options button span {padding-top:12px}
+  main.entry-page .desk-picker span {font-size:12px}
+  main.entry-page.plant-picker .plant-picker-grid {grid-template-columns:minmax(0,1fr)}
+}
+/* Cores do conteúdo, sem alterar imagens de clima, documentos ou selos de situação. */
+main.nova-portal[data-palette=true]:is(.cx-dark,.ae-dark,.commercial-dark) {
+  color-scheme:dark;
+  --p-ink:#f1f5f9; --p-mut:#b4c5d3; --p-bg:#0b141b; --p-card:#15232d;
+  --p-line:#364d59; --p-field:#1c303c; --p-green:#34d399; --p-blue:#8dc5ff;
+  --p-gold:#fbbf24; --p-red:#fb91a6;
+  --cx-muted:var(--p-mut); --cx-ink:var(--p-ink); --cx-paper:var(--p-card);
+  & #portal-sidebar.portal-sidebar {background:#0b2927!important}
+  & #portal-sidebar .nav-group button[data-portal-section][aria-current=page] {background:#155041!important;box-shadow:inset 4px 0 var(--p-gold)!important}
+  & :is(.portal-dashboard,.web-dialog,.commercial-form) :is(select,textarea,input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=submit],[type=button])) {
+    color-scheme:dark; color:var(--p-ink)!important; background-color:var(--p-field)!important;
+    border-color:#607985!important; caret-color:var(--p-ink);
+    &::placeholder {color:var(--p-mut)!important;opacity:1}
+    &:disabled {opacity:.8}
+  }
+  & .portal-dashboard .id-desk .id-filters label {background:var(--p-field)!important;border-color:#607985!important;color:var(--p-mut)!important}
+  & .portal-dashboard .id-desk .id-filters label input {background:transparent!important; color:var(--p-ink)!important}
+  & :is(.data-table,.id-scroll table) :is(td,th) {background:var(--p-card)!important;color:var(--p-ink)!important;border-color:var(--p-line)!important}
+  & :is(.data-table,.id-scroll table) :is(th,tr:hover td) {background:var(--p-field)!important}
+  & :is(.data-table,.id-scroll table) td > small {color:var(--p-mut)!important}
+  & :is(.ae-tools,.operation-periods,.commercial-form,.contract-lifecycle,.rateio-balance,.allocation-anchor-editor,.web-dialog) label {color:var(--p-ink)}
+  & :is(.web-dialog,.contract-lifecycle,.allocation-file,.operation-metrics article,.ae-dir article,.ae-trend,.operation-finance,.operation-check,.operation-periods,.chart-card,.data-table-wrap,.plant-money-grid>div,.plant-finance-metrics>div,.profile-workspace-switch) {
+    background:var(--p-card)!important; color:var(--p-ink)!important; border-color:var(--p-line)!important;
+  }
+  & :is(.operation-metrics article,.operation-periods,.ae-ident,.ae-facts,.contract-lifecycle,.rateio-balance,.allocation-anchor-list,.web-dialog,.ae-trend,.plant-money-grid>div) :is(h2,h3,h4,dt,dd,strong,p) {color:var(--p-ink)}
+  & :is(.operation-metrics,.ae-ident,.ae-facts,.contract-lifecycle,.rateio-balance,.allocation-anchor-list,.web-dialog,.desk-summary,.ae-kpis) small,
+  & :is(.data-state,.section-workspace > p,.ae-description) {color:var(--p-mut)!important}
+  & :is(.allocation-page .row-actions button+button,.allocation-page details button,.web-dialog header button,.table-action,.secondary-action,.contract-actions button.secondary-action) {
+    color:var(--p-green)!important; background:var(--p-field)!important; border-color:#53746c!important;
+  }
+  & .error-message {background:#411d2a!important;color:#ffc4cf!important;border-color:#914157!important}
+  & .id-kpis button[aria-pressed=true] {outline:2px solid var(--p-green);outline-offset:2px}
+  & .allocation-anchor-list article {border-color:var(--p-line)}
+}
+main.nova-portal[data-palette=true] {
+  & :is(button,a,input,select,textarea):focus-visible {outline:2px solid var(--p-green);outline-offset:3px}
+  & :is(.data-table,.id-scroll,.desk-summary,.ae-kpis,.rateio-balance) {font-variant-numeric:tabular-nums}
+  & .data-table :is(td,th) {line-height:1.45}
+  & .data-table-wrap {max-width:100%;overflow-x:auto}
+  & .web-dialog {max-height:90dvh;overflow-y:auto}
+  & .contract-lifecycle {border-inline-start:3px solid var(--p-green);padding-inline-start:16px}
+  & .operation-metrics article {border-radius:16px;padding:18px}
+  & .ae-ident {overflow-wrap:anywhere}
+}
+main.entry-page {
+  & .entry-star > svg {width:20px!important; height:20px!important; flex:none}
+  & .plant-picker-body > .cx-unit-info {background:var(--field)!important; color:var(--text)!important; border:1px solid var(--edge)}
+  & .desk-picker input {text-overflow:ellipsis}
+}
+main.nova-portal[data-palette=true] {
+  & .portal-topbar .portal-global-search input {border:none!important; padding-inline:3px!important; text-align:left!important; box-shadow:none!important; text-overflow:ellipsis}
+  & .portal-dashboard .rateio-balance-progress {border-radius:16px; padding:20px}
+  & .rateio-balance-progress progress {width:100%;accent-color:var(--p-green);height:12px}
+  & .wallet-hero {border-radius:22px; background:linear-gradient(118deg,#064d41,#086551)!important;color:white}
+  & .wallet-hero :is(h2,h3,p,small,strong) {color:white!important}
+  & .wallet-metrics strong {font-variant-numeric:tabular-nums}
+  & .wallet-history :is(td,th) {padding-block:14px}
+  & .profile-grid {gap:18px}
+  & .portal-dashboard .ae-tools.ae-tabs {gap:8px;flex-wrap:wrap}
+}
+main.nova-portal[data-palette=true]:is(.cx-dark,.ae-dark,.commercial-dark) {
+  & .portal-dashboard .ae-star {color:var(--p-gold)!important}
+  & .portal-dashboard .ae-mbars-empty {color:var(--p-mut)!important}
+  & .portal-dashboard :is(.rateio-balance-progress,.operation-check > span,.operation-check div span,.ae-tools button:not([aria-pressed=true]),.wallet-metrics > *,.contract-summary,.profile-card,.cx-note,.ae-options,.billing-mode-card,.clickable-row td,.ae-facts > div) {
+    color:var(--p-ink)!important; background:var(--p-field)!important; border-color:var(--p-line)!important;
+  }
+  & .portal-dashboard :is(.billing-mode-card,.rateio-balance-progress,.operation-check,.wallet-metrics,.profile-card,.cx-note,.contract-summary) :is(h2,h3,p,small,b,strong,span) {color:var(--p-ink)!important}
+  & .portal-dashboard :is(.billing-mode-card,.wallet-metrics,.profile-card) :is(p,small) {color:var(--p-mut)!important}
+  & .portal-dashboard .section-label {color:var(--p-green)!important}
+  & .portal-dashboard .ae-tools button[aria-pressed=true] {background:#095844!important;color:white!important;border-color:var(--p-green)!important}
+  & .portal-dashboard .clickable-row:hover td {background:#264151!important}
+  & .portal-dashboard .table-status:not([class*=" "]) {background:var(--p-card);color:var(--p-ink)}
+  & :is(.modal-card,.portal-search-dropdown,.portal-search-dropdown button,.ae-options button) {
+    background-color:var(--p-card)!important; color:var(--p-ink)!important; border-color:var(--p-line)!important;
+  }
+  & :is(.modal-card,.portal-search-dropdown,.ae-options) :is(h2,h3,label,small) {color:var(--p-ink)}
+  & .portal-search-dropdown button:hover {background-color:var(--p-field)!important}
+}
+main.entry-page.admin-workspace-page .entry-item .entry-star {padding:0!important}
+main.nova-portal[data-palette=true]:is(.cx-dark,.ae-dark,.commercial-dark) {
+  & .portal-dashboard :is(.ae-mbars-key,.ae-mbars-col em,.ae-mbars-refkey,.ae-mbars-sub) {color:var(--p-mut)!important}
+  & .portal-dashboard :is(.wallet-metrics,.finance-overview-metrics > *,.section-insights > *,.commercial-plan,.commercial-metrics article,.commercial-client-card,.commercial-generator-detail) {background:var(--p-card)!important;color:var(--p-ink)!important;border-color:var(--p-line)!important}
+  & .wallet-metrics > article {padding:16px}
+  & .portal-dashboard :is(.finance-overview-metrics,.section-insights,.commercial-plan,.commercial-client-card,.commercial-metrics) :is(small,span,p,strong,h3) {color:var(--p-ink)!important}
+  & .portal-dashboard :is(.finance-history-link,.finance-history-link span,.billing-mode-card .billing-mode-icon) {color:var(--p-green)!important;background:var(--p-field)!important}
+}
+main.nova-portal {
+  & .reading-pair, & .contract-dates {display:flex;gap:12px;flex-wrap:wrap;padding:0;margin:18px 0}
+  & .reading-pair > div, & .contract-dates li {flex:1 1 145px;list-style:none;padding:16px;border:1px solid var(--p-line,#d4e3e0);border-radius:14px;background:var(--p-bg,#eff6f3);color:var(--p-ink,#123b31)}
+  & .contract-dates li {border-top:3px solid var(--p-green,#087749)}
+  & .contract-dates time, & .reading-pair small {display:block;font-size:14px;margin-top:5px;color:var(--p-mut,#425d66)}
+  & .reading-pair dd {margin:6px 0 0;font-size:20px;font-weight:700}
+}
+main.nova-portal.commercial-dark .portal-dashboard .commercial-wallet {
+  background:var(--p-card)!important; color:var(--p-ink)!important; border-color:var(--p-line)!important;
+  & :is(small,span,strong) {color:var(--p-ink)!important}
+}
+@media(max-width:1099px) {
+  main.nova-portal[data-palette=true] .portal-topbar .ph-tabs {
+    display:flex; flex:1 1 100%; grid-column:1/-1; gap:6px; width:100%; min-width:0;
+    & button {display:flex!important; align-items:center; justify-content:center; gap:6px; flex:1; padding:8px!important; color:white!important; font-size:13px; border-radius:12px}
+    & button[aria-pressed=true] {background:#ccf9e3!important;color:#063d35!important}
+    & svg {width:16px;height:16px}
+  }
+  main.nova-portal:is(.ae-dark,.cx-dark,.commercial-dark) .portal-topbar .portal-global-search {
+    background:var(--p-field)!important; border-color:#527278!important;
+    & input {color:var(--p-ink)!important; background:transparent!important}
+    & input::placeholder {color:var(--p-mut)!important;opacity:1}
+    & svg {color:var(--p-green)!important}
+  }
+}

@@ -1,17 +1,29 @@
+import { Star, Search } from "lucide-react";
+import {safeRead, safeWrite} from "./flowSafety";
 import { useState } from "react";
 import { hojeBrasilia } from "./readingWindow";
 import { brMoney } from "./portfolio";
 type Row = Record<string, unknown>;
 export function SearchPicker({
+  storageKey,
   rows,
   children,
   label,
 }: {
+  storageKey: string;
   rows: Row[];
   children: (r: Row) => React.ReactNode;
   label: string;
 }) {
   const [query, setQuery] = useState("");
+  const [favorites, setFavorites] = useState<string[]>(() => {
+    try {
+      const list = JSON.parse(safeRead(localStorage, storageKey) || "[]");
+      return Array.isArray(list) ? list.filter(id => typeof id === "string") : [];
+    } catch { return []; }
+  });
+  const [last] = useState(() => safeRead(localStorage, storageKey + ".last"));
+  const rank = (row: Row) => String(row.id) === last ? 0 : favorites.includes(String(row.id)) ? 1 : 2;
   const norm = (v: unknown) =>
     String(v ?? "")
       .normalize("NFD")
@@ -26,15 +38,16 @@ export function SearchPicker({
       r.apelido,
       r.distribuidora,
       r.cidade,
+      r.endereco,
     ].some((v) => norm(v).includes(norm(query.trim()))),
   );
   return (
     <>
       {rows.length > 1 && (
-        <label className="desk-picker">
+        <label className="desk-picker"><Search size={19} aria-hidden="true"/>
           <input
             type="search"
-            placeholder={label}
+            placeholder={label.includes("UC") ? "Buscar UC ou apelido" : "Buscar usina ou cidade"}
             aria-label={label}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -44,7 +57,22 @@ export function SearchPicker({
           </span>
         </label>
       )}
-      {visible.map(children)}
+      {visible.sort((a,b) => rank(a) - rank(b)).map(row => {
+        const id = String(row.id);
+        const fav = favorites.includes(id);
+        return <article key={id} className="entry-item" onClickCapture={event => {
+          if ((event.target as Element).closest(".plant-picker-card:enabled")) safeWrite(localStorage, storageKey + ".last", id);
+        }}>
+          {children(row)}
+          <button className="entry-star" type="button" aria-pressed={fav}
+            aria-label={"Favoritar " + String(row.apelido || row.nome || row.numero || id)}
+            onClick={() => {
+              const next = fav ? favorites.filter(item => item !== id) : [...favorites,id];
+              setFavorites(next);
+              safeWrite(localStorage,storageKey,JSON.stringify(next));
+            }}><Star size={18} fill={fav ? "currentColor" : "none"}/></button>
+        </article>;
+      })}
       {!visible.length && query && (
         <p>Nenhum resultado. Tente outro nome ou número.</p>
       )}
