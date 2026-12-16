@@ -190,3 +190,34 @@ main.nova-portal.commercial-dark .portal-dashboard .commercial-wallet {
     & svg {color:var(--p-green)!important}
   }
 }
+
+/* Gestão comercial: os resumos, formulários e atalhos usam os mesmos níveis de contraste. */
+main.nova-portal[data-palette=true].commercial-dark .portal-dashboard {
+  & .commercial-metrics {background:transparent!important; padding:0!important; border:none!important; box-shadow:none!important}
+  & .commercial-wallet footer b {color:var(--p-gold)!important}
+  & :is(.commercial-wallet footer,.commercial-metrics article) .danger-text {color:var(--p-red)!important}
+  & .commercial-stack :is(.section-workspace,.commercial-form,.commercial-form-row,.commercial-columns,.commercial-metrics article,.commercial-transfer form,.commercial-plan,.commercial-client-card) {
+    background:var(--p-card)!important; color:var(--p-ink)!important; border-color:var(--p-line)!important; box-shadow:none;
+  }
+  & .commercial-stack :is(.data-toolbar,.commercial-payment-note,.commercial-pix-confirmation,.commercial-apps a,.commercial-generator-grid button,.commercial-build-note,.commercial-quick-actions,.commercial-tabs,.company-grid > article) {
+    background:var(--p-field)!important;color:var(--p-ink)!important;border-color:var(--p-line)!important;
+  }
+  & .commercial-stack .data-toolbar {padding:14px;gap:12px;flex-wrap:wrap}
+  & .commercial-stack .section-workspace :is(h2,h3) {font-size:clamp(20px,1.7vw,26px);line-height:1.25}
+  & .commercial-stack :is(.data-toolbar,.commercial-form,.commercial-apps a,.commercial-generator-grid button,.commercial-transfer,.commercial-plan,.company-grid article) :is(h2,h3,h4,label,strong:not(.danger-text),summary) {color:var(--p-ink)!important}
+  & .commercial-stack :is(.data-toolbar,.commercial-form,.section-workspace,.commercial-apps a,.commercial-generator-grid button) :is(small,p:not([role=alert])) {color:var(--p-mut)!important}
+  & .commercial-stack .data-toolbar .section-label {color:var(--p-green)!important}
+  & .commercial-stack :is(.data-table-wrap,.section-workspace) {min-height:0}
+  & .portal-quick-access :is(.quick-access-track button,.quick-access-controls button) {
+    background:var(--p-card)!important;color:var(--p-ink)!important;border:1px solid var(--p-line)!important;
+    &:hover {background:var(--p-field)!important;border-color:var(--p-green)!important}
+  }
+  & .portal-quick-access .quick-access-track button .quick-symbol {background:#164137!important;color:#87f3c5!important}
+  & .portal-quick-access .quick-access-track button strong {color:var(--p-ink)!important}
+  & .portal-quick-access .quick-access-track button small {color:var(--p-mut)!important}
+  & .commercial-stack .commercial-columns {grid-template-columns:repeat(2,minmax(0,1fr));background:transparent!important}
+  & .commercial-stack .commercial-columns > * {min-width:0}
+}
+@media(max-width:900px){
+  main.nova-portal[data-palette=true].commercial-dark .portal-dashboard .commercial-stack .commercial-columns {grid-template-columns:minmax(0,1fr)}
+}

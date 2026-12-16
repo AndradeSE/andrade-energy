@@ -4212,7 +4212,7 @@ function PortalHome({
     </main>;
   }
   return (
-    <main data-palette={management||clientMode||(isCommercialWorkspace&&dark)} data-area={activeSection} data-mask={masked} className={`portal-home nova-portal${management ? " ae-management"+(dark?" ae-dark":"")+(drawer?" ae-drawer":"") : type==="CONSUMIDOR"?" cx-client"+(dark?" cx-dark":""):isCommercialWorkspace&&dark?" commercial-dark":""}${sidebarCollapsed ? " sidebar-collapsed" : sidebarManualMode ? " sidebar-pinned" : ""}`} style={{ "--brand-primary": brandColor(company.cor_primaria, DEFAULT_COMPANY.cor_primaria), "--brand-secondary": brandColor(company.cor_secundaria, DEFAULT_COMPANY.cor_secundaria) } as CSSProperties}>
+    <main data-palette={management||clientMode||isCommercialWorkspace} data-area={activeSection} data-mask={masked} className={`portal-home nova-portal${management ? " ae-management"+(dark?" ae-dark":"")+(drawer?" ae-drawer":"") : type==="CONSUMIDOR"?" cx-client"+(dark?" cx-dark":""):isCommercialWorkspace&&dark?" commercial-dark":""}${sidebarCollapsed ? " sidebar-collapsed" : sidebarManualMode ? " sidebar-pinned" : ""}`} style={{ "--brand-primary": brandColor(company.cor_primaria, DEFAULT_COMPANY.cor_primaria), "--brand-secondary": brandColor(company.cor_secundaria, DEFAULT_COMPANY.cor_secundaria) } as CSSProperties}>
       {preferencesOpen&&<PortalDialog title="Preferências de notificações" close={()=>setPreferencesOpen(false)}>
         <label className="nav-preferences">Categoria inicial no sino
           <select value={preferredNotice} onChange={e=>{preferNotice(e.target.value);filterNotices(e.target.value);safeWrite(localStorage,noticeKey,e.target.value)}}>
@@ -4240,7 +4240,16 @@ function PortalHome({
         </section><a href={"mailto:"+(company.email_suporte||DEFAULT_COMPANY.email_suporte)}>Falar com o suporte por e-mail</a></>}
       </PortalDialog>}
       <header className="portal-topbar">
-        {(management||clientMode)&&<div className="ph-tabs" role="group" aria-label="Perfil de acesso"><button aria-pressed={management} onClick={()=>clientMode&&onSwitchProfile("GERADOR")}><Sun size={20}/>Gerador</button><button aria-pressed={clientMode} onClick={()=>management&&onSwitchProfile("CONSUMIDOR")}><ProfileHouse size={20}/>Consumidor</button></div>}
+        {(management || clientMode || isCommercialWorkspace) && (
+          <div className="ph-tabs" role="group" aria-label="Perfil de acesso">
+            <button type="button" aria-pressed={type === "GERADOR"} onClick={() => type !== "GERADOR" && onSwitchProfile("GERADOR")}>
+              <Sun size={20}/>Gerador
+            </button>
+            <button type="button" aria-pressed={type === "CONSUMIDOR"} onClick={() => type !== "CONSUMIDOR" && onSwitchProfile("CONSUMIDOR")}>
+              <ProfileHouse size={20}/>Consumidor
+            </button>
+          </div>
+        )}
         <div className="topbar-brand">
           {management && <button type="button" className="ae-hamb" aria-label="Menu de navegação" aria-expanded={overlay==="menu"} aria-haspopup="dialog" onClick={()=>setOverlay("menu")}><ToolIcon name="more"/></button>}
           <span className={`profile-brand-mark${usesCustomLogo ? " custom" : ""}`}>
@@ -4297,7 +4306,7 @@ function PortalHome({
         }} onPointerLeave={event => {
           if (event.pointerType === "mouse") {clearTimeout(enterMenu.current);setSidebarHovered(false);setHoverFold([])}
         }}>
-          {(clientMode||management)&&<img className="ph-logo" src={company.logo_url||defaultBrandLogo} alt={company.nome}/>}
+          {(clientMode||management||isCommercialWorkspace)&&<img className="ph-logo" src={company.logo_url||defaultBrandLogo} alt={company.nome}/>}
           {type === "CONSUMIDOR" && (
             <div className="sidebar-brand">
               <span className={`profile-app-icon${usesCustomLogo ? " custom" : ""}`}>
