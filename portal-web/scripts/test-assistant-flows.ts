@@ -3,7 +3,8 @@ import { test } from "node:test";
 import { findSolarSelection, planSolarFlow } from "../src/assistantFlows.ts";
 import { answerAccountQuestion } from "../src/assistantAccountWeb.ts";
 test("Solar abre cada área permitida sem inventar rota", () => {
-  for (const [question, section] of [["abrir perfil", "Perfil"], ["abrir contratos", "Contratos"], ["abrir contas de luz", "Contas de luz"], ["abrir carteira", "Carteira"], ["abrir meu plano", "Meu plano"], ["abrir minha marca", "Minha marca"], ["abrir empresas", "Empresas"], ["abrir geradores", "Geradores"], ["abrir colaboradores", "Colaboradores"], ["abrir gestão comercial", "Gestão comercial"], ["abrir clientes", "Clientes"], ["abrir usinas", "Usinas"], ["abrir operação", "Operação"], ["abrir tutoriais", "Tutoriais da web"], ["abrir aplicativos", "Aplicativos"], ["abrir configurações", "Configurações"], ["abrir economia", "Economia"], ["abrir home", "Visão geral"]]) {
+  assert.equal(planSolarFlow("abrir tutoriais", "GERADOR", ["Tutoriais da web"]), null);
+  for (const [question, section] of [["abrir perfil", "Perfil"], ["abrir contratos", "Contratos"], ["abrir contas de luz", "Contas de luz"], ["abrir carteira", "Carteira"], ["abrir meu plano", "Meu plano"], ["abrir minha marca", "Minha marca"], ["abrir empresas", "Empresas"], ["abrir geradores", "Geradores"], ["abrir colaboradores", "Colaboradores"], ["abrir gestão comercial", "Gestão comercial"], ["abrir clientes", "Clientes"], ["abrir usinas", "Usinas"], ["abrir operação", "Operação"], ["abrir aplicativos", "Aplicativos"], ["abrir configurações", "Configurações"], ["abrir economia", "Economia"], ["abrir home", "Visão geral"]]) {
     assert.equal(planSolarFlow(question, "GERADOR", [section])?.section, section);
     assert.equal(planSolarFlow(question, "GERADOR", []) , null);
   }

@@ -1,3 +1,5 @@
+import {House as ProfileHouse} from "lucide-react"
+import {PaletteHome, Period} from "./PaletteHome"
 import { OverdueNotice } from "./OverdueNotice";
 import PlantActivity from "./PlantActivity";
 import { ClientWallet } from "./ClientWallet";
@@ -256,7 +258,7 @@ function PortalQuickAccess({ items, storageKey, economyToken }: { items: PortalQ
   return <><section className="portal-quick-access" aria-label="Acesso rápido">
     <header><strong>Acesso rápido</strong><div className="quick-access-controls"><button type="button" aria-label="Atalhos anteriores" onClick={() => scrollActions(-1)}>‹</button><button type="button" aria-label="Próximos atalhos" onClick={() => scrollActions(1)}>›</button></div></header>
     <div ref={quickTrack} className="quick-access-track" tabIndex={0} aria-label="Lista de atalhos">{ordered.map((item) => <button key={item.label} onClick={() => { safeWrite(localStorage, key, item.label); setLastUsed(item.label); item.onClick(); }}>
-      {item.badge ? <em>NOVO</em> : null}<b aria-hidden="true"><QuickIcon icon={String(item.icon)} /></b><span><strong>{item.label}</strong><small>{item.detail}</small></span>
+      {item.badge ? <em>NOVO</em> : null}<i className="quick-symbol" aria-hidden="true"><QuickIcon icon={String(item.icon)} /></i><span><strong>{item.label}</strong><small>{item.detail}</small></span>
     </button>)}</div>
   </section>{calculatorOpen && economyToken ? <EconomyCalculatorWeb token={economyToken} onClose={() => setCalculatorOpen(false)} /> : null}</>;
 }
@@ -495,14 +497,29 @@ function ClientOverview({
   return (
     <>
       <OverdueNotice bills={overdueBills} open={() => overdueBills.length === 1 ? onOpenInvoice(overdueBills[0]) : onNavigate("Faturas")} />
+      <PaletteHome client month={currentPeriod} amount={data?.economiaAcumulada} received={hasCurrentSummary?data?.economiaMes:null}
+        energy={hasCurrentSummary?data?.consumo:null} secondary={data?.saldoAtual??data?.creditos}
+        invoices={activeComparison?.rows} error={activeComparison?.status==="error"}
+        history={Array.isArray(data?.historico)?data.historico:[]} details={()=>onNavigate("Economia")} openBills={()=>onNavigate("Faturas")}
+        period={<Period><span>{new Date(currentPeriod+"-01T12:00:00Z").toLocaleDateString("pt-BR",{month:"long",year:"numeric"}).replace(/^./,s=>s.toUpperCase())}</span></Period>}
+        weather={<PlantWeatherWeb consumer apiUrl={API_URL} token={token} userId={String(unit.id??"")} name={String(unit.apelido||"Minha unidade")} plantId={String(unit.id??"")}/>} />
+      <PortalQuickAccess storageKey="consumidor-home" items={[
+        { icon: "⇄", label: "Trocar unidade", detail: "Escolher outra UC", onClick: onSwitchUnit },
+        { icon: "▤", label: `Faturas ${companyName}`, detail: "Cobranças e pagamentos", onClick: () => onNavigate("Faturas") },
+        { icon: "⌁", label: `Fatura ${String(data?.distribuidora ?? "da concessionária")}`, detail: "Consultar contas da concessionária", onClick: () => onNavigate("Contas de luz") },
+        { icon: "↥", label: "Solicitar cadastro de nova UC", detail: "Enviar a fatura para análise", onClick: onRequestUnit ?? (() => onNavigate("Perfil")) },
+        ...(onConfigureAutomaticBilling ? [{ icon: "✉", label: "Envio automático de faturas", detail: "Conta da UC selecionada", onClick: onConfigureAutomaticBilling }] : []),
+        { icon: "↗", label: "Economia", detail: "Histórico e evolução", onClick: () => onNavigate("Economia") },
+        { icon: "≡", label: "Contrato", detail: "Dados da unidade", onClick: () => onNavigate("Contratos") },
+      ]} />
       <section className="energy-home eh-customer" aria-labelledby="customer-home-title">
         <div className="eh-head">
           <div><h2 id="customer-home-title">{String(unit.apelido||"Minha energia")}</h2>
             <small>UC {unitNumber}{data?.distribuidora ? " · "+String(data.distribuidora):""}</small></div>
           <button type="button" onClick={onSwitchUnit}>Trocar unidade</button>
         </div>
-        <div className="eh-grid">
-          <article className="eh-hero">
+        <div className="eh-grid ph-customer-bill">
+          <article className="eh-hero" hidden>
             <span>Economia do mês · {formatPortalValue("competencia",currentPeriod)}</span>
             <strong>{hasCurrentSummary ? money(data?.economiaMes) : "—"}</strong>
             <span>Economia acumulada</span>
@@ -523,15 +540,6 @@ function ClientOverview({
             </>}
           </article>
         </div>
-        <PortalQuickAccess storageKey="consumidor-home" items={[
-          { icon: "⇄", label: "Trocar unidade", detail: "Escolher outra UC", onClick: onSwitchUnit },
-          { icon: "▤", label: `Faturas ${companyName}`, detail: "Cobranças e pagamentos", onClick: () => onNavigate("Faturas") },
-          { icon: "⌁", label: `Fatura ${String(data?.distribuidora ?? "da concessionária")}`, detail: "Consultar contas da concessionária", onClick: () => onNavigate("Contas de luz") },
-          { icon: "↥", label: "Solicitar cadastro de nova UC", detail: "Enviar a fatura para análise", onClick: onRequestUnit ?? (() => onNavigate("Perfil")) },
-          ...(onConfigureAutomaticBilling ? [{ icon: "✉", label: "Envio automático de faturas", detail: "Conta da UC selecionada", onClick: onConfigureAutomaticBilling }] : []),
-          { icon: "↗", label: "Economia", detail: "Histórico e evolução", onClick: () => onNavigate("Economia") },
-          { icon: "≡", label: "Contrato", detail: "Dados da unidade", onClick: () => onNavigate("Contratos") },
-        ]} />
         {/* Mesmo cartão "Minha energia" do app Consumidor: usina ligada à casa. */}
         <article className="eh-card ae-my-energy">
           <div className="ae-my-energy-head"><b>Minha energia</b><small>{reference||"Sem referência"}</small></div>
@@ -3274,6 +3282,7 @@ function MySubscriptionPanel({ token }: { token: string }) {
 }
 
 function PortalHome({
+  onSwitchProfile,
   session,
   type,
   onLogout,
@@ -3282,6 +3291,7 @@ function PortalHome({
 }: {
   session: PortalSession;
   type: AccessType;
+  onSwitchProfile: (next:AccessType)=>void;
   onLogout: () => void;
   workspace?: AdminWorkspace;
   onChangeWorkspace: (workspace: AdminWorkspace | null) => void;
@@ -3322,7 +3332,7 @@ function PortalHome({
   const [selectedConsumerUnitId, setSelectedConsumerUnitId] = useState("");
   const selectedConsumerUnit = consumerUnits.find(unit => String(unit.id) === selectedConsumerUnitId);
   const [selectedRecord, setSelectedRecord] = useState<WebRecord | null>(null);
-  const [sidebarManualMode, setSidebarManualMode] = useState(() => safeRead(localStorage, "andrade_portal_sidebar_pinned") === "1");
+  const [sidebarManualMode, setSidebarManualMode] = useState(() => safeRead(localStorage, "andrade_portal_sidebar_pinned") !== "0");
   const enterMenu=useRef<ReturnType<typeof setTimeout>|undefined>(undefined);
   useEffect(()=>()=>clearTimeout(enterMenu.current),[]);
   const [sidebarHovered, setSidebarHovered] = useState(false);
@@ -4185,7 +4195,7 @@ function PortalHome({
     </main>;
   }
   return (
-    <main data-area={activeSection} data-mask={masked} className={`portal-home nova-portal${management ? " ae-management"+(dark?" ae-dark":"")+(drawer?" ae-drawer":"") : type==="CONSUMIDOR"?" cx-client"+(dark?" cx-dark":""):""}${sidebarCollapsed ? " sidebar-collapsed" : sidebarManualMode ? " sidebar-pinned" : ""}`} style={{ "--brand-primary": brandColor(company.cor_primaria, DEFAULT_COMPANY.cor_primaria), "--brand-secondary": brandColor(company.cor_secundaria, DEFAULT_COMPANY.cor_secundaria) } as CSSProperties}>
+    <main data-palette={management||clientMode} data-area={activeSection} data-mask={masked} className={`portal-home nova-portal${management ? " ae-management"+(dark?" ae-dark":"")+(drawer?" ae-drawer":"") : type==="CONSUMIDOR"?" cx-client"+(dark?" cx-dark":""):""}${sidebarCollapsed ? " sidebar-collapsed" : sidebarManualMode ? " sidebar-pinned" : ""}`} style={{ "--brand-primary": brandColor(company.cor_primaria, DEFAULT_COMPANY.cor_primaria), "--brand-secondary": brandColor(company.cor_secundaria, DEFAULT_COMPANY.cor_secundaria) } as CSSProperties}>
       {preferencesOpen&&<PortalDialog title="Preferências de notificações" close={()=>setPreferencesOpen(false)}>
         <label className="nav-preferences">Categoria inicial no sino
           <select value={preferredNotice} onChange={e=>{preferNotice(e.target.value);filterNotices(e.target.value);safeWrite(localStorage,noticeKey,e.target.value)}}>
@@ -4213,6 +4223,7 @@ function PortalHome({
         </section><a href={"mailto:"+(company.email_suporte||DEFAULT_COMPANY.email_suporte)}>Falar com o suporte por e-mail</a></>}
       </PortalDialog>}
       <header className="portal-topbar">
+        {(management||clientMode)&&<div className="ph-tabs" role="group" aria-label="Perfil de acesso"><button aria-pressed={management} onClick={()=>clientMode&&onSwitchProfile("GERADOR")}><Sun size={20}/>Gerador</button><button aria-pressed={clientMode} onClick={()=>management&&onSwitchProfile("CONSUMIDOR")}><ProfileHouse size={20}/>Consumidor</button></div>}
         <div className="topbar-brand">
           {management && <button type="button" className="ae-hamb" aria-label="Menu de navegação" aria-expanded={overlay==="menu"} aria-haspopup="dialog" onClick={()=>setOverlay("menu")}><ToolIcon name="more"/></button>}
           <span className={`profile-brand-mark${usesCustomLogo ? " custom" : ""}`}>
@@ -4230,6 +4241,7 @@ function PortalHome({
 </div>
         </details> : null}
         <div className="topbar-actions">
+          {(management||clientMode)&&<button className="ph-theme" aria-pressed={dark} onClick={toggleTheme} title="Alternar tema">{dark?<Sun size={20}/>:<Moon size={20}/>}<span>Alternar tema</span></button>}
           {type === "CONSUMIDOR" && selectedConsumerUnit && <button type="button" className="topbar-unit-switch" title={String(selectedConsumerUnit.apelido||"Unidade")+" · UC "+String(selectedConsumerUnit.numero)} onClick={() => setUnitPickerOpen(true)}>{type==="CONSUMIDOR"&&selectedConsumerUnit?<span className="cx-current">UC {String(selectedConsumerUnit.numero)} · </span>:null}Trocar unidade</button>}
           <div className="notification-center" ref={notificationCenterRef}>
             <button className="notification-bell" type="button" aria-label={`Notificações${unreadNotifications ? `, ${unreadNotifications} novas` : ""}`} aria-expanded={notificationsOpen} onClick={toggleNotifications}>
@@ -4247,7 +4259,7 @@ function PortalHome({
             </section> : null}
           </div>
           <details className="ae-pop ae-account" onToggle={e=>{const el=e.currentTarget;if(!el.open)return;const close=(ev:Event)=>{if(!el.contains(ev.target as Node)){el.open=false;document.removeEventListener("pointerdown",close,true)}};document.addEventListener("pointerdown",close,true)}}>
-            <summary aria-label="Menu da conta" title={String(name||"Minha conta")}><b>{String(name||"G").trim().split(/ +/).slice(0,2).map(w=>w[0]).join("").toUpperCase()}</b></summary>
+            <summary aria-label="Menu da conta" title={String(name||"Minha conta")}><b>{String(name||"G").trim().split(/ +/).slice(0,2).map(w=>w[0]).join("").toUpperCase()}</b><span className="ph-name">{String(name)}</span></summary>
             <div onClick={e=>{if((e.target as HTMLElement).closest("button"))(e.currentTarget.parentElement as HTMLDetailsElement).open=false}}><strong>{name}<small>{type==="CONSUMIDOR"?"Portal do cliente":isCommercialWorkspace?"Gestão comercial":"Gestão de usinas"}</small></strong>
               <button onClick={()=>selectGlobalSearch("Perfil")}><UserRound size={18}/>{clientMode?"Meus dados":"Meu perfil"}</button>
               <button onClick={()=>selectGlobalSearch("Segurança e senha")}><ShieldCheck size={18}/>Segurança e senha</button>
@@ -4268,6 +4280,7 @@ function PortalHome({
         }} onPointerLeave={event => {
           if (event.pointerType === "mouse") {clearTimeout(enterMenu.current);setSidebarHovered(false);setHoverFold([])}
         }}>
+          {(clientMode||management)&&<img className="ph-logo" src={company.logo_url||defaultBrandLogo} alt={company.nome}/>}
           {type === "CONSUMIDOR" && (
             <div className="sidebar-brand">
               <span className={`profile-app-icon${usesCustomLogo ? " custom" : ""}`}>
@@ -4304,7 +4317,7 @@ function PortalHome({
                     key={item}
                   >
                     <b aria-hidden="true">{sidebarIcons[item] ?? item.slice(0, 1)}</b>
-                    <span>{portalSectionLabel(type, item)}</span>{indicator(item)}
+                    <span>{item==="Visão geral"?"Início":portalSectionLabel(type, item)}</span>{indicator(item)}
                     {walletNotice && item === "Carteira" ? (
                       <em className="wallet-menu-badge">NOVO</em>
                     ) : null}
@@ -4339,6 +4352,7 @@ function PortalHome({
             <AutomaticBillingPage token={session.token} unit={automaticBillingUnit} accessType={type} onClose={() => setAutomaticBillingUnit(null)} />
           ) : (<>
 
+          {activeSection==="Visão geral" && (management||clientMode) && !contractOnboardingBlocked && <div className="ph-intro"><h1>Olá, {String(name).trim().split(/ +/)[0]}!</h1><p>{management?"Veja o desempenho das suas usinas e o resumo financeiro.":"Acompanhe seu consumo e a economia na conta de luz."}</p></div>}
           <div className="dashboard-heading">
             <div>
               {management ? <span className="section-label">{activeSection!=="Visão geral" && <><button className="wf-home" onClick={()=>selectGlobalSearch("Visão geral")}>Início</button> › </>}{menuGroups.find(g=>g.items.includes(activeMenu))?.label || "Conta"}</span> : <span className="section-label">
@@ -4374,7 +4388,7 @@ function PortalHome({
           </div>
           {type === "CONSUMIDOR" && ["Faturas", "Contas de luz"].includes(activeSection) && <div className="ae-invoice-split" role="group" aria-label="Escolha as faturas">{([["Faturas", company.nome || "Andrade Energy"], ["Contas de luz", "Cemig"]] as const).map(([section, label]) => <button key={section} type="button" aria-pressed={activeSection === section} onClick={() => { if (activeSection === section) return; setSelectedRecord(null); setSearchQuery(""); setFilter(""); setDue(""); setActiveSection(section); }}>{label}</button>)}</div>}
           {!contractOnboardingBlocked && !isCommercialWorkspace && <div className="nova-shortcuts">
-            {(["Visão geral","Relatórios","Financeiro","Faturas","Carteira","Economia"].includes(activeSection))&&<button aria-pressed={masked} onClick={()=>setMasked(!masked)}><ToolIcon name={masked?"hide":"eye"}/>{masked?"Mostrar":"Ocultar"} valores do painel</button>}
+            {(["Visão geral","Relatórios","Financeiro","Faturas","Carteira","Economia"].includes(activeSection))&&<button title={masked?"Mostrar valores do painel":"Ocultar valores do painel"} aria-pressed={masked} onClick={()=>setMasked(!masked)}><ToolIcon name={masked?"hide":"eye"}/>{masked?"Mostrar":"Ocultar"} valores do painel</button>}
             {activeSection!=="Visão geral"&&({
               Clientes:["Unidades consumidoras","Contratos","Faturas"],"Unidades consumidoras":["Clientes","Faturas"],"Operação":["Faturamento","Faturas"],Faturamento:["Faturas","Operação"],Faturas:["Faturamento","Financeiro","Contas de luz","Economia"],Financeiro:["Carteira","Faturas"],Carteira:["Financeiro"],Contratos:["Clientes","Minha unidade"],"Minha unidade":["Economia","Faturas"],Economia:["Faturas","Minha unidade"],"Contas de luz":["Faturas"],Perfil:[],Configurações:[]
             } as Record<string,string[]>)[activeSection]?.filter(i=>solarSections.includes(i)&&!(type==="CONSUMIDOR"&&["Faturas","Contas de luz"].includes(activeSection)&&["Faturas","Contas de luz"].includes(i))).map(i=><button key={i} onClick={()=>selectGlobalSearch(i)}>{sidebarIcons[i]}{portalSectionLabel(type,i)}</button>)}
@@ -4389,7 +4403,7 @@ function PortalHome({
                 acesso={consumerReading.acesso} onRegistered={consumerReading.refreshAfterSubmit} />}
             </div>
           ) : null}
-{type === "GERADOR" && !isCommercialWorkspace && activeSection === "Visão geral" && activePlantId ? <PlantWeatherWeb key={`${session.usuario?.id}:${activePlantId}`} apiUrl={API_URL} token={session.token} plantId={activePlantId} userId={String(session.usuario?.id ?? "")} name={String(workspacePlants.find(plant => String(plant.id) === activePlantId)?.nome ?? "Usina")} /> : null}
+
           {type === "CONSUMIDOR" && consumerUnitsError ? <div className="error-message" role="alert">{consumerUnitsError}<button onClick={() => setRefreshKey(value => value + 1)}>Tentar novamente</button></div> : type === "CONSUMIDOR" && !consumerUnitsReady ? <p role="status">Carregando suas unidades…</p> : type === "CONSUMIDOR" && !consumerUnits.length && activeSection === "Visão geral" ? <p role="status">Nenhuma UC vinculada à sua conta. Entre em contato com o gerador.</p> : type === "CONSUMIDOR" && contractAccessError && ["Contratos", "Visão geral", "Minha unidade"].includes(activeSection) ? <div className="error-message" role="alert">{contractAccessError}<button onClick={() => setContractAccessKey(value => value + 1)}>Tentar novamente</button></div> : contractOnboardingBlocked && pendingContractUnit ? (
             <RecordDetails key={`${activeSection}:${selectedRecord?.id ?? ""}`}
               section="Contratos"
@@ -4411,7 +4425,7 @@ function PortalHome({
               <><ClientOverview key={selectedConsumerUnitId} unit={selectedConsumerUnit??{}} reading={consumerReading} token={session.token??""} unitNumber={String(selectedConsumerUnit?.numero ?? "")} onSwitchUnit={() => setUnitPickerOpen(true)} data={dashboard} onNavigate={selectGlobalSearch} onOpenInvoice={record => { setActiveSection("Faturas"); setSelectedRecord(record._detail_id ? { ...record, id: record._detail_id } : record); }} companyName={company.nome} onRequestUnit={() => setUnitRequestOpen(true)} onConfigureAutomaticBilling={consumerAutomaticBillingUnit?.id ? () => void openAutomaticBilling() : undefined} /></>
             ) : (
               <>
-                <GeneratorOverview links={{
+                <GeneratorOverview weather={activePlantId ? <PlantWeatherWeb key={`${session.usuario?.id}:${activePlantId}`} apiUrl={API_URL} token={session.token} plantId={activePlantId} userId={String(session.usuario?.id ?? "")} name={String(workspacePlants.find(plant => String(plant.id) === activePlantId)?.nome ?? "Usina")} /> : null} openBills={solarSections.includes("Faturas")?()=>selectGlobalSearch("Faturas"):undefined} links={{
                   id:activePlantId,
                   operation:solarSections.includes("Operação")?()=>{setRateioEntry(null);setRateioVisible(false);selectGlobalSearch("Operação")}:undefined,
                   allocation:solarSections.includes("Operação")?()=>{selectGlobalSearch("Rateio")}:undefined,
@@ -4816,14 +4830,15 @@ function PortalApp() {
       ? "CONSUMIDOR"
       : null;
 
-  async function logoutPortal() {
+  async function logoutPortal(next:AccessType|null=null) {
     try {
       const response = await fetch(`${API_URL}/auth/logout`, { method: "POST" });
       if (!response.ok && response.status !== 401) setError("Acesso local encerrado. Não foi possível confirmar a revogação no servidor.");
     } catch { setError("Não foi possível encerrar a sessão no servidor. Tente novamente."); return; }
     safeRemove(sessionStorage, "andrade_energy_portal_session");
     setSession(null);
-    setAccessType(null);
+    setPassword("");
+    setAccessType(next);
     window.history.replaceState({}, "", "/");
   }
 
@@ -4844,14 +4859,15 @@ function PortalApp() {
   if (checkingSession) return <main className="page-shell"><p role="status">Verificando sua sessão…</p></main>;
   if (routeType && session) {
     const isAdminGenerator = (session.accessType ?? routeType) === "GERADOR" && session.usuario?.perfil === "ADMIN";
-    if (isAdminGenerator && !session.adminWorkspace) return <AdminWorkspaceChoice name={session.usuario?.nome} onChoose={changeAdminWorkspace} onLogout={logoutPortal} />;
+    if (isAdminGenerator && !session.adminWorkspace) return <AdminWorkspaceChoice name={session.usuario?.nome} onChoose={changeAdminWorkspace} onLogout={()=>void logoutPortal()} />;
     return (
       <PortalHome
         session={session}
         type={session.accessType ?? routeType}
+        onSwitchProfile={async next=>{if(await askConfirm("Sair da conta atual para entrar como "+(next==="GERADOR"?"gerador":"consumidor")+"?")) await logoutPortal(next)}}
         workspace={session.adminWorkspace}
         onChangeWorkspace={changeAdminWorkspace}
-        onLogout={logoutPortal}
+        onLogout={()=>void logoutPortal()}
       />
     );
   }
