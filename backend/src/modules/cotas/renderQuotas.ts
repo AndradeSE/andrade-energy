@@ -2,7 +2,8 @@
 // hours or pipeline minutes. Never infer those balances from service uptime.
 const accounts = [
   { id: 'principal', name: 'Principal', owner: 'tea-da0inh49v7es739fb35g', services: ['srv-da0iso5bedkc73asecig', 'srv-das0mmfpn0mc73ec00hg'] },
-  { id: 'reserva', name: 'Reserva', owner: 'tea-dbdrk3fb9u1s73b9oe6g', services: ['srv-dbejmn5g1s2s73fqn6m0', 'srv-dbee79i9lscs73ase56g'] },
+  { id: 'reserva', name: 'Reserva 1', owner: 'tea-dbdrk3fb9u1s73b9oe6g', services: ['srv-dbejmn5g1s2s73fqn6m0', 'srv-dbee79i9lscs73ase56g'] },
+  { id: 'reserva2', name: 'Reserva 2', owner: 'tea-dch5mug473hc738apikg', services: ['srv-dch630utlv9c7384i46g'] },
 ] as const;
 
 export const RENDER_QUOTA_CATALOG = accounts.flatMap(account => [
@@ -56,7 +57,7 @@ export async function fetchRenderQuotas(env: NodeJS.ProcessEnv, request: typeof 
     }
     return { servico: 'RENDER', metrica: `trafego_${account.id}`, rotulo: `Render ${account.name} · tráfego dos servidores`, unidade: 'GB', automatico: true,
       painel: `https://dashboard.render.com/w/${account.owner}/billing`,
-      observacao: 'Consumo dos dois servidores desta conta desde o início do mês UTC. Horas gratuitas e minutos de build devem ser conferidos no painel de faturamento. A franquia só aparece quando configurada e confirmada.',
+      observacao: 'Consumo dos servidores monitorados nesta conta desde o início do mês UTC. Horas gratuitas e minutos de build devem ser conferidos no painel de faturamento. A franquia só aparece quando configurada e confirmada.',
       leitura: reading, consulta: { status, consultado_em: now.toISOString() } };
   }));
 }

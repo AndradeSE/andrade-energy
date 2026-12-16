@@ -33,3 +33,14 @@ test('current month is queried and one failed server prevents a partial account 
   const failed = await fetchRenderQuotas({RENDER_MONITOR_API_KEY:'fixture'}, (async (url: any, options: any) => String(url).includes('bandwidth') ? new Response('',{status:503}) : request(url, options)) as typeof fetch);
   assert.equal(failed[0].leitura, null);
 });
+
+test('Reserva 2 consulta somente o serviço da nova conta', async () => {
+  const urls: string[] = [];
+  const rows = await fetchRenderQuotas({RENDER_RESERVA2_API_KEY:'fixture', RENDER_RESERVA2_BANDWIDTH_LIMIT_GB:'5'}, async url => {
+    urls.push(String(url));
+    return Response.json(String(url).includes('bandwidth') ? [{unit:'mb',values:[{value:512}]}] : {id:'srv-dch630utlv9c7384i46g',ownerId:'tea-dch5mug473hc738apikg'});
+  });
+  assert.equal(urls.length,2);
+  assert.ok(urls.every(url=>url.includes('srv-dch630utlv9c7384i46g')));
+  assert.equal(rows.find(r=>r.metrica==='trafego_reserva2')?.leitura?.percentual,10);
+});
