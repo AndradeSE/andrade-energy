@@ -244,6 +244,7 @@ export default function DashboardGestor() {
     }));
   const faturado = Number(data.desempenho?.faturadoMes ?? data.receitaPrevista);
   const recebido = Number(data.desempenho?.recebidoMes ?? data.receitaRealizada);
+  const showBalance = !colaborador && Number.isFinite(faturado) && Number.isFinite(recebido);
   const meses = ["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"];
   const ultimo = meses.findIndex(m=>m.toLowerCase()===historicoGeracao.at(-1)?.label.slice(0,3).toLowerCase());
   const renderShortcuts = (compact:boolean) => (
@@ -363,8 +364,9 @@ export default function DashboardGestor() {
             </PlantWeatherCover>
           </View>
         ) : null}
-        {!colaborador && Number.isFinite(faturado) && Number.isFinite(recebido) ? (
+        {showBalance ? (
           <HomeBalance
+            bills={overdue}
             title={competenciaCartao ? `Receita faturada · ${competenciaCartao}` : "Receita faturada"}
             value={formatarMoeda(faturado)}
             progress={faturado > 0 ? recebido / faturado : 0}
@@ -399,7 +401,7 @@ export default function DashboardGestor() {
             emptyText="Sem histórico de receita"
           />;
         })() : null}
-        {overdue.length > 0 ? <OverdueNotice bills={overdue} /> : overdueQuery.isError ? <Text accessibilityRole="alert" style={{ color: "#9F1239" }}>Não foi possível conferir as faturas vencidas. Atualize a página para tentar novamente.</Text> : null}
+        {!showBalance && overdue.length > 0 ? <View style={{ backgroundColor: "#004533", borderRadius: 12, paddingHorizontal: 14, marginBottom: 10 }}><OverdueNotice bills={overdue} /></View> : !overdue.length && overdueQuery.isError ? <Text accessibilityRole="alert" style={{ color: "#9F1239" }}>Não foi possível conferir as faturas vencidas. Atualize a página para tentar novamente.</Text> : null}
         <View style={styles.generationSummary}><IndicatorGradient radius={Radius.xl} />
           <View style={styles.generationSummaryTop}>
             <View style={{ flex: 1 }}>

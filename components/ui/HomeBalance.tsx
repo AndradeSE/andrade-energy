@@ -1,9 +1,11 @@
+import { OverdueNotice, type Bill } from "./OverdueNotice";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useState } from "react";
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 
 type Props = {
+  bills?: Bill[];
   badge?: string;
   title: string;
   value: string;
@@ -12,7 +14,7 @@ type Props = {
   footer?: { label: string; value: string; action: string; onPress: () => void };
 };
 
-export default function HomeBalance({ title, value, details, progress, badge, footer }: Props) {
+export default function HomeBalance({ bills, title, value, details, progress, badge, footer }: Props) {
   const single = details.length===1;
   const [hidden, setHidden] = useState(false);
   return (
@@ -38,6 +40,7 @@ export default function HomeBalance({ title, value, details, progress, badge, fo
           </View>
         ))}
       </View>
+      {bills && <OverdueNotice bills={bills} hidden={hidden} />}
       {footer ? (
         <TouchableOpacity accessibilityRole="button" accessibilityLabel={footer.action} onPress={footer.onPress} style={s.footer}>
           <View style={{flex:1}}><Text style={s.label}>{footer.label}</Text><Text numberOfLines={1} adjustsFontSizeToFit style={s.detail}>{hidden ? "•••••" : footer.value}</Text></View>
