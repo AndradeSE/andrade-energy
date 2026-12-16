@@ -1,3 +1,5 @@
+import { OverdueNotice } from "../ui/OverdueNotice";
+import { useFaturas } from "../../hooks/useFaturas";
 import { RefreshControl, StatusBar, StyleSheet, Text, View } from "react-native";
 import { TouchableOpacity } from "../assistant/AssistantNativeControls";
 import { useEffect, useState, useSyncExternalStore } from "react";
@@ -29,6 +31,7 @@ import { obterRecebimentoFaturas } from "../../services/recebimento-faturas.serv
 
 export default function ClienteHome() {
   const { logout, user, unidadeSelecionada } = useAuth();
+  const faturas = useFaturas();
   const { empresa } = useEmpresa();
   const { data, isLoading, error, refetch } = useDashboard();
   const [atualizando, setAtualizando] = useState(false);
@@ -74,7 +77,7 @@ export default function ClienteHome() {
   async function atualizarPagina() {
     setAtualizando(true);
     try {
-      await refetch();
+      await Promise.all([refetch(), faturas.refetch()]);
     } finally {
       setAtualizando(false);
     }
@@ -161,6 +164,7 @@ export default function ClienteHome() {
         }
         contentContainerStyle={styles.content}
       >
+        {unidadeSelecionada?.numero && <OverdueNotice bills={faturas.data ?? []} />}
         <View style={styles.overviewHero}>
           <View style={styles.overviewCopy}>
             <Text style={styles.overviewEyebrow}>ECONOMIA ACUMULADA</Text>
