@@ -22,7 +22,7 @@ async function productionOrigin(upstreamFetch, now = Date.now()) {
   try {
     // Race only read-only control calls. Send the original operation once.
     const origin = await Promise.any([ROUTING.control, ROUTING.RENDER_RESERVA_2 + "/api/contingencia/estado"].map(async url => {
-      const response = await upstreamFetch(url, { cache: "no-store", redirect: "error", signal: AbortSignal.timeout(20_000) });
+      const response = await upstreamFetch(url, { headers: { "Cache-Control": "no-cache" }, redirect: "manual", signal: AbortSignal.timeout(20_000) });
       const target = response.ok && resolveRoutedOrigin(await response.json());
       if (!target) throw new Error("Controle indisponível");
       return target;
