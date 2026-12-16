@@ -28,7 +28,7 @@ test("não usa previsão distante como clima atual", () => {
   assert.equal(periodoAtual([{ time: "2026-10-17T18:00:00Z" }], now), undefined);
   assert.equal(periodoAtual([{ time: "2026-10-17T15:00:00Z" }, { time: "2026-10-17T16:00:00Z" }], now)?.time, "2026-10-17T15:00:00Z");
 });
-const forecast = { properties: { timeseries: [{ time: "2026-10-17T15:00:00Z", data: { instant: { details: { air_temperature: 26.4 } }, next_1_hours: { summary: { symbol_code: "clearsky_day" } } } }] } };
+const forecast = { properties: { timeseries: [{ time: "2026-10-17T15:00:00Z", data: { instant: { details: { air_temperature: 26.4, relative_humidity: 47.9, wind_speed: 3.4 } }, next_1_hours: { summary: { symbol_code: "clearsky_day" } } } }] } };
 test("só transmite coordenadas municipais públicas e deduplica o cache", async () => {
   const calls: string[] = [];
   const provider = criarConsultaClima((async (url, options) => {
@@ -40,6 +40,8 @@ test("só transmite coordenadas municipais públicas e deduplica o cache", async
   assert.equal(a.disponivel, true);
   assert.equal(a.tipo, "sol");
   assert.equal(a.temperatura, 26);
+  assert.equal(a.umidade, 48);
+  assert.equal(a.ventoKmh, 12);
   assert.equal(b.regiao, "Belo Horizonte/MG");
   await provider(address);
   assert.equal(calls.length, 1);

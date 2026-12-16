@@ -35,7 +35,12 @@ export function criarConsultaClima(fetcher: Fetcher = fetch, clock = Date.now) {
     const night = noiteNaLocalizacao(location.lat, location.lon, clock());
     const state = estadoDoClima(symbol, night);
     if (!state || typeof temperature !== "number" || !Number.isFinite(temperature) || temperature < -50 || temperature > 65) throw Error("Clima atual não disponível.");
-    return { disponivel: true, ...state, noite: night, temperatura: Math.round(temperature), regiao: location.regiao, fuso: location.fuso, referencia: point.time, consultadoEm: forecast.consultedAt, fonte: "MET Norway", estimativa: true };
+    const { relative_humidity, wind_speed } = point.data.instant.details;
+    const umidade = Number.isFinite(relative_humidity) && relative_humidity >= 0 && relative_humidity <= 100
+      ? Math.round(relative_humidity) : undefined;
+    const ventoKmh = Number.isFinite(wind_speed) && wind_speed >= 0
+      ? Math.round(wind_speed * 3.6) : undefined;
+    return { disponivel: true, umidade, ventoKmh, ...state, noite: night, temperatura: Math.round(temperature), regiao: location.regiao, fuso: location.fuso, referencia: point.time, consultadoEm: forecast.consultedAt, fonte: "MET Norway", estimativa: true };
   }
   return async (address: unknown) => {
     const location = municipioDoEndereco(address);
