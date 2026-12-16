@@ -47,3 +47,28 @@ test('nega divergências de unidade e de protocolo', () => {
 test('mantém a leitura da confirmação de um novo registro', () => {
   assert.equal(portal(home,['Solicitação de falta de luz registrada com sucesso\nNº da unidade consumidora: '+uc+'\nProtocolo: 1234567890']).read(),'PROTOCOLO:1234567890');
 });
+for (const acao of [undefined, "conferir", "acompanhar", "novo"]) {
+  test("troca e reconfirma a UC antes do serviço " + (acao || "em segundo plano"), () => {
+    const clicks = [];
+    const window = {};
+    window.top = window;
+    const element = innerText => ({innerText, getClientRects: () => [1], getAttribute: () => null,
+      click: () => clicks.push(innerText)});
+    const lista = "Minhas unidades consumidoras\nSelecionar";
+    const outra = home.replace("901-2", "901-3") + "\nServiços essenciais";
+    const alvo = "Nº da unidade consumidora: 12.345.678.901-2 | Nº instalação: 123";
+    const rows = [element(alvo.replace("901-2", "901-23"))];
+    const code = fs.readFileSync(path.resolve(__dirname, "../plugins/cemig-browser/falta-de-luz-navegacao.js"), "utf8");
+    const go = innerText => vm.runInNewContext(code, {window, location: {origin:"https://atendimento.cemig.com.br", pathname:"/portal/home"},
+      getComputedStyle: () => ({visibility:"visible"}), __ANDRADE_CONFIG__: {uc, acao},
+      document: {body: {innerText}, querySelectorAll: s => s.startsWith("button") ?
+        ["Trocar","Selecionar","Estou sem luz","Enviar"].map(element) : s.startsWith("label") ? rows : []}});
+    go(outra); go(outra); go(lista);
+    rows.push(element(alvo), element(alvo)); go(lista);
+    assert.deepEqual(clicks, ["Trocar"]);
+    rows.pop(); go(lista); go(lista); go(lista); go(outra);
+    assert.deepEqual(clicks, ["Trocar", alvo, "Selecionar"]);
+    go(home + "\nServiços essenciais");
+    assert.deepEqual(clicks, ["Trocar", alvo, "Selecionar", "Estou sem luz"]);
+  });
+}

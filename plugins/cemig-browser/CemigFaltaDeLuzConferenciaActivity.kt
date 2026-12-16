@@ -63,7 +63,7 @@ class CemigFaltaDeLuzConferenciaActivity : Activity() {
             unidade.setText(ucDoChamado)
             unidade.isEnabled = false
         }
-        navegando = savedInstanceState == null && ucDoChamado != null && intent.getStringExtra("acaoLuz") in setOf("novo", "acompanhar")
+        navegando = savedInstanceState == null && ucDoChamado != null
         agendar = Button(this).apply { text = "Conferir em segundo plano" }
         recarregar = Button(this).apply {
             text = "Recarregar portal"
@@ -269,7 +269,7 @@ class CemigFaltaDeLuzConferenciaActivity : Activity() {
     private fun conduzirAtendimento() {
         if (!navegando || isDestroyed || isFinishing) return
         val uc = intent.getStringExtra("ucDoChamado") ?: return
-        val acao = intent.getStringExtra("acaoLuz") ?: return
+        val acao = intent.getStringExtra("acaoLuz") ?: "conferir"
         val pagina = browser.url?.let(Uri::parse) ?: return
         if (!CemigFaltaDeLuzConferenciaWorker.portalCemig(pagina)) return
         val config = JSONObject().put("uc", uc).put("acao", acao)
@@ -289,11 +289,12 @@ class CemigFaltaDeLuzConferenciaActivity : Activity() {
                     estado.text = if (acao == "novo") "Confira o formulário da Cemig. O envio é manual."
                         else "Nenhum atendimento aberto encontrado nesta tela. Confira a UC."
                 }
-                "UC_NAO_CONFIRMADA" -> estado.text = "Selecione a UC $uc no portal para continuar."
+                "SELECIONANDO_UC" -> estado.text = "Selecionando a UC $uc na Cemig..."
+                "UC_NAO_CONFIRMADA" -> estado.text = "Aguardando a UC $uc no portal."
                 else -> estado.text = "Procurando o serviço Estou sem luz para a UC $uc…"
             }
             browser.removeCallbacks(passoAtendimento)
-            if (navegando && ++passos < 45) browser.postDelayed(passoAtendimento, 1000)
+            if (navegando && ++passos < 90) browser.postDelayed(passoAtendimento, 1000)
             else if (navegando) {
                 navegando = false
                 estado.text = "Confira a UC e o atendimento no portal. Nenhum envio automático."
