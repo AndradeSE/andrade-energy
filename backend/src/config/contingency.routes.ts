@@ -10,7 +10,7 @@ const router=Router();
 router.get('/estado',async(_req,res)=>{
   res.setHeader('Cache-Control','no-store');
   try {
-    if(contingencyExecutor(process.env)!=='RENDER_RESERVA') return res.status(404).json({message:'Indisponível.'});
+    if(!['RENDER_RESERVA','RENDER_RESERVA_2'].includes(contingencyExecutor(process.env))) return res.status(404).json({message:'Indisponível.'});
     const {data,error}=await supabase.from('contingencia_controle')
       .select('executor,revisao,render_reserva_commit_validado,render_reserva_validado_em').eq('id',true).single();
     if(error || !data) throw new Error('unavailable');

@@ -1,4 +1,4 @@
-export type ContingencyExecutor = 'RENDER' | 'NETLIFY' | 'RENDER_RESERVA';
+export type ContingencyExecutor = 'RENDER' | 'NETLIFY' | 'RENDER_RESERVA' | 'RENDER_RESERVA_2';
 
 export function renderReserveEnvironment(env: NodeJS.ProcessEnv): 'preview' | 'production' {
   const environment = env.CONTINGENCY_ENVIRONMENT;
@@ -18,7 +18,7 @@ export function renderReserveEnvironment(env: NodeJS.ProcessEnv): 'preview' | 'p
 export function contingencyExecutor(env: NodeJS.ProcessEnv): ContingencyExecutor {
   const explicit = env.CONTINGENCY_EXECUTOR;
   if (explicit === undefined) return env.API_RUNTIME === 'serverless' ? 'NETLIFY' : 'RENDER';
-  if (explicit !== 'RENDER_RESERVA') throw new Error('Identidade de contingência inválida.');
+  if (explicit !== 'RENDER_RESERVA' && explicit !== 'RENDER_RESERVA_2') throw new Error('Identidade de contingência inválida.');
   renderReserveEnvironment(env);
   if (env.API_RUNTIME === 'serverless' ||
       env.CONTINGENCY_ROUTING_ENABLED !== 'true' ||
@@ -27,7 +27,12 @@ export function contingencyExecutor(env: NodeJS.ProcessEnv): ContingencyExecutor
       env.CEMIG_CLOUD_ENABLED === 'true') {
     throw new Error('Reserva Render exige controle de execução e filas desativadas ou duráveis.');
   }
-  return 'RENDER_RESERVA';
+  if (explicit === 'RENDER_RESERVA_2' && (
+    env.CONTINGENCY_ENVIRONMENT !== 'production' ||
+    env.RENDER_SERVICE_ID !== 'srv-dch630utlv9c7384i46g' ||
+    env.RESERVE2_CONFIGURED !== 'true'
+  )) throw new Error('Reserva 2 sem identidade de produção validada.');
+  return explicit;
 }
 
 export function contingencyCommit(env: NodeJS.ProcessEnv): string | null {

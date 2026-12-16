@@ -2,9 +2,9 @@ import {primaryApiOrigin,type ContingencyEnvironment} from './contingencyRuntime
 
 const paths=new Set(['/api/webhooks/asaas','/api/webhooks/asaas/saques','/api/webhooks/resend/inbound','/api/webhooks/mercado-pago']);
 const ORIGINS={
-  production:{RENDER:'https://andrade-energy-api-vda.onrender.com',NETLIFY:'https://andrade-energy-api-reserva.netlify.app',
+  production:{RENDER_RESERVA_2:'https://andrade-energy-api-reserva2-producao.onrender.com',RENDER:'https://andrade-energy-api-vda.onrender.com',NETLIFY:'https://andrade-energy-api-reserva.netlify.app',
     RENDER_RESERVA:'https://andrade-energy-api-reserva-producao.onrender.com'},
-  preview:{RENDER:'https://andrade-energy-api-homologacao.onrender.com',NETLIFY:'https://andrade-energy-fallback-probe.netlify.app',
+  preview:{RENDER_RESERVA_2:null,RENDER:'https://andrade-energy-api-homologacao.onrender.com',NETLIFY:'https://andrade-energy-fallback-probe.netlify.app',
     RENDER_RESERVA:'https://andrade-energy-api-reserva-preview.onrender.com'},
 } as const;
 export type IngressOwner=keyof typeof ORIGINS['production'];
