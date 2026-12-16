@@ -1,3 +1,4 @@
+import { OverdueNotice } from "../ui/OverdueNotice";
 import HomeBalance from "../ui/HomeBalance";
 import MonthlyBars from "../ui/MonthlyBars";
 import PlantWeatherCover from "../usinas/PlantWeatherCover";
@@ -100,8 +101,6 @@ export default function DashboardGestor() {
   });
   useFocusEffect(useCallback(() => { if (canReadClients) void clientesQuery.refetch(); }, [canReadClients, clientesQuery.refetch]));
   const overdue = overdueInvoiceReply(canReadOverdue ? overdueQuery.data ?? [] : []).invoices;
-  const overdueClients = new Set(overdue.map(fatura => (fatura as any).cliente_id).filter(Boolean)).size;
-  const overdueTotal = overdue.reduce((total, fatura) => total + Number(fatura.valor_total_unificado ?? fatura.valor_total ?? 0), 0);
   const assistantHidden = useSyncExternalStore(subscribeFloatingHidden, floatingHidden);
   useEffect(() => { if (usuario?.id) void loadFloatingPreference(String(usuario.id)); }, [usuario?.id]);
   const [carteira, setCarteira] = useState<CarteiraService.Carteira | null>(
@@ -400,11 +399,7 @@ export default function DashboardGestor() {
             emptyText="Sem histórico de receita"
           />;
         })() : null}
-        {overdue.length > 0 ? <Pressable accessibilityRole="button" accessibilityLabel="Conferir faturas vencidas desta usina" onPress={() => router.push({ pathname: "/(tabs)/faturas", params: { solarFiltro: "vencidas" } })} style={{ marginBottom: Spacing.lg, padding: 16, borderRadius: 16, backgroundColor: "#FFF1F2", borderWidth: 1, borderColor: "#FDA4AF", gap: 6 }}>
-          <Text style={{ color: "#9F1239", fontSize: 17, fontWeight: "700" }}>{overdue.length} {overdue.length === 1 ? "fatura vencida" : "faturas vencidas"} · {overdueClients} {overdueClients === 1 ? "cliente" : "clientes"}</Text>
-          <Text style={{ color: "#881337" }}>Valor das faturas: {formatarMoeda(overdueTotal)}</Text>
-          <Text style={{ color: "#881337" }}>Toque para conferir os pagamentos registrados e as cobranças desta usina.</Text>
-        </Pressable> : overdueQuery.isError ? <Text accessibilityRole="alert" style={{ color: "#9F1239" }}>Não foi possível conferir as faturas vencidas. Atualize a página para tentar novamente.</Text> : null}
+        {overdue.length > 0 ? <OverdueNotice bills={overdue} /> : overdueQuery.isError ? <Text accessibilityRole="alert" style={{ color: "#9F1239" }}>Não foi possível conferir as faturas vencidas. Atualize a página para tentar novamente.</Text> : null}
         <View style={styles.generationSummary}><IndicatorGradient radius={Radius.xl} />
           <View style={styles.generationSummaryTop}>
             <View style={{ flex: 1 }}>

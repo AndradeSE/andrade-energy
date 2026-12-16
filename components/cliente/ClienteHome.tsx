@@ -1,3 +1,5 @@
+import { OverdueNotice } from "../ui/OverdueNotice";
+import { useFaturas } from "../../hooks/useFaturas";
 import { IndicatorGradient } from "../ui/IndicatorGradient";
 import { RefreshControl, StatusBar, StyleSheet, Text, View } from "react-native";
 import { TouchableOpacity } from "../assistant/AssistantNativeControls";
@@ -32,6 +34,7 @@ import { obterRecebimentoFaturas } from "../../services/recebimento-faturas.serv
 
 export default function ClienteHome() {
   const { logout, user, unidadeSelecionada } = useAuth();
+  const faturas = useFaturas();
   const { empresa } = useEmpresa();
   const { data, isLoading, error, refetch } = useDashboard();
   const { textoLeitura, janela, consultandoPrazo, enviadaNestaJanela, consultandoLeituras } = useJanelaAutoleitura(unidadeSelecionada?.id, unidadeSelecionada?.numero);
@@ -93,7 +96,7 @@ export default function ClienteHome() {
   async function atualizarPagina() {
     setAtualizando(true);
     try {
-      await refetch();
+      await Promise.all([refetch(), faturas.refetch()]);
     } finally {
       setAtualizando(false);
     }
@@ -181,6 +184,7 @@ export default function ClienteHome() {
         }
         contentContainerStyle={styles.content}
       >
+        {unidadeSelecionada?.numero && <OverdueNotice bills={faturas.data ?? []} />}
         <View style={styles.overviewHero}>
           <IndicatorGradient radius={Radius.xl} />
           <View style={styles.overviewCopy}>
