@@ -1,3 +1,4 @@
+import { varianteFaltaEnergia } from "../clientes/faltaEnergiaAviso";
 import { supabase } from "../../config/supabase";
 import { deliverQueuedPush } from "./pushQueue";
 import { registrarTicketsPush } from "./pushRecibos";
@@ -36,6 +37,9 @@ export async function enviarPushDaNotificacao(notificacao: NovaNotificacaoApp & 
     .eq("empresa_id", notificacao.empresa_id)
     .eq("ativo", true);
   if (notificacao.tipo === "COTA_SERVICO" || notificacao.tipo === "AUTOLEITURA") query = query.eq("app_variante", "gerador");
+  const destino = varianteFaltaEnergia(notificacao.tipo);
+  if (destino) query = query.eq("app_variante", destino);
+  if (notificacao.tipo === "CEMIG_ACESSO_AUSENTE") query = query.eq("app_variante", "gerador");
   const { data: dispositivos, error } = await query;
   if (error) throw error;
 

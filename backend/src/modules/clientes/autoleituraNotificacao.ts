@@ -1,3 +1,4 @@
+import { avisarAcessoAusente } from "../usinas/cemigAcessoAviso";
 import { supabase } from "../../config/supabase";
 import { criarNotificacaoApp } from "../notificacoes/push.service";
 
@@ -25,6 +26,10 @@ export async function notificarAutoleitura(
     if (acessos.error) throw acessos.error;
     if (!unidades.data) return;
     const { numero, usina_id } = unidades.data;
+    if (estado === "RECEBIDA" && usina_id) {
+      const responsaveis = (acessos.data ?? []).filter(a => ["SUPERADMIN","ADMIN_EMPRESA","GESTOR"].includes(a.papel));
+      await avisarAcessoAusente(empresaId, usina_id, responsaveis.map(a => a.usuario_id), "leitura");
+    }
     const usuarios = new Set((acessos.data ?? [])
       .filter(acesso => acesso.papel !== "COLABORADOR_GERADOR" || acesso.permissoes?.unidades !== false)
       .map(acesso => acesso.usuario_id));

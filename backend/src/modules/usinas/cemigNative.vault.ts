@@ -1,3 +1,4 @@
+import { avisarAcessoAusente } from "../usinas/cemigAcessoAviso";
 import {supabase} from '../../config/supabase';
 import {abrirAcessoCemig,cifrarAcessoCemig,validarAcessoCemig} from './cemigCredential.crypto';
 
@@ -11,6 +12,7 @@ export async function statusCofreNativo(usina:string,empresa:string,usuario:stri
  await escopoCofreNativo(usina,empresa);
  const r=await supabase.from('cemig_credenciais_nativas').select('atualizado_em').eq('empresa_id',empresa).eq('usuario_id',usuario).eq('usina_id',usina).maybeSingle();
  if(r.error)throw new Error('Cofre indisponível.');
+ if(!r.data) await avisarAcessoAusente(empresa,usina,[usuario],"portal");
  return {configurado:!!r.data,atualizadoEm:r.data?.atualizado_em??null};
 }
 export async function salvarCofreNativo(usina:string,empresa:string,usuario:string,body:any){
@@ -30,6 +32,10 @@ export async function removerCofreNativo(usina:string,empresa:string,usuario:str
 export async function lerCofreNativo(usina:string,empresa:string,usuario:string){
  await escopoCofreNativo(usina,empresa);
  const r=await supabase.from('cemig_credenciais_nativas').select('acesso_cifrado').eq('empresa_id',empresa).eq('usuario_id',usuario).eq('usina_id',usina).maybeSingle();
- if(r.error||!r.data)throw new Error('Acesso da Cemig não cadastrado.');
+ if(r.error)throw new Error('Cofre indisponível.');
+ if(!r.data){
+  await avisarAcessoAusente(empresa,usina,[usuario],"portal");
+  throw new Error('Acesso da Cemig não cadastrado.');
+ }
  return abrirAcessoCemig(r.data.acesso_cifrado,empresa,`${usuario}:${usina}`);
 }

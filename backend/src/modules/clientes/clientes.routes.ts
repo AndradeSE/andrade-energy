@@ -1,3 +1,4 @@
+import faltaEnergiaRouter from "./faltaEnergia.routes";
 import { supabase } from "../../config/supabase";
 import { apiRateLimit } from "../../config/distributedRateLimit";
 import { consultarClimaDoEndereco } from "../usinas/clima.service";
@@ -39,6 +40,7 @@ import {obterRateioUc,salvarRateioUc} from '../usinas/rateioUc.service';
 const router = Router();
 
 router.use(exigirAutenticacao);
+router.use(faltaEnergiaRouter);
 
 router.get("/", exigirGestor, listarClientesController);
 
