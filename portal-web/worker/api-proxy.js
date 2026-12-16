@@ -5,6 +5,7 @@ const PRIMARY = "https://andrade-energy-api-vda.onrender.com";
 const UPSTREAMS = new Set([PRIMARY, "https://andrade-energy-api-homologacao.onrender.com", "https://andrade-energy-api-hml.onrender.com"]);
 // Same routing the apps use: the reserve publishes which server owns production right now.
 const ROUTING = {
+  RENDER_RESERVA_2: "https://andrade-energy-api-reserva2-producao.onrender.com",
   control: "https://andrade-energy-api-reserva-producao.onrender.com/api/contingencia/estado",
   NETLIFY: "https://andrade-energy-api-reserva.netlify.app",
   RENDER_RESERVA: "https://andrade-energy-api-reserva-producao.onrender.com",
@@ -13,14 +14,19 @@ let routed = { origin: PRIMARY, until: 0 };
 export function resolveRoutedOrigin(body) {
   if (!body || body.environment !== "production" || !Number.isSafeInteger(body.revision) || body.revision < 1) return null;
   if (body.executor === "RENDER") return PRIMARY;
-  if ((body.executor === "NETLIFY" || body.executor === "RENDER_RESERVA") && body.contingency?.readyForFailover === true) return ROUTING[body.executor];
+  if ((body.executor === "RENDER_RESERVA_2" || body.executor === "NETLIFY" || body.executor === "RENDER_RESERVA") && body.contingency?.readyForFailover === true) return ROUTING[body.executor];
   return null;
 }
 async function productionOrigin(upstreamFetch, now = Date.now()) {
   if (now < routed.until) return routed.origin;
   try {
-    const response = await upstreamFetch(ROUTING.control, { cache: "no-store", signal: AbortSignal.timeout(20_000) });
-    const origin = response.ok ? resolveRoutedOrigin(await response.json()) : null;
+    // Race only read-only control calls. Send the original operation once.
+    const origin = await Promise.any([ROUTING.control, ROUTING.RENDER_RESERVA_2 + "/api/contingencia/estado"].map(async url => {
+      const response = await upstreamFetch(url, { cache: "no-store", redirect: "error", signal: AbortSignal.timeout(20_000) });
+      const target = response.ok && resolveRoutedOrigin(await response.json());
+      if (!target) throw new Error("Controle indisponível");
+      return target;
+    }));
     // Keep the last confirmed owner when the control cannot be read; never switch on a timeout.
     routed = origin ? { origin, until: now + 60_000 } : { origin: routed.origin, until: now + 5_000 };
   } catch { routed = { origin: routed.origin, until: now + 5_000 }; }
