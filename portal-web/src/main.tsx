@@ -29,3 +29,5 @@ import "./portal-novo.css";
 import "./desk.css";
 
 import "./navigation.css";
+
+import "./palette.css";

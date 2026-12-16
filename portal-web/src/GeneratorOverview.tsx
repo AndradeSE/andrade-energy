@@ -1,3 +1,4 @@
+import {PaletteHome, Period} from "./PaletteHome"
 import { OverdueNotice } from "./OverdueNotice";
 import { descontoRealMedio } from "./desempenho-usina";
 import {Pending,Projections,type Links} from "./PlantPlanning";
@@ -46,8 +47,8 @@ function monthLabel(value: string) {
   return month ? String(month % 100).padStart(2, "0") + "/" + Math.floor(month / 100) : value;
 }
 
-export default function GeneratorOverview({ links,dashboard, plant, openFinance, inverterEndpoint, token, children, overdueEndpoint, openOverdue }: {
-  links:Links; dashboard: Dashboard; plant?: Plant; openFinance?: () => void; inverterEndpoint?: string; token?: string; children?: ReactNode; overdueEndpoint?: string; openOverdue?: () => void;
+export default function GeneratorOverview({ weather,openBills,links,dashboard, plant, openFinance, inverterEndpoint, token, children, overdueEndpoint, openOverdue }: {
+  weather:ReactNode; openBills?:()=>void; links:Links; dashboard: Dashboard; plant?: Plant; openFinance?: () => void; inverterEndpoint?: string; token?: string; children?: ReactNode; overdueEndpoint?: string; openOverdue?: () => void;
 }) {
   const [months, setMonths] = useState(6);
   const [inverterCount, setInverterCount] = useState<number | null>(null);
@@ -61,6 +62,7 @@ export default function GeneratorOverview({ links,dashboard, plant, openFinance,
     return () => controller.abort();
   }, [inverterEndpoint, token]);
   const [realDiscount,setRealDiscount]=useState<number|null>(null);
+  const [bills,setBills]=useState<Record<string,unknown>[]>();
   const [totals,setTotals]=useState<ReturnType<typeof portfolio>>([]);
   const [invoiceError,setInvoiceError]=useState(false);
   const [vencidas, setVencidas] = useState<Record<string, unknown>[]>();
@@ -72,7 +74,7 @@ export default function GeneratorOverview({ links,dashboard, plant, openFinance,
       .then(async response => response.ok ? await response.json() : null)
       .then(data => {
         if(controller.signal.aborted)return; if(!Array.isArray(data)){setInvoiceError(true);return} setInvoiceError(false);
-        setTotals(portfolio(data));
+        setBills(data); setTotals(portfolio(data));
         setRealDiscount(descontoRealMedio(data));
         const contas = data.filter(item => invoiceGroup(item)==="Vencidas");
         setVencidas(contas);
@@ -96,6 +98,9 @@ export default function GeneratorOverview({ links,dashboard, plant, openFinance,
     return age >= 0 && age < months;
   };
   const currentLabel = String(currentMonth % 100).padStart(2, "0") + "/" + Math.floor(currentMonth / 100);
+  const references=bills?.filter(b=>sortableMonth(String(b.referencia??''))===currentMonth && invoiceGroup(b)!=="Outras" && !/^(ANEXADA|CADASTRO|EXCLUIDA)$/i.test(String(b.status)))
+  const injected=references?.length && references.every(b=>measurement(b.energia_injetada)!=null)
+    ? references.reduce((sum,b)=>sum+Number(b.energia_injetada),0) : null
   const current = history.find(row => sortableMonth(row.month) === currentMonth);
   const previousKey = currentMonth % 100 === 1 ? (Math.floor(currentMonth / 100) - 1) * 100 + 12 : currentMonth - 1;
   const previous = history.find(row => sortableMonth(row.month) === previousKey);
@@ -150,6 +155,14 @@ export default function GeneratorOverview({ links,dashboard, plant, openFinance,
   return <div className="generator-overview">
 
     {overdueEndpoint && openOverdue && vencidas && <OverdueNotice bills={vencidas} open={openOverdue} />}
+    <PaletteHome month={String(currentMonth).slice(0,4)+"-"+String(currentMonth).slice(4)} amount={billed}
+      energy={currentEnergy} secondary={(dashboard.historico?.find(r=>sortableMonth(r.competencia)===currentMonth) as {energiaInjetada?:number}|undefined)?.energiaInjetada??injected}
+      received={received} financial={!!openFinance} history={finance?.historico??[]} details={openFinance}
+      invoices={bills} error={invoiceError} openBills={overdueEndpoint?openBills:undefined} weather={weather}
+      period={<Period><select aria-label="Competência do resumo" value={competenciaFinanceira} onChange={e=>setCompetenciaFinanceira(e.target.value)}>
+        <option value="">{new Date(Math.floor(today/100),today%100-1,1).toLocaleDateString("pt-BR",{month:"long",year:"numeric"}).replace(/^./,s=>s.toUpperCase())}</option>
+        {periods.map(p=><option key={p}>{p}</option>)}</select></Period>}/>
+    <details className="ph-more"><summary>Desempenho da usina e ocupação</summary>
     <section className="energy-home" aria-label="Resumo da competência">
       <div className="eh-head"><h2>Desempenho da usina</h2>
         <select aria-label="Competência do painel" value={competenciaFinanceira} onChange={e=>setCompetenciaFinanceira(e.target.value)}>
@@ -182,7 +195,7 @@ export default function GeneratorOverview({ links,dashboard, plant, openFinance,
           <small>{quantity(availableEnergy,"kWh")} disponíveis para rateio</small>
         </article>
       </div>
-    </section>
+    </section></details>
     <Pending links={links} token={token} overdue={vencidas} invoiceError={invoiceError} invoices={overdueEndpoint?openOverdue:undefined}/>
     {children}
 
