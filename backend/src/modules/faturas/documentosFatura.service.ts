@@ -28,12 +28,21 @@ const TEXTO = "#17312A";
 const TEXTO_SECUNDARIO = "#5C6B65";
 const BORDA = "#D8E7E0";
 const LARGURA = 498;
-// No Render a imagem acompanha o JS compilado. Nos testes e no ts-node,
-// leia o mesmo PNG a partir da pasta do módulo, independente do cwd.
-const logoEmpacotada = resolve(__dirname, "andrade-fatura-app.png");
-const logoFatura = readFileSync(existsSync(logoEmpacotada)
-  ? logoEmpacotada
-  : resolve(__dirname, "../../../assets/andrade-fatura-app.png"));
+// Netlify agrupa a função fora de dist. Um recurso do PDF nunca deve bloquear o login.
+let logoCache: Buffer | undefined;
+function logoFatura(): Buffer {
+  if (logoCache) return logoCache;
+  const nome = "andrade-fatura-app.png";
+  const caminho = [
+    resolve(__dirname, nome),
+    resolve(process.cwd(), "assets", nome),
+    resolve(process.cwd(), "dist/modules/faturas", nome),
+    resolve(process.cwd(), "backend/assets", nome),
+    resolve(__dirname, "../../../assets", nome),
+  ].find(p => existsSync(p));
+  if (!caminho) throw new Error("Logo da fatura não encontrada no pacote.");
+  return logoCache = readFileSync(caminho);
+}
 
 /** Na fatura o CPF aparece mascarado (LGPD); CNPJ é público e sai completo. */
 function documentoMascarado(valor: unknown) {
@@ -276,7 +285,7 @@ async function preencherDadosTecnicosDaContaOriginal(fatura: any) {
 }
 
 function desenharLogoNoCabecalho(pdf: PDFKit.PDFDocument) {
-  pdf.image(logoFatura, 48, 9, { fit: [188, 84] });
+  pdf.image(logoFatura(), 48, 9, { fit: [188, 84] });
 }
 
 /** Gera a fatura que o cliente recebe e pode baixar no aplicativo. */
@@ -377,7 +386,7 @@ export async function gerarPdfFatura(fatura: any, tipo: "USINA" | "UNIFICADA", s
     pdf.rect(0, 0, 595, 842).fill("#E9F1ED");
     pdf.rect(0, 0, 595, 112).fill(verdeCabecalho);
     // PortalBrandLogo (apps, 93f17c50), variante clara para o cabeçalho verde.
-    pdf.image(logoFatura, 30, 21, { fit: [255, 70] });
+    pdf.image(logoFatura(), 30, 21, { fit: [255, 70] });
     const desenharCalendario = (x: number, top: number) => {
       pdf.roundedRect(x, top, 16, 15, 2).strokeColor("#FFC400").lineWidth(1.5).stroke();
       pdf.moveTo(x, top + 5).lineTo(x + 16, top + 5).stroke();
@@ -1072,7 +1081,7 @@ export async function resumoDireto(fatura:any) {
     const {data,error} = await supabase.storage.from(BUCKET).download(origem);
     if(error || !data || data.size>12000000) return;
     const original = Buffer.from(await data.arrayBuffer());
-    const chave = createHash("sha256").update(logoFatura).update(original).update(JSON.stringify([fatura.pdf_unificada_url,fatura.vencimento,fatura.referencia,fatura.valor_cemig,fatura.numero_instalacao])).digest("hex");
+    const chave = createHash("sha256").update(logoFatura()).update(original).update(JSON.stringify([fatura.pdf_unificada_url,fatura.vencimento,fatura.referencia,fatura.valor_cemig,fatura.numero_instalacao])).digest("hex");
     const destino = fatura.empresa_id+"/"+fatura.id+"/andrade-direto-"+chave+".pdf";
     const bucket = supabase.storage.from(BUCKET);
     const cached = await bucket.createSignedUrl(destino,300);
