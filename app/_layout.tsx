@@ -1,3 +1,4 @@
+import { MobileThemeProvider } from "../theme/MobileTheme";
 import SharedInvoiceInbox from "../components/cadastro/SharedInvoiceInbox";
 import { notificationRoute } from "../services/notification-route";
 import { router, Stack, useGlobalSearchParams, usePathname } from "expo-router";
@@ -649,6 +650,7 @@ function precisaRotaLivre(pathname: string) {
 export default function RootLayout() {
   return (
     <GestureHandlerRootView style={styles.root}>
+      <MobileThemeProvider>
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
           <EmpresaProvider>
@@ -656,6 +658,7 @@ export default function RootLayout() {
           </EmpresaProvider>
         </AuthProvider>
       </QueryClientProvider>
+      </MobileThemeProvider>
     </GestureHandlerRootView>
   );
 }
