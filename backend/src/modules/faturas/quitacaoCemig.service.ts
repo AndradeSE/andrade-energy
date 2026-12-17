@@ -1,5 +1,6 @@
 import { supabase } from "../../config/supabase";
-import { aguardaQuitacaoCemig, encerradaForaDaCemig, quitadaNaCemig, STATUS_PAGA_CEMIG, ucDaFatura, type ContaCemig } from "./quitacaoCemig.policy";
+import { asaasRequest } from "../asaas/asaas.client";
+import { aguardaQuitacaoCemig, cobrancasParaCancelar, encerradaForaDaCemig, quitadaNaCemig, STATUS_PAGA_CEMIG, ucDaFatura, type ContaCemig } from "./quitacaoCemig.policy";
 import { pagamentoDiretoCemig } from "./pagamentoCemig.policy";
 
 const hojeSaoPaulo = () => new Intl.DateTimeFormat("en-CA", {
@@ -19,7 +20,7 @@ async function faturasAguardando(usinaId: string, empresaId: string) {
   const hoje = hojeSaoPaulo();
   const inicio = new Date(Date.now() - 120 * 86400000).toISOString().slice(0, 10);
   const { data, error } = await supabase.from("faturas")
-    .select("id,referencia,vencimento,status,numero_instalacao,valor_cemig,valor_total,valor_total_unificado,valor_usina,valor_andrade,fatura_somente_andrade,unidades_consumidoras(numero),cobrancas(status,pago_em)")
+    .select("id,referencia,vencimento,status,numero_instalacao,valor_cemig,valor_total,valor_total_unificado,valor_usina,valor_andrade,fatura_somente_andrade,unidades_consumidoras(numero),cobrancas(id,status,pago_em),asaas_cobrancas(id,asaas_payment_id,status)")
     .eq("empresa_id", empresaId).eq("usina_id", usinaId)
     .gte("vencimento", inicio).lte("vencimento", hoje)
     .limit(300);
@@ -37,6 +38,33 @@ export async function listarQuitacoesCemigPendentes(usinaId: string, empresaId: 
   };
 }
 
+/**
+ * A cliente quitou a conta na Cemig: o boleto/Pix da Andrade que sobrou da regra antiga
+ * é cancelado para não cobrar duas vezes. Falha no Asaas não desfaz a baixa; fica no log.
+ */
+async function cancelarCobrancasDaAndrade(fatura: any, empresaId: string) {
+  const { asaas, locais } = cobrancasParaCancelar(fatura);
+  for (const cobranca of asaas) {
+    try {
+      const remoto = await asaasRequest<{ status?: string; deleted?: boolean }>(`/payments/${encodeURIComponent(cobranca.asaas_payment_id)}`);
+      if (remoto.deleted !== true && !["PENDING", "OVERDUE"].includes(String(remoto.status ?? "").toUpperCase())) continue;
+      if (remoto.deleted !== true) {
+        const cancelado = await asaasRequest<{ deleted?: boolean }>(`/payments/${encodeURIComponent(cobranca.asaas_payment_id)}`, { method: "DELETE" });
+        if (cancelado.deleted !== true) throw new Error("O Asaas não confirmou o cancelamento.");
+      }
+      await supabase.from("asaas_cobrancas").update({ status: "DELETED", atualizado_em: new Date().toISOString() })
+        .eq("id", cobranca.id).eq("empresa_id", empresaId).throwOnError();
+    } catch (erro) {
+      console.error("Conta paga na Cemig: falha ao cancelar cobrança da Andrade", fatura.id, erro);
+    }
+  }
+  if (locais.length) {
+    const { error } = await supabase.from("cobrancas").update({ status: "CANCELADA", updated_at: new Date().toISOString() })
+      .in("id", locais.map((c: any) => c.id)).eq("empresa_id", empresaId).is("pago_em", null);
+    if (error) console.error("Conta paga na Cemig: falha ao cancelar cobrança local", fatura.id, error);
+  }
+}
+
 export async function registrarQuitacoesCemig(usinaId: string, empresaId: string, corpo: any) {
   const contas: ContaCemig[] = Array.isArray(corpo?.contas) ? corpo.contas.slice(0, 1000) : [];
   if (!await usinaDoGerador(usinaId, empresaId)) return { quitadas: 0, conferidas: 0 };
@@ -49,7 +77,9 @@ export async function registrarQuitacoesCemig(usinaId: string, empresaId: string
       .eq("id", fatura.id).eq("empresa_id", empresaId);
     const { data, error } = await (fatura.status == null ? atualizar.is("status", null) : atualizar.eq("status", fatura.status)).select("id");
     if (error) throw error;
-    quitadas += data?.length ?? 0;
+    if (!data?.length) continue;
+    quitadas += data.length;
+    await cancelarCobrancasDaAndrade(fatura, empresaId);
   }
   return { quitadas, conferidas: faturas.length };
 }
@@ -60,7 +90,7 @@ export async function resumoQuitacoesCemig(usinaId: string, empresaId: string) {
   const hoje = hojeSaoPaulo();
   const inicio = new Date(Date.now() - 180 * 86400000).toISOString().slice(0, 10);
   const { data, error } = await supabase.from("faturas")
-    .select("id,referencia,vencimento,status,numero_instalacao,valor_cemig,valor_total,valor_total_unificado,valor_usina,valor_andrade,fatura_somente_andrade,clientes(nome),unidades_consumidoras(numero),cobrancas(status,pago_em)")
+    .select("id,referencia,vencimento,status,numero_instalacao,valor_cemig,valor_total,valor_total_unificado,valor_usina,valor_andrade,fatura_somente_andrade,clientes(nome),unidades_consumidoras(numero),cobrancas(id,status,pago_em),asaas_cobrancas(id,asaas_payment_id,status)")
     .eq("empresa_id", empresaId).eq("usina_id", usinaId).gte("vencimento", inicio)
     .order("vencimento", { ascending: false }).limit(300);
   if (error) throw error;

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { aguardaQuitacaoCemig, competenciaCemig, encerradaForaDaCemig, quitadaNaCemig } from "./quitacaoCemig.policy";
+import { aguardaQuitacaoCemig, cobrancasParaCancelar, competenciaCemig, encerradaForaDaCemig, quitadaNaCemig } from "./quitacaoCemig.policy";
 import { receitaAtualDaCompetencia } from "../usinas/receitaDashboard.policy";
 import { faturamentoDoFechamento } from "../fechamentos/faturamentoFechamento.policy";
 
@@ -47,10 +47,17 @@ test("fatura já paga pela Andrade fica fora da tela de contas pagas na Cemig", 
   assert.equal(encerradaForaDaCemig({ status: "PENDENTE", cobrancas: [] }), false);
 });
 
-test("fatura da regra antiga, com cobrança da Andrade em aberto, não é conferida na Cemig", () => {
-  const antiga = { status: "PENDENTE", valor_cemig: 384.28, valor_total: 384.28, valor_usina: 0, vencimento: "2026-12-14",
-    numero_instalacao: "435769801849", cobrancas: [{ status: "PENDING", pago_em: null }] };
-  assert.equal(aguardaQuitacaoCemig(antiga, "2026-12-20"), false);
-  assert.equal(encerradaForaDaCemig(antiga), true);
-  assert.equal(aguardaQuitacaoCemig({ ...antiga, cobrancas: [{ status: "CANCELADA" }] }, "2026-12-20"), true);
+test("conta integral da Cemig com boleto antigo da Andrade em aberto é conferida na Cemig (caso Amanda, 17/12)", () => {
+  const antiga = { status: "ABERTA", valor_cemig: 384.28, valor_total: 384.28, valor_usina: 0, vencimento: "2026-12-14",
+    numero_instalacao: "435769801849", cobrancas: [{ id: "c1", status: "ABERTA", pago_em: null }],
+    asaas_cobrancas: [{ id: "a1", asaas_payment_id: "pay_1", status: "OVERDUE" }] };
+  assert.equal(aguardaQuitacaoCemig(antiga, "2026-12-20"), true);
+  assert.equal(encerradaForaDaCemig(antiga), false);
+  assert.deepEqual(cobrancasParaCancelar(antiga), { asaas: antiga.asaas_cobrancas, locais: antiga.cobrancas });
+  // Se a Andrade já recebeu, a conta fica fora da conferência e nada é cancelado.
+  const recebida = { ...antiga, asaas_cobrancas: [{ id: "a1", asaas_payment_id: "pay_1", status: "RECEIVED" }] };
+  assert.equal(aguardaQuitacaoCemig(recebida, "2026-12-20"), false);
+  assert.equal(encerradaForaDaCemig(recebida), true);
+  assert.deepEqual(cobrancasParaCancelar(recebida).asaas, []);
+  assert.equal(aguardaQuitacaoCemig({ ...antiga, cobrancas: [{ pago_em: "2026-12-01" }] }, "2026-12-20"), false);
 });
