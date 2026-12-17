@@ -46,17 +46,6 @@
   }
   main.portal-home.sidebar-collapsed .portal-layout > .portal-sidebar { width: 60px; }
 
-  .portal-sidebar-shade {
-    display: block;
-    position: absolute;
-    inset: 0 0 0 60px;
-    z-index: 21;
-    background: #0c261c38;
-    transition: opacity 260ms ease;
-  }
-  .sidebar-collapsed .portal-sidebar-shade,
-  .sidebar-pinned .portal-sidebar-shade { opacity: 0; pointer-events: none; }
-
   main.portal-home .portal-sidebar .sidebar-brand,
   main.portal-home.sidebar-collapsed .portal-sidebar .sidebar-brand {
     display: flex;
@@ -97,6 +86,5 @@
 
 @media (prefers-reduced-motion: reduce) {
   main.portal-home .portal-layout > .portal-sidebar,
-  main.portal-home.sidebar-collapsed .portal-layout > .portal-sidebar,
-  .portal-sidebar-shade { transition: none; }
+  main.portal-home.sidebar-collapsed .portal-layout > .portal-sidebar { transition: none; }
 }

@@ -239,8 +239,8 @@
 :is(.dashboard-metrics, .commercial-metrics, .finance-overview-metrics,
     .subscription-metrics, .wallet-metrics, .section-insights, .detail-fields,
     .unit-information-panel, .commercial-generator-detail dl) {
-  background: #f5f9f7;
-  border: 1px solid #c6dbd0;
+  background: var(--p-card, #f5f9f7);
+  border: 1px solid var(--p-line, #c6dbd0);
   border-radius: 16px;
   padding: clamp(12px, 2vw, 22px);
   gap: 8px 20px;
