@@ -19,8 +19,9 @@ function MovingLeaf({ progress }: { progress: Animated.Value }) {
 const AnimatedGroup = Animated.createAnimatedComponent(G);
 
 // Mesmo desenho, trajetória da folha e tempos do AnimatedLogo do portal.
-export default function PortalAnimatedLogo({ animate = true, onReady }: { animate?: boolean; onReady?: () => void }) {
+export default function PortalAnimatedLogo({ animate = true, onReady, opening = false }: { opening?: boolean; animate?: boolean; onReady?: () => void }) {
   const { dark } = useMobileTheme();
+  const wordColor = !opening && dark ? "#FFFDF7" : "#06255A";
   const entrance = useRef(new Animated.Value(animate ? 0 : 1)).current;
   const leaf = useRef(new Animated.Value(animate ? 0 : 1)).current;
   const shape = useRef(new Animated.Value(animate ? 0 : 1)).current;
@@ -75,8 +76,8 @@ export default function PortalAnimatedLogo({ animate = true, onReady }: { animat
       opacity: entrance, transform: [{ scale: 280/790 }, { translateX: entrance.interpolate({ inputRange: [0,.65,1], outputRange: [-24,4,0] }) }] }}>
       <Svg viewBox={LOGO_VIEWBOX} width={790} height={220}>
         <Path d="M26 179 C35 72 96 31 153 34 C202 36 229 72 235 127" fill="none" stroke="#FFD43B" strokeLinecap="round" strokeWidth={17} />
-        <Path d="M45 190 L142 18 L237 190 L194 190 L142 94 L89 190 Z" fill={dark ? "#FFFDF7" : "#06255A"} />
-        <SvgText fill={dark ? "#FFFDF7" : "#06255A"} fontSize={88} fontWeight="800" letterSpacing={-4} x={255} y={132}>NDRADE</SvgText>
+        <Path d="M45 190 L142 18 L237 190 L194 190 L142 94 L89 190 Z" fill={wordColor} />
+        <SvgText fill={wordColor} fontSize={88} fontWeight="800" letterSpacing={-4} x={255} y={132}>NDRADE</SvgText>
         <SvgText fill="#25D17F" fontSize={35} fontWeight="700" letterSpacing={15} x={338} y={191}>ENERGY</SvgText>
         <AnimatedGroup opacity={lighting}>
           <Path d={"M258 180 H318 " + LOGO_CORD} fill="none" stroke="#FFD43B" strokeLinecap="round" strokeLinejoin="round" strokeWidth={7} />
