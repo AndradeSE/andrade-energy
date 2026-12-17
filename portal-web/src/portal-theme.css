@@ -263,3 +263,74 @@ main.nova-portal[data-palette=true]:is(.cx-dark,.ae-dark,.commercial-dark) {
   }
   & dialog.nova-dialog .id-delete {background:#421e2a!important; color:#ffb6c3!important; border-color:#b65b70!important}
 }
+
+/* Dados da UC na ficha do cliente e na lista de unidades. */
+main.nova-portal[data-palette=true] {
+  & .unit-information-panel .unit-detail-grid small {color:#405f53!important}
+  & .detected-gd-info span, & .real-discount-info :is(p,em), & .discount-formula article span {color:#344f45!important}
+  &:is(.ae-dark,.cx-dark,.commercial-dark) {
+    & .unit-information-panel, & .unit-edit-form, & .detected-gd-info, & .unit-billing-next-step {
+      background:var(--p-field)!important;
+      border-color:var(--p-line)!important;
+      color:var(--p-ink)!important;
+    }
+    & .unit-information-panel > h3, & .unit-detail-grid :is(span,strong) {color:var(--p-ink)!important}
+    & .unit-information-panel .unit-detail-grid small {color:var(--p-mut)!important}
+    & .unit-information-panel .unit-detail-grid > div {border-color:var(--p-line)!important}
+    & .unit-information-panel button, & .unit-direct-actions > button {
+      background:var(--p-card)!important;
+      color:#83efce!important;
+      border-color:#537481!important;
+    }
+    & .unit-reading-history a {color:var(--p-blue)!important;text-decoration:underline}
+    & .real-discount-info, & .discount-formula {
+      background:var(--p-card)!important;
+      border-color:var(--p-line)!important;
+    }
+    & .real-discount-info :is(strong,b) {color:var(--p-ink)!important}
+    & .real-discount-info :is(p,em,span), & .detected-gd-info span {color:var(--p-mut)!important}
+    & .discount-formula small, & .discount-formula article b {color:var(--p-green)!important}
+    & .unit-delete-action .danger-tool {background:#421e2a!important;color:#ffb6c3!important;border-color:#b65b70!important}
+  }
+}
+
+main.nova-portal[data-palette=true] {
+  & .related-section .client-quick-nav {
+    display:grid!important;
+    grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr))!important;
+    gap:10px;
+  }
+  & .related-section .client-quick-nav button {min-width:0; height:auto; padding:12px}
+  & .client-quick-nav button :is(strong,small) {white-space:normal; overflow-wrap:anywhere; font-size:13px}
+  & .client-quick-nav button strong {font-size:15px}
+  & .modal-card.manual-billing-modal {
+    position:relative; box-sizing:border-box; padding:clamp(18px,3vw,32px);
+    border-radius:20px; max-height:90dvh; overflow:auto;
+  }
+  & .manual-billing-modal > .modal-close {position:absolute;inset:14px 14px auto auto}
+  & .manual-billing-modal h2 {font-size:clamp(22px,3vw,30px);line-height:1.2;margin:10px 32px 10px 0}
+  & .manual-billing-modal .commercial-form {padding:0;border:0;box-shadow:none}
+  & .manual-billing-modal .commercial-form label {font-size:14px;min-width:0}
+  & .manual-billing-modal .primary-action {justify-content:center}
+  &:not(.ae-dark,.cx-dark,.commercial-dark) {
+    & .related-section :is(small,.related-heading span,.related-heading h3,.related-invoices span,.client-area-empty span,.clean-unit-status,.clean-unit-status i),
+    & .detail-footer span { color:#345347!important }
+    & .detail-title .table-status {background:#d9eee5!important;color:#154735!important}
+  }
+  &:is(.ae-dark,.cx-dark,.commercial-dark) {
+    & .detail-page :is(.related-section,.record-editor,.record-editor summary),
+    & .manual-billing-modal.modal-card, & .manual-billing-modal :is(.commercial-form,.commercial-form-row,label) {
+      background:var(--p-card)!important;color:var(--p-ink)!important;border-color:var(--p-line)!important;
+    }
+    & .related-section :is(.client-quick-nav button,.client-area-empty,.clean-unit-list button,.attached-invoice-list article,.related-invoices article),
+    & .manual-billing-modal > .modal-close {
+      color:var(--p-ink)!important;background:var(--p-field)!important;border-color:var(--p-line)!important;
+    }
+    & .client-quick-nav button:is(.active,:hover) {background:#11473c!important;border-color:var(--p-green)!important}
+    & .related-section :is(strong,h3,.clean-unit-main b) {color:var(--p-ink)!important}
+    & .related-section :is(small,.client-area-empty span,.related-heading span), & .manual-billing-modal > p {color:var(--p-mut)!important}
+    & .record-editor :is(form,fieldset,.record-editor-grid,label) {background:var(--p-card)!important;color:var(--p-ink)!important}
+    & .related-section :is(.clean-unit-status,.clean-unit-status i,.related-invoices span) {color:#83efce!important}
+    & .related-section .client-quick-nav button b {color:white!important;background:#00634b!important}
+  }
+}
