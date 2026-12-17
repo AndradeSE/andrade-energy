@@ -11,13 +11,13 @@
   "background_color": "#ffffff",
   "icons": [
     {
-      "src": "/portal-03-192.png",
+      "src": "/portal-03-round-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/portal-03-512.png",
+      "src": "/portal-03-round-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
