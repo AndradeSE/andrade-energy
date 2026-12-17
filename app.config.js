@@ -68,7 +68,7 @@ module.exports = {
 
       adaptiveIcon: {
         backgroundColor: preview ? (gerador ? "#FFFFFF" : "#020617") : "#EEF5F1",
-        foregroundImage: icon,
+        foregroundImage: variant === "consumidor" ? icon.replace(".png", "-adaptive.png") : icon,
       },
     },
 
