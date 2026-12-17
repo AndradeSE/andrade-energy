@@ -239,3 +239,27 @@ main.nova-portal[data-palette=true]:is(.cx-dark,.ae-dark,.commercial-dark) .port
   & .table-status:is(.status-pendente,.status-aberta) {background:#493819!important;color:#ffda87!important}
   & .table-status:is(.status-vencida,.status-suspensa,.status-inadimplente,.status-cancelada) {background:#522631!important;color:#ffbdc6!important}
 }
+
+/* Janelas compartilhadas e documentos de fatura nos dois perfis. */
+main.nova-portal[data-palette=true]:is(.cx-dark,.ae-dark,.commercial-dark) {
+  & dialog.nova-dialog {
+    --paper:var(--p-card); --ink:var(--p-ink); --muted:var(--p-mut); --soft:var(--p-bg);
+    color:var(--p-ink)!important; background:var(--p-card)!important;
+  }
+  & dialog.nova-dialog header {background:var(--p-card)!important; color:var(--p-ink)!important; z-index:2}
+  & dialog.nova-dialog header h2 {color:var(--p-ink)!important}
+  & :is(.detail-fields,.detail-tools,.invoice-energy-cards article) {
+    background:var(--p-field)!important; border-color:var(--p-line)!important; color:var(--p-ink)!important;
+  }
+  & :is(.detail-fields,.invoice-energy-cards) :is(strong,dd),
+  & .detail-tools :is(h3,p) {color:var(--p-ink)!important}
+  & :is(.detail-fields,.invoice-energy-cards) small,
+  & .detail-footer span {color:var(--p-mut)!important}
+  & .detail-tools :is(a,button):not(:disabled), & .detail-footer button {
+    background:var(--p-card)!important; color:#83efce!important; border:1px solid #537481!important;
+  }
+  & .detail-tools :is(a,button):not(:disabled):hover, & .detail-footer button:hover {
+    background:#13493e!important;color:white!important;
+  }
+  & dialog.nova-dialog .id-delete {background:#421e2a!important; color:#ffb6c3!important; border-color:#b65b70!important}
+}
