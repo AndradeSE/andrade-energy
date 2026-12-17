@@ -1,3 +1,4 @@
+import { useMobileTheme } from "../../theme/MobileTheme";
 import { Ionicons } from "@expo/vector-icons";
 import { Redirect, Tabs } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
@@ -17,6 +18,7 @@ function TabIcon({ name, color, featured = false }: { name: keyof typeof Ionicon
 }
 
 export default function TabLayout() {
+  const { dark } = useMobileTheme();
   const insets = useSafeAreaInsets();
   const { usuario, usinaSelecionada, unidadeSelecionada, isLoading, escolhaUsinaConfirmada } = useAuth();
   const comercial = IS_GERADOR_APP && usuario?.papel_empresa === "COLABORADOR_COMERCIAL" && usuario?.permissoes?.ambientes_gerador !== true;
@@ -96,7 +98,7 @@ export default function TabLayout() {
         screenOptions={{
           ...screenOptions,
           tabBarActiveTintColor: "#0D9488",
-          sceneStyle: { backgroundColor: "#F7F9F7" },
+          sceneStyle: { backgroundColor: dark ? "#0B141B" : "#F7F9F7" },
         }}
       >
         <Tabs.Screen
@@ -202,7 +204,7 @@ export default function TabLayout() {
       initialRouteName="index"
       screenOptions={{
         ...screenOptions,
-        sceneStyle: { backgroundColor: "#F7F9F7" },
+        sceneStyle: { backgroundColor: dark ? "#0B141B" : "#F7F9F7" },
       }}
     >
       <Tabs.Screen
