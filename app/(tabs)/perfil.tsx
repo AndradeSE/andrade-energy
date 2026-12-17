@@ -1,3 +1,4 @@
+import { useMobileTheme } from "../../theme/MobileTheme";
 import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as DocumentPicker from "expo-document-picker";
@@ -56,6 +57,7 @@ function descricaoErro(erro: any, alternativa: string) {
 }
 
 export default function Perfil() {
+  const { dark, setDark } = useMobileTheme();
   const { origem } = useLocalSearchParams<{ origem?: string }>();
   const { user, unidadeSelecionada, digitalEnabled, atualizarUsuario, refreshDigitalStatus, signOut } = useAuth();
   const [nome, setNome] = useState(() => separarNomePessoa(user?.nome ?? "").nome);
@@ -386,6 +388,18 @@ export default function Perfil() {
           </View>
         </> : null}
 
+        <Text style={styles.sectionTitle}>APARÊNCIA</Text>
+        <View style={styles.cardGroup}>
+          <View style={styles.linkRow}>
+            <View style={styles.preferenceIcon}><Ionicons name={dark ? "moon" : "moon-outline"} size={22} color={Colors.primary} /></View>
+            <View style={styles.preferenceCopy}>
+              <Text style={styles.preferenceTitle}>Tema escuro</Text>
+              <Text style={styles.preferenceDescription}>Salvar a preferência neste aparelho.</Text>
+            </View>
+            <Switch accessibilityLabel="Tema escuro" value={dark} onValueChange={setDark}
+              trackColor={{false:"#94A3B8",true:"#008462"}} thumbColor={dark ? "#8AF3CD" : "#FFFFFF"} />
+          </View>
+        </View>
         <Text style={styles.sectionTitle}>SEGURANÇA</Text>
         <View style={styles.cardGroup}>
           <View style={[styles.preferenceRow, styles.standaloneRow]}>
