@@ -34,13 +34,23 @@ export function cobradaPelaAndrade(fatura: any): boolean {
   return (fatura?.cobrancas ?? []).some((c: any) => c?.pago_em || !cobrancasCanceladas.has(String(c?.status ?? "").toUpperCase()));
 }
 
-/** Conta a conferir: integralmente da Cemig, sem baixa, vencida ou vencendo hoje. */
-export function aguardaQuitacaoCemig(fatura: any, hoje: string): boolean {
+export function horaBrasil(agora = new Date()) {
+  return Number(new Intl.DateTimeFormat("pt-BR", {timeZone:"America/Sao_Paulo", hour:"2-digit", hourCycle:"h23"}).format(agora));
+}
+
+// O vencimento gravado é o da Andrade. Pendências anteriores seguem elegíveis.
+export function limiteQuitacaoCemig(hoje: string, hora = horaBrasil()): string {
+  const limite = new Date(hoje + "T00:00:00Z");
+  limite.setUTCDate(limite.getUTCDate() - (hora >= 20 ? 1 : 2));
+  return limite.toISOString().slice(0, 10);
+}
+
+export function aguardaQuitacaoCemig(fatura: any, hoje: string, hora = horaBrasil()): boolean {
   if (!pagamentoDiretoCemig(fatura)) return false;
   if (encerradas.has(String(fatura?.status ?? "").toUpperCase())) return false;
   if (cobradaPelaAndrade(fatura)) return false;
   const vencimento = String(fatura?.vencimento ?? "").slice(0, 10);
-  return /^\d{4}-\d{2}-\d{2}$/.test(vencimento) && vencimento <= hoje && Boolean(ucDaFatura(fatura));
+  return /^\d{4}-\d{2}-\d{2}$/.test(vencimento) && vencimento <= limiteQuitacaoCemig(hoje, hora) && Boolean(ucDaFatura(fatura));
 }
 
 /** Já paga pela Andrade (cobrança) ou encerrada por outro motivo: fora da conferência da Cemig. */
@@ -57,5 +67,13 @@ export function quitadaNaCemig(fatura: any, contas: ContaCemig[]): boolean {
   const vencimento = String(fatura?.vencimento ?? "").slice(0, 10);
   return contas.some(conta => digitos(conta.uc) === uc &&
     String(conta.status ?? "").trim().toUpperCase() === "PAID" &&
-    (competenciaCemig(conta.referencia) === competencia || String(conta.vencimento ?? "").slice(0, 10) === vencimento));
+    ((competencia !== "" && competenciaCemig(conta.referencia) === competencia) ||
+      (vencimento !== "" && String(conta.vencimento ?? "").slice(0, 10) === vencimento)));
+}
+
+export function abertaNaCemig(fatura: any, contas: ContaCemig[]): boolean {
+  const mes = chaveCompetencia(fatura.referencia);
+  if (!mes || !ucDaFatura(fatura) || quitadaNaCemig(fatura, contas)) return false;
+  const mesmas = contas.filter(c => digitos(c.uc) === ucDaFatura(fatura) && competenciaCemig(c.referencia) === mes);
+  return mesmas.length > 0 && mesmas.every(c => ["PASTDUE","OPEN","UNPAID","OVERDUE","DUE"].includes(String(c.status).trim().toUpperCase()));
 }
