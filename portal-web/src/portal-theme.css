@@ -221,3 +221,21 @@ main.nova-portal[data-palette=true].commercial-dark .portal-dashboard {
 @media(max-width:900px){
   main.nova-portal[data-palette=true].commercial-dark .portal-dashboard .commercial-stack .commercial-columns {grid-template-columns:minmax(0,1fr)}
 }
+
+/* Pares de texto e fundo também quando a tabela tem dados. */
+main.nova-portal[data-palette=true]:is(.cx-dark,.ae-dark,.commercial-dark) .portal-dashboard {
+  & .data-table-wrap table.data-table :is(tbody td, thead th) {
+    background:var(--p-card)!important; color:var(--p-ink)!important; border-color:var(--p-line)!important;
+  }
+  & .data-table-wrap table.data-table :is(thead th, tbody tr:hover td) {background:var(--p-field)!important}
+  & :is(.data-table td strong,.commercial-days > b,.commercial-days > span strong,.invite-workspace h2,.invite-workspace label,.data-toolbar strong,.data-toolbar h2) {color:var(--p-ink)!important}
+  & :is(.table-subline,.data-toolbar small,.invite-workspace p,.commercial-days small) {color:var(--p-mut)!important}
+  & :is(.invite-workspace,.invite-workspace form,.invite-workspace label,.commercial-generator-detail,.commercial-form-row) {
+    color:var(--p-ink)!important;background:var(--p-card)!important;border-color:var(--p-line)!important;
+  }
+  & .commercial-client-heading > span {background:#135244!important;color:#e3fff6!important}
+  & .table-status {background:#243f52!important;color:#cde6ff!important}
+  & .table-status:is(.status-paga,.status-ativa,.status-ativo,.status-teste,.status-quitada) {background:#114539!important;color:#99f5cf!important}
+  & .table-status:is(.status-pendente,.status-aberta) {background:#493819!important;color:#ffda87!important}
+  & .table-status:is(.status-vencida,.status-suspensa,.status-inadimplente,.status-cancelada) {background:#522631!important;color:#ffbdc6!important}
+}

@@ -1,3 +1,4 @@
+import { commercialPages, CommercialOverview } from "./CommercialOverview";
 import { PanelsTopLeft, SunMedium, ArrowRight, LogOut as ExitIcon } from "lucide-react";
 import portalMark from "./assets/andrade-energy-logo-clara.png";
 import {House as ProfileHouse} from "lucide-react"
@@ -847,7 +848,7 @@ function readRememberedLogin(): { email: string; accessType: AccessType | null }
   }
 }
 
-function CommercialManagementPanel({ token, quickAccess }: { token: string; quickAccess?: ReactNode }) {
+function CommercialManagementPanel({ token, quickAccess, page, go }: { page:string; go:(page:string)=>void; token: string; quickAccess?: ReactNode }) {
   const transferInFlight = useRef(false);
   const transferRef = useRef<TransferAttempt | null>(null);
   const [transferring, setTransferring] = useState(false);
@@ -933,7 +934,12 @@ function CommercialManagementPanel({ token, quickAccess }: { token: string; quic
     finally { transferInFlight.current = false; setTransferring(false); }
   };
 
-  if (loading && !data) return <>{quickAccess}<div className="data-state">Carregando gestão comercial...</div></>;
+  useEffect(() => {
+    setMessage("");
+    if (page !== "Transferências") setWalletForm(current => ({...current,senhaAtual:"",codigoAutenticador:"",valor:""}));
+  }, [page]);
+  if (loading && !data) return <div className="data-state">Carregando gestão comercial…</div>;
+  if (!data) return <div role="alert">{message}<button onClick={()=>void load()}>Tentar novamente</button></div>;
   const money = (value: unknown) => Number(value ?? 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   const dateValue = (value: unknown) => new Date(`${String(value ?? "").slice(0, 10)}T12:00:00`).getTime();
   const elapsedDays = (value: unknown) => Math.max(0, Math.floor((dateValue(new Date().toISOString()) - dateValue(value)) / 86_400_000));
@@ -941,27 +947,26 @@ function CommercialManagementPanel({ token, quickAccess }: { token: string; quic
   const selectedGenerator = (data?.geradores ?? []).find((item: any) => String(item.id) === selectedGeneratorId);
   const selectedSubscription = (data?.assinaturas ?? []).find((item: any) => String(item.gerador_id) === selectedGeneratorId);
   return <div className="commercial-stack">
-    <section className="commercial-home-hero"><div><small>GESTÃO DE GERADORES</small><h2>Operação comercial do software</h2><p>Geradores, licenças, planos, cobranças e conformidade em uma visão profissional.</p></div><b>↗</b></section>
-    <nav className="nova-shortcuts" aria-label="Áreas comerciais">{["Pagamentos","Monitoramento","Geradores","Planos","Assinaturas","Aplicativos"].map(label=><button key={label} onClick={()=>document.getElementById("comercial-"+label.toLowerCase())?.scrollIntoView({block:"start"})}>{label}</button>)}</nav>
-    <section className="commercial-finance" id="comercial-resumo"><article className="commercial-revenue"><small>RECEITA MENSAL PREVISTA</small><strong>{money(data?.resumo?.receitaMensalPrevista)}</strong><footer><span>Recebido {money(data?.financeiro?.recebidoNoMes)}</span><span>Pendente {money(data?.financeiro?.pendenteNoMes)}</span></footer></article><article className="commercial-wallet"><small>CARTEIRA COMERCIAL</small><strong>{money(data?.financeiro?.totalRecebido)}</strong><span>Total confirmado</span><footer><b>{data?.financeiro?.cobrancasPendentes ?? 0} pendentes</b><b className="danger-text">{data?.financeiro?.cobrancasVencidas ?? 0} vencidas</b></footer></article></section>
-    <div className="commercial-metrics">
-      <article><small>ASSINATURAS</small><strong>{data?.resumo?.total ?? 0}</strong><span>Contas comercializadas</span></article>
-      <article><small>ATIVAS / TESTE</small><strong>{data?.resumo?.ativas ?? 0}</strong><span>Com acesso liberado</span></article>
-      <article><small>INADIMPLENTES</small><strong className="danger-text">{data?.resumo?.inadimplentes ?? 0}</strong><span>Precisam de ação</span></article>
-      <article><small>MRR PREVISTO</small><strong>{money(data?.resumo?.receitaMensalPrevista)}</strong><span>Receita mensal equivalente</span></article>
-    </div>
-    {quickAccess}
+    {message && <div className="invite-message" role="status">{message}</div>}
+    {page === "Gestão comercial" && <><CommercialOverview data={data} go={go}/>{quickAccess}</>}
+    {page === "Pagamentos" && <>
     <section className="section-workspace" id="comercial-pagamentos"><div className="data-toolbar"><div><small>PAGAMENTOS E FATURAMENTO</small><strong>{data?.cobrancas?.length ?? 0} cobrança(s)</strong></div><span>{money(data?.financeiro?.vencidoNoMes)} vencido no mês</span></div><div className="data-table-wrap"><table className="data-table"><thead><tr><th>Gerador</th><th>Plano</th><th>Competência</th><th>Valor</th><th>Vencimento</th><th>Status</th><th></th></tr></thead><tbody>{(data?.cobrancas ?? []).map((item:any)=><tr key={item.id}><td>{item.assinatura?.gerador?.nome ?? "Gerador"}</td><td>{item.assinatura?.plano?.nome ?? "Licença"}</td><td>{item.competencia}</td><td>{money(item.valor)}</td><td>{item.vencimento ? new Date(`${item.vencimento}T12:00:00`).toLocaleDateString("pt-BR") : "—"}</td><td><span className={`table-status status-${String(item.status).toLowerCase()}`}>{item.status}</span></td><td>{item.bank_slip_url || item.invoice_url ? <a className="table-action" href={item.bank_slip_url ?? item.invoice_url} rel="noreferrer" target="_blank">Abrir</a> : "—"}</td></tr>)}</tbody></table></div>{!data?.cobrancas?.length?<div className="data-state">Nenhuma cobrança gerada até o momento.</div>:null}<p className="commercial-payment-note">A conciliação é automática pelo Asaas. Cartão e Pix recorrentes são opcionais; boleto, Pix e cobrança avulsa continuam disponíveis.</p></section>
-    <section className="section-workspace commercial-monitor" id="comercial-monitoramento"><div className="data-toolbar"><div><small>MONITORAMENTO DE CLIENTES</small><strong>{monitored.length} cliente(s) ativo(s)</strong></div><input aria-label="Buscar cliente ativo" onChange={(event)=>setMonitorSearch(event.target.value)} placeholder="Buscar nome, e-mail ou plano" value={monitorSearch}/></div><div className="commercial-client-grid">{monitored.map((item:any)=>{const elapsed=elapsedDays(item.inicio_em);const trialTotal=item.fim_teste_em?Math.max(1,Math.floor((dateValue(item.fim_teste_em)-dateValue(item.inicio_em))/86_400_000)):45;const trialUsed=Math.min(trialTotal,elapsed);const remaining=Math.max(0,trialTotal-trialUsed);return <article className="commercial-client-card" key={item.id}><div className="commercial-client-heading"><span>{String(item.gerador?.nome??"G").charAt(0).toUpperCase()}</span><div><strong>{item.gerador?.nome??"Gerador"}</strong><small>{item.gerador?.email??"E-mail não informado"}</small></div><em className={`table-status status-${String(item.status).toLowerCase()}`}>{item.status}</em></div><div className="commercial-days"><b>{elapsed}<small>dias decorridos</small></b><span><strong>{item.plano?.nome??"Plano"}</strong><small>{String(item.ciclo??"").toLowerCase()} · início {new Date(`${item.inicio_em}T12:00:00`).toLocaleDateString("pt-BR")}</small></span></div>{item.status==="TESTE"?<><div className="commercial-trial-track"><i style={{width:`${Math.min(100,trialUsed/trialTotal*100)}%`}}/></div><div className="commercial-trial-legend"><span>{trialUsed} de {trialTotal} dias usados</span><strong>{remaining} dias restantes</strong></div></>:null}<footer><span><small>PRÓXIMO VENCIMENTO</small><strong>{item.proximo_vencimento?new Date(`${item.proximo_vencimento}T12:00:00`).toLocaleDateString("pt-BR"):"Não definido"}</strong></span><button onClick={()=>document.getElementById("comercial-assinaturas")?.scrollIntoView({behavior:"smooth"})}>Gerenciar →</button></footer></article>})}</div>{!monitored.length?<div className="data-state">Nenhum cliente ativo encontrado.</div>:null}</section>
+    </>}
+    {page === "Monitoramento" && <>
+    <section className="section-workspace commercial-monitor" id="comercial-monitoramento"><div className="data-toolbar"><div><small>MONITORAMENTO DE CLIENTES</small><strong>{monitored.length} cliente(s) ativo(s)</strong></div><input aria-label="Buscar cliente ativo" onChange={(event)=>setMonitorSearch(event.target.value)} placeholder="Buscar nome, e-mail ou plano" value={monitorSearch}/></div><div className="commercial-client-grid">{monitored.map((item:any)=>{const elapsed=elapsedDays(item.inicio_em);const trialTotal=item.fim_teste_em?Math.max(1,Math.floor((dateValue(item.fim_teste_em)-dateValue(item.inicio_em))/86_400_000)):45;const trialUsed=Math.min(trialTotal,elapsed);const remaining=Math.max(0,trialTotal-trialUsed);return <article className="commercial-client-card" key={item.id}><div className="commercial-client-heading"><span>{String(item.gerador?.nome??"G").charAt(0).toUpperCase()}</span><div><strong>{item.gerador?.nome??"Gerador"}</strong><small>{item.gerador?.email??"E-mail não informado"}</small></div><em className={`table-status status-${String(item.status).toLowerCase()}`}>{item.status}</em></div><div className="commercial-days"><b>{elapsed}<small>dias decorridos</small></b><span><strong>{item.plano?.nome??"Plano"}</strong><small>{String(item.ciclo??"").toLowerCase()} · início {new Date(`${item.inicio_em}T12:00:00`).toLocaleDateString("pt-BR")}</small></span></div>{item.status==="TESTE"?<><div className="commercial-trial-track"><i style={{width:`${Math.min(100,trialUsed/trialTotal*100)}%`}}/></div><div className="commercial-trial-legend"><span>{trialUsed} de {trialTotal} dias usados</span><strong>{remaining} dias restantes</strong></div></>:null}<footer><span><small>PRÓXIMO VENCIMENTO</small><strong>{item.proximo_vencimento?new Date(`${item.proximo_vencimento}T12:00:00`).toLocaleDateString("pt-BR"):"Não definido"}</strong></span><button onClick={()=>go("Assinaturas")}>Gerenciar →</button></footer></article>})}</div>{!monitored.length?<div className="data-state">Nenhum cliente ativo encontrado.</div>:null}</section>
     <section className="section-workspace commercial-generators-list">
       <div className="data-toolbar"><div><small>CONTAS GERADORAS</small><strong>{(data?.geradores ?? []).filter((item:any)=>item.perfil === "GESTOR").length} gerador(es)</strong></div></div>
       <div className="commercial-generator-grid">{(data?.geradores ?? []).filter((item:any)=>item.perfil === "GESTOR").map((item:any)=><button key={item.id} onClick={()=>setSelectedGeneratorId(String(item.id))}><b>{String(item.nome??"G").charAt(0).toUpperCase()}</b><span><strong>{item.nome??"Gerador"}</strong><small>{item.email??"E-mail não informado"}</small><em>{item.total_usinas??0} usina(s) · {item.total_ucs_ativas??0} UC(s) ativa(s)</em></span><i>Ver detalhes →</i></button>)}</div>
       {selectedGenerator ? <article className="commercial-generator-detail"><button aria-label="Fechar detalhes" onClick={()=>setSelectedGeneratorId(null)}>×</button><div><small>GERADOR SELECIONADO</small><h3>{selectedGenerator.nome}</h3><p>{selectedGenerator.email} · {selectedGenerator.telefone || "Telefone não informado"}</p></div><dl><div><dt>Status</dt><dd>{selectedGenerator.ativo ? "Ativo" : "Inativo"}</dd></div><div><dt>Plano</dt><dd>{selectedSubscription?.plano?.nome ?? "Sem assinatura"}</dd></div><div><dt>Assinatura</dt><dd>{selectedSubscription?.status ?? "Não contratada"}</dd></div><div><dt>Vencimento</dt><dd>{selectedSubscription?.proximo_vencimento ? new Date(`${selectedSubscription.proximo_vencimento}T12:00:00`).toLocaleDateString("pt-BR") : "—"}</dd></div><div><dt>Usinas</dt><dd>{selectedGenerator.total_usinas ?? 0}</dd></div><div><dt>UCs ativas</dt><dd>{selectedGenerator.total_ucs_ativas ?? 0}</dd></div></dl><footer className="generator-remove-actions"><button className="table-action danger" onClick={()=>void removeGenerator(selectedGenerator)}>Remover gerador</button><small>Cancela o acesso e preserva o histórico comercial.</small></footer></article> : null}
     </section>
+    </>}
+    {page === "Transferências" && <>
+      {!wallet && <p role="status">Saldo e transferências indisponíveis. <button onClick={()=>void load()}>Atualizar</button></p>}
     {wallet?<section className="section-workspace commercial-transfer"><div className="data-toolbar"><div><small>TRANSFERÊNCIAS ASAAS</small><strong>{money(wallet.saldoDisponivel)} disponível</strong></div><span>{money(wallet.recebidoAssinaturas??data?.financeiro?.totalRecebido)} em assinaturas recebidas</span></div><form className="commercial-form" onSubmit={withdraw}><div className="commercial-form-row"><label>Tipo da chave Pix<select value={walletForm.pixTipo} onChange={e=>setWalletForm({...walletForm,pixTipo:e.target.value})}><option>CPF</option><option>CNPJ</option><option>EMAIL</option><option>PHONE</option><option>EVP</option></select></label><label>Chave Pix<input value={walletForm.pixChave} onChange={e=>setWalletForm({...walletForm,pixChave:e.target.value})} placeholder={wallet.pixChaveMascarada??"Informe a chave"}/></label></div>{wallet.pixTitularNome?<div className="commercial-pix-confirmation"><small>TITULAR VALIDADO</small><strong>{wallet.pixTitularNome}</strong><span>Confira o nome antes de ativar transferências automáticas.</span></div>:null}<label>Senha atual<input required type="password" value={walletForm.senhaAtual} onChange={e=>setWalletForm({...walletForm,senhaAtual:e.target.value})}/></label><div className="row-actions"><button type="button" className="table-action" onClick={()=>void saveWallet()}>Validar titular e salvar</button><button type="button" className="table-action" onClick={()=>void saveWallet(!wallet.transferenciaAutomatica)}>{wallet.transferenciaAutomatica?"Desativar transferência automática":"Ativar transferência automática"}</button></div><div className="commercial-form-row"><label>Valor da transferência<input inputMode="decimal" value={walletForm.valor} onChange={e=>setWalletForm({...walletForm,valor:e.target.value})} placeholder="0,00"/></label><button className="primary-action" disabled={transferring || !wallet?.asaasConectado}>{transferring ? "Enviando…" : "Transferir via Pix"}</button></div></form></section>:null}
     {wallet ? <FinancialAuthenticator token={token} base="/comercial/financeiro" active={Boolean(wallet.autenticadorAtivo)} password={walletForm.senhaAtual} code={walletForm.codigoAutenticador} onCode={code => setWalletForm(current => ({ ...current, codigoAutenticador: code }))} onActive={() => void load()} /> : null}
     {wallet ? <TransactionHistoryWeb transfers={wallet.transferencias ?? []}/> : null}
-    <div className="commercial-columns">
+    </>}
+    {page === "Nova assinatura" && <>
       <section className="section-workspace" id="comercial-geradores">
         <span className="section-label">NOVA ASSINATURA</span><h2>Vincular plano ao gerador</h2><p>Crie o contrato comercial sem misturar a mensalidade do software com as faturas de energia.</p>
         <form className="commercial-form" onSubmit={createSubscription}>
@@ -972,13 +977,16 @@ function CommercialManagementPanel({ token, quickAccess }: { token: string; quic
           <button className="primary-action">Ativar assinatura</button>
         </form>
       </section>
+    </>}
+    {page === "Planos" && <>
       <section className="section-workspace" id="comercial-planos"><div className="data-toolbar"><div><span className="section-label">PLANOS</span><h2>Valores e benefícios globais</h2></div><button onClick={()=>editPlan()}>Novo plano</button></div><p>As alterações desta área são refletidas no app, nas assinaturas futuras e na página pública de planos.</p>{(data?.planos ?? []).map((plan: any) => <button type="button" className="commercial-plan commercial-plan-edit" key={plan.id} onClick={()=>editPlan(plan)}><div><strong>{plan.nome}</strong><small>{plan.descricao}</small></div><b>{money(plan.valor_mensal)}<small>/mês</small></b><p>{(plan.recursos ?? []).join(" • ")}</p><span>Anual {money(plan.valor_anual)} · Editar →</span></button>)}{planForm?<form className="commercial-form plan-admin-form" onSubmit={savePlan}><h3>{planForm.id?"Editar plano":"Novo plano"}</h3><div className="commercial-form-row"><label>Nome<input required value={planForm.nome} onChange={e=>setPlanForm({...planForm,nome:e.target.value})}/></label><label>Descrição<input value={planForm.descricao} onChange={e=>setPlanForm({...planForm,descricao:e.target.value})}/></label></div><div className="commercial-form-row"><label>Mensal (R$)<input required inputMode="decimal" value={planForm.valorMensal} onChange={e=>setPlanForm({...planForm,valorMensal:e.target.value})}/></label><label>Anual (R$)<input required inputMode="decimal" value={planForm.valorAnual} onChange={e=>setPlanForm({...planForm,valorAnual:e.target.value})}/></label></div><div className="commercial-form-row"><label>Limite de usinas<input inputMode="numeric" value={planForm.limiteUsinas} onChange={e=>setPlanForm({...planForm,limiteUsinas:e.target.value})}/></label><label>Limite de clientes<input inputMode="numeric" value={planForm.limiteClientes} onChange={e=>setPlanForm({...planForm,limiteClientes:e.target.value})}/></label></div><label>Recursos, um por linha<textarea rows={7} value={planForm.recursosTexto} onChange={e=>setPlanForm({...planForm,recursosTexto:e.target.value})}/></label><label className="plan-active"><input type="checkbox" checked={planForm.ativo} onChange={e=>setPlanForm({...planForm,ativo:e.target.checked})}/> Plano disponível</label><div className="row-actions"><button type="button" className="table-action" onClick={()=>setPlanForm(null)}>Cancelar</button><button className="primary-action">Salvar em todo o sistema</button></div></form>:null}</section>
-    </div>
-    {message ? <div className="invite-message">{message}</div> : null}
+    </>}
+    {page === "Assinaturas" && <>
+      <div className="sales-intro"><button onClick={()=>go("Nova assinatura")}>+ Nova assinatura</button></div>
     <section className="section-workspace" id="comercial-assinaturas"><div className="data-toolbar"><div><small>CARTEIRA COMERCIAL</small><strong>{(data?.assinaturas ?? []).filter((item:any)=>!item.arquivada_em).length} assinatura(s) na lista</strong></div><div className="row-actions"><button onClick={()=>setShowArchivedSubscriptions(value=>!value)}>{showArchivedSubscriptions?"Ver lista principal":"Ver arquivadas"}</button><button onClick={() => void load()}>Atualizar</button></div></div>
       <div className="data-table-wrap"><table className="data-table"><thead><tr><th>Gerador</th><th>Plano</th><th>Ciclo</th><th>Valor</th><th>Vencimento</th><th>Status</th><th>Ações</th></tr></thead><tbody>{(data?.assinaturas ?? []).filter((item:any)=>showArchivedSubscriptions?Boolean(item.arquivada_em):!item.arquivada_em).map((item: any) => <tr key={item.id}><td><strong>{item.gerador?.nome ?? "—"}</strong><small className="table-subline">{item.gerador?.email ?? "—"}</small></td><td>{item.plano?.nome ?? "—"}</td><td>{item.ciclo}</td><td>{money(item.valor_contratado)}</td><td>{item.proximo_vencimento ? new Date(`${item.proximo_vencimento}T12:00:00`).toLocaleDateString("pt-BR") : "—"}</td><td><span className={`table-status status-${String(item.status).toLowerCase()}`}>{item.status}</span></td><td><div className="row-actions"><button className="table-action" onClick={() => void action(item, "charge")}>Cobrar</button><button className="table-action" onClick={() => void action(item, "status", item.status === "SUSPENSA" ? "ATIVA" : "SUSPENSA")}>{item.status === "SUSPENSA" ? "Reativar" : "Suspender"}</button><button className="table-action danger" onClick={() => { void askConfirm("Cancelar esta assinatura? O histórico será preservado.").then(ok => { if (ok) void action(item, "status", "CANCELADA"); }); }}>Cancelar</button>{item.status==="CANCELADA"?<button className="table-action" onClick={()=>void archiveSubscription(item)}>{item.arquivada_em?"Restaurar":"Arquivar"}</button>:null}</div></td></tr>)}</tbody></table></div>
     </section>
-    <section className="section-workspace commercial-apps" id="comercial-aplicativos"><span className="section-label">APLICATIVOS</span><h2>Instalação dos aplicativos</h2><p>Baixe as versões atuais dos aplicativos. O aplicativo do Gerador libera um teste de 45 dias por CPF; reinstalar ou recriar a conta não renova o benefício.</p><div><AppDownloadLink href={APP_GERADOR_URL} app="Gerador" description="Gestão de usinas · teste de 45 dias" /><AppDownloadLink href={APP_CONSUMIDOR_URL} app="Consumidor" description="Faturas, economia e contratos" /></div>{!APP_GERADOR_URL || !APP_CONSUMIDOR_URL ? <small className="commercial-build-note">Nova versão em publicação. O botão será liberado assim que o APK atualizado estiver disponível.</small> : null}</section>
+    </>}
   </div>;
 }
 
@@ -3517,8 +3525,8 @@ function PortalHome({
 
   useEffect(() => {
     setActiveSection((current) => {
-      if (isCommercialWorkspace && !["Gestão comercial", "Empresas", "Geradores", "Colaboradores", "Aplicativos", "Perfil", "Configurações"].includes(current)) return "Gestão comercial";
-      if (!isCommercialWorkspace && ["Gestão comercial", "Geradores"].includes(current)) return "Visão geral";
+      if (isCommercialWorkspace && ![...commercialPages, "Ajustes comerciais", "Empresas", "Geradores", "Colaboradores", "Aplicativos", "Perfil", "Configurações"].includes(current)) return "Gestão comercial";
+      if (!isCommercialWorkspace && [...commercialPages, "Geradores"].includes(current)) return "Visão geral";
       return current;
     });
   }, [isCommercialWorkspace]);
@@ -3791,8 +3799,11 @@ function PortalHome({
   },[management]);
   const clientMode=type==="CONSUMIDOR"
   const menuGroups = (isCommercialWorkspace ? [
-    {label:"Gestão comercial",items:["Gestão comercial","Empresas","Geradores",...(canManageTeam?["Colaboradores"]:[])]},
-    {label:"Administração",items:[...(session.usuario?.perfil==="ADMIN"?["Cotas de serviços"]:[]),"Alternar ambiente"]}
+    {label:"Visão geral",items:["Gestão comercial","Monitoramento"]},
+    ...(!isCollaborator ? [{label:"Financeiro",items:["Pagamentos","Transferências"]},
+      {label:"Contratação",items:["Assinaturas","Nova assinatura","Planos"]}] : []),
+    {label:"Gestão",items:["Empresas","Geradores",...(canManageTeam?["Colaboradores"]:[])]},
+    {label:"Administração",items:["Ajustes comerciais",...(session.usuario?.perfil==="ADMIN"?["Cotas de serviços"]:[]),"Alternar ambiente"]}
   ]:management?[
     {label:"Início",items:["Visão geral"]},
     {label:"Gestão",items:["Clientes","Unidades consumidoras","Contratos"]},
@@ -3912,6 +3923,8 @@ function PortalHome({
     Carteira: <SidebarIcon name="card" />, Colaboradores: <SidebarIcon name="team" />,
     Aplicativos: <SidebarIcon name="apps" />, Configurações: <SidebarIcon name="settings" />,
     Geradores: <SidebarIcon name="sun" />, Empresas: <SidebarIcon name="building" />,
+    "Ajustes comerciais":<Settings/>, Monitoramento:<Activity/>, Pagamentos:<ReceiptText/>, Transferências:<ArrowLeftRight/>,
+    Assinaturas:<FileText/>, "Nova assinatura":<FilePlus2/>, Planos:<Gem/>,
     "Gestão comercial": <SidebarIcon name="briefcase" />, "Meu plano": <SidebarIcon name="tag" />,
     "Minha marca": <SidebarIcon name="sparkles" />, "Alternar ambiente": <SidebarIcon name="switch" />,
     "Cotas de serviços": <SidebarIcon name="chart" />, Perfil: <SidebarIcon name="person" />,
@@ -3922,6 +3935,7 @@ function PortalHome({
   };
   function selectGlobalSearch(target: string) {
     setJump("")
+    if(isCommercialWorkspace && commercialPages.includes(target) && !menuItems.includes(target)) return;
     if(target==="Configurações"){setOverlay(null);setDrawer(false);if(clientMode)setPreferencesOpen(true);else setNotificationsOpen(true);return}
     if(target==="Suporte"){setDrawer(false);setOverlay("support");return}
     if(target==="Segurança e senha"||target==="Solicitações"){
@@ -4534,8 +4548,15 @@ function PortalHome({
             <GeneratorInvitePanel token={session.token} />
           ) : activeSection === "Colaboradores" && session.token ? (
             <CollaboratorsPanel token={session.token} apiUrl={API_URL} commercial={isCommercialWorkspace} />
-          ) : activeSection === "Gestão comercial" && session.token ? (
-            <CommercialManagementPanel token={session.token} quickAccess={<PortalQuickAccess storageKey="comercial-home" economyToken={session.token} items={[
+          ) : isCommercialWorkspace && activeSection === "Ajustes comerciais" ? (
+            <section className="sales-settings">
+              <button onClick={toggleTheme}>{dark ? <Sun/> : <Moon/>} {dark ? "Usar tema claro" : "Usar tema escuro"}</button>
+              <button onClick={()=>selectGlobalSearch("Perfil")}><UserRound/> Perfil e segurança</button>
+              <button onClick={()=>setNotificationsOpen(true)}><Bell/> Notificações</button>
+              {canManageTeam && <button onClick={()=>selectGlobalSearch("Colaboradores")}><Users/> Equipe e permissões</button>}
+            </section>
+          ) : isCommercialWorkspace && commercialPages.includes(activeSection) && session.token ? (
+            <CommercialManagementPanel page={activeSection} go={selectGlobalSearch} token={session.token} quickAccess={<PortalQuickAccess storageKey="comercial-home" economyToken={session.token} items={[
               { icon: "G", label: "Contas geradoras", detail: "Convites e acessos", onClick: () => setActiveSection("Geradores") },
               { icon: "E", label: "Empresas parceiras", detail: "Identidade e isolamento", onClick: () => setActiveSection("Empresas") },
               { icon: "☀", label: "Gestão de Usinas", detail: "Alternar ambiente", onClick: () => onChangeWorkspace("USINAS") },
