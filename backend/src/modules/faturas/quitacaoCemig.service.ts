@@ -1,5 +1,6 @@
+import { avisarFatura } from "./lembreteVencimento.service";
 import { supabase } from "../../config/supabase";
-import { aguardaQuitacaoCemig, encerradaForaDaCemig, limiteQuitacaoCemig, quitadaNaCemig, STATUS_PAGA_CEMIG, ucDaFatura, type ContaCemig } from "./quitacaoCemig.policy";
+import { abertaNaCemig, aguardaQuitacaoCemig, encerradaForaDaCemig, limiteQuitacaoCemig, quitadaNaCemig, STATUS_PAGA_CEMIG, ucDaFatura, type ContaCemig } from "./quitacaoCemig.policy";
 import { pagamentoDiretoCemig } from "./pagamentoCemig.policy";
 
 const hojeSaoPaulo = () => new Intl.DateTimeFormat("en-CA", {
@@ -56,7 +57,17 @@ export async function registrarQuitacoesCemig(usinaId: string, empresaId: string
   const faturas = await faturasAguardando(usinaId, empresaId);
   let quitadas = 0;
   for (const fatura of faturas) {
-    if (!quitadaNaCemig(fatura, contas)) continue;
+    if (!quitadaNaCemig(fatura, contas)) {
+      if (!abertaNaCemig(fatura, contas) || corpo.ucsSemCadastro?.map(String).includes(ucDaFatura(fatura))) continue;
+      const { data: atual, error } = await supabase.from("faturas").select("*,cobrancas(status,pago_em)")
+        .eq("id", fatura.id).eq("empresa_id", empresaId).eq("usina_id", usinaId).maybeSingle();
+      if (error) throw error;
+      const hoje = hojeSaoPaulo();
+      if (atual && aguardaQuitacaoCemig(atual, hoje) && abertaNaCemig(atual, contas)) {
+        await avisarFatura(atual, hoje);
+      }
+      continue;
+    }
     // Só muda se ninguém deu outra baixa entre a leitura e a gravação.
     const atualizar = supabase.from("faturas").update({ status: STATUS_PAGA_CEMIG })
       .eq("id", fatura.id).eq("empresa_id", empresaId);

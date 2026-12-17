@@ -1,3 +1,4 @@
+import { pagamentoDiretoCemig } from "../faturas/pagamentoCemig.policy";
 import { avisarFaturamentoAutomatico } from "../faturas/avisosAutomaticos.service";
 import { origemEmailPermitida, pdfDeOutraUcNaGeradora } from "./recebimentoOrigem.policy";
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
@@ -933,7 +934,7 @@ export async function processarFilaDeRecebimentosFaturas() {
   // Corrige somente rascunhos originados do recebimento automático ativo.
   // Não promove rascunhos manuais; completa códigos pendentes sem refazer a fatura.
   const legados = await supabase.from("recebimentos_faturas_email")
-    .select("id,empresa_id,fatura_id,faturas!inner(status,codigo_pix,linha_digitavel,valor_total_unificado,valor_total),unidades_consumidoras!inner(recebimento_email_ativo)")
+    .select("id,empresa_id,fatura_id,faturas!inner(status,codigo_pix,linha_digitavel,valor_total_unificado,valor_total,valor_usina,valor_cemig,valor_andrade,fatura_somente_andrade),unidades_consumidoras!inner(recebimento_email_ativo)")
     .eq("status", "PROCESSADO").in("faturas.status", ["RASCUNHO", "ABERTA"])
     .eq("unidades_consumidoras.recebimento_email_ativo", true)
     .or("status.eq.RASCUNHO,codigo_pix.is.null,linha_digitavel.is.null", { foreignTable: "faturas" }).limit(10);
@@ -942,6 +943,7 @@ export async function processarFilaDeRecebimentosFaturas() {
     if (!legado.fatura_id || recebimentosEmExecucao.has(String(legado.id))) continue;
     const fatura = Array.isArray(legado.faturas) ? legado.faturas[0] : legado.faturas;
     if (fatura?.status !== "RASCUNHO" && (Number(fatura?.valor_total_unificado ?? fatura?.valor_total ?? 0) <= 0 || (fatura?.codigo_pix && fatura?.linha_digitavel))) continue;
+    if (fatura?.status === 'ABERTA' && pagamentoDiretoCemig(fatura)) continue;
     recebimentosEmExecucao.add(String(legado.id));
     try {
       if (fatura?.status === "RASCUNHO") await confirmarFaturaRascunho(legado.fatura_id, legado.empresa_id);

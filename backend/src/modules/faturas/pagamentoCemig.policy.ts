@@ -23,3 +23,9 @@ export function somenteOriginalParaConsumidor(fatura: Fatura & {
   return pagamentoDiretoCemig(fatura) &&
     fatura.unidades_consumidoras?.usinas?.titularidade_ucs_recebedoras === "CLIENTE";
 }
+
+export function podeAnunciarFatura(fatura: Fatura & {codigo_pix?: string; linha_digitavel?: string; pdf_cemig_url?: string}) {
+  return Number(fatura.valor_total_unificado ?? fatura.valor_total ?? 0) <= 0 ||
+    Boolean(fatura.codigo_pix && fatura.linha_digitavel) ||
+    (pagamentoDiretoCemig(fatura) && Boolean(fatura.pdf_cemig_url));
+}
