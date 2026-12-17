@@ -40,7 +40,7 @@ export default function Loading({ showRevision = false, animateBrand = true, lab
         <View pointerEvents="none" style={styles.glowBottom} />
       </>}
       {showRevision ? <Animated.View style={[styles.brandFrame, { opacity: entrada, transform: [{ scale: entrada.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }) }] }]}>
-        <PortalAnimatedLogo animate={animateBrand} onReady={onBrandReady} />
+        <PortalAnimatedLogo opening animate={animateBrand} onReady={onBrandReady} />
       </Animated.View> : <>
         <View style={styles.animation}>
           <Animated.View style={[styles.pulse, { opacity: pulso.interpolate({ inputRange: [0, 1], outputRange: [0.42, 0] }), transform: [{ scale: pulso.interpolate({ inputRange: [0, 1], outputRange: [0.72, 1.35] }) }] }]} />
