@@ -399,13 +399,24 @@ class CemigQuitacaoWorker(context: Context, params: WorkerParameters) : Worker(c
         fun nome(usina: String) = "cemig-quitacao-$usina"
         fun chaveAcompanhamento(usina: String) = "quitacao:$usina"
 
-        /** Uma conferência por dia; o servidor só devolve contas a partir do vencimento. */
+        /** Primeira janela às 20h de Brasília. A API filtra pelo vencimento da Andrade. */
         fun garantirDiario(context: Context, usina: String) {
+            val agora = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("America/Sao_Paulo"))
+            val inicio = (agora.clone() as java.util.Calendar).apply {
+                set(java.util.Calendar.HOUR_OF_DAY, 20)
+                set(java.util.Calendar.MINUTE, 0)
+                set(java.util.Calendar.SECOND, 0)
+                set(java.util.Calendar.MILLISECOND, 0)
+            }
+            val atraso = (inicio.timeInMillis - agora.timeInMillis).coerceAtLeast(0L)
             val trabalho = PeriodicWorkRequestBuilder<CemigQuitacaoWorker>(24, TimeUnit.HOURS)
+                .setInitialDelay(atraso, TimeUnit.MILLISECONDS)
                 .setInputData(workDataOf("usina" to usina))
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
                 .build()
-            WorkManager.getInstance(context).enqueueUniquePeriodicWork(nome(usina), ExistingPeriodicWorkPolicy.KEEP, trabalho)
+            val manager = WorkManager.getInstance(context)
+            manager.cancelUniqueWork(nome(usina))
+            manager.enqueueUniquePeriodicWork(nome(usina) + "-noite", ExistingPeriodicWorkPolicy.KEEP, trabalho)
         }
 
         /** Botão "Conferir agora": substitui uma conferência anterior que ainda esteja na fila. */
@@ -429,6 +440,7 @@ class CemigQuitacaoWorker(context: Context, params: WorkerParameters) : Worker(c
 
         fun cancelar(context: Context, usina: String) {
             WorkManager.getInstance(context).cancelUniqueWork(nome(usina))
+            WorkManager.getInstance(context).cancelUniqueWork(nome(usina) + "-noite")
             WorkManager.getInstance(context).cancelUniqueWork("${nome(usina)}-agora")
         }
     }
