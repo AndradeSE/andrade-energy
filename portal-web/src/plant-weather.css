@@ -16,3 +16,19 @@
   color: #fff;
   text-shadow: 0 2px 9px #000;
 }
+
+/* Deixe o céu visível também em capas largas, sem escurecer a animação duas vezes. */
+.plant-picker-card .plant-weather.plant-weather-picker {
+  background-position: center 40%;
+  text-shadow: 0 1px 4px #00171f;
+}
+.plant-weather.plant-weather-picker.plant-picker-cover::before { content: none; }
+.plant-weather.plant-weather-picker::after {
+  background: linear-gradient(90deg, #0019239c, transparent 68%),
+              linear-gradient(transparent 18%, #001b25de 100%);
+}
+.plant-weather-picker .weather-atmosphere .wx-cloud { max-height: 85%; }
+.plant-weather-picker.noite:not(.has-rain) .wx-closed { opacity: .38; }
+.plant-weather-picker.noite:not(.has-rain) .wx-closed ~ .wx-cloud > span {
+  background-color: #a9c2e5 !important;
+}
