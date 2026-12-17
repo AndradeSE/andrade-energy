@@ -6,10 +6,13 @@ import { night, nightColor, nightStyle } from "./nightPalette";
 
 const key = "andrade.appearance.v1";
 const identity = (value: unknown) => value;
-const daytime = { style: identity, text: identity, ink: identity, placeholder: identity };
+const daytime = { gradient: identity, bar: identity, back: identity, style: identity, text: identity, ink: identity, placeholder: identity };
 const defaultText = { color: night.text };
 const nighttime = {
   style: nightStyle,
+  back: (value: unknown) => nightColor(value,"background"),
+  bar: () => "light-content",
+  gradient: (value: unknown) => Array.isArray(value) ? value.map(stop => nightColor(stop,"background")) : value,
   text: (value: unknown) => value ? [defaultText, nightStyle(value)] : defaultText,
   ink: (value: unknown) => nightColor(value),
   placeholder: () => night.muted,
