@@ -263,3 +263,33 @@ main.nova-portal[data-palette=true]:is(.cx-dark,.ae-dark,.commercial-dark) {
   }
   & dialog.nova-dialog .id-delete {background:#421e2a!important; color:#ffb6c3!important; border-color:#b65b70!important}
 }
+
+/* Dados da UC na ficha do cliente e na lista de unidades. */
+main.nova-portal[data-palette=true] {
+  & .unit-information-panel .unit-detail-grid small {color:#405f53!important}
+  & .detected-gd-info span, & .real-discount-info :is(p,em), & .discount-formula article span {color:#344f45!important}
+  &:is(.ae-dark,.cx-dark,.commercial-dark) {
+    & .unit-information-panel, & .unit-edit-form, & .detected-gd-info, & .unit-billing-next-step {
+      background:var(--p-field)!important;
+      border-color:var(--p-line)!important;
+      color:var(--p-ink)!important;
+    }
+    & .unit-information-panel > h3, & .unit-detail-grid :is(span,strong) {color:var(--p-ink)!important}
+    & .unit-information-panel .unit-detail-grid small {color:var(--p-mut)!important}
+    & .unit-information-panel .unit-detail-grid > div {border-color:var(--p-line)!important}
+    & .unit-information-panel button, & .unit-direct-actions > button {
+      background:var(--p-card)!important;
+      color:#83efce!important;
+      border-color:#537481!important;
+    }
+    & .unit-reading-history a {color:var(--p-blue)!important;text-decoration:underline}
+    & .real-discount-info, & .discount-formula {
+      background:var(--p-card)!important;
+      border-color:var(--p-line)!important;
+    }
+    & .real-discount-info :is(strong,b) {color:var(--p-ink)!important}
+    & .real-discount-info :is(p,em,span), & .detected-gd-info span {color:var(--p-mut)!important}
+    & .discount-formula small, & .discount-formula article b {color:var(--p-green)!important}
+    & .unit-delete-action .danger-tool {background:#421e2a!important;color:#ffb6c3!important;border-color:#b65b70!important}
+  }
+}
