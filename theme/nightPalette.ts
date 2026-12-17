@@ -11,6 +11,9 @@ const foreground: Record<string,string> = {
   "#dc2626": night.danger, "#f59e0b": night.warning,
 };
 const surfaces: Record<string,string> = {
+  "#c8f3d4": "#17483D", "#9ce8bc": "#216250",
+  "rgba(247,249,247,0)": "rgba(11,20,27,0)", "rgba(247,249,247,0.85)": "rgba(11,20,27,0.85)",
+  "rgba(255,255,255,0.96)": "rgba(21,35,45,0.96)",
   "#f7f9f7": night.background, "#f5f6f5": night.background, "#f8fafc": night.background,
   "#ffffff": night.surface, "#fff": night.surface, white: night.surface,
   "#cdf5d8": "#17483D", "#cef6d8": "#17483D", "#fee2e2": "#492332",

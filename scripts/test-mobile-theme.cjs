@@ -46,3 +46,9 @@ test("home, perfil, gráficos e telas protegidas recebem o tema, logo preservada
   assert.match(transformFileSync("components/cliente/EconomiaChart.tsx",opts).code,/<MonthlyBars/);
   assert.doesNotMatch(transformFileSync("components/brand/PortalBrandLogo.tsx",opts).code,/useMobileTheme/);
 });
+
+test("atalhos e cabeçalhos seguem o fundo escuro", () => {
+  assert.match(transformFileSync("components/QuickAccessCarousel.tsx",opts).code,/<Pressable.*?style=\{.*?\.style\(/s);
+  assert.match(transformFileSync("components/ui/AppHeader.tsx",opts).code,/\.gradient\(/);
+  assert.match(transformSync("function Card(){return <ShortcutButton style={s}/>}",{...opts,filename:resolve("components/Card.tsx")}).code,/\.style\(s\)/); assert.equal(nightColor("#C8F3D4","background"),"#17483D");
+});

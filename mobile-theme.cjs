@@ -4,7 +4,7 @@ const path = require("node:path");
 module.exports = function mobileTheme({ types: t }) {
   const native = new Set(["View","Text","TextInput","SafeAreaView","ScrollView","FlatList","SectionList",
     "TouchableOpacity","TouchableHighlight","Pressable","KeyboardAvoidingView","ActivityIndicator",
-    "Ionicons","MaterialIcons","MaterialCommunityIcons","Feather","FontAwesome","ImageBackground"]);
+    "Ionicons","MaterialIcons","MaterialCommunityIcons","Feather","FontAwesome","ImageBackground","ShortcutButton","LinearGradient","StatusBar"]);
   const attrs = {style:"style", contentContainerStyle:"style", columnWrapperStyle:"style",
     color:"ink", placeholderTextColor:"placeholder", selectionColor:"ink"};
   return {
@@ -19,7 +19,7 @@ module.exports = function mobileTheme({ types: t }) {
       program.traverse({
         JSXOpeningElement(node) {
           const tag = node.node.name;
-          const name = t.isJSXIdentifier(tag) ? tag.name : "";
+          const name = t.isJSXIdentifier(tag) ? tag.name : tag.object?.name === "Animated" ? tag.property.name : "";
           if (!native.has(name)) return;
           // Only named component functions, never an event callback or map iteration.
           const component = node.findParent(p => {
@@ -36,7 +36,7 @@ module.exports = function mobileTheme({ types: t }) {
           for (const attr of args) {
             if (!t.isJSXAttribute(attr) || !attr.value) continue;
             const key = attr.name.name;
-            const method = text && key === "style" ? "text" : attrs[key];
+            const method = name === "LinearGradient" && key === "colors" ? "gradient" : name === "StatusBar" && key === "barStyle" ? "bar" : name === "StatusBar" && key === "backgroundColor" ? "back" : text && key === "style" ? "text" : attrs[key];
             if (typeof method !== "string") continue;
             const old = t.isJSXExpressionContainer(attr.value) ? attr.value.expression : attr.value;
             if (!t.isExpression(old)) continue;
