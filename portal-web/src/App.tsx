@@ -3319,10 +3319,6 @@ function PortalHome({
   workspace?: AdminWorkspace;
   onChangeWorkspace: (workspace: AdminWorkspace | null) => void;
 }) {
-  useEffect(() => {
-    const icon = `/app-icon-${type === "CONSUMIDOR" ? "consumidor" : "gerador"}-20261009.png`;
-    document.querySelectorAll<HTMLLinkElement>('link[rel="icon"], link[rel="apple-touch-icon"]').forEach(link => { link.href = icon; });
-  }, [type]);
   const name =
     session.usuario?.nome ?? (type === "GERADOR" ? "Gerador" : "Cliente");
   const [dashboard, setDashboard] = useState<Record<string, any> | null>(null);
