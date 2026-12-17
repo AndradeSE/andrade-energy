@@ -1,3 +1,7 @@
+import { Linking } from "react-native";
+import Constants from "expo-constants";
+import * as Updates from "expo-updates";
+import { LinearGradient } from "expo-linear-gradient";
 import { useMobileTheme } from "../../theme/MobileTheme";
 import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -58,8 +62,29 @@ function descricaoErro(erro: any, alternativa: string) {
 
 export default function Perfil() {
   const { dark, setDark } = useMobileTheme();
+  const mode = dark ? "dark" : "light";
+  const [panel, setPanel] = useState<"personal" | "address" | null>(null);
+  const [checking, setChecking] = useState(false);
+  async function checkVersion() {
+    if (checking) return;
+    setChecking(true);
+    try {
+      if (!Updates.isEnabled) return Alert.alert("Atualização indisponível", "Esta instalação não recebe atualizações pelo app.");
+      if (!(await Updates.checkForUpdateAsync()).isAvailable) return Alert.alert("Aplicativo atualizado");
+      await Updates.fetchUpdateAsync();
+      Alert.alert("Atualização baixada", "A nova versão será aplicada ao reabrir o app.");
+    } catch { Alert.alert("Não foi possível verificar", "Confira sua conexão e tente novamente."); }
+    finally { setChecking(false); }
+  }
+  function row(icon: keyof typeof Ionicons.glyphMap, label: string, press: () => void, expanded?: boolean) {
+    return <TouchableOpacity accessibilityRole="button" accessibilityState={expanded === undefined ? {} : {expanded}} onPress={press} style={styles.linkRow}>
+      <View style={styles.preferenceIcon}><Ionicons name={icon} size={21} color={Colors.primary}/></View>
+      <Text style={[styles.preferenceTitle,{flex:1, marginHorizontal:12}]}>{label}</Text>
+      <Ionicons name={expanded ? "chevron-up" : "chevron-forward"} size={18} color={Colors.subtitle}/>
+    </TouchableOpacity>;
+  }
   const { origem } = useLocalSearchParams<{ origem?: string }>();
-  const { user, unidadeSelecionada, digitalEnabled, atualizarUsuario, refreshDigitalStatus, signOut } = useAuth();
+  const { user, usinaSelecionada, unidadeSelecionada, digitalEnabled, atualizarUsuario, refreshDigitalStatus, signOut } = useAuth();
   const [nome, setNome] = useState(() => separarNomePessoa(user?.nome ?? "").nome);
   const [sobrenome, setSobrenome] = useState(() => separarNomePessoa(user?.nome ?? "").sobrenome);
   const [email, setEmail] = useState(user?.email ?? "");
@@ -327,32 +352,45 @@ export default function Perfil() {
           refreshControl={<RefreshControl colors={[Colors.primary]} onRefresh={atualizarPagina} refreshing={atualizando} tintColor={Colors.primary} />}
           showsVerticalScrollIndicator={false}
         >
-          {!IS_GERADOR_APP ? <View style={styles.hero}>
+        <LinearGradient colors={["#006148","#06352F"]} start={{x:0,y:0}} end={{x:1,y:1}} style={{padding:18,borderRadius:22,flexDirection:"row",alignItems:"center",gap:6}}>
             <View style={styles.avatarWrap}><TouchableOpacity accessibilityLabel={fotoPerfil ? "Ampliar foto do perfil" : "Adicionar foto do perfil"} onPress={() => fotoPerfil ? setFotoAberta(true) : void alterarFoto()} style={styles.avatar}>{fotoPerfil ? <Image source={{ uri: fotoPerfil }} style={styles.avatarImage} /> : <Ionicons color={Colors.surface} name="person" size={29} />}</TouchableOpacity><TouchableOpacity accessibilityLabel="Alterar foto do perfil" onPress={() => void alterarFoto()} style={styles.cameraBadge}><Ionicons name="camera" size={12} color="#FFF" /></TouchableOpacity></View>
-            <View style={styles.heroCopy}>
-              <Text style={styles.title}>Perfil</Text>
-              <Text style={styles.subtitle}>Seus dados, segurança e acesso à conta.</Text>
-            </View>
-          </View> : null}
-
-        {IS_GERADOR_APP ? <View style={styles.photoRow}><TouchableOpacity accessibilityLabel={fotoPerfil ? "Ampliar foto do perfil" : "Adicionar foto do perfil"} onPress={() => fotoPerfil ? setFotoAberta(true) : void alterarFoto()}><View style={styles.avatar}>{fotoPerfil ? <Image source={{ uri: fotoPerfil }} style={styles.avatarImage} /> : <Ionicons color={Colors.surface} name="person" size={29} />}</View></TouchableOpacity><TouchableOpacity accessibilityLabel="Alterar foto do perfil" onPress={() => void alterarFoto()} style={styles.photoEdit}><View style={{ flex: 1 }}><Text style={styles.preferenceTitle}>Foto do perfil</Text><Text style={styles.preferenceDescription}>{fotoPerfil ? "Toque aqui para alterar a imagem." : "Toque para escolher uma imagem."}</Text></View><Ionicons name="camera-outline" size={22} color={Colors.primary} /></TouchableOpacity></View> : null}
-
-        <Text style={styles.sectionTitle}>DADOS PESSOAIS</Text>
-        <View style={styles.card}>
+          <View style={styles.heroCopy}>
+            <Text style={{color:"#B9F6D9",fontSize:11,fontWeight:"800",letterSpacing:1.3}}>{IS_GERADOR_APP ? "GERADOR" : "CONSUMIDOR"}</Text>
+            <Text numberOfLines={2} style={{color:"#FFF",fontSize:21,fontWeight:"800",marginVertical:3}}>{user?.nome || "Meu perfil"}</Text>
+            {!!user?.email && <Text numberOfLines={1} style={{color:"#E0F4EF",fontSize:13}}>{user.email}</Text>}
+          </View>
+        </LinearGradient>
+        <Text style={styles.sectionTitle}>MINHA CONTA</Text>
+        <View style={styles.group}>
+          {row("person-outline","Dados pessoais",()=>setPanel(panel==="personal"?null:"personal"),panel==="personal")}
+          {row("location-outline","Endereço",()=>setPanel(panel==="address"?null:"address"),panel==="address")}
+          {row(IS_GERADOR_APP?"sunny-outline":"home-outline",IS_GERADOR_APP?"Minhas usinas":"Minhas unidades",()=>router.push("/selecionar-unidade"))}
+        </View>
+        {panel && <View style={styles.card}>
+          <Text style={styles.sectionTitle}>{panel==="personal"?"DADOS PESSOAIS":"ENDEREÇO"}</Text>
+          {panel==="personal" ? <>
           <Campo icon="person-outline" label="Nome *" onChangeText={setNome} value={nome} />
           <Campo icon="person-outline" label="Sobrenome *" onChangeText={setSobrenome} value={sobrenome} />
           <Campo editable={false} hint="O CPF identifica suas unidades consumidoras." icon="card-outline" label="CPF" value={formatarCpf(cpf)} />
           <Campo autoCapitalize="none" autoCorrect={false} icon="mail-outline" keyboardType="email-address" label="E-mail" onChangeText={setEmail} value={email} />
           <Campo icon="call-outline" keyboardType="phone-pad" label="Telefone" last onChangeText={(valor) => setTelefone(formatarTelefone(valor))} placeholder="(00) 00000-0000" value={telefone} />
-          <View style={styles.addressFields}>
-            <Text style={styles.sectionTitle}>ENDEREÇO {IS_GERADOR_APP ? "DO GERADOR" : "DO CONSUMIDOR"}</Text>
-            <EnderecoFields value={endereco} onChange={setEndereco} />
-          </View>
+          </> : <EnderecoFields value={endereco} onChange={setEndereco} />}
           <TouchableOpacity accessibilityRole="button" activeOpacity={0.85} disabled={salvando} onPress={salvarDados} style={[styles.primaryButton, salvando && styles.buttonDisabled]}>
             {salvando ? <ActivityIndicator color={Colors.surface} /> : <><Ionicons color={Colors.surface} name="checkmark-circle-outline" size={20} /><Text style={styles.primaryButtonText}>Salvar alterações</Text></>}
           </TouchableOpacity>
-        </View>
+        </View>}
 
+        <Text style={styles.sectionTitle}>PREFERÊNCIAS</Text>
+        <View style={styles.group}>
+          <Text style={[styles.preferenceTitle,{margin:16}]}>Aparência</Text>
+          <View style={{flexDirection:"row",marginHorizontal:12,marginBottom:16,gap:6}}>
+            {(["light","dark"] as const).map((id,i)=><TouchableOpacity key={id} accessibilityRole="radio" accessibilityState={{checked:mode===id}} onPress={()=>setDark(id==="dark")} style={{flex:1,alignItems:"center",justifyContent:"center",paddingVertical:11,borderRadius:12,backgroundColor:mode===id?"#006148":Colors.primaryLight}}>
+              <Ionicons name={i===0?"sunny-outline":"moon-outline"} size={19} color={mode===id?"#FFF":"#004332"}/>
+              <Text style={{fontWeight:"700",marginTop:4,fontSize:13,color:mode===id?"#FFF":"#004332"}}>{["Claro","Escuro"][i]}</Text>
+            </TouchableOpacity>)}
+          </View>
+          {row("notifications-outline","Notificações",()=>void (Platform.OS==="android"?Linking.sendIntent("android.settings.APP_NOTIFICATION_SETTINGS",[{key:"android.provider.extra.APP_PACKAGE",value:Constants.expoConfig?.android?.package || ""}]):Linking.openSettings()).catch(()=>Linking.openSettings()))}
+        </View>
         {!IS_GERADOR_APP && user?.perfil === "LEITURA" && user?.cliente_id ? <>
           <Text style={styles.sectionTitle}>CONTAS DE ENERGIA</Text>
           <View style={styles.cardGroup}>
@@ -387,19 +425,6 @@ export default function Perfil() {
             </TouchableOpacity>
           </View>
         </> : null}
-
-        <Text style={styles.sectionTitle}>APARÊNCIA</Text>
-        <View style={styles.cardGroup}>
-          <View style={styles.linkRow}>
-            <View style={styles.preferenceIcon}><Ionicons name={dark ? "moon" : "moon-outline"} size={22} color={Colors.primary} /></View>
-            <View style={styles.preferenceCopy}>
-              <Text style={styles.preferenceTitle}>Tema escuro</Text>
-              <Text style={styles.preferenceDescription}>Salvar a preferência neste aparelho.</Text>
-            </View>
-            <Switch accessibilityLabel="Tema escuro" value={dark} onValueChange={setDark}
-              trackColor={{false:"#94A3B8",true:"#008462"}} thumbColor={dark ? "#8AF3CD" : "#FFFFFF"} />
-          </View>
-        </View>
         <Text style={styles.sectionTitle}>SEGURANÇA</Text>
         <View style={styles.cardGroup}>
           <View style={[styles.preferenceRow, styles.standaloneRow]}>
@@ -435,6 +460,11 @@ export default function Perfil() {
           </View> : null}
         </View>
 
+        <Text style={styles.sectionTitle}>APLICATIVO</Text>
+        <View style={styles.group}>
+          {row("cloud-download-outline",checking?"Verificando…":"Verificar atualizações",checkVersion)}
+          <Text selectable style={{color:Colors.subtitle,fontSize:14,fontWeight:"600",marginHorizontal:16,marginBottom:16}}>Versão {Constants.expoConfig?.version} · Rev. {Updates.updateId?.slice(-8) ?? "APK"}</Text>
+        </View>
         <Text style={styles.sectionTitle}>CONTA</Text>
         <View style={styles.cardGroup}>
           <TouchableOpacity activeOpacity={0.82} onPress={escolherPedidoDePrivacidade} style={[styles.linkRow, styles.standaloneRow]}>
@@ -536,7 +566,7 @@ const styles = StyleSheet.create({
   avatarWrap: { position: "relative", marginRight: Spacing.sm },
   avatar: { width: 55, height: 55, alignItems: "center", justifyContent: "center", marginRight: Spacing.sm, borderRadius: Radius.round, backgroundColor: Colors.primary, overflow: "hidden" },
   avatarImage: { width: "100%", height: "100%" },
-  cameraBadge: { position: "absolute", right: 0, bottom: 0, width: 21, height: 21, alignItems: "center", justifyContent: "center", borderRadius: 11, backgroundColor: Colors.primaryDark },
+  cameraBadge: { position: "absolute", right: 0, bottom: 0, width: 30, height: 30, alignItems: "center", justifyContent: "center", borderRadius: 15, backgroundColor: Colors.primaryDark },
   photoRow: { minHeight: 78, flexDirection: "row", alignItems: "center", marginBottom: Spacing.lg, padding: Spacing.md, borderWidth: 1, borderColor: Colors.border, borderRadius: Radius.lg, backgroundColor: Colors.surface },
   photoEdit: { flex: 1, flexDirection: "row", alignItems: "center" },
   photoBackdrop: { flex: 1, alignItems: "center", justifyContent: "center", padding: Spacing.lg, backgroundColor: "rgba(3,15,12,0.92)" },
@@ -549,6 +579,7 @@ const styles = StyleSheet.create({
   sectionTitle: { marginTop: Spacing.lg, marginBottom: Spacing.sm, color: Colors.subtitle, fontSize: 12, fontWeight: "900", letterSpacing: 1 },
   card: { overflow: "hidden", borderRadius: Radius.xl, backgroundColor: Colors.surface, ...Shadows.card },
   addressFields: { paddingHorizontal: Spacing.md },
+  group: { backgroundColor: Colors.surface, borderRadius: 18, overflow: 'hidden', borderWidth:1, borderColor:Colors.border },
   cardGroup: { gap: Spacing.sm },
   privacyCard: { overflow: "hidden", borderWidth: 1, borderColor: "#D4E4DB", borderRadius: Radius.lg, backgroundColor: Colors.surface, ...Shadows.card },
   privacyHeader: { minHeight: 84, flexDirection: "row", alignItems: "center", padding: Spacing.md },
@@ -569,7 +600,7 @@ const styles = StyleSheet.create({
   primaryButtonText: { color: Colors.surface, fontSize: Typography.body, fontWeight: "900" },
   buttonDisabled: { opacity: 0.65 },
   preferenceRow: { minHeight: 84, flexDirection: "row", alignItems: "center", padding: Spacing.md },
-  linkRow: { minHeight: 72, flexDirection: "row", alignItems: "center", paddingHorizontal: Spacing.md, borderTopWidth: 1, borderTopColor: Colors.border },
+  linkRow: { minHeight: 62, flexDirection: "row", alignItems: "center", paddingHorizontal: Spacing.md, borderTopWidth: 1, borderTopColor: Colors.border },
   preferenceIcon: { width: 42, height: 42, alignItems: "center", justifyContent: "center", borderRadius: Radius.md, backgroundColor: Colors.primaryLight },
   preferenceCopy: { flex: 1, marginHorizontal: Spacing.sm },
   preferenceTitle: { color: Colors.text, fontSize: Typography.body, fontWeight: "800" },
