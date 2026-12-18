@@ -255,7 +255,7 @@ export default function EditarAlocacaoUnidade() {
     }
   }, [planoContrato, descontoPersonalizado, gdParaPlano]);
 
-  if (loading) return <Loading />;
+  if (loading) return <Screen>{IS_GERADOR_APP ? <AppHeader variant="subpage" title="Editar unidade" subtitle="Alocação e faturamento" contextTitle="Unidade consumidora" contextSubtitle="Carregando cadastro" icon="flash-outline" /> : null}<Loading /></Screen>;
   if (erroCadastro) return <Screen><AppHeader title="Editar unidade" subtitle="Alocação e faturamento" contextTitle="Unidade consumidora" contextSubtitle="Cadastro indisponível" /><Card><Text>{erroCadastro}</Text><Button title="Tentar novamente" onPress={() => setTentativaCadastro(v => v + 1)} /></Card></Screen>;
 
   const usinaSelecionada = usinas.find((usina) => usina.id === usinaId);

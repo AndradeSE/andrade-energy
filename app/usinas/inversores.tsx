@@ -89,7 +89,7 @@ export default function InversoresDaUsina() {
     ]);
   }
 
-  if (loading) return <Loading />;
+  if (loading) return <Screen><AppHeader variant="subpage" title="Inversores" subtitle="Monitoramento da geração" contextTitle="Usina selecionada" contextSubtitle="Carregando equipamentos" icon="hardware-chip-outline" /><Loading /></Screen>;
   return <Screen>
     <AppHeader variant="subpage" title="Inversores" subtitle="Monitoramento da geração" contextTitle={nome || "Usina selecionada"} contextSubtitle={`${lista.length} equipamento${lista.length === 1 ? "" : "s"} vinculado${lista.length === 1 ? "" : "s"}`} icon="hardware-chip-outline" />
     <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">

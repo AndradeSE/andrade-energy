@@ -281,7 +281,8 @@ function RootNavigator() {
     <Stack
       screenOptions={{
         headerShown: false,
-        animation: "none",
+        // Deslize curto ao abrir detalhes; entrada/saída do app usa esmaecer.
+        animation: "slide_from_right",
       }}
     >
       {/* ============================= */}
@@ -293,6 +294,7 @@ function RootNavigator() {
           name="(auth)/login"
           options={{
             headerShown: false,
+            animation: "fade",
           }}
         />
 
@@ -300,6 +302,7 @@ function RootNavigator() {
           name="(auth)/criar-conta"
           options={{
             headerShown: false,
+            animation: "fade",
           }}
         />
 
@@ -307,6 +310,7 @@ function RootNavigator() {
           name="(auth)/verificar-email"
           options={{
             headerShown: false,
+            animation: "fade",
           }}
         />
 
@@ -314,6 +318,7 @@ function RootNavigator() {
           name="(auth)/esqueci-senha"
           options={{
             headerShown: false,
+            animation: "fade",
           }}
         />
       </Stack.Protected>
@@ -335,6 +340,7 @@ function RootNavigator() {
           name="(tabs)"
           options={{
             headerShown: false,
+            animation: "fade",
           }}
         />
 
@@ -342,10 +348,11 @@ function RootNavigator() {
           name="selecionar-unidade"
           options={{
             headerShown: false,
+            animation: "fade",
           }}
         />
 
-        <Stack.Screen name="admin/escolher-area" options={{ headerShown: false }} />
+        <Stack.Screen name="admin/escolher-area" options={{ headerShown: false, animation: "fade" }} />
         <Stack.Screen name="admin/comercial" options={{ headerShown: false }} />
         <Stack.Screen name="admin/empresas" options={{ headerShown: false }} />
 
