@@ -487,7 +487,7 @@ export default function ContratoDaUnidade() {
     }
   }
 
-  if (carregando) return <Loading />;
+  if (carregando) return <Screen>{IS_GERADOR_APP ? <AppHeader variant="subpage" title="Contrato da unidade" subtitle="Dados contratuais" contextTitle="Contrato da unidade" contextSubtitle="Carregando contrato" icon="document-text-outline" /> : null}<Loading /></Screen>;
 
   const dadosCliente = unidade?.clientes;
   const numeroUc = unidade?.numero ?? numero ?? "Não informado";

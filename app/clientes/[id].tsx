@@ -97,7 +97,7 @@ export default function ClienteDetalhe() {
       setAtualizando(false);
     }
   }
-  if (loading) return <Loading />;
+  if (loading) return <Screen>{IS_GERADOR_APP ? <AppHeader variant="subpage" title="Clientes" subtitle="Gestão da carteira" contextTitle="Cliente" contextSubtitle="Carregando cadastro" icon="person-outline" /> : null}<Loading /></Screen>;
   if (!cliente)
     return (
       <Screen>

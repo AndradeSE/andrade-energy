@@ -325,7 +325,7 @@ export default function RecebimentoEmail() {
     );
   }
 
-  if (carregando) return <Loading />;
+  if (carregando) return <Screen>{IS_GERADOR_APP ? <AppHeader variant="subpage" title="Recebimento automático" subtitle="Configuração de e-mail" contextTitle="Configuração de e-mail" contextSubtitle="Carregando configuração" icon="mail-outline" /> : null}<Loading /></Screen>;
   if (!unidadeId) return <Screen><View style={styles.state}><EmptyState icon="flash-outline" title={IS_GERADOR_APP ? "Abra uma usina" : "Escolha uma unidade"} subtitle={IS_GERADOR_APP ? "Abra os detalhes da usina e escolha receber produção por e-mail." : "Selecione uma unidade consumidora antes de configurar o recebimento automático."} /></View></Screen>;
 
   const status = dados?.status ?? "NAO_CONFIGURADO";

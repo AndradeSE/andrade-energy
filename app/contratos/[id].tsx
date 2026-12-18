@@ -41,7 +41,7 @@ export default function SolicitacaoCancelamentoContrato() {
     ]);
   }
 
-  if (loading) return <Loading />;
+  if (loading) return <Screen><AppHeader variant="subpage" title="Cancelamento de contrato" subtitle="Análise da solicitação" contextTitle="Contrato" contextSubtitle="Carregando solicitação" icon="document-text-outline" /><Loading /></Screen>;
   const contrato = dados?.contrato ?? {};
   const solicitacao = dados?.solicitacao;
   const cliente = Array.isArray(contrato.clientes) ? contrato.clientes[0] : contrato.clientes;

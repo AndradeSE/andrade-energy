@@ -59,7 +59,8 @@ export default function TabLayout() {
 
   const screenOptions = {
     headerShown: false,
-    animation: "none" as const,
+    // Esmaecer rápido entre as abas da barra de baixo.
+    animation: "fade" as const,
 
     tabBarActiveTintColor: "#008758",
 
