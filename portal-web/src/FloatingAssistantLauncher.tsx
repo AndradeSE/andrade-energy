@@ -12,7 +12,7 @@ function clamp(position: Position): Position {
 function initialPosition(): Position {
   return clamp({ x: window.innerWidth - size - 16, y: window.innerHeight - size - 16 });
 }
-export default function FloatingAssistantLauncher({ onOpen, open = false, voiceActive = false, voiceLevel = 0 }: { onOpen: () => void; open?: boolean; voiceActive?: boolean; voiceLevel?: number }) {
+export default function FloatingAssistantLauncher({ onOpen, busy, open = false, voiceActive = false, voiceLevel = 0 }: { onOpen: () => void; busy?: boolean; open?: boolean; voiceActive?: boolean; voiceLevel?: number }) {
   const [position, setPosition] = useState(initialPosition);
   const [dragging, setDragging] = useState(false);
   const gesture = useRef<{ id: number; x: number; y: number; origin: Position; moved: boolean } | null>(null);
@@ -51,5 +51,5 @@ export default function FloatingAssistantLauncher({ onOpen, open = false, voiceA
     }} onClick={event => {
       if (suppressClick.current && event.detail !== 0) { suppressClick.current = false; return; }
       onOpen();
-    }}><SolarMascot />{voiceActive ? <span className="solar-launch-dots" aria-hidden="true">{[1.2, 2.2, 1.6].map(gain => <i key={gain} style={{ transform: `scaleY(${1 + voiceLevel * gain})` }} />)}</span> : null}</button>;
+    }}><SolarMascot busy={busy} />{voiceActive ? <span className="solar-launch-dots" aria-hidden="true">{[1.2, 2.2, 1.6].map(gain => <i key={gain} style={{ transform: `scaleY(${1 + voiceLevel * gain})` }} />)}</span> : null}</button>;
 }

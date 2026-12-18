@@ -209,3 +209,14 @@
   color: inherit;
   margin-bottom: 4px;
 }
+
+.solar-launch .solar-app-icon { pointer-events:none; filter:drop-shadow(0 3px 4px #001f2338); }
+.solar-launch .solar-spark { transform-box:fill-box; transform-origin:center; }
+.solar-launch .solar-orbit { transform-origin:50px 50px; }
+@media (prefers-reduced-motion:no-preference) {
+  .solar-launch .solar-spark { animation:solar-glow 2.6s ease-in-out infinite alternate; }
+  .solar-launch .solar-orbit { animation:solar-spin 1.25s linear infinite; }
+}
+@keyframes solar-glow { from { opacity:.68; transform:scale(.8) } to { opacity:1; transform:scale(1.08) } }
+@keyframes solar-spin { to { transform:rotate(360deg) } }
+.solar-launch .solar-launch-dots { left:32%; top:84%; width:36%; height:15%; padding:2px 4px; border-radius:12px; background:#004b3b; }
