@@ -399,11 +399,11 @@ class CemigQuitacaoWorker(context: Context, params: WorkerParameters) : Worker(c
         fun nome(usina: String) = "cemig-quitacao-$usina"
         fun chaveAcompanhamento(usina: String) = "quitacao:$usina"
 
-        /** Primeira janela às 20h de Brasília. A API filtra pelo vencimento da Andrade. */
+        /** Primeira janela às 12h de Brasília. A API filtra pelo vencimento da Andrade. */
         fun garantirDiario(context: Context, usina: String) {
             val agora = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("America/Sao_Paulo"))
             val inicio = (agora.clone() as java.util.Calendar).apply {
-                set(java.util.Calendar.HOUR_OF_DAY, 20)
+                set(java.util.Calendar.HOUR_OF_DAY, 12)
                 set(java.util.Calendar.MINUTE, 0)
                 set(java.util.Calendar.SECOND, 0)
                 set(java.util.Calendar.MILLISECOND, 0)
@@ -416,7 +416,7 @@ class CemigQuitacaoWorker(context: Context, params: WorkerParameters) : Worker(c
                 .build()
             val manager = WorkManager.getInstance(context)
             manager.cancelUniqueWork(nome(usina))
-            manager.enqueueUniquePeriodicWork(nome(usina) + "-noite", ExistingPeriodicWorkPolicy.KEEP, trabalho)
+            manager.enqueueUniquePeriodicWork(nome(usina) + "-meio-dia", ExistingPeriodicWorkPolicy.KEEP, trabalho)
         }
 
         /** Botão "Conferir agora": substitui uma conferência anterior que ainda esteja na fila. */
@@ -440,7 +440,7 @@ class CemigQuitacaoWorker(context: Context, params: WorkerParameters) : Worker(c
 
         fun cancelar(context: Context, usina: String) {
             WorkManager.getInstance(context).cancelUniqueWork(nome(usina))
-            WorkManager.getInstance(context).cancelUniqueWork(nome(usina) + "-noite")
+            WorkManager.getInstance(context).cancelUniqueWork(nome(usina) + "-meio-dia")
             WorkManager.getInstance(context).cancelUniqueWork("${nome(usina)}-agora")
         }
     }
