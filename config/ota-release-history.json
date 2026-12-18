@@ -1,5 +1,14 @@
 [
   {
+    "numero": "OTA 20261218-115200",
+    "data": "18/12/2026",
+    "variant": "consumidor",
+    "audience": "internal",
+    "melhorias": [
+      "Preview: abertura animada e carregamento com a marca"
+    ]
+  },
+  {
     "numero": "OTA 20261218-111730",
     "data": "18/12/2026",
     "variant": "consumidor",
