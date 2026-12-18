@@ -4582,7 +4582,7 @@ function PortalHome({
           ) : type==="CONSUMIDOR"&&activeSection==="Economia" ? (sectionLoading?<p role="status">Consultando faturas…</p>:sectionError?<p role="alert">{sectionError}</p>:<ConsumerInsights key={selectedConsumerUnitId} rows={sectionData} unit={String(selectedConsumerUnit?.numero??"")}/>) : activeSection === "Faturamento" && session.token ? (
             <BillingOverviewPanel records={visibleData} loading={sectionLoading} error={sectionError} onStartPdfBilling={() => { setActiveSection("Faturas"); setActionOpen(true); }} onStartManualBilling={() => setManualBillingOpen(true)} onConfigureAutomaticBilling={() => void openAutomaticBilling()} onOpenInvoices={() => setActiveSection("Faturas")} />
           ) : management && activeSection==="Leituras" && session.token && !isCollaborator && hasSectionPermission("Operação") && hasSectionPermission("Unidades consumidoras") ? (
-            <PlantActivity kind="Leituras" apiUrl={API_URL} token={session.token} plantId={activePlantId}/>
+            <PlantActivity key={activePlantId} kind="Leituras" apiUrl={API_URL} token={session.token} plantId={activePlantId}/>
           ) : activeSection === "Operação" && session.token ? (
             <OperationPanel showOutages={showOutages} allowActivity={!isCollaborator} onRateioChange={visible => { setRateioVisible(visible); }} key={`${activePlantId}:${rateioEntry?.stamp ?? ''}`} apiUrl={API_URL} plantId={activePlantId} token={session.token} initialPeriod={rateioEntry?.period} initialRateio={Boolean(rateioEntry)} onOpen={(record) => setSelectedRecord(record)} />
           ) : activeSection === "Perfil" && session.token ? (
