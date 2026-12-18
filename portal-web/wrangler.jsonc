@@ -20,7 +20,7 @@
     "run_worker_first": ["/api/*", "/oauth/*", "/downloads/*"]
   },
   // Portal de testes: mesmo site, ligado ao servidor Preview (andrade-energy-api-hml).
-  // Publicar com: npx wrangler deploy --env preview (Workers Builds publica só a produção).
+  // Publicar com: npx wrangler deploy --env preview (Workers Builds publica a prévia antes da produção).
   "env": {
     "preview": {
       "name": "andrade-energy-portal-preview",
