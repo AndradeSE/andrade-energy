@@ -38,6 +38,12 @@ export async function configurarFilaNativa(usina:string,empresa:string,usuario:s
  }
  return {habilitado:body.habilitado,competenciaInicio,simulacao:preview(),execucaoHabilitada:execucaoHabilitada()};
 }
+export async function consultarConfiguracaoEnvio(usina:string,empresa:string,usuario:string){
+ await scope(usina,empresa);
+ const c=await supabase.from('rateio_envio_nativo_config').select('*').eq('empresa_id',empresa).eq('usina_id',usina).eq('usuario_id',usuario).maybeSingle();
+ if(c.error)throw c.error;
+ return {habilitado:c.data?.habilitado===true,modo:c.data?.modo,competenciaAutorizada:c.data?.competencia_autorizada,execucaoHabilitada:execucaoHabilitada()};
+}
 export async function listarFilaNativa(usina:string,empresa:string,usuario:string){
  await scope(usina,empresa);
  const c=await supabase.from('rateio_envio_nativo_config').select('*').eq('empresa_id',empresa).eq('usina_id',usina).eq('usuario_id',usuario).maybeSingle();
