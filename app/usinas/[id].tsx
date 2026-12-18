@@ -52,7 +52,7 @@ export default function DashboardUsina() {
     }
   }
 
-  if (isLoading) return <Loading />;
+  if (isLoading) return <Screen>{IS_GERADOR_APP ? <AppHeader variant="subpage" title="Usina" subtitle="Gestão de geração" contextTitle="Usina" contextSubtitle="Carregando dados da usina" icon="sunny-outline" /> : null}<Loading /></Screen>;
   if (error || !data) return <Screen><View style={styles.state}><EmptyState icon="sunny-outline" title="Usina não encontrada" subtitle="Não foi possível carregar os dados desta usina." /></View></Screen>;
   const abrirRecebimentoDeProducao = async () => {
     let unidadeGeradoraId = data.unidadeGeradora?.id;

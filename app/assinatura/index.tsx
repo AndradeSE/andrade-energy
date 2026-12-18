@@ -121,7 +121,7 @@ export default function MinhaAssinatura() {
       setAbrindo(false);
     }
   }
-  if (carregando) return <Loading />;
+  if (carregando) return <Screen><AppHeader variant="subpage" title="Meu plano" subtitle="Assinatura, recursos e upgrade" contextTitle="Licença Andrade Energy" contextSubtitle="Carregando plano" icon="card-outline" /><Loading /></Screen>;
   const assinatura = painel?.assinatura;
   const plano = assinatura?.plano;
   // O servidor recusa o checkout nesses dois casos.
