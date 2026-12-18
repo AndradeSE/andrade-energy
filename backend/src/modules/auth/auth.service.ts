@@ -1,3 +1,4 @@
+import { permiteSessoesSimultaneas } from "./sessaoConsumidor.policy";
 import { appScheme } from "../../utils/appScheme";
 import {
   atualizarPerfilUsuario,
@@ -224,17 +225,24 @@ export async function autenticar(
     clienteId = await vincularClientePorCpf(usuario);
   }
   const token = gerarToken();
-  const { error: sessaoError } = await supabase.rpc("criar_sessao_unica", {
-    p_usuario_id: usuario.id,
-    p_token_hash: hashToken(token),
-    p_expira_em: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
-  });
+  const tokenHash = hashToken(token);
+  const expiraEm = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+  // Vínculo ativo e cliente conferidos acima. O tipo enviado pelo app sozinho não libera sessões.
+  const simultanea = permiteSessoesSimultaneas(tipo, usuario.perfil, vinculoEmpresa);
+  const { error: sessaoError } = simultanea
+    ? await supabase.from("sessoes_usuarios").insert({
+        usuario_id: usuario.id, token_hash: tokenHash, expira_em: expiraEm,
+        empresa_ativa_id: vinculoEmpresa!.empresa_id,
+      })
+    : await supabase.rpc("criar_sessao_unica", {
+        p_usuario_id: usuario.id, p_token_hash: tokenHash, p_expira_em: expiraEm,
+      });
   if (sessaoError) throw sessaoError;
 
   // A mesma pessoa pode ser geradora em uma empresa e consumidora em outra.
   // A sessão deve nascer no vínculo escolhido pelo aplicativo; caso contrário,
   // o middleware volta para a empresa principal e aplica o papel global errado.
-  if (vinculoEmpresa?.empresa_id) {
+  if (!simultanea && vinculoEmpresa?.empresa_id) {
     const { error: empresaSessaoError } = await supabase
       .from("sessoes_usuarios")
       .update({ empresa_ativa_id: vinculoEmpresa.empresa_id })
