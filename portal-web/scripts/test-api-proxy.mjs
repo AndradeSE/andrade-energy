@@ -1,11 +1,21 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
-import { proxyApi } from "../worker/api-proxy.js";
+import { proxyApi, resetRouting } from "../worker/api-proxy.js";
 const origin = "https://portal.example";
 const token = "a".repeat(64);
+const PRIMARY = "https://andrade-energy-api-vda.onrender.com";
+const NETLIFY = "https://andrade-energy-api-reserva.netlify.app";
+const isControl = url => /\/health$|\/api\/contingencia\/estado$/.test(String(url));
+const state = executor => Response.json({ environment: "production", revision: 3, executor, contingency: { readyForFailover: true } });
 function request(path, method = "GET", options = {}) {
   return new Request(origin + path, { method, headers: { ...(method !== "GET" ? { Origin: origin } : {}), ...options.headers }, ...(options.body ? { body: options.body } : {}) });
 }
+test("controle confirma o principal (prepara os testes seguintes)", async () => {
+  resetRouting();
+  const seen = [];
+  await proxyApi(request("/api/ping"), {}, async url => { if (isControl(url)) return state("RENDER"); seen.push(String(url)); return Response.json({}); });
+  assert.deepEqual(seen, [PRIMARY + "/api/ping"]);
+});
 test("login guarda token só em cookie HttpOnly, Secure e SameSite", async () => {
   const response = await proxyApi(request("/api/auth/login", "POST", { body: '{"email":"test@example.invalid"}' }), {}, async (url, options) => {
     assert.equal(String(url), "https://andrade-energy-api-vda.onrender.com/api/auth/login");
@@ -58,4 +68,44 @@ test("preserva idempotência financeira e chave da adesão pública", async () =
     assert.equal(options.headers.get("X-Adesao-Chave"), "synthetic-key");
     return Response.json({});
   });
+});
+test("sem nenhum controle e sem rota conhecida usa a reserva Netlify, nunca o principal", async () => {
+  resetRouting();
+  const seen = [];
+  const response = await proxyApi(request("/api/faturas"), {}, async url => { if (isControl(url)) throw Error("fora"); seen.push(String(url)); return Response.json([]); });
+  assert.equal(response.status, 200);
+  assert.deepEqual(seen, [NETLIFY + "/api/faturas"]);
+});
+test("controle só no Netlify basta para rotear", async () => {
+  resetRouting();
+  const seen = [];
+  await proxyApi(request("/api/faturas"), {}, async url => {
+    if (String(url) === NETLIFY + "/health") return state("NETLIFY");
+    if (isControl(url)) return new Response("Just a moment", { status: 429, headers: { "cf-mitigated": "challenge" } });
+    seen.push(String(url)); return Response.json([]);
+  });
+  assert.deepEqual(seen, [NETLIFY + "/api/faturas"]);
+});
+test("principal suspenso no Render: a mesma operação segue para a reserva", async () => {
+  resetRouting();
+  const seen = [];
+  const response = await proxyApi(request("/api/auth/login", "POST", { body: '{"email":"test@example.invalid"}' }), {}, async (url, options) => {
+    if (isControl(url)) return state("RENDER");
+    seen.push(String(url));
+    if (String(url).startsWith(PRIMARY)) return new Response("Service Suspended", { status: 503, headers: { "x-render-routing": "suspend" } });
+    assert.equal(new TextDecoder().decode(options.body), '{"email":"test@example.invalid"}');
+    return Response.json({ token, usuario: { id: "synthetic" } });
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(seen, [PRIMARY + "/api/auth/login", NETLIFY + "/api/auth/login"]);
+  // Depois da troca, o isolate continua na reserva mesmo sem controle.
+  const next = [];
+  await proxyApi(request("/api/faturas"), {}, async url => { if (isControl(url)) throw Error("fora"); next.push(String(url)); return Response.json([]); });
+  assert.deepEqual(next, [NETLIFY + "/api/faturas"]);
+});
+test("erro de rede em escrita não repete a operação", async () => {
+  resetRouting();
+  let calls = 0;
+  const response = await proxyApi(request("/api/pagamentos", "POST", { body: "{}" }), {}, async url => { if (isControl(url)) return state("RENDER"); calls++; throw Error("rede"); });
+  assert.equal(response.status, 502); assert.equal(calls, 1);
 });
