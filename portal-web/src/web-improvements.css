@@ -201,3 +201,11 @@
   gap: 10px;
   padding-bottom: 16px;
 }
+
+.ae-reconcile .reading-client {
+  display: block;
+  max-width: 32ch;
+  overflow-wrap: anywhere;
+  color: inherit;
+  margin-bottom: 4px;
+}
