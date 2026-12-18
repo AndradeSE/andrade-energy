@@ -368,6 +368,7 @@ async function iniciarServidor() {
     avisarVencimentos();
     setInterval(avisarVencimentos, 60 * 60_000);
     const avisarFaturas = () => {
+      void import("./modules/asaas/conciliarTransferencias.js").then(m=>m.conciliarTransferencias()).catch(()=>console.warn("Conciliação Asaas indisponível."));
       void avisarFaturasProximasDoVencimento().catch(erro => console.error("Falha ao avisar vencimento das faturas:", erro.message));
       void avisarGeradorPagarContasCemig().catch(erro => console.error("Falha ao avisar o Gerador sobre contas Cemig:", erro.message));
     };

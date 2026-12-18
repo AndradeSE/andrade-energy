@@ -1,3 +1,4 @@
+import { conciliarTransferencias } from '../asaas/conciliarTransferencias';
 import { supabase } from "../../config/supabase";
 import { asaasRequest } from "../asaas/asaas.client";
 import { empresaIdDoUsuario } from "../../config/empresa";
@@ -102,6 +103,7 @@ async function movimentosDaCarteira(carteira: any) {
 
 export async function resumoCarteira(usuario: any, usinaId?: string) {
   const carteira = await carteiraOperacional(usuario, usinaId);
+  await conciliarTransferencias(carteira.id).catch(()=>console.warn("Consulta do extrato Asaas indisponível."));
   const { cobrancas, transferencias } = await movimentosDaCarteira(carteira);
   const recebidas = cobrancas.filter((item: any) => pagamentoDisponivelParaRepasse(item.status));
   const saidas = transferencias.filter((item: any) => !["FAILED","CANCELLED","REFUSED"].includes(String(item.status).toUpperCase()));
