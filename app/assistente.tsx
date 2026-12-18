@@ -1,3 +1,4 @@
+import SolarIcon from "../components/assistant/SolarIcon";
 import { listarUnidadesGestor as listarUcsParaContratoSolar } from "../services/clientes.service";
 import { matchesContractUnit } from "../services/assistant-contract-unit";
 import contratoApi from "../config/api";
@@ -1108,7 +1109,7 @@ export default function Assistente({ embeddedVoiceWake, onClose, voiceOnly = fal
   if (voiceOnly) return leitorContrato;
 
   const conversationView = <View ref={keyboardRoot} style={styles.root} onLayout={updateKeyboardOverlap}><KeyboardAvoidingView style={[styles.root, Platform.OS === "android" && { marginBottom: keyboardOverlap }]} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-    <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
+    <View style={[styles.header, { paddingTop: floatingModal ? 12 : insets.top + 12 }]}>
       <Pressable onPress={leaveConversation} accessibilityRole="button" accessibilityLabel={onClose ? "Fechar conversa" : "Voltar"} style={styles.back}><Text style={styles.backText}>‹</Text></Pressable>
       <View style={styles.headerText}><Text style={styles.title}>Solar</Text><Text style={styles.subtitle}>Consultas e ações da sua conta</Text></View>
       <Pressable onPress={() => { onClose?.(); router.push("/configuracoes-assistente"); }} accessibilityRole="button" accessibilityLabel="Configurações da Solar" style={styles.settingsButton}><Ionicons name="settings-outline" size={22} color="white" /></Pressable>
@@ -1126,7 +1127,7 @@ export default function Assistente({ embeddedVoiceWake, onClose, voiceOnly = fal
         {message.automation && message.automation === pendingAutomation ? <><Pressable disabled={busy} accessibilityRole="button" accessibilityLabel="Confirmar e salvar alteração" onPress={() => void confirmAutomation(message.automation!)} style={styles.action}><Text style={styles.actionText}>Confirmar e salvar</Text></Pressable><Pressable disabled={busy} accessibilityRole="button" accessibilityLabel="Cancelar alteração" onPress={() => setPendingAutomation(undefined)} style={styles.action}><Text style={styles.actionText}>Cancelar alteração</Text></Pressable></> : null}
         {message.route ? <Pressable accessibilityRole="button" onPress={() => router.push(message.route!)} style={styles.action}><Text style={styles.actionText}>Abrir seção</Text></Pressable> : null}
       </View>)}
-      {busy ? <View style={[styles.bubble,styles.assistantBubble]}><ThinkingDots /></View> : null}
+      {busy ? <View style={[styles.bubble,styles.assistantBubble]}><View style={{flexDirection:"row",alignItems:"center",gap:8}}><SolarIcon busy size={36}/><ThinkingDots /></View></View> : null}
     </ScrollView>
     <View style={[styles.composer, { paddingBottom: keyboardVisible ? 10 : Math.max(insets.bottom, 12) }]}>
       {voiceStatus ? <View style={styles.voiceStatus}><Ionicons name={voiceInstalling ? "cloud-download-outline" : transcribing || listening ? "radio-outline" : "information-circle-outline"} size={17} color={Colors.primary} /><Text style={styles.voiceStatusText}>{voiceStatus}</Text></View> : null}
@@ -1142,7 +1143,16 @@ export default function Assistente({ embeddedVoiceWake, onClose, voiceOnly = fal
       </View>
     </View>
   </KeyboardAvoidingView></View>;
-  return <>{floatingModal ? <Modal visible={!minimized && !pdfContrato} animationType="slide" onRequestClose={leaveConversation}>{conversationView}</Modal> : conversationView}{leitorContrato}</>;
+  return <>{floatingModal ? <Modal transparent visible={!minimized && !pdfContrato} animationType="slide" onRequestClose={leaveConversation}>
+    <View style={{flex:1,backgroundColor:"rgba(3,19,24,0.42)"}}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Minimizar conversa da Solar"
+        style={{height:"12%",minHeight:48+insets.top}}
+        onPress={()=>{ Keyboard.dismiss(); (onMinimize ?? onClose)?.(); }}/>
+      <View style={{flex:1,width:"100%",maxWidth:640,alignSelf:"center",borderTopLeftRadius:24,borderTopRightRadius:24,overflow:"hidden"}}>
+        {conversationView}
+      </View>
+    </View>
+  </Modal> : conversationView}{leitorContrato}</>;
 }
 
 const styles = StyleSheet.create({

@@ -1,5 +1,6 @@
+import SolarIcon from "./SolarIcon";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { Alert, Animated, Image, Modal, PanResponder, StyleSheet, View, useWindowDimensions } from "react-native";
+import { Alert, Animated, Modal, PanResponder, StyleSheet, View, useWindowDimensions } from "react-native";
 import { usePathname } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { APP_TAB_BAR_METRICS } from "../navigation/AppTabBarFrame";
@@ -143,7 +144,7 @@ export default function FloatingAssistant() {
   {!hidden && launcherAvailable ? <Animated.View {...pan.panHandlers} accessible accessibilityRole="button" accessibilityActions={[{ name: "activate" }]} onAccessibilityAction={() => acionar()} accessibilityLabel={conversationOpen ? "Conversa por voz aberta; toque para encerrar" : "Abrir a Solar"} style={[styles.button, { opacity: hideProgress.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [...animated.getTranslateTransform(), { translateX: hideProgress.interpolate({ inputRange: [0, 1], outputRange: [0, -120] }) }, { translateY: hideProgress.interpolate({ inputRange: [0, 1], outputRange: [0, -170] }) }, { scale: hideProgress.interpolate({ inputRange: [0, 1], outputRange: [1, 0.2] }) }] }]}>
     <Animated.View pointerEvents="none" style={[styles.halo, { opacity: breathe.interpolate({ inputRange: [0, 1], outputRange: [0.18, 0.4] }), transform: [{ scale: breathe.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1.08] }) }] }]} />
     <Animated.View pointerEvents="none" style={{ transform: [{ translateY: breathe.interpolate({ inputRange: [0, 1], outputRange: [1, -2] }) }, { scale: breathe.interpolate({ inputRange: [0, 1], outputRange: [1, 1.045] }) }] }}>
-      <Image source={require("../../assets/images/assistant-chat-3d-v2.png")} style={styles.chat} resizeMode="contain" />
+      <SolarIcon busy={phase==="connecting"} />
       {audioActive ? <View style={styles.dotWave} pointerEvents="none">{[0, 1, 2].map(index => <Animated.View key={index} style={[styles.dotBar, { transform: [{ scaleY: wave.interpolate({ inputRange: [0, 1], outputRange: index === 1 ? [1, 2.5] : [2.2, 1] }) }] }]} />)}</View> : null}
     </Animated.View>
   </Animated.View> : null}
@@ -153,8 +154,8 @@ export default function FloatingAssistant() {
 const styles = StyleSheet.create({
   conversationPanel: { position: "absolute", left: 12, right: 12, zIndex: 80, elevation: 12, borderRadius: 22, backgroundColor: "transparent", shadowColor: "#102D21", shadowOpacity: 0.25, shadowRadius: 14 },
   button: { position: "absolute", left: 0, top: 0, zIndex: 90, width: SIZE, height: SIZE, alignItems: "center", justifyContent: "center", elevation: 15 },
-  chat: { width: 70, height: 70 },
-  dotWave: { position: "absolute", left: 13, top: 19, flexDirection: "row", alignItems: "center", gap: 1 },
+
+  dotWave: { position: "absolute", left: 21, bottom: 0, padding: 3, backgroundColor:"#004b3b", borderRadius: 9, flexDirection: "row", alignItems: "center", gap: 1 },
   dotBar: { width: 5, height: 5, borderRadius: 4, backgroundColor: "#FFF9E9" },
   halo: { position: "absolute", width: 38, height: 38, borderRadius: 19, backgroundColor: "#16B778", shadowColor: "#B6DB5C", shadowOpacity: 0.35, shadowRadius: 8, elevation: 3 },
 });
