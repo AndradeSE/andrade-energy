@@ -1,3 +1,4 @@
+import { destinosPagamento } from "./pushPagamento.policy";
 import { varianteFaltaEnergia } from "../clientes/faltaEnergiaAviso";
 import { textoPublicoPush } from "./pushPublico.policy";
 import { supabase } from "../../config/supabase";
@@ -37,10 +38,26 @@ export async function enviarPushDaNotificacao(notificacao: NovaNotificacaoApp & 
     .eq("usuario_id", notificacao.usuario_id)
     .eq("empresa_id", notificacao.empresa_id)
     .eq("ativo", true);
-  // Versões do Consumidor que encerram a sessão apenas localmente mantêm tokens ativos.
-  // Preserve a confirmação no histórico autenticado e restrinja o push de pagamento ao Gerador.
-  if (notificacao.tipo === "COTA_SERVICO" || notificacao.tipo === "FATURA_PAGA" || notificacao.tipo === "PAGAR_CEMIG_GERADOR") {
+  if (notificacao.tipo === "COTA_SERVICO" || notificacao.tipo === "PAGAR_CEMIG_GERADOR") {
     query = query.eq("app_variante", "gerador");
+  }
+  if (notificacao.tipo === "FATURA_PAGA") {
+    const { data: acessos, error: falha } = await supabase.from("empresa_usuarios")
+      .select("papel,cliente_id,permissoes,usuarios!empresa_usuarios_usuario_id_fkey(ativo)")
+      .eq("usuario_id", notificacao.usuario_id).eq("empresa_id", notificacao.empresa_id).eq("ativo", true);
+    if (falha) throw falha;
+    const ativos = (acessos ?? []).filter((a: any) => (Array.isArray(a.usuarios) ? a.usuarios[0] : a.usuarios)?.ativo);
+    let sessao = false;
+    if (ativos.some((a: any) => a.papel === "LEITURA" && a.cliente_id === notificacao.cliente_id)) {
+      const { data, error } = await supabase.from("sessoes_usuarios").select("id")
+        .eq("usuario_id", notificacao.usuario_id).eq("empresa_ativa_id", notificacao.empresa_id)
+        .is("revogada_em", null).gt("expira_em", new Date().toISOString()).limit(1);
+      if (error) throw error;
+      sessao = Boolean(data?.length);
+    }
+    const variantes = destinosPagamento(ativos, notificacao.cliente_id, sessao);
+    if (!variantes.length) return;
+    query = query.in("app_variante", variantes);
   }
   const destino = varianteFaltaEnergia(notificacao.tipo);
   if (destino) query = query.eq("app_variante", destino);
@@ -73,7 +90,7 @@ export async function enviarPushDaNotificacao(notificacao: NovaNotificacaoApp & 
     title: notificacao.titulo,
     // A tela bloqueada pode mostrar o push para terceiros. Os detalhes
     // pessoais ficam apenas na caixa de notificações após autenticação.
-    body: textoPublicoPush(notificacao.titulo) ?? (contexto || "Abra o aplicativo para ver os detalhes."),
+    body: notificacao.tipo === "FATURA_PAGA" ? "Abra o aplicativo para consultar os detalhes." : (textoPublicoPush(notificacao.titulo) ?? (contexto || "Abra o aplicativo para ver os detalhes.")),
     sound: "default",
     channelId: "avisos-contexto",
     priority: "high",
