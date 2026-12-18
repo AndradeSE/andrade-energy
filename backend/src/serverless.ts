@@ -25,7 +25,8 @@ export async function handler(event: object, context: object) {
         return await forwardProviderIngress(event,fullEnvironment,fetch,state.data.executor);
     } catch {return {statusCode:503,body:JSON.stringify({error:'Provedor: processamento não confirmado. Tente novamente pelo mecanismo de reenvio.'})};}
   }
-  if(fullEnvironment && method==="GET" && ["/health","/contingency/runtime"].includes(path)) {
+  // Apps e portal leem o dono da produção aqui também; antes só a reserva Render respondia em /api/contingencia/estado.
+  if(fullEnvironment && method==="GET" && ["/health","/contingency/runtime","/api/contingencia/estado"].includes(path)) {
     try {
       const {supabase}=await import("./config/supabase.js");
       const [state,automation]=await Promise.all([
