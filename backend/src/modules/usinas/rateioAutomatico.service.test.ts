@@ -59,7 +59,7 @@ test("última fatura gera um arquivo persistente, um e-mail e um push; repetir a
   };
   try{
     assert.equal(await fechamentoRateioAtualCompleto("usina-a","empresa-a",mes),false);
-    await assert.rejects(reivindicarEnvioNativo("usina-a","empresa-a","gerador-a","old-job"),/Aguardando produção/);
+    await assert.rejects(reivindicarEnvioNativo("usina-a","empresa-a","gerador-a","old-job"),/A competência ainda não está pronta/);
     assert.equal(push,0);
     await processarRateiosAutomaticos();assert.equal(claims,0);assert.equal(email,0);
     completa=true;assert.equal(await fechamentoRateioAtualCompleto("usina-a","empresa-a",mes),true);
