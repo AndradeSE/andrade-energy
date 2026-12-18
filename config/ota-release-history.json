@@ -1,5 +1,14 @@
 [
   {
+    "numero": "OTA 20261218-111443",
+    "data": "18/12/2026",
+    "variant": "gerador",
+    "audience": "internal",
+    "melhorias": [
+      "Preview: carregamento com esqueleto e transições"
+    ]
+  },
+  {
     "numero": "OTA 20261215-100000",
     "data": "15/12/2026",
     "variant": "gerador",
