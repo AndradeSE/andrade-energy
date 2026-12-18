@@ -422,7 +422,18 @@ export default function SolarAssistantWeb({ apiUrl, token, variant, context, lau
     } catch (reason) { stopMedia(); if (active.current) { setVoiceBusy(false); setError(reason instanceof Error ? reason.message : "Não foi possível acessar o microfone."); } }
   }
   function close() { if (busy) return; setDraft(null); setOpen(false); if (!wakeSession.current && !liveSession.current) stopMedia(); setRecording(false); setVoiceBusy(false); }
-  return <aside className="solar-web">
+  const solarRoot = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!open || settingsOpen || activeDocument) return;
+    function dismissOutside(event: MouseEvent) {
+      if (!solarRoot.current || event.composedPath().includes(solarRoot.current)) return;
+      if (busy) setOpen(false);
+      else close();
+    }
+    document.addEventListener("click", dismissOutside, true);
+    return () => document.removeEventListener("click", dismissOutside, true);
+  });
+  return <aside ref={solarRoot} className="solar-web">
     {activeDocument ? <dialog ref={documentDialog} className="solar-document-dialog" aria-label={activeDocument.label} onClose={() => setActiveDocument(null)}>
       <header>
         <strong>{activeDocument.label}</strong>
