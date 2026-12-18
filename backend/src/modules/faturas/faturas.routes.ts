@@ -1,3 +1,4 @@
+import {cardPreview} from './cardPreview';
 import { consultarEncargosBoleto } from "./encargosBoleto.service";
 import { empresaIdDaRequisicao } from "../../utils/empresaScope";
 import { visualizarPaginaFatura } from "./visualizacaoFatura";
@@ -22,6 +23,7 @@ import { exigirContratoDaUc } from "../../middlewares/contratoAcesso.middleware"
 const router = Router();
 
 router.use(exigirAutenticacao);
+router.post('/:id/cartao-teste', exigirContratoDaUc, cardPreview);
 
 router.get(
   "/",
