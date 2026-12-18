@@ -267,6 +267,15 @@ function PortalQuickAccess({ items, storageKey, economyToken }: { items: PortalQ
   </section>{calculatorOpen && economyToken ? <EconomyCalculatorWeb token={economyToken} onClose={() => setCalculatorOpen(false)} /> : null}</>;
 }
 
+// Tema da tela de entrada: segue o sistema até a pessoa escolher, e vale só enquanto ela está aberta.
+function LoginTheme() {
+  const [dark, setDark] = useState(() => { const saved = safeRead(localStorage, "ae.dark.entrada"); return saved ? saved === "1" : window.matchMedia?.("(prefers-color-scheme: dark)").matches === true; });
+  useEffect(() => { document.documentElement.dataset.entradaEscura = String(dark); return () => { delete document.documentElement.dataset.entradaEscura; }; }, [dark]);
+  return <button type="button" className="login-theme" onClick={() => { safeWrite(localStorage, "ae.dark.entrada", dark ? "0" : "1"); setDark(!dark); }} aria-pressed={dark}>
+    {dark ? <Sun size={16}/> : <Moon size={16}/>}{dark ? "Modo claro" : "Modo escuro"}
+  </button>;
+}
+
 function EntryTheme({dark, toggle}: {dark: boolean; toggle: () => void}) {
   return <button type="button" className="entry-theme" onClick={toggle} aria-label="Modo escuro" aria-pressed={dark}>
     {dark ? <Sun size={18}/> : <Moon size={18}/>}{dark ? "Modo claro" : "Modo escuro"}
@@ -4937,9 +4946,9 @@ function PortalApp() {
         </header>
         <div className="visual-copy">
           {/* O texto acompanha quem está entrando: cliente, gerador ou ainda sem escolha. */}
-          <div className="pill">
-            <span /> {accessType === "CONSUMIDOR" ? "Portal do cliente" : accessType === "GERADOR" ? "Plataforma completa para geradores" : "Portal Andrade Energy"}
-          </div>
+          {accessType ? <div className="pill">
+            <span /> {accessType === "CONSUMIDOR" ? "Portal do cliente" : "Plataforma completa para geradores"}
+          </div> : null}
           {accessType === "CONSUMIDOR" ? <>
             <h1>Sua energia.<br /><em>Mais economia.</em></h1>
             <p>Acompanhe suas faturas Andrade e Cemig e sua economia em um só lugar.</p>
@@ -4959,11 +4968,6 @@ function PortalApp() {
           </> : <>
             <h1>Energia solar.<br /><em>Gestão simples.</em></h1>
             <p>Geradores administram usinas, clientes e cobranças. Clientes acompanham faturas e economia.</p>
-            <div className="visual-highlights" aria-label="Para quem é o portal">
-              <span><strong>Clientes</strong><small>faturas e economia</small></span>
-              <span><strong>Geradores</strong><small>usinas e cobranças</small></span>
-              <span><strong>45 dias</strong><small>sem cobrança para geradores</small></span>
-            </div>
           </>}
         </div>
         <div className="trust-row">
@@ -4979,6 +4983,7 @@ function PortalApp() {
       </section>
 
       <section className="access-panel" id="acesso">
+        <LoginTheme />
         <div className="access-content">
           {!accessType ? (
             <div className="choice-view">
@@ -5029,13 +5034,15 @@ function PortalApp() {
                 </a>
                 <a href="/planos">Conheça os planos</a>
               </div>
-              <a className="choice-trial-banner temporarily-disabled" aria-disabled="true">
+              <div className="choice-apps" aria-label="Baixar o app">
+                <span>Baixar o app:</span>
+                <a href={APP_CONSUMIDOR_URL} download>Cliente</a>
+                <a href={APP_GERADOR_URL} download>Gerador</a>
+                <small>Android</small>
+              </div>
+              <div className="choice-trial-banner choice-trial-soon">
                 <span><b>TESTE GRÁTIS POR 45 DIAS</b><small>Conheça toda a gestão antes da primeira cobrança.</small></span>
-                <strong>Disponível após a homologação</strong>
-              </a>
-              <div className="multi-company-note">
-                <b>Plataforma multiempresa</b>
-                <span>Cada empresa opera em um ambiente isolado, com sua própria equipe, dados e identidade visual.</span>
+                <em>Em breve</em>
               </div>
             </div>
           ) : trialStage === "form" ? (

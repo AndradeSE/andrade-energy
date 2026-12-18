@@ -183,3 +183,34 @@ main.cx-dark .ae-pix-qr { border-color: #2a4a3f; background: #10261f; }
 main.cx-dark .ae-pix-qr figcaption b { color: #e8f3ee; }
 main.cx-dark .ae-pix-qr figcaption { color: #a9c3b7; }
 @media (max-width: 560px) { .ae-pix-qr { flex-direction: column; text-align: center; } }
+
+/* Tela de entrada: atalhos dos apps, teste grátis em breve e modo escuro */
+.access-panel { position: relative; }
+.login-theme { position: absolute; top: 18px; right: clamp(18px, 3vw, 40px); display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px; border: 1px solid #d5e1db; border-radius: 30px; background: #fff; color: #17352b; font: 600 13px inherit; cursor: pointer; }
+.login-theme:hover { border-color: #008758; }
+.choice-apps { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 10px; margin-top: 12px; color: #718078; font-size: 14px; }
+.choice-apps small { color: #98a39d; font-size: 12px; }
+.choice-trial-banner.choice-trial-soon:hover { transform: none; box-shadow: 0 10px 28px rgba(125,91,0,.08); }
+.choice-trial-soon > em { flex: 0 0 auto; padding: 5px 11px; border: 1px solid #e3c55a; border-radius: 30px; color: #7a5b00; background: #fff4c6; font-size: 12px; font-style: normal; font-weight: 700; }
+html[data-entrada-escura=true] .access-panel { background: radial-gradient(circle at 95% 5%, rgba(82,227,179,.08), transparent 30%), #0b1c17; color-scheme: dark; }
+html[data-entrada-escura=true] .access-panel :is(h2, .role-card, .role-copy strong, .selected-role strong) { color: #eef6f2; }
+html[data-entrada-escura=true] .access-panel :is(.lead, .role-copy small, .selected-role small, .back-button, .remember, .support-note, .choice-apps, .login-view > label, footer) { color: #a9c0b6; }
+html[data-entrada-escura=true] .access-panel .section-label { color: #52e3b3; }
+html[data-entrada-escura=true] .access-panel a { color: #6fe7bd; }
+html[data-entrada-escura=true] .access-panel :is(.role-card, .selected-role, .field, .login-theme) { background: #12291f; border-color: #2a463a; color: #eef6f2; box-shadow: none; }
+html[data-entrada-escura=true] .access-panel .role-card:hover { border-color: #52e3b3; }
+html[data-entrada-escura=true] .access-panel .role-icon { background: #173a2c; color: #52e3b3; }
+html[data-entrada-escura=true] .access-panel .generator .role-icon { background: #3a3114; color: #ffd45a; }
+html[data-entrada-escura=true] .access-panel .role-arrow { border-color: #2a463a; color: #52e3b3; }
+html[data-entrada-escura=true] .access-panel .field input { color: #eef6f2; }
+html[data-entrada-escura=true] .access-panel .field svg { color: #8fa89c; }
+html[data-entrada-escura=true] .access-panel .choice-trial-banner { background: linear-gradient(120deg, #2a2510, #1d1c10); border-color: #5c4d1c; color: #eef6f2; box-shadow: none; }
+html[data-entrada-escura=true] .access-panel .choice-trial-banner b { color: #ffd45a; }
+html[data-entrada-escura=true] .access-panel .choice-trial-banner small { color: #c2b98f; }
+html[data-entrada-escura=true] .access-panel .choice-trial-soon > em { background: #3a3114; border-color: #6d5a1e; color: #ffd45a; }
+html[data-entrada-escura=true] .access-panel :is(.trial-form-grid label, .trial-consent, .generator-trial-callout) { color: #c9dbd3; }
+html[data-entrada-escura=true] .access-panel :is(.trial-form-grid input, .generator-trial-callout) { background: #12291f; border-color: #2a463a; color: #eef6f2; }
+@media (max-width: 760px) { .login-theme { top: 12px; right: 14px; padding: 6px 11px; font-size: 12px; } }
+html[data-entrada-escura=true] .access-panel .generator-trial-callout strong { color: #eef6f2; }
+html[data-entrada-escura=true] .access-panel .generator-trial-callout small { color: #a9c0b6; }
+.access-panel .choice-trial-soon > em { width: auto !important; align-self: flex-start; }
