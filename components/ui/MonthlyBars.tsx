@@ -45,7 +45,7 @@ export default function MonthlyBars({ title, total, subtitle, barras, teto, form
         {referencia ? <View pointerEvents="none" style={{ position: "absolute", left: 40, right: 0, top: 86 - 80 * referencia.value / topo, borderTopWidth: 1.5, borderStyle: "dashed", borderColor: "#C77D00" }} /> : null}
         <View style={{ flexDirection: "row", gap: muitas ? 4 : 8, alignItems: "flex-end", height: 102, marginLeft: 40, paddingHorizontal: muitas ? 4 : 10 }}>
           {barras.map((it, i) => <View key={i} accessible accessibilityLabel={it.label + " " + (it.value == null ? "sem leitura" : format(it.value))} style={{ flex: 1, alignItems: "center", gap: 4 }}>
-            {it.value == null ? <Text style={{ color: "#70877E" }}>—</Text> : <BarGradient colors={i === barras.length - 1 ? ["#128D50", "#28AA73"] : ["#A7E7B2", "#59C98B"]} style={{ width: "98%", borderTopLeftRadius: 5, borderTopRightRadius: 5, height: Math.max(1, 80 * Math.max(0, it.value) / topo) }} />}
+            {it.value == null ? <Text style={{ color: "#70877E" }}>—</Text> : <BarGradient colors={i === barras.length - 1 ? ["#128D50", "#28AA73"] : ["#A7E7B2", "#59C98B"]} style={{ width: "98%", maxWidth: 40, borderTopLeftRadius: 5, borderTopRightRadius: 5, height: Math.max(1, 80 * Math.max(0, it.value) / topo) }} />}
             <Text numberOfLines={1} style={{ fontSize: muitas ? 9 : 10, height: 13 }}>{it.label.slice(0, 3)}</Text>
           </View>)}
         </View>
