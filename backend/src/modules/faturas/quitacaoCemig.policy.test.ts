@@ -1,3 +1,5 @@
+import { podeAnunciarFatura } from "./pagamentoCemig.policy";
+import { abertaNaCemig, horaBrasil } from "./quitacaoCemig.policy";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { aguardaQuitacaoCemig, cobrancasParaCancelar, competenciaCemig, encerradaForaDaCemig, quitadaNaCemig } from "./quitacaoCemig.policy";
@@ -17,9 +19,11 @@ test("competência da Cemig em vários formatos", () => {
   assert.equal(competenciaCemig("112026"), "2026-11");
 });
 
-test("confere só conta integral da Cemig a partir do vencimento", () => {
-  assert.equal(aguardaQuitacaoCemig(fatura, "2026-12-10"), true);
+test("confere só conta integral da Cemig a partir do dia seguinte à noite", () => {
+  assert.equal(aguardaQuitacaoCemig(fatura, "2026-12-10"), false);
+  assert.equal(aguardaQuitacaoCemig(fatura, "2026-12-08"), false);
   assert.equal(aguardaQuitacaoCemig(fatura, "2026-12-09"), false);
+  assert.equal(aguardaQuitacaoCemig(fatura, "2026-12-11", 12), true);
   assert.equal(aguardaQuitacaoCemig({ ...fatura, valor_usina: 20, valor_total_unificado: 202.4 }, "2026-12-11"), false);
   assert.equal(aguardaQuitacaoCemig({ ...fatura, status: "PAGA_CEMIG" }, "2026-12-11"), false);
 });
@@ -60,4 +64,36 @@ test("conta integral da Cemig com boleto antigo da Andrade em aberto é conferid
   assert.equal(encerradaForaDaCemig(recebida), true);
   assert.deepEqual(cobrancasParaCancelar(recebida).asaas, []);
   assert.equal(aguardaQuitacaoCemig({ ...antiga, cobrancas: [{ pago_em: "2026-12-01" }] }, "2026-12-20"), false);
+});
+
+test("D+1 às 12h de Brasília na virada do ano", () => {
+  const conta = {...fatura, vencimento:"2026-12-31"};
+  for (const hora of [11,12]) {
+    assert.equal(horaBrasil(new Date("2027-01-01T"+(hora+3)+":00:00Z")),hora);
+    assert.equal(aguardaQuitacaoCemig(conta,"2027-01-01",hora),hora===12);
+  }
+  assert.equal(aguardaQuitacaoCemig(conta,"2027-01-02",0),true);
+});
+test("PDF direto libera o aviso sem códigos da Andrade, cobrança comum não",()=>{
+  assert.equal(podeAnunciarFatura(fatura),false);
+  assert.equal(podeAnunciarFatura({...fatura,pdf_cemig_url:"ok"}),true);
+  assert.equal(podeAnunciarFatura({...fatura,pdf_cemig_url:"ok",valor_usina:3}),false);
+});
+test("só cobra confirmação em aberto da UC e competência corretas",()=>{
+  const c={uc:fatura.numero_instalacao,referencia:fatura.referencia,status:"PastDue"};
+  assert.equal(abertaNaCemig(fatura,[c]),true);
+  for(const lista of [[],[{...c,uc:"2"}],[{...c,status:"Error"}],[c,{...c,status:"Paid"}]]) assert.equal(abertaNaCemig(fatura,lista),false);
+});
+
+test("mantém vencidas há mais de 120 dias até a confirmação da conta certa", () => {
+  const vencida = { ...fatura, status: "VENCIDA" };
+  const conta = { uc: fatura.numero_instalacao, referencia: fatura.referencia };
+  for (const dia of ["2026-12-12", "2027-12-10"]) {
+    assert.equal(aguardaQuitacaoCemig(vencida, dia), true);
+    assert.equal(quitadaNaCemig(vencida, []), false);
+    assert.equal(quitadaNaCemig(vencida, [{ ...conta, status: "PastDue" }]), false);
+  }
+  assert.equal(quitadaNaCemig({ ...vencida, referencia: null }, [{ uc: conta.uc, status: "Paid" }]), false);
+  assert.equal(quitadaNaCemig(vencida, [{ ...conta, status: "Paid" }]), true);
+  assert.equal(aguardaQuitacaoCemig({ ...vencida, status: "PAGA_CEMIG" }, "2027-12-11"), false);
 });
