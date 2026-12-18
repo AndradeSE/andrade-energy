@@ -1,5 +1,32 @@
 [
   {
+    "numero": "OTA 20261218-161133",
+    "data": "18/12/2026",
+    "variant": "gerador",
+    "audience": "clients",
+    "melhorias": [
+      "Abertura animada e carregamento com a marca"
+    ]
+  },
+  {
+    "numero": "OTA 20261218-160615",
+    "data": "18/12/2026",
+    "variant": "gerador",
+    "audience": "internal",
+    "melhorias": [
+      "Abertura animada e carregamento com a marca"
+    ]
+  },
+  {
+    "numero": "OTA 20261218-115001",
+    "data": "18/12/2026",
+    "variant": "gerador",
+    "audience": "internal",
+    "melhorias": [
+      "Preview: abertura animada e carregamento com a marca"
+    ]
+  },
+  {
     "numero": "OTA 20261218-111443",
     "data": "18/12/2026",
     "variant": "gerador",
