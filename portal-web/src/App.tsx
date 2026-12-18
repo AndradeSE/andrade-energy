@@ -23,7 +23,7 @@ function QuickIcon({ icon }: { icon: string }) {
 import UnitSummary from "./UnitSummary";
 import ConsumerInsights from "./ConsumerInsights";
 import OutageRequest from "./OutageRequest";
-import {category as noticeCategory,direct,originalOnly,eligibleOutage} from "./consumerPolicy";
+import {category as noticeCategory,direct,eligibleOutage} from "./consumerPolicy";
 import "./consumer-portal.css";
 import FinanceReport from "./FinanceReport";
 import {portfolio,brMonth} from "./portfolio";
@@ -543,7 +543,7 @@ function ClientOverview({
           </article>
           <article className="eh-card eh-bill">
             {currentInvoice ? <>
-              <div className="eh-line"><span>{direct(currentInvoice)?"Conta Cemig":"Fatura do mês"}</span>
+              <div className="eh-line"><span>{direct(currentInvoice)?"Fatura Andrade":"Fatura do mês"}</span>
               <em className={invoiceGroup(currentInvoice)==="Vencidas"?"late":""}>{invoiceGroup(currentInvoice)==="Vencidas"?"Vencida":"Em aberto"}</em></div>
               <strong>{money(currentInvoice.valor_total_unificado ?? currentInvoice.valor_total)}</strong>
               <small>{currentInvoice.vencimento?"Vencimento em "+formatPortalValue("vencimento",currentInvoice.vencimento):"Sem vencimento informado"}</small>
@@ -2599,10 +2599,31 @@ function RecordDetails({
   );
   const cemigOnly=!isGenerator&&(direct(source)||direct(record));
   const cemigDemonstrativa = !isGenerator && !cemigOnly && source.fatura_somente_andrade !== true;
+  const directBill = cemigOnly && ["Faturas","Contas de luz"].includes(section);
+  async function downloadDirectBill() {
+    if (working || loading) return;
+    setWorking(true);
+    setMessage("");
+    try {
+      const url = details.pdf_cemig_url ?? details.conta_luz_url ?? details.arquivo_url;
+      if (!url || details.pdf_cemig_demonstrativo === true) throw Error("Original");
+      const { makeBill } = await import("./andradeCemigPdf");
+      const blob = await makeBill(String(url),details,invoiceGroup(details)==="Pagas");
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = "Fatura-Andrade-Energy.pdf";
+      link.click();
+      setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+    } catch {
+      setMessage("Não foi possível validar os dados da Cemig. Tente novamente ou solicite a fatura ao atendimento.");
+    } finally {
+      setWorking(false);
+    }
+  }
   const documentLinks = [
     [
-      cemigOnly?"Conta para pagamento na Cemig":"Fatura Andrade",
-      !isGenerator&&(originalOnly(source)||originalOnly(record))?null:source.pdf_unificada_url ??
+      "Fatura Andrade",
+      directBill?null:source.pdf_unificada_url ??
         source.pdf_usina_url ??
         source.pdf_url ??
         source.pdf_andrade_url ??
@@ -2610,7 +2631,7 @@ function RecordDetails({
     ],
     [
       cemigDemonstrativa || (cemigOnly&&source.pdf_cemig_demonstrativo===true) ? "Fatura Cemig demonstrativa" : "Conta da concessionária",
-      cemigDemonstrativa ? (source.pdf_cemig_demonstrativo === true ? source.pdf_cemig_url : null) : source.pdf_cemig_url ?? source.conta_luz_url ?? source.arquivo_url,
+      directBill ? null : cemigDemonstrativa ? (source.pdf_cemig_demonstrativo === true ? source.pdf_cemig_url : null) : source.pdf_cemig_url ?? source.conta_luz_url ?? source.arquivo_url,
     ],
     ["Boleto", cemigOnly?null:source.pdf_boleto_url],
     ["Contrato", source.contrato_url ?? source.documento_contrato_url],
@@ -2884,6 +2905,7 @@ function RecordDetails({
         <div>
           {!isGenerator && ["Faturas","Contas de luz"].includes(section)&&!loading&&<div className="cx-line">{cemigOnly?<p role="status">{invoiceGroup(source)==="Pagas"?"Pagamento da conta Cemig confirmado.":"Você não recebeu energia da Andrade Energy. Pague apenas a Cemig."}</p>:section==="Faturas"&&["Pendentes","Vencidas"].includes(invoiceGroup(source))&&[["Pix",source.codigo_pix],["linha digitável",source.linha_digitavel??source.codigo_barras]].map(([label,value])=>typeof value==="string"&&value.trim()?<button key={String(label)} onClick={async()=>{try{await navigator.clipboard.writeText(value);setMessage("Código copiado.")}catch{setMessage("Não foi possível copiar. Consulte a fatura em PDF.")}}}>Copiar {String(label)}</button>:null)}</div>}
           {cemigDemonstrativa && invoiceGroup(source)!=="Pagas" && ["Faturas", "Contas de luz"].includes(section) ? <p>Para cobrança unificada, pague somente a fatura Andrade Energy.</p> : null}
+          {directBill && !loading && invoiceGroup(details)!=="Outras" && <button type="button" className="tool-button" disabled={working} onClick={downloadDirectBill}>{working ? "Preparando fatura…" : "Baixar fatura Andrade Energy"}</button>}
           {documentLinks.map(([label, url]) => (
             <a
               className="tool-button"
@@ -4675,7 +4697,7 @@ function PortalHome({
                             {tableMode && ["Contratos","Unidades consumidoras"].includes(activeSection)?<td><button className="table-action" onClick={e=>{e.stopPropagation();setSelectedRecord(item._detail_id?{...item,id:item._detail_id}:item)}}>Detalhes</button></td>:["Usinas", "Clientes", "Faturas"].includes(
                               activeSection,
                             ) ? (
-                              <>{activeSection === "Faturas" ? <td><div className="invoice-documents" onClick={event => event.stopPropagation()}>{type==="CONSUMIDOR"&&direct(item)?<>{item.pdf_cemig_url&&item.pdf_cemig_demonstrativo!==true?<a href={String(item.pdf_cemig_url)} target="_blank" rel="noopener noreferrer">Conta Cemig ↗</a>:<span>Apenas Cemig · abra os detalhes</span>}</>:<>{item.pdf_unificada_url || item.pdf_usina_url || item.pdf_url || item.pdf_andrade_url || item.documento_url ? <a href={String(item.pdf_unificada_url ?? item.pdf_usina_url ?? item.pdf_url ?? item.pdf_andrade_url ?? item.documento_url)} target="_blank" rel="noopener noreferrer">Andrade Energy ↗</a> : <span>Andrade Energy: abra os detalhes</span>}{(type === "GERADOR" || item.fatura_somente_andrade === true || (item.pdf_cemig_demonstrativo === true && item.pdf_cemig_url)) && (item.pdf_cemig_url || item.conta_luz_url || item.arquivo_url) ? <a href={String(item.pdf_cemig_url ?? item.conta_luz_url ?? item.arquivo_url)} target="_blank" rel="noopener noreferrer">CEMIG ↗</a> : null}</>}</div></td> : null}<td>
+                              <>{activeSection === "Faturas" ? <td><div className="invoice-documents" onClick={event => event.stopPropagation()}>{type==="CONSUMIDOR"&&direct(item)?<span>Fatura Andrade · abra os detalhes</span>:<>{item.pdf_unificada_url || item.pdf_usina_url || item.pdf_url || item.pdf_andrade_url || item.documento_url ? <a href={String(item.pdf_unificada_url ?? item.pdf_usina_url ?? item.pdf_url ?? item.pdf_andrade_url ?? item.documento_url)} target="_blank" rel="noopener noreferrer">Andrade Energy ↗</a> : <span>Andrade Energy: abra os detalhes</span>}{(type === "GERADOR" || item.fatura_somente_andrade === true || (item.pdf_cemig_demonstrativo === true && item.pdf_cemig_url)) && (item.pdf_cemig_url || item.conta_luz_url || item.arquivo_url) ? <a href={String(item.pdf_cemig_url ?? item.conta_luz_url ?? item.arquivo_url)} target="_blank" rel="noopener noreferrer">CEMIG ↗</a> : null}</>}</div></td> : null}<td>
                                 <div className="row-actions">
                                   <button
                                     className="table-action"

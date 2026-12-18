@@ -223,7 +223,7 @@ export function InvoiceDesk(p: {
             <span>
               <ReceiptText size={18} />
               {direct(bill)
-                ? "Conta Cemig"
+                ? "Fatura Andrade · Pagamento à Cemig"
                 : invoiceGroup(bill) === "Vencidas"
                   ? "Pagamento em atraso"
                   : "Próximo pagamento"}{" "}
@@ -240,7 +240,7 @@ export function InvoiceDesk(p: {
             )}
             <button onClick={() => p.open(bill)}>
               {direct(bill)
-                ? "Consultar Cemig"
+                ? "Ver fatura Andrade"
                 : payment(bill)
                   ? "Pagar agora"
                   : "Ver fatura"}{" "}
