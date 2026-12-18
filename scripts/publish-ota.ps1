@@ -49,11 +49,17 @@ foreach ($key in $values.Keys) {
 }
 
 function Get-LatestUpdate([string]$branch) {
+  $ErrorActionPreference = "Continue"
   $list = (npx.cmd eas-cli@22.2.0 update:list --branch $branch --limit 1 --json --non-interactive 2>$null | Out-String) | ConvertFrom-Json
   $group = @($list.currentPage)[0].group
   if (-not $group) { return $null }
   $view = (npx.cmd eas-cli@22.2.0 update:view $group --json 2>$null | Out-String) | ConvertFrom-Json
   return @($view)[0]
+}
+
+function Get-ExportRuntime {
+  $ErrorActionPreference = "Continue"
+  return ((npx.cmd expo config --json --type public 2>$null | Out-String) | ConvertFrom-Json).runtimeVersion
 }
 
 Push-Location (Split-Path $PSScriptRoot -Parent)
@@ -89,7 +95,7 @@ try {
       throw "Este commit não contém a última OTA de produção ($($production.gitCommitHash)). Faça merge dela antes, para o Preview não ficar atrás."
     }
   }
-  $runtime = ((npx.cmd expo config --json --type public 2>$null | Out-String) | ConvertFrom-Json).runtimeVersion
+  $runtime = Get-ExportRuntime
   $current = if ($Audience -eq 'clients') { $production } else { $preview }
   if ($current -and $current.runtimeVersion -ne $runtime -and $env:ANDRADE_ALLOW_NEW_RUNTIME -ne '1') {
     throw "Runtime gerado ($runtime) difere do runtime do canal ($($current.runtimeVersion)); os aparelhos não receberiam esta OTA. Ajuste as flags nativas ou defina ANDRADE_ALLOW_NEW_RUNTIME=1 junto com um APK novo."
