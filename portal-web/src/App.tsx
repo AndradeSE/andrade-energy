@@ -1,3 +1,4 @@
+import CardPreview from "./CardPreview";
 import { commercialPages, CommercialOverview } from "./CommercialOverview";
 import { PanelsTopLeft, SunMedium, ArrowRight, LogOut as ExitIcon } from "lucide-react";
 import portalMark from "./assets/andrade-energy-logo-clara.png";
@@ -2897,7 +2898,7 @@ function RecordDetails({
         <h3>{section==="Faturas"?(isGenerator?"Documentos e cobrança":"Pagamento e documentos"):"Ferramentas"}</h3>
         <div>
           {!isGenerator && ["Faturas","Contas de luz"].includes(section)&&!loading&&<div className="cx-line">{cemigOnly?<p role="status">{invoiceGroup(source)==="Pagas"?"Pagamento da conta Cemig confirmado.":"Você não recebeu energia da Andrade Energy. Pague apenas a Cemig."}</p>:section==="Faturas"&&["Pendentes","Vencidas"].includes(invoiceGroup(source))&&[["Pix",source.codigo_pix],["linha digitável",source.linha_digitavel??source.codigo_barras]].map(([label,value])=>typeof value==="string"&&value.trim()?<button key={String(label)} onClick={async()=>{try{await navigator.clipboard.writeText(value);setMessage("Código copiado.")}catch{setMessage("Não foi possível copiar. Consulte a fatura em PDF.")}}}>Copiar {String(label)}</button>:null)}</div>}
-          {!isGenerator && section==="Faturas" && !loading && !cemigOnly && ["Pendentes","Vencidas"].includes(invoiceGroup(source)) && typeof source.codigo_pix==="string" && source.codigo_pix.trim() ? <PixQr code={source.codigo_pix.trim()} /> : null}
+          {!isGenerator && section==="Faturas" && !loading && !cemigOnly && token && source.id && invoiceGroup(source)==="Pendentes" && ["localhost","andrade-energy-portal-preview.andrade-energy-portal-web.workers.dev"].includes(location.hostname) ? <CardPreview key={String(source.id)} id={String(source.id)} token={token}/>:null}{!isGenerator && section==="Faturas" && !loading && !cemigOnly && ["Pendentes","Vencidas"].includes(invoiceGroup(source)) && typeof source.codigo_pix==="string" && source.codigo_pix.trim() ? <PixQr code={source.codigo_pix.trim()} /> : null}
           {cemigDemonstrativa && invoiceGroup(source)!=="Pagas" && ["Faturas", "Contas de luz"].includes(section) ? <p>Para cobrança unificada, pague somente a fatura Andrade Energy.</p> : null}
           {documentLinks.map(([label, url]) => (
             <a
@@ -4589,7 +4590,7 @@ function PortalHome({
             <WalletPanel token={session.token} />
           ) : ["Financeiro","Relatórios"].includes(activeSection) && management && !isCollaborator ? (
             sectionLoading ? <p role="status">Consultando faturas…</p> : sectionError ? <p role="alert">{sectionError}</p> :
-            <FinanceReport reportsOnly={activeSection==="Relatórios"} key={activePlantId} rows={sectionData} invoices={()=>{setInvoiceFilter("Todas");selectGlobalSearch("Faturas")}} wallet={()=>selectGlobalSearch("Carteira")} />
+            <FinanceReport plant={String(workspacePlants.find(p=>String(p.id)===activePlantId)?.nome||"Usina selecionada")} reportsOnly={activeSection==="Relatórios"} key={activePlantId} rows={sectionData} invoices={()=>{setInvoiceFilter("Todas");selectGlobalSearch("Faturas")}} wallet={()=>selectGlobalSearch("Carteira")} />
           ) : activeSection === "Financeiro" && session.token ? (
             <section className="finance-wallet-explicit"><p>Recebíveis, chave Pix e transferências manuais ou automáticas.</p><WalletPanel token={session.token} /></section>
           ) : type==="CONSUMIDOR"&&activeSection==="Economia" ? (sectionLoading?<p role="status">Consultando faturas…</p>:sectionError?<p role="alert">{sectionError}</p>:<ConsumerInsights key={selectedConsumerUnitId} rows={sectionData} unit={String(selectedConsumerUnit?.numero??"")}/>) : activeSection === "Faturamento" && session.token ? (
