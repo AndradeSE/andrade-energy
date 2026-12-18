@@ -29,7 +29,7 @@ export const scheduledJobs: Record<ScheduledJob, { interval: number; run: () => 
   AVISOS_FATURAS: { interval: 3600, run: async () => {
     const { avisarFaturasProximasDoVencimento } = await import("../modules/faturas/lembreteVencimento.service.js");
     const { avisarGeradorPagarContasCemig } = await import("../modules/faturas/lembretePagamentoCemig.service.js");
-    const resultados = await Promise.allSettled([avisarFaturasProximasDoVencimento(), enfileirarLembretesAutoleitura(), avisarGeradorPagarContasCemig()]);
+    const resultados = await Promise.allSettled([import("../modules/asaas/conciliarTransferencias.js").then(m=>m.conciliarTransferencias()).catch(()=>console.warn("Conciliação Asaas indisponível.")), avisarFaturasProximasDoVencimento(), enfileirarLembretesAutoleitura(), avisarGeradorPagarContasCemig()]);
     for (const resultado of resultados) if (resultado.status === "rejected") throw resultado.reason;
   } },
   RATEIOS: { interval: 60, run: async () => (await import("../modules/usinas/rateioAutomatico.service.js")).processarRateiosAutomaticos() },
