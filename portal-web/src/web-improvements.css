@@ -194,3 +194,10 @@
 @media (prefers-reduced-motion: reduce) {
   .solar-launch-dots i { transform:none !important; transition:none; }
 }
+
+.financial-history > .row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-bottom: 16px;
+}
