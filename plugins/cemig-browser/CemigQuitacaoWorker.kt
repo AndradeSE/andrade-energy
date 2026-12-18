@@ -408,7 +408,8 @@ class CemigQuitacaoWorker(context: Context, params: WorkerParameters) : Worker(c
                 set(java.util.Calendar.SECOND, 0)
                 set(java.util.Calendar.MILLISECOND, 0)
             }
-            val atraso = (inicio.timeInMillis - agora.timeInMillis).coerceAtLeast(0L)
+            if (inicio.before(agora)) inicio.add(java.util.Calendar.DAY_OF_MONTH, 1)
+            val atraso = inicio.timeInMillis - agora.timeInMillis
             val trabalho = PeriodicWorkRequestBuilder<CemigQuitacaoWorker>(24, TimeUnit.HOURS)
                 .setInitialDelay(atraso, TimeUnit.MILLISECONDS)
                 .setInputData(workDataOf("usina" to usina))
