@@ -7,7 +7,7 @@ import {envelopeAcessoNativo} from './cemigNative.envelope';
 import {iniciarCaptchaNativo,consultarCaptchaNativo} from './cemigNative.captcha';
 import {podeUsarCofreNativo} from './cemigNative.policy';
 import {listarQuitacoesCemigPendentes,registrarQuitacoesCemig,resumoQuitacoesCemig} from '../faturas/quitacaoCemig.service';
-import {configurarFilaNativa,listarFilaNativa,reivindicarEnvioNativo,atualizarEnvioNativo} from './rateioEnvioNativo.service';
+import {consultarConfiguracaoEnvio,configurarFilaNativa,listarFilaNativa,reivindicarEnvioNativo,atualizarEnvioNativo} from './rateioEnvioNativo.service';
 const router=Router();
 router.use('/:id/cemig-fila',exigirGestor,(req,res,next)=>{
  res.setHeader('Cache-Control','private, no-store');
@@ -17,6 +17,11 @@ router.use('/:id/cemig-fila',exigirGestor,(req,res,next)=>{
 router.put('/:id/cemig-fila',async(req,res)=>{
  try{return res.json(await configurarFilaNativa(req.params.id,empresaIdDaRequisicao(req),(req as any).usuario.id,req.body));}
  catch{return res.status(400).json({message:'Não foi possível alterar o envio automático.'});}
+});
+router.get('/:id/cemig-fila/configuracao',async(req,res)=>{
+ res.setHeader('Cache-Control','private, no-store');
+ try{return res.json(await consultarConfiguracaoEnvio(req.params.id,empresaIdDaRequisicao(req),(req as any).usuario.id));}
+ catch{return res.status(503).json({message:'Não foi possível consultar o modo de envio.'});}
 });
 router.get('/:id/cemig-fila',async(req,res)=>{
  try{return res.json(await listarFilaNativa(req.params.id,empresaIdDaRequisicao(req),(req as any).usuario.id));}
