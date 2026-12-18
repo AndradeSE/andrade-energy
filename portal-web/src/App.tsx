@@ -1884,7 +1884,7 @@ function AutomaticBillingPage({ token, unit, accessType, onClose }: { token: str
           <>
             <div className={`automatic-status ${active ? "active" : ""}`}>
               <div><strong>{active ? "Recebimento automático ativo" : "Recebimento automático desativado"}</strong><p>{scope}</p></div>
-              <button type="button" disabled={busy} onClick={() => void toggle(!active)}>{busy ? "Salvando…" : active ? "Desativar recebimento" : "Ativar recebimento"}</button>
+              <button type="button" aria-pressed={active} disabled={busy} onClick={() => void toggle(!active)}>{busy ? "Salvando…" : active ? "Desativar recebimento" : "Ativar recebimento"}</button>
             </div>
             {active && address ? (
               <>
@@ -2396,6 +2396,34 @@ function UnitTools({
   );
 }
 
+function ProductionImport({unitId,token,notify}:{unitId:string;token:string;notify:(message:string)=>void}) {
+  const [active,setActive]=useState<boolean|null>(null);
+  const [busy,setBusy]=useState(true);
+  const endpoint=API_URL+"/recebimento-faturas/unidades/"+encodeURIComponent(unitId);
+  async function update(signal?:AbortSignal,change=false) {
+    setBusy(true);
+    try {
+      if(!unitId) throw Error("Unidade geradora não localizada.");
+      const headers={Authorization:"Bearer "+token};
+      if(change && active!==null){
+        const result=await fetch(endpoint+(active?"/desativar":"/ativar"),{method:"POST",headers});
+        const data=await result.json().catch(()=>({}));
+        if(!result.ok)throw Error(data.message || "Não foi possível alterar a importação.");
+        notify(active?"Importação automática desativada.":"Importação automática ativada."+(data.endereco?" Encaminhe as contas para "+data.endereco+".":""));
+      }
+      const response=await fetch(endpoint,{headers,signal,cache:"no-store"});
+      const saved=await response.json();
+      if(!response.ok||typeof saved.ativo!=="boolean")throw Error("Estado da importação indisponível.");
+      if(!signal?.aborted)setActive(saved.ativo);
+    }catch(error){if(!signal?.aborted){setActive(null);notify((error as Error).message)}}
+    finally{if(!signal?.aborted)setBusy(false)}
+  }
+  useEffect(()=>{const controller=new AbortController();void update(controller.signal);return ()=>controller.abort()},[unitId,token]);
+  return <button type="button" className="production-import" aria-pressed={active??undefined} disabled={busy||!unitId} onClick={()=>void update(undefined,true)}>
+    Importação automática por e-mail · {busy?"Consultando…":active===null?"Consultar novamente":active?"Ativada · Desativar":"Desativada · Ativar"}
+  </button>;
+}
+
 function RecordDetails({
   section,
   record,
@@ -2729,32 +2757,6 @@ function RecordDetails({
     );
     setWorking(false);
   }
-  async function activateAutomaticProduction() {
-    const generatorUnit = (
-      details.unidadeGeradora && typeof details.unidadeGeradora === "object"
-        ? details.unidadeGeradora
-        : {}
-    ) as WebRecord;
-    const unitId = String(generatorUnit.id ?? source.unidade_geradora_id ?? "");
-    if (!unitId) {
-      setMessage(
-        "Unidade geradora não localizada. Confirme o número da instalação nos dados da usina.",
-      );
-      return;
-    }
-    setWorking(true);
-    const response = await fetch(
-      `${API_URL}/recebimento-faturas/unidades/${unitId}/ativar`,
-      { method: "POST", headers: { Authorization: `Bearer ${token}` } },
-    );
-    const data = await response.json().catch(() => ({}));
-    setMessage(
-      response.ok
-        ? `Importação automática ativada. Encaminhe as contas da usina para ${data.endereco ?? "o endereço exclusivo gerado"}.`
-        : (data.message ?? "Não foi possível ativar a importação automática."),
-    );
-    setWorking(false);
-  }
   async function registerPayment() {
     if (!source.id) return;
     const method = window.prompt("Forma de pagamento:", "PIX") ?? "PIX";
@@ -2963,12 +2965,7 @@ function RecordDetails({
           ) : null}
           {section === "Usinas" ? (
             <>
-              <button
-                disabled={working}
-                onClick={() => void activateAutomaticProduction()}
-              >
-                Ativar importação automática por e-mail
-              </button>
+              <ProductionImport key={String(source.id)} unitId={String((details.unidadeGeradora as WebRecord)?.id ?? source.unidade_geradora_id ?? "")} token={token} notify={setMessage}/>
               <label className="tool-button file-tool">
                 Importar produção manualmente
                 <input
