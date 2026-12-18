@@ -67,7 +67,7 @@ main.nova-portal[data-palette=true] {
  & .ph .plant-weather details{z-index:4;position:absolute;bottom:14px;left:24px;right:auto;top:auto;color:white}
  & .ph .plant-weather details[open]{inset:6px;padding:12px;overflow:auto;background:#063d35;border-radius:13px}
  & .ph .plant-weather details[open]>*{position:static;max-width:100%}
- &[data-mask=true] .ph :is(strong,b,.ph-plot,.ph-mini){filter:blur(7px);user-select:none}
+ &[data-mask=true] .ph :is(strong,b,.ph-plot,.ph-mini):not(.plant-weather *){filter:blur(7px);user-select:none}
 }
 @media(min-width:1100px){
  main.nova-portal[data-palette=true]{
@@ -124,7 +124,7 @@ main.nova-portal[data-palette=true] .ph .plant-weather details:not([open]) summa
  & .ph .ph-period{pointer-events:auto}
  & .ph .ph-period select{text-transform:none}
  & .ph .ph-period select::first-letter{text-transform:uppercase}
- & .portal-dashboard:has(.ph-intro)>.nova-shortcuts button{font-size:0!important;width:42px!important;min-width:0!important;justify-content:center;padding:0!important}
+ & .portal-dashboard:has(.ph-intro)>.nova-shortcuts button{display:inline-flex;align-items:center;gap:0!important;font-size:0!important;width:42px!important;min-width:0!important;justify-content:center;padding:0!important}
  & .portal-dashboard:has(.ph-intro)>.nova-shortcuts button svg{width:18px}
  & .ph-hero:has(+.plant-weather){min-height:202px}
  }
