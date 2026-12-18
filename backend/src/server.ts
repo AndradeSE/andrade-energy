@@ -366,7 +366,11 @@ async function iniciarServidor() {
     const avisarVencimentos = () => void avisarContratosProximosDoVencimento().catch(erro => console.error("Falha ao avisar vencimentos:", erro.message));
     avisarVencimentos();
     setInterval(avisarVencimentos, 60 * 60_000);
-    const avisarFaturas = () => void avisarFaturasProximasDoVencimento().catch(erro => console.error("Falha ao avisar vencimento das faturas:", erro.message));
+    const avisarFaturas = () => {
+      void import("./modules/asaas/conciliarTransferencias.js").then(m=>m.conciliarTransferencias()).catch(()=>console.warn("Conciliação Asaas indisponível."));
+      void avisarFaturasProximasDoVencimento().catch(erro => console.error("Falha ao avisar vencimento das faturas:", erro.message));
+    };
+
     avisarFaturas();
     const avisarAutoleituras = () => void enfileirarLembretesAutoleitura().catch(() => console.error("Falha ao enfileirar lembretes de autoleitura."));
     avisarAutoleituras();
