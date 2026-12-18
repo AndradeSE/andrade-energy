@@ -209,3 +209,35 @@ main.nova-portal[data-palette=true]:not([data-area="Visão geral"]) .portal-dash
     &:hover { border-color:var(--p-green)!important }
   }
 }
+
+/* Faturas recebidas por e-mail e envio de rateio */
+main.nova-portal .allocation-delivery {
+  & .row-actions {display:flex; flex-wrap:wrap; gap:12px; margin-block:14px}
+  & details {margin-block:20px; padding-block:14px; border-block:1px solid var(--p-line)}
+  & details[open] summary {margin-bottom:12px}
+  & form {display:grid; gap:12px; margin-top:16px}
+  & .delivery-state {margin-block:14px}
+  & .row-actions button[aria-pressed="true"] {background:#00634c!important;color:white!important;border-color:#31b88b!important}
+}
+main.nova-portal .automatic-billing-page {
+  & .automatic-status, & .automatic-copy-row, & .automatic-connections article {gap:14px;flex-wrap:wrap}
+  & .automatic-copy-row code {overflow-wrap:anywhere; min-width:0}
+  & .automatic-provider-setup {display:grid; gap:12px;min-width:0}
+  & .automatic-connections article {min-width:0}
+  & .automatic-manual-toggle {margin-top:14px}
+}
+main.nova-portal :is(.production-import,.automatic-status button)[aria-pressed=true] {
+  background:#00634c!important;color:white!important;border-color:#31b88b!important
+}
+main.nova-portal:is(.ae-dark,.cx-dark) .automatic-billing-page {
+  color:var(--p-ink)!important;
+  & :is(h2,h3,h4,p,strong,li,.automatic-connection-copy span) {color:var(--p-ink)!important}
+  & :is(.automatic-billing-section,.automatic-manual-guide article,.automatic-status,.automatic-connections article,.automatic-callout,code,.automatic-message) {
+    color:var(--p-ink)!important;background:var(--p-card)!important;border:1px solid #405966!important
+  }
+  & :is(.automatic-status.active,.automatic-callout) {background:#103d37!important;border-color:#28786b!important}
+  & :is(.automatic-connection-copy small,.error-message) {color:#ffb6b6!important;background:#412329!important}
+  & button:not([aria-pressed=true]) {color:#8cf4cf!important;background:#18343c!important;border:1px solid #507773!important;opacity:1}
+  & button.automatic-manual-toggle {padding:10px 14px;border-radius:10px}
+  & button:not(:disabled):hover {border-color:#8cf4cf!important}
+}
