@@ -352,8 +352,8 @@ export async function processarWebhookAsaas(body: any, token?: string) {
       }
     }
   }
-  if(body.transfer?.id) {
-    const { data: transferencia } = await supabase.from("asaas_transferencias").update({status:body.transfer.status,...(body.transfer.failReason ? {erro_codigo:"TRANSFER_FAILED",erro_detalhe_criptografado:criptografarDado(String(body.transfer.failReason).slice(0,2000))} : {}),atualizado_em:new Date().toISOString()}).eq("asaas_transfer_id",body.transfer.id).select().maybeSingle().throwOnError();
+  if(body.transfer?.id && ["PENDING","BLOCKED","IN_BANK_PROCESSING","DONE","FAILED","CANCELLED"].includes(body.transfer.status)) {
+    const { data: transferencia } = await supabase.from("asaas_transferencias").update({status:body.transfer.status,...(body.transfer.failReason ? {erro_codigo:"TRANSFER_FAILED",erro_detalhe_criptografado:criptografarDado(String(body.transfer.failReason).slice(0,2000))} : {}),atualizado_em:new Date().toISOString()}).eq("asaas_transfer_id",body.transfer.id).in("status",body.transfer.status==="PENDING"?["PENDING"]:["PENDING","BLOCKED","IN_BANK_PROCESSING","AUTHORIZING","UNKNOWN"]).select().maybeSingle().throwOnError();
     // O valor de uma transferência não redefine o líquido da cobrança: pode
     // representar apenas parte do saldo. A tarifa vem do pagamento no Asaas.
   }
