@@ -162,7 +162,7 @@ export default function UnidadeDocumentos() {
     ]);
   }
 
-  if (loading) return <Loading />;
+  if (loading) return <Screen>{IS_GERADOR_APP ? <AppHeader variant="subpage" title="Unidade consumidora" subtitle="Gestão da carteira" contextTitle="Unidade consumidora" contextSubtitle="Carregando UC" icon="flash-outline" /> : null}<Loading /></Screen>;
   if (!unidade) return <Screen><View style={styles.state}><EmptyState icon="flash-outline" title="Unidade não encontrada" subtitle="Não foi possível carregar esta unidade consumidora." /></View></Screen>;
   const economiaTotal = faturas.reduce((total, item) => total + Number(item.economia_real ?? item.economia ?? 0), 0);
   const valorFaturado = faturas.reduce((total, item) => total + Number(item.valor_total_unificado ?? item.valor_total ?? 0), 0);
