@@ -172,3 +172,14 @@ main.nova-portal .ae-invoice-split button:focus-visible { outline: 2px solid #00
 main.cx-dark .ae-invoice-split { background: #17332a; }
 main.cx-dark .ae-invoice-split button { color: #cfe3d8; }
 @media (max-width: 820px) { .ae-invoice-split { display: grid; grid-template-columns: 1fr 1fr; width: 100%; } }
+
+/* QR Code do Pix na fatura do cliente */
+.ae-pix-qr { display: flex; align-items: center; gap: 16px; margin: 10px 0 4px; padding: 14px; border: 1px solid #cdebd6; border-radius: 16px; background: #fff; }
+.ae-pix-qr img, .ae-pix-qr-wait { flex: none; width: 180px; height: 180px; border-radius: 10px; }
+.ae-pix-qr-wait { display: block; background: linear-gradient(90deg, #eef6f1, #dceee3, #eef6f1); background-size: 200% 100%; animation: ae-shimmer 1.2s linear infinite; }
+.ae-pix-qr figcaption { display: grid; gap: 6px; color: #476259; font-size: 14px; }
+.ae-pix-qr figcaption b { color: #002f24; font-size: 17px; }
+main.cx-dark .ae-pix-qr { border-color: #2a4a3f; background: #10261f; }
+main.cx-dark .ae-pix-qr figcaption b { color: #e8f3ee; }
+main.cx-dark .ae-pix-qr figcaption { color: #a9c3b7; }
+@media (max-width: 560px) { .ae-pix-qr { flex-direction: column; text-align: center; } }

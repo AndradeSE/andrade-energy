@@ -11,6 +11,7 @@ import { InvoiceDesk } from "./InvoiceDesk";
 import {ToolIcon,PortalDialog,InvoiceBreakdown,ServerCheck} from "./PortalTools";
 import { askConfirm, showAlert } from "./uiDialogs";
 import MonthlyBars from "./MonthlyBars";
+import PixQr from "./PixQr";
 import minhaEnergiaImage from "./assets/minha-energia.jpg";
 const MONTHS_SHORT = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
 import { ScanLine, BellRing, ChartPie, ChartNoAxesCombined, ShieldCheck, Bot, FileClock, MessagesSquare, Unplug, Activity, ArrowLeftRight, Bell, Building2, Calculator, CircleDollarSign, FilePlus2, FileText, FileUp, Gem, LifeBuoy, LogOut, Mail, Moon, PanelLeft, PanelLeftClose, PencilLine, ReceiptText, Settings, Smartphone, Sun, TrendingUp, UserCog, UserRound, Users, UsersRound, Zap, type LucideIcon } from "lucide-react";
@@ -2885,6 +2886,7 @@ function RecordDetails({
         <h3>{section==="Faturas"?(isGenerator?"Documentos e cobrança":"Pagamento e documentos"):"Ferramentas"}</h3>
         <div>
           {!isGenerator && ["Faturas","Contas de luz"].includes(section)&&!loading&&<div className="cx-line">{cemigOnly?<p role="status">{invoiceGroup(source)==="Pagas"?"Pagamento da conta Cemig confirmado.":"Você não recebeu energia da Andrade Energy. Pague apenas a Cemig."}</p>:section==="Faturas"&&["Pendentes","Vencidas"].includes(invoiceGroup(source))&&[["Pix",source.codigo_pix],["linha digitável",source.linha_digitavel??source.codigo_barras]].map(([label,value])=>typeof value==="string"&&value.trim()?<button key={String(label)} onClick={async()=>{try{await navigator.clipboard.writeText(value);setMessage("Código copiado.")}catch{setMessage("Não foi possível copiar. Consulte a fatura em PDF.")}}}>Copiar {String(label)}</button>:null)}</div>}
+          {!isGenerator && section==="Faturas" && !loading && !cemigOnly && ["Pendentes","Vencidas"].includes(invoiceGroup(source)) && typeof source.codigo_pix==="string" && source.codigo_pix.trim() ? <PixQr code={source.codigo_pix.trim()} /> : null}
           {cemigDemonstrativa && invoiceGroup(source)!=="Pagas" && ["Faturas", "Contas de luz"].includes(section) ? <p>Para cobrança unificada, pague somente a fatura Andrade Energy.</p> : null}
           {documentLinks.map(([label, url]) => (
             <a
@@ -4077,6 +4079,8 @@ function PortalHome({
   const lastPage=Math.max(0,Math.ceil(visibleData.length/15)-1);
   const currentPage=Math.min(page,lastPage);
   const shownRows=tableMode?visibleData.slice(currentPage*15,currentPage*15+15):visibleData;
+  // Clientes, UCs e contratos do gerador abrem num painel lateral sobre a lista, que continua com os filtros.
+  const listWithPanel = management && ["Clientes", "Unidades consumidoras", "Contratos"].includes(activeSection);
   const canCreate =
     type === "GERADOR" &&
     ["Usinas", "Clientes", "Faturas", "Financeiro"].includes(activeSection) &&
@@ -4519,9 +4523,7 @@ function PortalHome({
                 </div>
               </PortalDialog>}
             </>
-          ) : management && activeSection==="Clientes" && selectedRecord && session.token ? (
-            <PortalDialog title="Cadastro do cliente" close={()=>setSelectedRecord(null)}><div className="id-detail"><RecordDetails key={String(selectedRecord.id)} section={activeSection} record={selectedRecord} token={session.token} isGenerator onClose={()=>setSelectedRecord(null)}/></div></PortalDialog>
-          ) : selectedRecord && session.token ? (
+          ) : selectedRecord && session.token && !listWithPanel ? (
             <RecordDetails key={`${activeSection}:${selectedRecord?.id ?? ""}`}
               section={activeSection}
               record={selectedRecord}
@@ -4718,6 +4720,9 @@ function PortalHome({
           )}
           {type === "CONSUMIDOR" && consumerUnitsReady && !consumerUnitsError && !consumerUnits.length && activeSection === "Visão geral" ? <button className="primary-action" type="button" onClick={() => setUnitRequestOpen(true)}>Solicitar cadastro de nova UC</button> : null}
           {unitRequestOpen && type === "CONSUMIDOR" && session.token ? <WebDialog title="Solicitar cadastro de nova UC" onClose={() => setUnitRequestOpen(false)}><ConsumerInvoiceUpload embedded token={session.token} clientId={String(session.usuario?.cliente_id ?? "")} /></WebDialog> : null}
+          {listWithPanel && selectedRecord && session.token ? (
+            <PortalDialog title={({Clientes:"Cadastro do cliente","Unidades consumidoras":"Unidade consumidora",Contratos:"Contrato"} as Record<string,string>)[activeSection]} close={()=>setSelectedRecord(null)}><div className="id-detail"><RecordDetails key={String(selectedRecord.id)} section={activeSection} record={selectedRecord} token={session.token} isGenerator onClose={()=>setSelectedRecord(null)}/></div></PortalDialog>
+          ) : null}
           {actionOpen && session.token ? (
             <ActionDialog
               section={activeSection}
