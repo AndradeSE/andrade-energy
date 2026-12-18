@@ -3,7 +3,9 @@ import * as Updates from "expo-updates";
 import { useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, Animated, Easing, Image, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import Svg, { Circle, Defs, RadialGradient, Stop } from "react-native-svg";
+import Svg, { Circle, Defs, Path, RadialGradient, Stop } from "react-native-svg";
+import { usePathname } from "expo-router";
+import EnergyFlowLoading from "./EnergyFlowLoading";
 import SplashEnergyLogo from "../brand/SplashEnergyLogo";
 import { IS_GERADOR_APP } from "../../config/appVariant";
 import { useAssistantLoading } from "../../hooks/useAssistantLoading";
@@ -20,9 +22,19 @@ type LoadingProps = { showRevision?: boolean; animateBrand?: boolean; label?: st
 export default function Loading({ showRevision = false, animateBrand = true, label = "Carregando sua energia", onBrandReady }: LoadingProps) {
   // O logo animado fica só na abertura do app; dentro das páginas o carregamento
   // mostra o formato da tela (esqueleto) no lugar dos dados.
+  const pathname = usePathname();
+  const [introducao] = useState(() => {
+    // Na primeira carga do Início em cada sessão a energia vai da usina até a casa.
+    if (showRevision || introducaoInicioExibida || pathname !== "/") return false;
+    introducaoInicioExibida = true;
+    return true;
+  });
   if (showRevision) return <SplashLoading showRevision animateBrand={animateBrand} label={label} onBrandReady={onBrandReady} />;
+  if (introducao) return <EnergyFlowLoading />;
   return <SkeletonLoading label={label} />;
 }
+
+let introducaoInicioExibida = false;
 
 function SkeletonLoading({ label }: { label: string }) {
   useAssistantLoading();
@@ -32,6 +44,8 @@ function SkeletonLoading({ label }: { label: string }) {
   const [semMovimento, setSemMovimento] = useState(false);
   const entrada = useRef(new Animated.Value(0)).current;
   const brilho = useRef(new Animated.Value(0)).current;
+  const topo = useRef(new Animated.Value(0)).current;
+  const giro = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     let ativo = true;
@@ -44,10 +58,14 @@ function SkeletonLoading({ label }: { label: string }) {
     if (!visivel) return;
     Animated.timing(entrada, { toValue: 1, duration: 180, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
     if (semMovimento) return;
-    const animacao = Animated.loop(Animated.timing(brilho, { toValue: 1, duration: 1250, easing: Easing.inOut(Easing.ease), useNativeDriver: true }));
-    animacao.start();
-    return () => animacao.stop();
-  }, [brilho, entrada, semMovimento, visivel]);
+    const animacoes = [
+      Animated.loop(Animated.timing(brilho, { toValue: 1, duration: 1250, easing: Easing.inOut(Easing.ease), useNativeDriver: true })),
+      Animated.loop(Animated.timing(topo, { toValue: 1, duration: 1400, easing: Easing.bezier(0.5, 0, 0.3, 1), useNativeDriver: true })),
+      Animated.loop(Animated.timing(giro, { toValue: 1, duration: 2400, easing: Easing.linear, useNativeDriver: true })),
+    ];
+    animacoes.forEach((animacao) => animacao.start());
+    return () => animacoes.forEach((animacao) => animacao.stop());
+  }, [brilho, entrada, giro, semMovimento, topo, visivel]);
 
   const card = { backgroundColor: dark ? night.surface : Colors.surface };
   const base = { backgroundColor: dark ? night.field : SK_BASE };
@@ -58,6 +76,20 @@ function SkeletonLoading({ label }: { label: string }) {
 
   return (
     <View accessible accessibilityRole="progressbar" accessibilityLabel={label} style={styles.skeleton}>
+      {visivel ? <Animated.View style={[styles.skTopTrack, { opacity: entrada, backgroundColor: dark ? "rgba(84,226,179,0.18)" : "rgba(0,92,64,0.12)" }]}>
+        <Animated.View style={[styles.skTopFlow, { transform: [{ translateX: semMovimento ? 0 : topo.interpolate({ inputRange: [0, 1], outputRange: [-0.4 * width, width] }) }] }]}>
+          <LinearGradient colors={["#25D17F", "#FFD43B"]} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={StyleSheet.absoluteFill} />
+        </Animated.View>
+      </Animated.View> : null}
+      {visivel ? <Animated.View style={[styles.skPill, { opacity: entrada, backgroundColor: dark ? night.surface : "#FFFFFF" }]}>
+        <Animated.View style={{ transform: [{ rotate: giro.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] }) }] }}>
+          <Svg width={20} height={20} viewBox="0 0 20 20">
+            <Circle cx={10} cy={10} r={4} fill="#FFD43B" />
+            <Path d="M10 1.5 V3.5 M10 16.5 V18.5 M1.5 10 H3.5 M16.5 10 H18.5 M4 4 L5.4 5.4 M14.6 14.6 L16 16 M4 16 L5.4 14.6 M14.6 5.4 L16 4" stroke="#FFD43B" strokeWidth={2} strokeLinecap="round" />
+          </Svg>
+        </Animated.View>
+        <Text style={[styles.skPillText, { color: dark ? night.green : "#005C40" }]}>Atualizando dados</Text>
+      </Animated.View> : null}
       {visivel ? <Animated.View style={[styles.skeletonInner, { opacity: entrada }]}>
         <View style={[styles.skCard, card]}>
           <View style={[styles.skBar, base, { width: "42%", height: 12 }]} />
@@ -182,6 +214,10 @@ const SK_BASE = "#E3ECE7";
 
 const styles = StyleSheet.create({
   skeleton: { flex: 1, alignSelf: "stretch", width: "100%", minHeight: 320 },
+  skTopTrack: { height: 3, width: "100%", overflow: "hidden" },
+  skTopFlow: { position: "absolute", top: 0, left: 0, height: 3, width: "40%" },
+  skPill: { alignSelf: "center", flexDirection: "row", alignItems: "center", gap: 8, marginTop: 12, paddingVertical: 7, paddingHorizontal: 14, borderRadius: 999, shadowColor: "#032F25", shadowOpacity: 0.12, shadowRadius: 14, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
+  skPillText: { fontSize: 12, fontWeight: "700" },
   skeletonInner: { padding: Spacing.md, gap: Spacing.sm },
   skCard: { overflow: "hidden", padding: Spacing.md, borderRadius: Radius.md },
   skRow: { flexDirection: "row", gap: Spacing.sm },
