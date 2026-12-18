@@ -1490,6 +1490,8 @@ function WalletPanel({ token }: { token: string }) {
             </label>
             <button
               type="button"
+              role="switch"
+              aria-checked={form.transferenciaAutomatica}
               className={`wallet-toggle ${form.transferenciaAutomatica ? "on" : ""}`}
               onClick={() =>
                 setForm({
