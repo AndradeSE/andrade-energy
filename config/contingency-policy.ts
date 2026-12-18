@@ -1,6 +1,6 @@
 const SECOND_RESERVE="https://andrade-energy-api-reserva2-producao.onrender.com/api";
 export const CONTINGENCY_ENDPOINTS = {
-  preview: { primary: "https://andrade-energy-api-homologacao.onrender.com/api", standby: "https://andrade-energy-api-reserva-preview.onrender.com/api", netlify: "https://andrade-energy-fallback-probe.netlify.app/api" },
+  preview: { primary: "https://andrade-energy-api-hml.onrender.com/api", standby: "https://andrade-energy-api-reserva-preview.onrender.com/api", netlify: "https://andrade-energy-fallback-probe.netlify.app/api" },
   production: { primary: "https://andrade-energy-api-vda.onrender.com/api", standby: "https://andrade-energy-api-reserva-producao.onrender.com/api", netlify: "https://andrade-energy-api-reserva.netlify.app/api" },
 } as const;
 type Environment=keyof typeof CONTINGENCY_ENDPOINTS;

@@ -27,7 +27,8 @@ function normalizarApiUrl(valor?: string) {
 
 export const apiBaseURL = normalizarApiUrl(environmentApiUrl);
 // Routing is part of the app, not an optional publication environment flag.
-export const contingencyRoutingEnabled=true;
+// O Preview usa somente o andrade-energy-api-hml; a troca automática de servidor vale só para produção.
+export const contingencyRoutingEnabled=!isPreviewEnvironment;
 const contingencyEnvironment=isPreviewEnvironment?"preview":"production";
 const resolveApiTarget=createContingencyResolver(contingencyEnvironment,()=>readContingencyControl(contingencyEnvironment));
 
