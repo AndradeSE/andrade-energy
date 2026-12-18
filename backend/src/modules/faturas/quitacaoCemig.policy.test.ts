@@ -23,7 +23,7 @@ test("confere só conta integral da Cemig a partir do dia seguinte à noite", ()
   assert.equal(aguardaQuitacaoCemig(fatura, "2026-12-10"), false);
   assert.equal(aguardaQuitacaoCemig(fatura, "2026-12-08"), false);
   assert.equal(aguardaQuitacaoCemig(fatura, "2026-12-09"), false);
-  assert.equal(aguardaQuitacaoCemig(fatura, "2026-12-11", 20), true);
+  assert.equal(aguardaQuitacaoCemig(fatura, "2026-12-11", 12), true);
   assert.equal(aguardaQuitacaoCemig({ ...fatura, valor_usina: 20, valor_total_unificado: 202.4 }, "2026-12-11"), false);
   assert.equal(aguardaQuitacaoCemig({ ...fatura, status: "PAGA_CEMIG" }, "2026-12-11"), false);
 });
@@ -59,11 +59,11 @@ test("fatura da regra antiga, com cobrança da Andrade em aberto, não é confer
   assert.equal(aguardaQuitacaoCemig({ ...antiga, cobrancas: [{ status: "CANCELADA" }] }, "2026-12-20"), true);
 });
 
-test("D+1 às 20h de Brasília na virada do ano", () => {
+test("D+1 às 12h de Brasília na virada do ano", () => {
   const conta = {...fatura, vencimento:"2026-12-31"};
-  for (const hora of [19,20]) {
+  for (const hora of [11,12]) {
     assert.equal(horaBrasil(new Date("2027-01-01T"+(hora+3)+":00:00Z")),hora);
-    assert.equal(aguardaQuitacaoCemig(conta,"2027-01-01",hora),hora===20);
+    assert.equal(aguardaQuitacaoCemig(conta,"2027-01-01",hora),hora===12);
   }
   assert.equal(aguardaQuitacaoCemig(conta,"2027-01-02",0),true);
 });

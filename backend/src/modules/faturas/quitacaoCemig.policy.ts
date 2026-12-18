@@ -41,7 +41,7 @@ export function horaBrasil(agora = new Date()) {
 // O vencimento gravado é o da Andrade. Pendências anteriores seguem elegíveis.
 export function limiteQuitacaoCemig(hoje: string, hora = horaBrasil()): string {
   const limite = new Date(hoje + "T00:00:00Z");
-  limite.setUTCDate(limite.getUTCDate() - (hora >= 20 ? 1 : 2));
+  limite.setUTCDate(limite.getUTCDate() - (hora >= 12 ? 1 : 2));
   return limite.toISOString().slice(0, 10);
 }
 
