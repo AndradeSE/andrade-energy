@@ -119,7 +119,7 @@ function SkeletonLoading({ label }: { label: string }) {
 }
 
 const FRASES_ABERTURA = IS_GERADOR_APP
-  ? ["Conectando à sua usina", "Atualizando sua geração", "Calculando sua economia"]
+  ? ["Conectando à sua usina", "Atualizando sua geração", "Carregando suas usinas…"]
   : ["Buscando sua conta", "Calculando sua economia", "Quase pronto"];
 const FAISCAS = [
   { left: "18%", bottom: 150, size: 4, color: "#25D17F", delay: 0 },
