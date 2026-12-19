@@ -5,7 +5,7 @@ import {hojeBrasilia} from './readingWindow'
 
 type Row = Record<string,unknown>
 type Props = {
-  client?:boolean; weather:ReactNode; invoices?:Row[]; error?:boolean; openBills?:()=>void
+  children?:ReactNode;  client?:boolean; weather:ReactNode; invoices?:Row[]; error?:boolean; openBills?:()=>void
   details?:()=>void; period?:ReactNode; month:string; amount:unknown; energy:unknown; secondary:unknown
   received:unknown; history:Row[]; financial?:boolean
 }
@@ -38,7 +38,7 @@ function Plot({points,client,mini=false}:{points:Point[];client:boolean;mini?:bo
     {!mini&&xy.map((p,i)=><circle key={p.month} cx={p.x} cy={p.y} r={i===xy.length-1?5:3.5} stroke="var(--p-card)" fill={color}><title>{label(p.month)} · {money(p.value)}</title></circle>)}
   </svg>
 }
-export function PaletteHome({client,weather,invoices,error,openBills,details,period,month,amount,energy,secondary,received,history,financial=true}:Props){
+export function PaletteHome({children,client,weather,invoices,error,openBills,details,period,month,amount,energy,secondary,received,history,financial=true}:Props){
   const totals=new Map<string,number>()
   for(const row of history){
     const m=invoicePeriod(row.competencia),v=client?row.economia:row.faturado
@@ -74,7 +74,7 @@ export function PaletteHome({client,weather,invoices,error,openBills,details,per
       </div>
       {weather}
     </div>
-    {financial&&<div className="ph-metrics">{metrics.map(([Icon,title,value,tone])=><div className="ph-panel" key={title}><i style={{color:'var(--p-'+tone+')'}}><Icon/></i><div><span>{title}</span><strong>{value}</strong></div></div>)}</div>}
+    {children??<>    {financial&&<div className="ph-metrics">{metrics.map(([Icon,title,value,tone])=><div className="ph-panel" key={title}><i style={{color:'var(--p-'+tone+')'}}><Icon/></i><div><span>{title}</span><strong>{value}</strong></div></div>)}</div>}
     {financial&&<div className={'ph-grid'+(!openBills?' ph-wide':'')}>
       <div className="ph-panel"><div className="ph-row"><h2>Evolução da {client?'economia':'receita'}</h2><select aria-label="Ano do gráfico" value={year} onChange={e=>setYear(e.target.value)}>{(years.length?years:[year]).map(y=><option key={y}>{y}</option>)}</select></div>
       <span>{client?'Economia acumulada':'Receita faturada por mês'}</span><Plot points={series.filter(p=>p.month.startsWith(year))} client={!!client}/></div>
@@ -83,7 +83,7 @@ export function PaletteHome({client,weather,invoices,error,openBills,details,per
           return <div className="ph-row ph-bill" key={i}><div><b>{label(m)}</b><small>{due?'Venc. '+due.split('-').reverse().join('/'):'Sem vencimento'}</small></div>
           <div><b>{money(b.valor_total_unificado??b.valor_total)}</b><em style={{color:'var(--p-'+colors[status]+')'}}>{titles[status]}</em></div></div>}):<p className="ph-empty">{error?'Consulta indisponível':invoices?'Nenhuma fatura':'Consultando faturas…'}</p>}
       </div>}
-    </div>}
+    </div>}</>}
   </div>
 }
 export function Period({children}:{children:ReactNode}){return <div className="ph-period"><CalendarDays size={18}/>{children}</div>}

@@ -13,7 +13,7 @@ import {ToolIcon,PortalDialog,InvoiceBreakdown,ServerCheck} from "./PortalTools"
 import { askConfirm, showAlert } from "./uiDialogs";
 import MonthlyBars from "./MonthlyBars";
 
-import minhaEnergiaImage from "./assets/minha-energia.jpg";
+import {ConsumerDashboard} from "./ConsumerDashboard";
 const MONTHS_SHORT = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
 import { ScanLine, BellRing, ChartPie, ChartNoAxesCombined, ShieldCheck, Bot, FileClock, MessagesSquare, Unplug, Activity, ArrowLeftRight, Bell, Building2, Calculator, CircleDollarSign, FilePlus2, FileText, FileUp, Gem, LifeBuoy, LogOut, Mail, Moon, PanelLeft, PanelLeftClose, PencilLine, ReceiptText, Settings, Smartphone, Sun, TrendingUp, UserCog, UserRound, Users, UsersRound, Zap, type LucideIcon } from "lucide-react";
 // Atalhos usavam letras e símbolos soltos ("C", "$", "PDF", "EQ"); agora usam o mesmo traço dos ícones do menu.
@@ -70,7 +70,7 @@ import PrivacyRequestsWeb from "./PrivacyRequestsWeb";
 import SolarAssistantWeb from "./SolarAssistantWeb";
 import PortalSearch from "./PortalSearch";
 import { findSolarSelection, type SolarFlow } from "./assistantFlows";
-import { consumerEnergySummary } from "./consumerEnergySummary";
+
 import { mergeNotificationIds, readNotificationIds } from "./notificationPreferences";
 import "./mobile.css";
 import "./sidebar-motion.css";
@@ -488,11 +488,6 @@ function ClientOverview({
   onRequestUnit?: () => void;
   token: string; unitNumber: string; onSwitchUnit: () => void;unit:WebRecord;reading:ReturnType<typeof useConsumerReading>;
 }) {
-  const { consumed, compensated, percentage } = consumerEnergySummary(data);
-  const invoice = data?.ultimaFatura as WebRecord | undefined;
-  const reference = invoice?.competencia ? formatPortalValue("competencia", invoice.competencia) : null;
-  const money = (value: unknown) => value == null || !Number.isFinite(Number(value)) ? "—" : Number(value).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-  const energy = (value: number) => `${value.toLocaleString("pt-BR")} kWh`;
   const [comparison, setComparison] = useState<{ unit: string; rows: WebRecord[]; status: "ready" | "error" } | null>(null);
   useEffect(() => {
     if (!token || !unitNumber) return;
@@ -514,80 +509,37 @@ function ClientOverview({
     return group === "Pendentes" || group === "Vencidas";
   });
   const overdueBills = pendingInvoices.filter(row => invoiceGroup(row) === "Vencidas");
-  const upcomingBills = pendingInvoices.filter(row => invoiceGroup(row) === "Pendentes");
-  const currentPeriod = hojeBrasilia().slice(0, 7);
-  const currentInvoice = pendingInvoices.find(row => row.id && invoicePeriod(row.referencia) === currentPeriod);
-  const hasCurrentSummary = invoicePeriod(invoice?.competencia) === currentPeriod;
-  const pendingValues = pendingInvoices.map(row => row.valor_total_unificado ?? row.valor_total);
-  const pendingTotal = pendingValues.every(value => value != null && value !== "" && Number.isFinite(Number(value)))
-    ? pendingValues.reduce<number>((total, value) => total + Number(value), 0)
-    : null;
-  const hasCompensation = Boolean(reference && consumed > 0);
+  const today=hojeBrasilia().slice(0,7);
+  const [selected,setMonth]=useState(today)
+  const periods=[...new Set([today,...(activeComparison?.rows??[]).map(r=>invoicePeriod(r.referencia)).filter(m=>m&&m<=today)])].sort().reverse()
+  const currentPeriod=periods.includes(selected)?selected:today
   return (
     <>
       <OverdueNotice bills={overdueBills} open={() => overdueBills.length === 1 ? onOpenInvoice(overdueBills[0]) : onNavigate("Faturas")} />
-      <PaletteHome client month={currentPeriod} amount={data?.economiaAcumulada} received={hasCurrentSummary?data?.economiaMes:null}
-        energy={hasCurrentSummary?data?.consumo:null} secondary={data?.saldoAtual??data?.creditos}
+      <PaletteHome client month={currentPeriod} amount={data?.economiaAcumulada} received={null}
+        energy={null} secondary={null}
         invoices={activeComparison?.rows} error={activeComparison?.status==="error"}
         history={Array.isArray(data?.historico)?data.historico:[]} details={()=>onNavigate("Economia")} openBills={()=>onNavigate("Faturas")}
-        period={<Period><span>{new Date(currentPeriod+"-01T12:00:00Z").toLocaleDateString("pt-BR",{month:"long",year:"numeric"}).replace(/^./,s=>s.toUpperCase())}</span></Period>}
-        weather={<PlantWeatherWeb consumer apiUrl={API_URL} token={token} userId={String(unit.id??"")} name={String(unit.apelido||"Minha unidade")} plantId={String(unit.id??"")}/>} />
+        period={<Period><select aria-label="Competência" value={currentPeriod} onChange={e=>setMonth(e.target.value)}>{periods.map(m=><option key={m} value={m}>{new Date(m+"-01T12:00:00").toLocaleDateString("pt-BR",{month:"long",year:"numeric"})}</option>)}</select></Period>}
+        weather={<PlantWeatherWeb consumer apiUrl={API_URL} token={token} userId={String(unit.id??"")} name={String(unit.apelido||"Minha unidade")} plantId={String(unit.id??"")}/>}>
+        <ConsumerDashboard rows={activeComparison?.rows} month={currentPeriod} today={today} unit={String(unit.apelido||"Minha unidade")+" · UC "+unitNumber} changeUnit={onSwitchUnit} data={data} open={onOpenInvoice} all={()=>onNavigate("Faturas")} error={activeComparison?.status==="error"} quick={
       <PortalQuickAccess storageKey="consumidor-home" items={[
-        { icon: "⇄", label: "Trocar unidade", detail: "Escolher outra UC", onClick: onSwitchUnit },
         { icon: "▤", label: `Faturas ${companyName}`, detail: "Cobranças e pagamentos", onClick: () => onNavigate("Faturas") },
+        ...(reading.eligible?[{icon:"⌁",label:"Autoleitura",detail:"Informar leitura",onClick:()=>onNavigate("Autoleitura")}]:[]),
+        {icon:"$",label:"Carteira",detail:"Consultar saldo",onClick:()=>onNavigate("Carteira")},
+        { icon: "≡", label: "Contrato", detail: "Dados da unidade", onClick: () => onNavigate("Contratos") },
+        {icon:"✉",label:"Atendimento",detail:"Ajuda e suporte",onClick:()=>onNavigate("Suporte")},
+        { icon: "⇄", label: "Trocar unidade", detail: "Escolher outra UC", onClick: onSwitchUnit },
         { icon: "⌁", label: `Fatura ${String(data?.distribuidora ?? "da concessionária")}`, detail: "Consultar contas da concessionária", onClick: () => onNavigate("Contas de luz") },
         { icon: "↥", label: "Solicitar cadastro de nova UC", detail: "Enviar a fatura para análise", onClick: onRequestUnit ?? (() => onNavigate("Perfil")) },
         ...(onConfigureAutomaticBilling ? [{ icon: "✉", label: "Envio automático de faturas", detail: "Conta da UC selecionada", onClick: onConfigureAutomaticBilling }] : []),
         { icon: "↗", label: "Economia", detail: "Histórico e evolução", onClick: () => onNavigate("Economia") },
-        { icon: "≡", label: "Contrato", detail: "Dados da unidade", onClick: () => onNavigate("Contratos") },
       ]} />
-      <section className="energy-home eh-customer" aria-labelledby="customer-home-title">
-        <div className="eh-head">
-          <div><h2 id="customer-home-title">{String(unit.apelido||"Minha energia")}</h2>
-            <small>UC {unitNumber}{data?.distribuidora ? " · "+String(data.distribuidora):""}</small></div>
-          <button type="button" onClick={onSwitchUnit}>Trocar unidade</button>
-        </div>
-        <div className="eh-grid ph-customer-bill">
-          <article className="eh-hero" hidden>
-            <span>Economia do mês · {formatPortalValue("competencia",currentPeriod)}</span>
-            <strong>{hasCurrentSummary ? money(data?.economiaMes) : "—"}</strong>
-            <span>Economia acumulada</span>
-            <div className="eh-line"><b>{money(data?.economiaAcumulada)}</b><button onClick={()=>onNavigate("Economia")}>Ver histórico ↗</button></div>
-          </article>
-          <article className="eh-card eh-bill">
-            {currentInvoice ? <>
-              <div className="eh-line"><span>{direct(currentInvoice)?"Conta Cemig":"Fatura do mês"}</span>
-              <em className={invoiceGroup(currentInvoice)==="Vencidas"?"late":""}>{invoiceGroup(currentInvoice)==="Vencidas"?"Vencida":"Em aberto"}</em></div>
-              <strong>{money(currentInvoice.valor_total_unificado ?? currentInvoice.valor_total)}</strong>
-              <small>{currentInvoice.vencimento?"Vencimento em "+formatPortalValue("vencimento",currentInvoice.vencimento):"Sem vencimento informado"}</small>
-              {direct(currentInvoice)&&<small>Você não recebeu energia da Andrade Energy. Pague apenas a Cemig.</small>}
-              <button onClick={()=>onOpenInvoice(currentInvoice)}>Ver detalhes da fatura</button>
-            </> : <>
-              <span>Minhas faturas</span>
-              <b role="status">{activeComparison?.status==="ready" ? pendingInvoices.length ? "Há faturas em aberto" : "Nenhuma fatura em aberto" : activeComparison?.status==="error"?"Consulta indisponível":"Consultando faturas…"}</b>
-              <button onClick={()=>onNavigate("Faturas")}>Consultar faturas</button>
-            </>}
-          </article>
-        </div>
-        {/* Mesmo cartão "Minha energia" do app Consumidor: usina ligada à casa. */}
-        <article className="eh-card ae-my-energy">
-          <div className="ae-my-energy-head"><b>Minha energia</b><small>{reference||"Sem referência"}</small></div>
-          <img src={minhaEnergiaImage} alt="Usina solar ligada à sua casa" width={1000} height={333} loading="lazy" />
-          <p className="ae-my-energy-pill">{hasCompensation ? percentage+"% do consumo compensado" : "Aguardando dados de consumo"}</p>
-          <div className="ae-my-energy-grid">
-            <div><small>Consumo</small><b>{hasCompensation ? energy(consumed) : "—"}</b></div>
-            <div><small>Energia compensada</small><b>{hasCompensation ? energy(compensated) : "—"}</b></div>
-          </div>
-        </article>
-        {activeComparison?.status==="ready" && pendingInvoices.length>0 && <div className="eh-line eh-total"><span>{pendingInvoices.length} {pendingInvoices.length===1?"fatura em aberto":"faturas em aberto"}{pendingTotal!=null?" · "+money(pendingTotal):""}</span><button onClick={()=>onNavigate("Faturas")}>Ver todas</button></div>}
-      </section>
+        }/></PaletteHome>
       <section className="cx-panel"><div className="cx-line"><h2>Próximas ações</h2><button onClick={()=>onNavigate("Minha unidade")}>Minha unidade</button></div>
-      {upcomingBills.length>0&&<div className="cx-list">{upcomingBills.map(r=><button key={String(r.id??r.referencia)} onClick={()=>onOpenInvoice(r)}>{direct(r)?"Cemig":"Fatura"} · {String(r.referencia??"")} · Em aberto · {r.vencimento?formatPortalValue("vencimento",r.vencimento):"Sem vencimento informado"} · {money(r.valor_total_unificado??r.valor_total)} →</button>)}</div>}
-      {activeComparison?.status==="ready"&&!pendingInvoices.length&&<p>Nenhuma fatura em aberto nesta unidade.</p>}
-      {activeComparison?.status==="error"&&<p role="alert">Não foi possível conferir os pagamentos. Consulte Faturas.</p>}
       <ConsumerReadingsWeb key={reading.id} reading={reading} onInform={()=>onNavigate("Minha unidade")}/></section>
       <OutageRequest unit={unit} token={token} api={API_URL}/>
-      {activeComparison?.status==="ready"&&<ConsumerInsights rows={activeComparison.rows} unit={unitNumber}/>}
+      {activeComparison?.status==="ready"&&<details className="cx-panel"><summary style={{cursor:"pointer",fontWeight:700}}>Histórico completo e demonstrativos</summary><ConsumerInsights rows={activeComparison.rows} unit={unitNumber}/></details>}
     </>
   );
 }

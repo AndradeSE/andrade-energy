@@ -1,0 +1,190 @@
+main.nova-portal[data-palette="true"] .ph .ch19 {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+  container-type: inline-size;
+  & .chUnit button,
+  & .chActions :is(button, a) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 14px;
+    border-radius: 12px;
+    color: var(--p-ink);
+    background: var(--p-card);
+    border: 1px solid var(--p-line);
+    padding: 10px 14px;
+    min-height: 42px;
+    cursor: pointer;
+    text-decoration: none;
+  }
+  & .chUnit button:hover,
+  & .chActions button:hover,
+  & .chActions button[aria-pressed="true"] {
+    border-color: var(--p-green);
+    color: var(--p-green);
+    background: color-mix(in srgb, var(--p-green) 10%, var(--p-card));
+  }
+  & .ph-metrics {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+  }
+  & .ph-metrics .ph-panel {
+    gap: 10px;
+    padding: 16px;
+  }
+  & .ph-metrics b {
+    font-size: 12px;
+    color: var(--p-mut);
+  }
+  & .chDue,
+  & .chActions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  & .chDue {
+    gap: 22px;
+    border-inline-start: 4px solid var(--p-green) !important;
+  }
+  & .chDue strong {
+    display: block;
+    font-size: 24px;
+    margin-top: 4px;
+  }
+  & .chDue .chActions {
+    margin-left: auto;
+  }
+  & .chActions .chPrimary {
+    background: #00634f !important;
+    color: white !important;
+    border-color: transparent;
+  }
+  & .chActions {
+    margin-block: 10px;
+    gap: 8px;
+  }
+  & em {
+    font: 600 12px system-ui;
+    background: color-mix(in srgb, currentColor 10%, transparent);
+    border-radius: 14px;
+    padding: 5px 10px;
+  }
+  & .Pagas {
+    color: var(--p-green);
+  }
+  & .Vencidas {
+    color: var(--p-red);
+  }
+  & .Pendentes {
+    color: var(--p-blue);
+  }
+  & button.ph-bill {
+    width: 100%;
+    text-align: left;
+    color: var(--p-ink);
+    cursor: pointer;
+    white-space: normal;
+  }
+  & button.ph-bill:hover {
+    color: var(--p-green);
+  }
+  & button.ph-bill b {
+    display: block;
+    margin-bottom: 6px;
+  }
+  & .ph-row {
+    flex-wrap: wrap;
+  }
+  & .chPlot {
+    display: grid;
+    gap: 12px;
+    margin-top: 18px;
+    max-height: 300px;
+    overflow: auto;
+    padding-right: 6px;
+  }
+  & .chPlot > div {
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+  }
+  & .chPlot > div > div > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    min-height: 22px;
+  }
+  & .chPlot i {
+    height: 10px;
+    border-radius: 5px;
+  }
+  & .chPlot b {
+    font-size: 13px;
+    min-width: 90px;
+    text-align: right;
+  }
+  & .chPlot span {
+    font-size: 13px;
+    margin: 0;
+  }
+  @container (max-width:980px) {
+    & .ph-metrics {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    & .chDue .chActions {
+      margin: 0;
+    }
+    & .ph-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  @container (max-width:560px) {
+    & .ph-metrics .ph-panel {
+      align-items: flex-start;
+      flex-direction: column;
+      padding: 12px;
+      overflow-wrap: anywhere;
+    }
+    & .ph-metrics i {
+      height: 32px;
+      width: 32px;
+    }
+    & .chDue {
+      gap: 12px;
+    }
+    & .chActions :is(button, a) {
+      flex: 1 1 auto;
+    }
+    & .chDue .chActions {
+      width: 100%;
+    }
+    & .ph-panel {
+      padding: 14px;
+    }
+  }
+}
+main.nova-portal[data-mask="true"] .ch19 .chPlot {
+  filter: blur(7px);
+  user-select: none;
+}
+main.nova-portal[data-palette="true"] .ph .chUnit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+main.nova-portal[data-palette="true"] .ph .chUnit h2 {
+  margin: 0;
+  color: var(--p-ink);
+  font-size: 19px;
+}
+main.nova-portal[data-palette="true"] .ph .chUnit button {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
