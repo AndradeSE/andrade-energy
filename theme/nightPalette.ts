@@ -29,6 +29,13 @@ export function nightColor(value: unknown, role: "text"|"background"|"border" = 
   const fixed = role === "text" ? foreground[key] : role === "background" ? surfaces[key] : undefined;
   if (fixed) return fixed;
   if (key === "black" && role === "text") return night.text;
+  // Fundos brancos translúcidos (botões e cartões sobre o degradê do login) viram a cor de campo,
+  // com a mesma transparência; véus e divisórias fracos (< 0.4) continuam como estão.
+  const rgba = role === "background" ? /^rgba\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*([\d.]+)\s*\)$/.exec(key) : null;
+  if (rgba) {
+    const [r,g,b,alpha] = rgba.slice(1).map(Number);
+    return .2126*r + .7152*g + .0722*b >= 230 && alpha >= .4 ? `rgba(28,48,60,${alpha})` : value;
+  }
   if (!/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/.test(key)) return value;
   const rgb = key.length === 4 ? key.slice(1).replace(/./g, c => c+c) : key.slice(1);
   const [r,g,b] = [0,2,4].map(i => parseInt(rgb.slice(i,i+2),16));
