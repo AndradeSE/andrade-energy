@@ -3,16 +3,11 @@ import { testCardInvoice } from "./cardSandbox";
 import { pendingFirst } from "./embeddedCard";
 import { supabase } from "../../config/supabase";
 
-function cents(n: unknown) {
-  if (typeof n !== "number" || !Number.isFinite(n) || n < 0 ||
-      !Number.isSafeInteger(Math.round(n*100)) || Math.abs(n*100-Math.round(n*100)) > 1e-6)
-    throw Error("invalid money");
-  return Math.round(n*100);
-}
+import { cents, quotedPixFee } from "./pixFee";
 
 // A tarifa nominal não basta quando há franquia ou desconto.
 export function checkSettlement(rows: any[], simulation: any, fees: any, base: number) {
-  const pix = fees?.transfer?.pix;
+  const fee = quotedPixFee(fees);
   const gross = rows.reduce((s,p)=>s+cents(p.value),0);
   const net = rows.reduce((s,p)=>s+cents(p.netValue),0);
   const advance = cents(simulation.fee);
@@ -20,9 +15,9 @@ export function checkSettlement(rows: any[], simulation: any, fees: any, base: n
       net !== cents(simulation.value) || net-advance !== cents(simulation.netValue))
     return "inconsistent";
   if (simulation.isDocumentationRequired !== false) return "documentation";
-  if (pix?.consideredInMonthlyTransfersWithoutFee !== false || pix.discountValue != null)
+  if (fee === null)
     return "variable-transfer";
-  return net-advance-cents(pix.feeValue) === base ? "matched" : "requote";
+  return net-advance-fee === base ? "matched" : "requote";
 }
 
 // Consulta apenas uma reserva de homologação. Nunca solicita antecipação nem pagamento.
