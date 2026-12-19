@@ -1,3 +1,4 @@
+import { Download as InvoiceDownload } from "lucide-react";
 import InvoiceMethods from "./InvoiceMethods";
 import { commercialPages, CommercialOverview } from "./CommercialOverview";
 import { PanelsTopLeft, SunMedium, ArrowRight, LogOut as ExitIcon } from "lucide-react";
@@ -2878,7 +2879,7 @@ function RecordDetails({
               rel="noreferrer"
               key={String(label)}
             >
-              ↓ Baixar {String(label)}
+              {consumerBill ? <InvoiceDownload size={17} aria-hidden="true"/> : "↓"} Baixar {String(label)}
             </a>
           ))}
           {section === "Faturas" && source.id && isGenerator && invoiceGroup(source) !== "Pagas" ? (
@@ -2938,8 +2939,8 @@ function RecordDetails({
             </>
           ) : null}
           {section === "Faturas" && source.id ? (
-            <button disabled={working} onClick={() => void downloadCalculationReport()}>
-              ↓ Baixar relatório do cálculo
+            <button className={consumerBill ? "tool-button" : undefined} disabled={working} onClick={() => void downloadCalculationReport()}>
+              {consumerBill ? <InvoiceDownload size={17} aria-hidden="true"/> : "↓"} Baixar relatório do cálculo
             </button>
           ) : null}
           {section === "Clientes" ? (

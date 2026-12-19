@@ -350,8 +350,8 @@
   line-height: 1.5;
 }
 .billHost .billScreen:has(.payHero) .detail-tools .tool-button {
-  justify-content: flex-start;
-  text-align: left;
+  justify-content: center;
+  text-align: center;
   width: 100%;
   padding: 12px 16px;
 }
@@ -393,5 +393,19 @@
   border-radius: 12px;
 }
 .billHost .billScreen .pay19 .ae-checkout { border-radius: 0 }
-.billHost .billScreen .detail-tools :is(button, a).tool-button { justify-content: flex-start !important; text-align: left !important }
+.billHost .billScreen .detail-tools :is(button, a).tool-button {
+  display: flex !important;
+  align-items: center;
+  justify-content: center !important;
+  text-align: center !important;
+  gap: 8px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.4;
+  white-space: normal;
+}
+.billHost .billScreen .detail-tools .tool-button svg {
+  flex-shrink: 0;
+}
 
