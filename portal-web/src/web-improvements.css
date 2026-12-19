@@ -220,3 +220,23 @@
 @keyframes solar-glow { from { opacity:.68; transform:scale(.8) } to { opacity:1; transform:scale(1.08) } }
 @keyframes solar-spin { to { transform:rotate(360deg) } }
 .solar-launch .solar-launch-dots { left:32%; top:84%; width:36%; height:15%; padding:2px 4px; border-radius:12px; background:#004b3b; }
+
+/* Tema escuro: o disco verde sumia no fundo; anel claro e brilho dourado (18/12). */
+main:is(.ae-dark,.cx-dark,.commercial-dark) .solar-launch .solar-ring { stroke: #f1f5f9; }
+main:is(.ae-dark,.cx-dark,.commercial-dark) .solar-launch .solar-app-icon { filter: drop-shadow(0 0 10px #ffda1688) drop-shadow(0 3px 4px #0008); }
+
+/* Resumo de leituras igual ao app Gerador (18/12). */
+.reading-summary-web{display:grid;gap:12px;margin:0 0 16px;padding:16px;border-radius:16px;background:linear-gradient(135deg,#00413e,#008758);color:#fff}
+.reading-summary-web>header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:flex-start}
+.reading-summary-web>header div{display:grid;gap:2px}.reading-summary-web>header strong{font-size:16px;color:#fff}
+.reading-summary-web small{color:#e2f5ec}.reading-summary-web .reading-month{padding:4px 10px;border-radius:99px;background:#ffffff22;font-weight:700;font-size:13px}
+.reading-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.reading-metrics>*{display:grid;gap:2px;padding:10px 12px;border-radius:12px;background:#ffffff1f;border:1px solid #ffffff33;color:#fff;text-align:left;font:inherit;box-shadow:none;min-height:0}
+.reading-metrics button{cursor:pointer}.reading-metrics button:hover{background:#ffffff33}
+.reading-metrics b{font-size:22px;color:#fff}
+.reading-summary-web .reading-list{display:grid;gap:8px;max-height:360px;overflow:auto;padding:10px;border-radius:12px;background:#ffffff14}
+.reading-summary-web .reading-list h3{margin:0;font-size:14px;color:#fff}
+.reading-summary-web .reading-row{display:grid;gap:2px;padding:8px 10px;border-radius:10px;background:#ffffff1a}
+.reading-summary-web .reading-row strong{color:#fff}.reading-summary-web .reading-row span{color:#e2f5ec;font-size:13px}
+.reading-summary-web .reading-note,.reading-summary-web .data-state,.reading-summary-web [role=status],.reading-summary-web [role=alert]{margin:0;color:#e2f5ec;font-size:13px}
+.reading-summary-web .reading-protocols-toggle{justify-self:start;background:#fff;color:#00413e;border:0;font-weight:700}

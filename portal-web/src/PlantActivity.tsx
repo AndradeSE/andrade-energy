@@ -1,4 +1,5 @@
 import ReadingBoard,{readingLabel,readingClient} from "./ReadingBoard";
+import ReadingSummaryWeb,{mesReferencia} from "./ReadingSummaryWeb";
 import {useState,useEffect} from "react";
 import {portalRequest} from './FinancialUpdatesWeb';
 import {apiFetch} from "./apiClient";
@@ -35,6 +36,7 @@ export default function PlantActivity({kind,apiUrl,plantId,token}:{kind:Activity
  },[kind,apiUrl,plantId,token,refresh,unit]);
  const selected=units.find(u=>String(u.id)===unit);
  return <section className="plant-panel"><div className="ae-tools"><h2>{kind}</h2><button onClick={()=>setRefresh(v=>v+1)}>Atualizar</button></div><p>{sources[kind].hint}</p>
+ {kind==="Leituras"&&units.length>0&&<ReadingSummaryWeb units={units} plantId={plantId} apiUrl={apiUrl} token={token} refresh={refresh}/>}
  {kind==="Leituras"&&units.length>0&&<ReadingBoard key={refresh} units={units} token={token} apiUrl={apiUrl} onOpen={id=>{if(unit!==id){setItems(undefined);setUnit(id)}}}/>}
  {kind==="Leituras" && units.length>0 && <div className="reading-options"><label>Cliente e unidade<select aria-label="Unidade da leitura" value={unit} onChange={e=>{setItems(undefined);setUnit(e.target.value)}}>{units.map(u=><option key={u.id} value={u.id}>{readingLabel(u)}</option>)}</select></label>
  {selected && <ReadingSettings key={unit} unit={selected} token={token} saved={data=>{
@@ -44,7 +46,7 @@ export default function PlantActivity({kind,apiUrl,plantId,token}:{kind:Activity
  const current=units.find(u=>String(u.id)===unit); const linked=Array.isArray(item.unidades_consumidoras)?item.unidades_consumidoras[0]:item.unidades_consumidoras;
  return <div className="ae-reconcile" key={item.id}>
  {kind==="Inversores"?<><b>{item.provedor} · {item.modelo || "Modelo não informado"}</b><span>{item.status}</span><span>Última sincronização · {item.ultima_sincronizacao_em?new Date(item.ultima_sincronizacao_em).toLocaleString("pt-BR"):"Sem registro"}</span></>:<>
- <b>{kind==="Leituras"&&current&&<span className="reading-client">{readingClient(current)}</span>}UC {current?.numero??linked?.numero??"—"}</b>{kind==="Leituras"?<><span>{item.estado}</span><span>Leitura · {item.leitura_kwh} kWh</span><span>Consumo · {item.consumo_kwh==null?"Aguardando":item.consumo_kwh+" kWh"}</span><strong>{item.protocolo_cemig?"Protocolo "+item.protocolo_cemig:"Sem protocolo"}</strong><span>Programada para {item.data_programada?.slice(0,10).split("-").reverse().join("/")}</span></>:<><span>{new Date(item.criado_em).toLocaleString("pt-BR")}</span><span>{item.estado}</span><strong>{item.protocolo?"Protocolo "+item.protocolo:"Sem protocolo registrado"}</strong></>}</>}
+ <b>{kind==="Leituras"&&current&&<span className="reading-client">{readingClient(current)}</span>}UC {current?.numero??linked?.numero??"—"}</b>{kind==="Leituras"?<><span>{item.estado}</span><span>Leitura · {item.leitura_kwh} kWh</span><span>Consumo · {item.consumo_kwh==null?"Aguardando":item.consumo_kwh+" kWh"}</span><strong>{item.protocolo_cemig?"Protocolo "+item.protocolo_cemig:"Sem protocolo"}</strong><span>Referência · {mesReferencia(item.data_programada)}</span><span>Programada para {item.data_programada?.slice(0,10).split("-").reverse().join("/")}</span>{item.estimativa_cemig!=null&&<span>Valor estimado da fatura Cemig · {Number(item.estimativa_cemig).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</span>}</>:<><span>{new Date(item.criado_em).toLocaleString("pt-BR")}</span><span>{item.estado}</span><strong>{item.protocolo?"Protocolo "+item.protocolo:"Sem protocolo registrado"}</strong></>}</>}
  </div>})}</section>
 }
 
