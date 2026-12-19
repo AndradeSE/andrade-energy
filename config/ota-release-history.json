@@ -1,5 +1,14 @@
 [
   {
+    "numero": "OTA 20261219-071236",
+    "data": "19/12/2026",
+    "variant": "consumidor",
+    "audience": "internal",
+    "melhorias": [
+      "Sem botão Detalhes; atalho Mostrar Solar com ícone 3D"
+    ]
+  },
+  {
     "numero": "OTA 20261219-001758",
     "data": "19/12/2026",
     "variant": "consumidor",
