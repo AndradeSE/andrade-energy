@@ -2847,7 +2847,7 @@ function RecordDetails({
   const ref = String(source.referencia || source.competencia || "");
   const month = /^(\d{4})-(0[1-9]|1[0-2])$/.test(ref) ? new Date(ref+"-01T12:00:00").toLocaleDateString("pt-BR",{month:"long",year:"numeric"}) : ref;
   return (
-    <section className="section-workspace detail-page">
+    <section className={!isGenerator && section==="Faturas" ? "billScreen" : "section-workspace detail-page"}>
       <button className="detail-back" onClick={onClose}>
         ← Voltar para {consumerContract ? "a visão geral" : section.toLowerCase()}
       </button>
@@ -4526,6 +4526,10 @@ function PortalHome({
               }}
               onClose={() => setSelectedRecord(null)}
             />
+          ) : activeSection === "Faturas" && tableMode && session.token && selectedRecord && type==="CONSUMIDOR" ? (
+            <div className="billHost" key={String(selectedRecord.id)} ref={focusInvoice}>
+              <RecordDetails section="Faturas" record={selectedRecord} token={session.token} isGenerator={false} onClose={()=>setSelectedRecord(null)}/>
+            </div>
           ) : activeSection === "Faturas" && tableMode && session.token ? (
             <>
               {sectionLoading ? <p role="status">Consultando faturas…</p> : sectionError ? <div role="alert" className="error-message">{sectionError}<button onClick={()=>setRefreshKey(k=>k+1)}>Tentar novamente</button></div> :
@@ -5285,3 +5289,9 @@ export default function App() {
 }
 
 import PasswordRecovery from "./PasswordRecovery";
+
+function focusInvoice(node: HTMLDivElement | null) {
+  if (!node) return;
+  node.querySelector("button")?.focus({preventScroll:true});
+  node.scrollIntoView({block:"start"});
+}
