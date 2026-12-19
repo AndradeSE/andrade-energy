@@ -15,3 +15,22 @@ test("recusa parcelas e resposta inválidas", async () => {
     await assert.rejects(quote(1000, n, async (x) => x));
   await assert.rejects(quote(1000, 1, async () => NaN));
 });
+
+import { quoteForSettlement, settlementPlan } from "./src/modules/faturas/cardQuote.ts";
+test("líquido integral após cartão, antecipação e transferência",async()=>{
+  for(let n=1;n<=12;n++){
+    const result=await quoteForSettlement(18745,n,async total=>({
+      cardNet:total-49-Math.round(total*0.03),
+      advanceFee:Math.round(total*n*0.01),transferFee:99
+    }));
+    assert.equal(result.total-result.cardFee-result.advanceFee-result.transferFee,18745);
+    assert.equal(result.fee,result.cardFee+result.advanceFee+result.transferFee);
+  }
+  await assert.rejects(quoteForSettlement(18745,3,async total=>({cardNet:total,transferFee:0})));
+});
+test("compra confirmada permanece válida na recusa da antecipação",()=>{
+  assert.deepEqual(settlementPlan("confirmed","denied"),{mode:"reconcile-installments",notifyGenerator:true});
+  assert.equal(settlementPlan("confirmed","approved").mode,"reconcile-full");
+  assert.equal(settlementPlan("confirmed","pending").mode,"hold");
+  assert.equal(settlementPlan("reversed","approved").mode,"hold");
+});
