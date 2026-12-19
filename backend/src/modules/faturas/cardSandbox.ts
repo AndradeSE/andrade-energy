@@ -4,7 +4,7 @@ import { validateCardGroup } from "./cardGroup";
 
 export function testCardInvoice(id: string) {
   return Boolean(id && id === process.env.ASAAS_TEST_INVOICE &&
-    process.env.SUPABASE_URL?.includes("qqhcjieymypowunkixmk.supabase.co") &&
+    /^https:\/\/qqhcjieymypowunkixmk\.supabase\.co\/?$/.test(process.env.SUPABASE_URL ?? "") &&
     process.env.ASAAS_API_KEY?.startsWith("$aact_hmlg_") && process.env.ASAAS_TEST_CUSTOMER);
 }
 

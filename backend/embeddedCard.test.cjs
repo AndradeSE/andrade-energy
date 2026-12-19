@@ -89,3 +89,15 @@ test('líquido anterior à antecipação só concilia com a cotação correspond
  assert.equal(await reconcileTestCard('invoice'),true)
  assert.equal(paid,1)
 })
+test('rota de cartão fictício exige ambiente de teste exato',()=>{
+ const {testCardInvoice}=require('./src/modules/faturas/cardSandbox.ts')
+ const {ASAAS_API_KEY,SUPABASE_URL}=process.env
+ try{
+   assert.equal(testCardInvoice('invoice'),true)
+   process.env.ASAAS_API_KEY='$aact_prod_mock'
+   assert.equal(testCardInvoice('invoice'),false)
+   process.env.ASAAS_API_KEY=ASAAS_API_KEY
+   process.env.SUPABASE_URL=SUPABASE_URL+'.invalid'
+   assert.equal(testCardInvoice('invoice'),false)
+ }finally{Object.assign(process.env,{ASAAS_API_KEY,SUPABASE_URL})}
+})
