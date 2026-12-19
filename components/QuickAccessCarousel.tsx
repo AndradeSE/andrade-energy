@@ -231,7 +231,7 @@ const styles = StyleSheet.create({
   content: { gap: Spacing.md, paddingHorizontal: Spacing.lg, paddingVertical: 3 },
   card: { width: 86, minHeight: 104, alignItems: "center", justifyContent: "flex-start", paddingTop: 2 },
   grid: { flexDirection: "row", flexWrap: "wrap", rowGap: Spacing.sm },
-  fixedRow: { flexDirection: "row", gap: Spacing.sm, paddingVertical: 3 },
+  fixedRow: { flexDirection: "row", gap: Spacing.sm, paddingVertical: 3, marginBottom: 16 },
   fixedCard: { flex: 1, width: undefined },
   gridCard: { width: "33.33%" },
   allContent: { paddingTop: Spacing.md, paddingBottom: Spacing.md },
