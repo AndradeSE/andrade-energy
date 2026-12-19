@@ -1,5 +1,14 @@
 [
   {
+    "numero": "OTA 20261218-225228",
+    "data": "18/12/2026",
+    "variant": "gerador",
+    "audience": "internal",
+    "melhorias": [
+      "Estrela da Solar animada"
+    ]
+  },
+  {
     "numero": "OTA 20261218-224709",
     "data": "18/12/2026",
     "variant": "gerador",
