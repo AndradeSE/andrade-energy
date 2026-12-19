@@ -1,14 +1,5 @@
 [
   {
-    "numero": "OTA 20261218-223221",
-    "data": "18/12/2026",
-    "variant": "gerador",
-    "audience": "internal",
-    "melhorias": [
-      "Mes de referencia nas leituras"
-    ]
-  },
-  {
     "numero": "OTA 20261218-222623",
     "data": "18/12/2026",
     "variant": "gerador",
