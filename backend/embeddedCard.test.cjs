@@ -33,3 +33,14 @@ test('uma autorização para dois pedidos simultâneos, sem expor o cartão ao c
  await Promise.all([1,2].map(()=>payTestCard('invoice',offer,'visa')))
  assert.equal(submitted,1);assert.ok(paid&&completed)
 })
+const {checkSettlement}=require('./src/modules/faturas/cardPreflight.ts')
+test('simulação de antecipação não presume custos nem aprovação',()=>{
+ const p=[{value:110,netValue:105}], s={value:105,totalValue:110,fee:4,netValue:101,isDocumentationRequired:false}
+ const f={transfer:{pix:{consideredInMonthlyTransfersWithoutFee:false,feeValue:1}}}
+ assert.equal(checkSettlement(p,s,f,10000),'matched')
+ assert.equal(checkSettlement(p,s,f,10100),'requote')
+ assert.equal(checkSettlement(p,s,{},10000),'variable-transfer')
+ assert.equal(checkSettlement(p,{...s,netValue:105},f,10000),'inconsistent')
+ assert.equal(checkSettlement(p,{...s,isDocumentationRequired:true},f,10000),'documentation')
+ assert.throws(()=>checkSettlement(p,{...s,fee:null},f,10000))
+})
