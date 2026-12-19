@@ -1,9 +1,10 @@
+import AnnualReport from "./AnnualReport";
 import {CollectionCalendar} from "./WorkspaceViews";
 import {invoiceGroup} from "./invoiceStatus";
 import { useState } from "react";
 import { portfolio,brMonth,brMoney } from "./portfolio";
 import { hojeBrasilia } from "./readingWindow";
-export default function FinanceReport({rows,wallet,invoices,reportsOnly=false}:{reportsOnly?:boolean;rows:Record<string,unknown>[];wallet?:()=>void;invoices:()=>void}){
+export default function FinanceReport({plant,rows,wallet,invoices,reportsOnly=false}:{plant:string;reportsOnly?:boolean;rows:Record<string,unknown>[];wallet?:()=>void;invoices:()=>void}){
  const today=hojeBrasilia().slice(0,7);
  const list=portfolio(rows).filter(m=>m.period<=today);
  const [period,select]=useState(today);
@@ -17,7 +18,7 @@ export default function FinanceReport({rows,wallet,invoices,reportsOnly=false}:{
   a.href=URL.createObjectURL(new Blob(["\uFEFF"+lines.map(row=>row.join(";")).join("\r\n")],{type:"text/csv;charset=utf-8"}));
   a.download="recebimentos-"+period+".csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
  }
- return <div className="generator-overview">
+ return <div className="generator-overview"><AnnualReport rows={rows} plant={plant}/>
  <section className="plant-summary ae-summary"><header><h2>{reportsOnly?"Histórico de recebimentos":"Faturas unificadas"}</h2>
  <select aria-label="Competência financeira" value={period} onChange={e=>select(e.target.value)}>{[...new Set([today,...list.map(m=>m.period)])].sort().reverse().map(p=><option key={p} value={p}>{brMonth(p)}</option>)}</select></header>
  {!reportsOnly && (entry ? <div className="ae-kpis">{[["Faturado",entry.total],["Pago",entry.paid],["Em aberto",entry.total-entry.paid],["Vencido",entry.late]].map(([label,v])=><div key={label}>{label}<strong>{brMoney(Number(v))}</strong></div>)}</div>:<p>Nenhuma fatura consolidada nessa competência.</p>)}
