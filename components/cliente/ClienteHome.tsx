@@ -1,3 +1,4 @@
+import MonthlyAccounts from "./MonthlyAccounts";
 import HomeBalance from "../ui/HomeBalance";
 import { Image, useWindowDimensions } from "react-native";
 import { Alert, RefreshControl, StatusBar, StyleSheet, Text, View } from "react-native";
@@ -182,8 +183,8 @@ export default function ClienteHome() {
     .filter(fatura => invoiceReferencePeriod(fatura.referencia) === periodoAtual)
     .map(fatura => ({ fatura, status: invoiceDisplayStatus(fatura) })) : [];
   const faturaDoMes = faturasDoMes.find(({ status }) => status.label === "Em aberto" || status.label === "Vencida")
-    ?? faturasDoMes.find(({ status }) => status.label === "Nada a pagar");
-  const pagamento = faturaDoMes ? pagamentoNaHome(faturaDoMes.fatura) : undefined;
+    ?? faturasDoMes.find(({ status }) => status.label === "Nada a pagar") ?? faturasDoMes.find(({status})=>status.paga);
+  const pagamento = faturaDoMes && !faturaDoMes.status.paga ? pagamentoNaHome(faturaDoMes.fatura) : undefined;
   const valorFatura = faturaDoMes?.fatura.valor_total_unificado ?? faturaDoMes?.fatura.valor_total;
   const valorFaturaDisponivel = valorFatura != null && valorFatura !== "" && Number.isFinite(Number(valorFatura));
   const energia = (valor: number) =>
@@ -303,11 +304,11 @@ export default function ClienteHome() {
         <View style={styles.paper}>
           <View style={{flexDirection:"row",alignItems:"center",gap:6}}>
             <Text style={[styles.ink,{flex:1}]}>Fatura de {new Intl.DateTimeFormat("pt-BR",{month:"long",timeZone:"America/Sao_Paulo"}).format(new Date())}</Text>
-            {faturaDoMes && <Text style={{fontSize:12,color:"#6C4100",paddingHorizontal:10,paddingVertical:4,borderRadius:14,backgroundColor:faturaDoMes.status.vencida?"#FFD8CC":"#FFE6B6"}}>{faturaDoMes.status.label}</Text>}
+            {faturaDoMes && <Text style={{fontSize:12,color:faturaDoMes.status.paga?"#00563D":"#6C4100",paddingHorizontal:10,paddingVertical:4,borderRadius:14,backgroundColor:faturaDoMes.status.paga?"#BCEBD9":faturaDoMes.status.vencida?"#FFD8CC":"#FFE6B6"}}>{faturaDoMes.status.label}</Text>}
           </View>
           {faturaDoMes ? <>
             <Text style={[styles.ink,{fontSize:29,marginTop:6}]}>{valorFaturaDisponivel ? moeda(Number(valorFatura)) : "Valor indisponível"}</Text>
-            {faturaDoMes.fatura.vencimento && <Text>Vence em {String(faturaDoMes.fatura.vencimento).slice(0,10).split("-").reverse().join("/")}</Text>}
+            {faturaDoMes.fatura.vencimento && <Text>Vencimento {String(faturaDoMes.fatura.vencimento).slice(0,10).split("-").reverse().join("/")}</Text>}
             {pagamento && <TouchableOpacity onPress={()=>pagamento.pix ? void copiarPix(pagamento.pix) : router.push(`/faturas/${faturaDoMes.fatura.id}`)} style={{backgroundColor:"#00563D",alignItems:"center",padding:12,borderRadius:11,marginTop:12}}>
               <Text style={{color:"white",fontWeight:"700",fontSize:16}}>{pagamento.pix ? "❖  Pagar com Pix" : pagamento.cemig ? "Ver como pagar" : "Ver opções de pagamento"}</Text>
             </TouchableOpacity>}
@@ -337,6 +338,7 @@ export default function ClienteHome() {
             ))}
           </View>
         </View>
+        {unidadeSelecionada?.numero && <MonthlyAccounts rows={faturas.data??[]} period={periodoAtual}/>}
         <EconomiaChart
           historico={Array.isArray(data.historico) ? data.historico : []}
         />
