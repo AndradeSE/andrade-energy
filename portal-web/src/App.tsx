@@ -4161,7 +4161,7 @@ function PortalHome({
                 </span>
                 {plant.numero_instalacao ? <span>Instalação {String(plant.numero_instalacao)}</span> : null}
                 {plant.distribuidora ? <span>{String(plant.distribuidora)}</span> : null}
-                {typeof plant.endereco === "string" && plant.endereco ? <span>{plant.endereco}</span> : null}
+                {readableAddress(plant.endereco) ? <span>{readableAddress(plant.endereco)}</span> : null}
                 <span className="plant-picker-action">Acessar gestão da usina <span aria-hidden="true">→</span></span>
               </span>
             </button>;
@@ -4218,7 +4218,7 @@ function PortalHome({
                 <img src={profileAppIcon} alt="" width="48" height="48" />
                 <span><small>Portal do consumidor</small><strong>{nome}</strong></span>
               </span>
-              {typeof unit.endereco === "string" && unit.endereco.trim() ? <span>{unit.endereco}</span> : null}
+              {readableAddress(unit.endereco) ? <span>{readableAddress(unit.endereco)}</span> : null}
               <span className="plant-picker-action">
                 {awaitingContract ? "Aguardando contrato" : access?.liberado === false ? "Abrir contrato" : "Acessar unidade"}
                 {!awaitingContract ? <span aria-hidden="true">→</span> : null}
@@ -5177,12 +5177,28 @@ function PortalApp() {
   );
 }
 
-const PLAN_FEATURES = [
-  "Gestão de usinas e UCs", "Importação de faturas por PDF", "Contratos e assinatura no aplicativo",
-  "Faturamento, Pix e boleto", "Aplicativos Gerador e Consumidor", "Recebimento automático por e-mail",
-  "Rateio de múltiplas usinas", "Relatórios e memória de cálculo", "Cobranças automáticas",
-  "Gestão multiempresa", "Identidade personalizada", "Monitoramento consolidado", "Suporte e implantação prioritários",
-];
+// Endereços cadastrados pelo formulário chegam como "Logradouro: … Número: … Complemento: …".
+// Monta uma linha legível, sem rótulos e sem campos vazios; texto livre passa como está.
+const ADDRESS_LABELS = ["Logradouro", "Número", "Complemento", "Bairro", "Cidade", "UF", "CEP"];
+export function readableAddress(value: unknown): string {
+  if (typeof value !== "string" || !value.trim()) return "";
+  const text = value.replace(/\s+/g, " ").trim();
+  const pattern = new RegExp(`(${ADDRESS_LABELS.join("|")}):`, "g");
+  if (!pattern.test(text)) return text;
+  const parts: Record<string, string> = {};
+  const pieces = text.split(new RegExp(`(${ADDRESS_LABELS.join("|")}):`));
+  for (let index = 1; index < pieces.length; index += 2) parts[pieces[index]] = (pieces[index + 1] ?? "").trim();
+  const street = [parts.Logradouro, parts["Número"]].filter(Boolean).join(", ");
+  const city = [parts.Cidade, parts.UF].filter(Boolean).join("/");
+  return [street, parts.Complemento, parts.Bairro, city, parts.CEP ? `CEP ${parts.CEP}` : ""].filter(Boolean).join(" · ");
+}
+// Os recursos de cada plano são escritos em Comercial > Planos, com texto livre e
+// "Todos os recursos do <plano>" para herança. Mostra a lista como foi escrita: comparar
+// com nomes fixos marcava todos os recursos dos planos maiores como não incluídos.
+export function planFeatureList(resources: unknown): string[] {
+  const list = Array.isArray(resources) ? resources.filter((item): item is string => typeof item === "string" && item.trim().length > 0).map(item => item.trim()) : [];
+  return list;
+}
 
 
 
@@ -5204,7 +5220,7 @@ function PricingPage() {
   useEffect(()=>{const controller=new AbortController(); fetch(`${API_URL}/comercial/adesao/configuracao`,{signal:controller.signal}).then(async response=>{if(response.ok){const config=await response.json();setAnnualInstallments(config.parcelamentoAnual===true);}}).catch(()=>undefined);return()=>controller.abort();},[]);
   const currency=(value:number)=>Number(value).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
   const plans=remotePlans?.map((plan,index)=>({id:plan.id,name:plan.nome,monthly:currency(plan.valor_mensal),annual:currency(plan.valor_anual),installment:annualInstallments?`Até 12x de ${currency(Number(plan.valor_anual)/12)}`:"Pagamento anual à vista",limit:`${plan.limite_usinas??"Ilimitadas"} usina(s) · até ${plan.limite_clientes??"ilimitados"} clientes`,featured:index===1,included:Array.isArray(plan.recursos)?plan.recursos.length:0,resources:plan.recursos??[]}))??[];
-  return <main className="pricing-page"><header><span className="brand-logo-wrap"><AnimatedLogo /><img className="brand-lightbulb" src={bulbImage} alt="" /></span><a href="/">Entrar no portal</a></header><section className="pricing-hero"><small>PLANOS ANDRADE ENERGY</small><h1>Gestão completa para sua operação de energia</h1><p>Escolha o plano, confira os documentos vigentes e conclua o pagamento para receber seu convite de acesso.</p></section><section className="pricing-grid">{plans.map((plan:any)=><article className={plan.featured?"featured":""} key={plan.id}>{plan.featured?<em>DESTAQUE</em>:null}<h2>{plan.name}</h2><p>{planLimit(plan.limit)}</p><div><strong>{plan.monthly}</strong><small>/mês</small></div><span className="pricing-annual">Anual: <strong>{plan.annual}</strong></span><b>{plan.installment} no cartão</b><h3 className="pricing-features-title">Comparação completa</h3><ul>{PLAN_FEATURES.map((item,index)=>{const available=plan.resources?plan.resources.includes(item):index<plan.included;return <li className={available?"included":"excluded"} key={item}><i aria-hidden="true">{available?"✓":"×"}</i><span>{item}{available?<small>Incluído</small>:null}</span></li>})}</ul><a href={`/assinar?plano=${encodeURIComponent(plan.id)}`}>Contratar plano</a></article>)}</section>{remotePlans===null?<p role="status">Carregando os planos atuais...</p>:!plans.length?<p role="status">{planError || "Planos indisponíveis no momento."}</p>:null}<footer><p>Os valores exibidos são administrados pela Andrade Energy. Parcelas podem variar em centavos por arredondamento do Asaas.</p><a href="/">Voltar ao portal</a></footer></main>;
+  return <main className="pricing-page"><header><span className="brand-logo-wrap"><AnimatedLogo /><img className="brand-lightbulb" src={bulbImage} alt="" /></span><a href="/">Entrar no portal</a></header><section className="pricing-hero"><small>PLANOS ANDRADE ENERGY</small><h1>Gestão completa para sua operação de energia</h1><p>Escolha o plano, confira os documentos vigentes e conclua o pagamento para receber seu convite de acesso.</p></section><section className="pricing-grid">{plans.map((plan:any)=><article className={plan.featured?"featured":""} key={plan.id}>{plan.featured?<em>DESTAQUE</em>:null}<h2>{plan.name}</h2><p>{planLimit(plan.limit)}</p><div><strong>{plan.monthly}</strong><small>/mês</small></div><span className="pricing-annual">Anual: <strong>{plan.annual}</strong></span><b>{plan.installment} no cartão</b><h3 className="pricing-features-title">Recursos do plano</h3><ul>{planFeatureList(plan.resources).map((item:string)=><li className="included" key={item}><i aria-hidden="true">✓</i><span>{item}</span></li>)}</ul><a href={`/assinar?plano=${encodeURIComponent(plan.id)}`}>Contratar plano</a></article>)}</section>{remotePlans===null?<p role="status">Carregando os planos atuais...</p>:!plans.length?<p role="status">{planError || "Planos indisponíveis no momento."}</p>:null}<footer><p>Os valores exibidos são administrados pela Andrade Energy. Parcelas podem variar em centavos por arredondamento do Asaas.</p><a href="/">Voltar ao portal</a></footer></main>;
 }
 
 function LegalDocumentPage({ kind }: { kind: "politica" | "termos" }) {
