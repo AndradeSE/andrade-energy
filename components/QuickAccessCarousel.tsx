@@ -124,8 +124,8 @@ export default function QuickAccessCarousel({ shortcuts, items: supplied, storag
     item.onPress();
   }
 
-  const cartao = (item: Item, aoAbrir: () => void, grade = false) => (
-    <Pressable accessibilityRole="button" accessibilityLabel={item.label} key={itemId(item)} onPress={aoAbrir} style={({ pressed }) => [styles.card, grade && styles.gridCard, pressed && styles.cardPressed]}>
+  const cartao = (item: Item, aoAbrir: () => void, grade = false, fixo = false) => (
+    <Pressable accessibilityRole="button" accessibilityLabel={item.label} key={itemId(item)} onPress={aoAbrir} style={({ pressed }) => [styles.card, grade && styles.gridCard, fixo && styles.fixedCard, pressed && styles.cardPressed]}>
       {item.badge ? <View style={styles.badge}><Text style={styles.badgeText}>NOVO</Text></View> : null}
       <View style={[styles.icon, item.image ? styles.imageIcon : undefined]}>{item.image ? <Image source={item.image} style={styles.shortcutImage} resizeMode="contain" /> : <Ionicons name={item.icon} size={27} color="#006449" />}</View>
       <Text numberOfLines={2} style={styles.label}>{item.label}</Text>
@@ -133,6 +133,7 @@ export default function QuickAccessCarousel({ shortcuts, items: supplied, storag
     </Pressable>
   );
 
+  const poucos = !limit && items.length <= 4;
   const [width,setWidth] = useState(0);
   const botoesCompactos = shortcuts ? ativos.length + 1 : 0;
   // Com mais de 4 atalhos, o próximo aparece cortado na borda para mostrar que a fileira rola.
@@ -174,6 +175,9 @@ export default function QuickAccessCarousel({ shortcuts, items: supplied, storag
           <Pressable accessibilityRole="button" onPress={() => setVendoTodos(false)} style={styles.done}><Text style={styles.doneText}>Fechar</Text></Pressable>
         </View></View>
       </Modal>
+    </View> : poucos ? <View style={styles.fixedRow}>
+      {/* Até 4 atalhos: botões fixos na largura toda, sem carrossel nem Personalizar (pedido de 18/12). */}
+      {items.map((item) => cartao(item, () => abrir(item), false, true))}
     </View> : <ScrollView
       horizontal
       alwaysBounceHorizontal={false}
@@ -227,6 +231,8 @@ const styles = StyleSheet.create({
   content: { gap: Spacing.md, paddingHorizontal: Spacing.lg, paddingVertical: 3 },
   card: { width: 86, minHeight: 104, alignItems: "center", justifyContent: "flex-start", paddingTop: 2 },
   grid: { flexDirection: "row", flexWrap: "wrap", rowGap: Spacing.sm },
+  fixedRow: { flexDirection: "row", gap: Spacing.sm, paddingVertical: 3 },
+  fixedCard: { flex: 1, width: undefined },
   gridCard: { width: "33.33%" },
   allContent: { paddingTop: Spacing.md, paddingBottom: Spacing.md },
   seeAll: { minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4 },
