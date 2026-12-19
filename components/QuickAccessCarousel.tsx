@@ -188,7 +188,7 @@ const styles = StyleSheet.create({
   content: { gap: 8, paddingHorizontal: Spacing.lg, paddingVertical: 3 },
   card: { width: 86, height: 80, alignItems: "center", justifyContent: "center", gap: 4, paddingHorizontal: 2, borderRadius: 14, backgroundColor: "#C8F3D4" },
   editCard: { backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#9CE8BC" },
-  fixedRow: { flexDirection: "row", gap: 8, paddingVertical: 3 },
+  fixedRow: { flexDirection: "row", gap: 8, paddingVertical: 3, marginBottom: 16 },
   fixedCard: { flex: 1, width: undefined },
   cardPressed: { opacity: 0.68, transform: [{ scale: 0.96 }] },
   badge: { position: "absolute", top: -2, right: 1, zIndex: 2, paddingHorizontal: 6, paddingVertical: 3, borderRadius: Radius.round, backgroundColor: "#E11D48" },
