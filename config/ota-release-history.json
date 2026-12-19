@@ -1,5 +1,14 @@
 [
   {
+    "numero": "OTA 20261218-221116",
+    "data": "18/12/2026",
+    "variant": "gerador",
+    "audience": "internal",
+    "melhorias": [
+      "Solar visivel no escuro e mes de referencia nas leituras"
+    ]
+  },
+  {
     "numero": "OTA 20261218-220434",
     "data": "18/12/2026",
     "variant": "gerador",
