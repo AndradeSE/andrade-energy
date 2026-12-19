@@ -1,11 +1,11 @@
 [
   {
-    "numero": "OTA 20261219-071016",
+    "numero": "OTA 20261219-072805",
     "data": "19/12/2026",
     "variant": "gerador",
-    "audience": "internal",
+    "audience": "clients",
     "melhorias": [
-      "Atalho Mostrar Solar com ícone 3D, em primeiro"
+      "Solar no acesso rapido e ajustes de 19/12"
     ]
   },
   {
