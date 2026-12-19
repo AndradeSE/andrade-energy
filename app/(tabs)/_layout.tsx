@@ -219,7 +219,7 @@ export default function TabLayout() {
         }}
       />
 
-      <Tabs.Screen name="equipe" options={{ lazy: false, title: "Colaboradores", tabBarIcon: ({ color, focused }) => (
+      <Tabs.Screen name="equipe" options={{ lazy: false, title: "Colaboradores", tabBarLabel: "Equipe", tabBarIcon: ({ color, focused }) => (
         <TabIcon name={focused ? "people-circle" : "people-circle-outline"} color={color} />
       ) }} />
       <Tabs.Screen name="usinas" options={{ href: null }} />
