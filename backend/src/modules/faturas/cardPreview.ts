@@ -1,3 +1,4 @@
+import { payTestCard } from "./embeddedCard";
 import { Request, Response } from "express";
 import { supabase } from "../../config/supabase";
 import { empresaIdDaRequisicao } from "../../utils/empresaScope";
@@ -5,7 +6,7 @@ import { asaasRequest } from "../asaas/asaas.client";
 import { pagamentoDiretoCemig } from "./pagamentoCemig.policy";
 import { quote } from "./cardQuote";
 
-import { testCardInvoice } from "./cardSandbox";
+import { reconcileTestCard, testCardInvoice } from "./cardSandbox";
 import { exigirContratoAssinadoDaUc } from "../contratos/contratoUc.service";
 const locks = new Set<string>();
 export async function cardPreview(req: Request, res: Response) {
@@ -17,6 +18,13 @@ export async function cardPreview(req: Request, res: Response) {
     return res.sendStatus(403);
   const id = String(req.params.id),
     count = req.body?.count;
+  if (!testCardInvoice(id)) return res.sendStatus(409);
+  res.set("Cache-Control", "no-store");
+  if (
+    req.body?.action === "pay" &&
+    !["visa", "mastercard"].includes(req.body.brand)
+  )
+    return res.sendStatus(400);
   if (!Number.isInteger(count) || count < 1 || count > 12)
     return res.sendStatus(400);
   if (locks.has(id)) return res.sendStatus(409);
@@ -29,6 +37,8 @@ export async function cardPreview(req: Request, res: Response) {
       .eq("cliente_id", user.cliente_id)
       .eq("id", id)
       .maybeSingle();
+    if (!error && r?.status === "PAGO" && req.body.action === "status")
+      return res.json({status:"paid"});
     const today = new Date().toLocaleDateString("sv-SE", {
       timeZone: "America/Sao_Paulo",
     });
@@ -54,38 +64,79 @@ export async function cardPreview(req: Request, res: Response) {
         )
     )
       return res.sendStatus(409);
-    const price = await quote(
-      Math.round(Number(r.valor_total_unificado ?? r.valor_total) * 100),
-      count,
-      async (total, n) => {
-        const simulation = await asaasRequest<any>("/payments/simulate", {
-          method: "POST",
-          body: JSON.stringify({
-            value: total / 100,
-            installmentCount: n,
-            billingTypes: ["CREDIT_CARD"],
-          }),
-        });
-        return Math.round(Number(simulation.creditCard?.netValue) * 100);
-      },
+    const base = Math.round(
+      Number(r.valor_total_unificado ?? r.valor_total) * 100,
     );
+    const { data: prior } = await supabase
+      .from("asaas_cobrancas")
+      .select("*")
+      .eq("fatura_id", id)
+      .eq("empresa_id", r.empresa_id)
+      .maybeSingle()
+      .throwOnError();
+    if (!Number.isSafeInteger(base) || base < 1) return res.sendStatus(409);
+    const reservedCount = Number(prior?.asaas_payment_id?.split(":")[1]);
+    if (
+      prior &&
+      (prior.asaas_payment_id !== "sandbox-card-" + id + ":" + reservedCount ||
+        prior.asaas_customer_id !== customer ||
+        !(reservedCount >= 1 && reservedCount <= 12) ||
+        Math.round(prior.valor_liquido * 100) !== base)
+    )
+      return res.sendStatus(409);
+    if (
+      req.body.action === "status" ||
+      prior?.status === "PROCESSING" ||
+      prior?.status === "CONFIRMED"
+    ) {
+      return res.json({
+        status: (await reconcileTestCard(id)) ? "paid" : "processing",
+      });
+    }
+    if (prior && prior.status !== "PENDING") return res.sendStatus(409);
+    const total = Math.round(prior?.valor * 100);
+    const price = prior
+      ? { base, count: reservedCount, total, fee: total - base, locked: true }
+      : await quote(
+          Math.round(Number(r.valor_total_unificado ?? r.valor_total) * 100),
+          count,
+          async (total, n) => {
+            const simulation = await asaasRequest<any>("/payments/simulate", {
+              method: "POST",
+              body: JSON.stringify({
+                value: total / 100,
+                installmentCount: n,
+                billingTypes: ["CREDIT_CARD"],
+              }),
+            });
+            return Math.round(Number(simulation.creditCard?.netValue) * 100);
+          },
+        );
     if (req.body.confirmTotal === undefined) return res.json(price);
+    if (count !== price.count || req.body.action !== "pay")
+      return res.sendStatus(409);
     if (req.body.confirmTotal !== price.total) return res.sendStatus(409);
-    if (!testCardInvoice(id) || r.codigo_pix || r.linha_digitavel || r.pdf_boleto_url ||
-        !["ABERTA","PENDENTE"].includes(r.status)) return res.sendStatus(409);
+    if (
+      !testCardInvoice(id) ||
+      r.codigo_pix ||
+      r.linha_digitavel ||
+      r.pdf_boleto_url ||
+      !["ABERTA", "PENDENTE"].includes(r.status)
+    )
+      return res.sendStatus(409);
     await exigirContratoAssinadoDaUc(r.unidade_consumidora_id, r.empresa_id);
     const ref = "sandbox-card-" + id + ":" + count;
-    const {data: prior} = await supabase.from("asaas_cobrancas").select("*")
-      .eq("fatura_id", id).maybeSingle().throwOnError();
-    if (prior) {
-      if (prior.asaas_payment_id !== ref || prior.asaas_customer_id !== customer ||
-          Math.round(prior.valor*100) !== price.total || prior.status !== "PENDING" ||
-          !prior.invoice_url || new URL(prior.invoice_url).origin !== "https://sandbox.asaas.com")
-        return res.sendStatus(409);
-      return res.json({url:prior.invoice_url});
-    }
+    const submit = async () =>
+      res.json({
+        status: (await payTestCard(id, price, req.body.brand))
+          ? "paid"
+          : "processing",
+      });
+    if (prior) return await submit();
     for (const oldRef of [id, "sandbox-card-" + id]) {
-      const old = await asaasRequest<any>("/payments?externalReference=" + encodeURIComponent(oldRef));
+      const old = await asaasRequest<any>(
+        "/payments?externalReference=" + encodeURIComponent(oldRef),
+      );
       if (old.totalCount !== 0) return res.sendStatus(409);
     }
     const existing = await asaasRequest<any>(
@@ -97,12 +148,17 @@ export async function cardPreview(req: Request, res: Response) {
         .json({ message: "Já existe uma simulação para esta fatura." });
     // A restrição UNIQUE(fatura_id) vale entre instâncias. Em timeout,
     // mantenha a reserva até conferir o resultado no provedor.
-    const {error: reserved} = await supabase.from("asaas_cobrancas").insert({
-      fatura_id:id, empresa_id:r.empresa_id, asaas_customer_id:customer, asaas_payment_id:ref,
-      status:"PENDING", valor:price.total/100, valor_liquido:price.base/100
+    const { error: reserved } = await supabase.from("asaas_cobrancas").insert({
+      fatura_id: id,
+      empresa_id: r.empresa_id,
+      asaas_customer_id: customer,
+      asaas_payment_id: ref,
+      status: "PENDING",
+      valor: price.total / 100,
+      valor_liquido: price.base / 100,
     });
     if (reserved) return res.sendStatus(reserved.code === "23505" ? 409 : 503);
-    const result = await asaasRequest<any>("/payments", {
+    await asaasRequest<any>("/payments", {
       method: "POST",
       body: JSON.stringify({
         customer,
@@ -115,11 +171,7 @@ export async function cardPreview(req: Request, res: Response) {
           : { totalValue: price.total / 100, installmentCount: count }),
       }),
     });
-    const link = new URL(result.invoiceUrl);
-    if (link.origin !== "https://sandbox.asaas.com") throw Error("url");
-    await supabase.from("asaas_cobrancas").update({invoice_url:link.href})
-      .eq("fatura_id",id).eq("asaas_payment_id",ref).throwOnError();
-    return res.json({ url: link.href });
+    return await submit();
   } catch {
     return res
       .status(502)
