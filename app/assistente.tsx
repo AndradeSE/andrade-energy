@@ -41,7 +41,6 @@ import { assistantConnectionError, speechStatusReply } from "../services/assista
 import { nativePortugueseSpeechAvailable, nativeSpeechAvailabilityError } from "../services/native-speech";
 import { finishAssistantSpeech as finishNativePortugueseSpeech, startAssistantSpeech as startNativePortugueseSpeech, stopAssistantSpeech as stopNativePortugueseSpeech } from "../services/assistant-speech-session";
 import { Colors } from "../theme";
-import { useMobileTheme } from "../theme/MobileTheme";
 import { playActivationBeep } from "../services/assistant-beep";
 import { buscarDashboardUsina } from "../services/usinas.service";
 import { detectProductionMetric, productionMetricReply } from "../services/assistant-production";
@@ -65,8 +64,6 @@ type Message = { from: "user" | "assistant"; text: string; route?: LocalReply["r
 let lastVoiceAccountQuestion: { scope: string; text: string } | undefined;
 
 export default function Assistente({ embeddedVoiceWake, onClose, voiceOnly = false, floatingModal = false, minimized = false, onMinimize, onVoiceState }: { embeddedVoiceWake?: string; onClose?: () => void; voiceOnly?: boolean; floatingModal?: boolean; minimized?: boolean; onMinimize?: () => void; onVoiceState?: (active:boolean) => void } = {}) {
-  // Elementos criados dentro de .map() não passam pelo tema automático: as barras da voz usam a cor do tema.
-  const theme = useMobileTheme();
   const router = useRouter();
   const sequencePath=usePathname();
   const sequencePathRef=useRef(sequencePath);sequencePathRef.current=sequencePath;
@@ -1140,8 +1137,8 @@ export default function Assistente({ embeddedVoiceWake, onClose, voiceOnly = fal
         {input.trim() && !transcribing && !dictationStarting.current
           ? <Pressable onPress={() => void send()} disabled={busy} accessibilityRole="button" accessibilityLabel="Enviar pergunta" style={[styles.pillSend, busy && styles.disabled]}><Ionicons name="arrow-up" size={22} color="white" /></Pressable>
           : <Pressable onPressIn={() => { Keyboard.dismiss(); void beginDictation(); }} onPressOut={() => { void endDictation(); }} disabled={listening || (busy && !dictationStarting.current && !transcribing)} accessibilityRole="button" accessibilityLabel="Segure para falar e solte para enviar" style={[styles.pillAction, transcribing && styles.voiceActive, listening && styles.disabled]}><Ionicons name="mic-outline" size={22} color={transcribing ? "white" : Colors.text} /></Pressable>}
-        <Pressable onPress={() => { Keyboard.dismiss(); const iniciando = !voiceActive.current; void toggleVoice(); if (iniciando) onMinimize?.(); }} disabled={transcribing || (busy && !listening)} accessibilityRole="button" accessibilityLabel={listening ? "Encerrar conversa por voz" : "Iniciar conversa por voz"} style={[styles.pillAction, transcribing && styles.disabled]}>
-          {voiceInstalling ? <ActivityIndicator size="small" color={Colors.primary} /> : <View style={styles.waveform}>{[7, 16, 10, 5].map((height, index) => <Animated.View key={index} style={[styles.waveBar, { height, backgroundColor:theme.ink(listening||speakingReply?Colors.primary:Colors.text) as string, transform: [{ scaleY: Animated.add(wave[index].interpolate({ inputRange: [0, 1], outputRange: [1, 1.3] }),voiceMeter.interpolate({inputRange:[0,1],outputRange:[0,1.4-index*.15]})) }] }]} />)}</View>}
+        <Pressable onPress={() => { Keyboard.dismiss(); const iniciando = !voiceActive.current; void toggleVoice(); if (iniciando) onMinimize?.(); }} disabled={transcribing || (busy && !listening)} accessibilityRole="button" accessibilityLabel={listening ? "Encerrar conversa por voz" : "Iniciar conversa por voz"} style={[styles.pillAction, styles.conversationAction, listening && styles.voiceActive, transcribing && styles.disabled]}>
+          {voiceInstalling ? <ActivityIndicator size="small" color="white" /> : <View style={styles.waveform}>{[9, 18, 13, 7].map((height, index) => <Animated.View key={index} style={[styles.waveBar, { height, backgroundColor:"#FFFFFF", transform: [{ scaleY: Animated.add(wave[index].interpolate({ inputRange: [0, 1], outputRange: [1, 1.3] }),voiceMeter.interpolate({inputRange:[0,1],outputRange:[0,1.4-index*.15]})) }] }]} />)}</View>}
         </Pressable>
       </View>
     </View>
@@ -1179,8 +1176,10 @@ const styles = StyleSheet.create({
   inputPill: { minHeight: 58, flexDirection: "row", alignItems: "center", gap: 2, paddingHorizontal: 7, paddingVertical: 6, borderWidth: 1, borderColor: Colors.border, borderRadius: 30, backgroundColor: Colors.surface, elevation: 3 },
   input: { flex: 1, maxHeight: 120, minHeight: 44, paddingHorizontal: 12, paddingVertical: 9, color: Colors.text, fontSize: 15 },
   pillAction: { width: 44, height: 44, alignItems: "center", justifyContent: "center", borderRadius: 22 },
-  waveform: { width: 23, height: 22, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 2 },
-  waveBar: { width: 2, borderRadius: 2, backgroundColor: Colors.text },
+  waveform: { width: 24, height: 22, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 2 },
+  // Botão de conversa preenchido e barras brancas mais grossas: antes quase sumia (18/12).
+  conversationAction: { backgroundColor: Colors.primary },
+  waveBar: { width: 3, borderRadius: 2, backgroundColor: "#FFFFFF" },
   pillSend: { width: 44, height: 44, alignItems: "center", justifyContent: "center", borderRadius: 22, backgroundColor: Colors.primary },
   voiceActive: { backgroundColor: "#A33131" }, disabled: { opacity: 0.45 },
 });
