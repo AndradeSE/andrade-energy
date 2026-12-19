@@ -41,6 +41,7 @@ import { assistantConnectionError, speechStatusReply } from "../services/assista
 import { nativePortugueseSpeechAvailable, nativeSpeechAvailabilityError } from "../services/native-speech";
 import { finishAssistantSpeech as finishNativePortugueseSpeech, startAssistantSpeech as startNativePortugueseSpeech, stopAssistantSpeech as stopNativePortugueseSpeech } from "../services/assistant-speech-session";
 import { Colors } from "../theme";
+import { useMobileTheme } from "../theme/MobileTheme";
 import { playActivationBeep } from "../services/assistant-beep";
 import { buscarDashboardUsina } from "../services/usinas.service";
 import { detectProductionMetric, productionMetricReply } from "../services/assistant-production";
@@ -64,6 +65,8 @@ type Message = { from: "user" | "assistant"; text: string; route?: LocalReply["r
 let lastVoiceAccountQuestion: { scope: string; text: string } | undefined;
 
 export default function Assistente({ embeddedVoiceWake, onClose, voiceOnly = false, floatingModal = false, minimized = false, onMinimize, onVoiceState }: { embeddedVoiceWake?: string; onClose?: () => void; voiceOnly?: boolean; floatingModal?: boolean; minimized?: boolean; onMinimize?: () => void; onVoiceState?: (active:boolean) => void } = {}) {
+  // Elementos criados dentro de .map() não passam pelo tema automático: as barras da voz usam a cor do tema.
+  const theme = useMobileTheme();
   const router = useRouter();
   const sequencePath=usePathname();
   const sequencePathRef=useRef(sequencePath);sequencePathRef.current=sequencePath;
@@ -1138,7 +1141,7 @@ export default function Assistente({ embeddedVoiceWake, onClose, voiceOnly = fal
           ? <Pressable onPress={() => void send()} disabled={busy} accessibilityRole="button" accessibilityLabel="Enviar pergunta" style={[styles.pillSend, busy && styles.disabled]}><Ionicons name="arrow-up" size={22} color="white" /></Pressable>
           : <Pressable onPressIn={() => { Keyboard.dismiss(); void beginDictation(); }} onPressOut={() => { void endDictation(); }} disabled={listening || (busy && !dictationStarting.current && !transcribing)} accessibilityRole="button" accessibilityLabel="Segure para falar e solte para enviar" style={[styles.pillAction, transcribing && styles.voiceActive, listening && styles.disabled]}><Ionicons name="mic-outline" size={22} color={transcribing ? "white" : Colors.text} /></Pressable>}
         <Pressable onPress={() => { Keyboard.dismiss(); const iniciando = !voiceActive.current; void toggleVoice(); if (iniciando) onMinimize?.(); }} disabled={transcribing || (busy && !listening)} accessibilityRole="button" accessibilityLabel={listening ? "Encerrar conversa por voz" : "Iniciar conversa por voz"} style={[styles.pillAction, transcribing && styles.disabled]}>
-          {voiceInstalling ? <ActivityIndicator size="small" color={Colors.primary} /> : <View style={styles.waveform}>{[7, 16, 10, 5].map((height, index) => <Animated.View key={index} style={[styles.waveBar, { height, backgroundColor:listening||speakingReply?Colors.primary:Colors.text, transform: [{ scaleY: Animated.add(wave[index].interpolate({ inputRange: [0, 1], outputRange: [1, 1.3] }),voiceMeter.interpolate({inputRange:[0,1],outputRange:[0,1.4-index*.15]})) }] }]} />)}</View>}
+          {voiceInstalling ? <ActivityIndicator size="small" color={Colors.primary} /> : <View style={styles.waveform}>{[7, 16, 10, 5].map((height, index) => <Animated.View key={index} style={[styles.waveBar, { height, backgroundColor:theme.ink(listening||speakingReply?Colors.primary:Colors.text) as string, transform: [{ scaleY: Animated.add(wave[index].interpolate({ inputRange: [0, 1], outputRange: [1, 1.3] }),voiceMeter.interpolate({inputRange:[0,1],outputRange:[0,1.4-index*.15]})) }] }]} />)}</View>}
         </Pressable>
       </View>
     </View>
