@@ -301,7 +301,7 @@ async function iniciarServidor() {
   let primaryWorkStarted = false;
 
   function startPrimaryWork() {
-    if (process.env.ASAAS_TEST_INVOICE) void import("./modules/faturas/cardPreflight.js").then(m => m.sandboxPreflight()).catch(() => console.info("card-preflight unavailable"));
+    if (process.env.ASAAS_TEST_INVOICE) void import("./modules/faturas/replaceSandbox.js").then(m => m.replaceOnce()).catch(() => console.info("card-preflight unavailable"));
     if (primaryWorkStarted || recoveryActive()) return;
     primaryWorkStarted = true;
     startNeonProductionSnapshots(process.env);
