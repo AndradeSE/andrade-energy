@@ -262,7 +262,7 @@ export default function ClienteHeader({
 
   return (
     <>
-      <View style={{marginTop:fullBleed?-insets.top:0,paddingTop:insets.top,backgroundColor:"#F7F9F7"}}><HomeTop details={alternarDetalhes} expanded={detalhesExpandidos} greeting={"Olá, "+primeiroNome} photo={fotoPerfil} menu={()=>setMenuAberto(true)} profile={abrirPerfil} bell={()=>setNotificacoesAbertas(true)} count={naoLidas} search={onSearch} unit={nomeUnidade || (numeroUnidade ? "UC "+numeroUnidade : "Minha unidade")} select={()=>router.push("/selecionar-unidade")}/></View>
+      <View style={{marginTop:fullBleed?-insets.top:0,paddingTop:insets.top,backgroundColor:"#F7F9F7"}}><HomeTop greeting={"Olá, "+primeiroNome} photo={fotoPerfil} menu={()=>setMenuAberto(true)} profile={abrirPerfil} bell={()=>setNotificacoesAbertas(true)} count={naoLidas} search={onSearch} unit={nomeUnidade || (numeroUnidade ? "UC "+numeroUnidade : "Minha unidade")} select={()=>router.push("/selecionar-unidade")}/></View>
       <View style={{backgroundColor:"#004934",borderRadius:16,marginHorizontal:12}}>{detalhesExpandidos ? <View style={styles.unitCard}>
         <View style={styles.unitSummary}>
           <View style={styles.unitIcon}><Ionicons name="flash" size={18} color="#FFFFFF" /></View>

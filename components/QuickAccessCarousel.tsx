@@ -67,7 +67,8 @@ export default function QuickAccessCarousel({ items, storageKey = "geral", custo
 
   const disponiveis = useMemo(() => items.map(itemId), [items]);
   const selecaoValida = selecionados?.map((valor) => items.find((item) => itemId(item) === valor || item.label === valor)).filter((item): item is Item => Boolean(item)).map(itemId);
-  const ativos = [...new Set([...(selecaoValida?.length ? selecaoValida : disponiveis), ...pinnedIds.filter(id => disponiveis.includes(id))])];
+  // Fixados (como "Mostrar Solar") vêm primeiro, para não ficarem escondidos no fim da fileira.
+  const ativos = [...new Set([...pinnedIds.filter(id => disponiveis.includes(id)), ...(selecaoValida?.length ? selecaoValida : disponiveis)])];
 
   const itensOrdenados = useMemo(() => {
     const visiveis = ativos.map((id) => items.find((item) => itemId(item) === id)).filter((item): item is Item => Boolean(item));
