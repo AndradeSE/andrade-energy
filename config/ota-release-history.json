@@ -1,11 +1,11 @@
 [
   {
-    "numero": "OTA 20261218-225228",
+    "numero": "OTA 20261218-232737",
     "data": "18/12/2026",
     "variant": "gerador",
-    "audience": "internal",
+    "audience": "clients",
     "melhorias": [
-      "Estrela da Solar animada"
+      "Solar 3D animada, atalhos fixos, botao de conversa visivel, mes de referencia, analise anual e simulacao de cartao"
     ]
   },
   {
