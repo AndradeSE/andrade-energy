@@ -1,3 +1,4 @@
+import { mesReferencia } from "../../utils/mes-referencia";
 import UnitReadingSwitch from "../../components/usinas/UnitReadingSwitch";
 import { useEffect, useState } from "react";
 import { useLocalSearchParams } from "expo-router";
@@ -70,7 +71,7 @@ export default function LeiturasDaUc() {
         <Text style={styles.alertaTitulo}>{foraDoPrazo.length === 1 ? "1 leitura não enviada no prazo" : `${foraDoPrazo.length} leituras não enviadas no prazo`}</Text>
         <Text style={styles.alertaTexto}>O prazo termina um dia antes da data da leitura. Depois dele a Cemig não recebe mais a leitura informada; ela usa a leitura feita no medidor ou uma estimativa.</Text>
       </View> : null}
-      {pendente ? <Card><Text style={styles.title}>{pendente.leitura_kwh} kWh</Text><Text>Leitura recebida · prazo {pendente.data_programada.split("-").reverse().join("/")}</Text></Card> : null}
+      {pendente ? <Card><Text style={styles.title}>{pendente.leitura_kwh} kWh</Text><Text>Referência · {mesReferencia(pendente.data_programada)}</Text><Text>Leitura recebida · prazo {pendente.data_programada.split("-").reverse().join("/")}</Text></Card> : null}
       <View style={styles.actions}>
         <Button variant="secondary" title="Envio manual" onPress={() => Alert.alert("Envio manual", "O portal da Cemig será aberto. Selecione esta UC, informe a leitura e guarde o protocolo. O app não marcará um envio manual como protocolado sem confirmação.", [{ text: "Cancelar", style: "cancel" }, { text: "Abrir Cemig", onPress: () => { void Linking.openURL("https://atende.cemig.com.br/Login").catch(() => Alert.alert("Não foi possível abrir a Cemig")); } }])} />
 
@@ -86,6 +87,7 @@ export default function LeiturasDaUc() {
       <Text style={styles.title}>Histórico de envio</Text>
       {erro ? <><Text>Não foi possível consultar o histórico.</Text><Button title="Tentar novamente" onPress={carregar} /></> : !leituras.length ? <Text>Nenhuma leitura recebida para esta UC.</Text> : leituras.map(item => <Card key={item.id}>
         <Text style={styles.title}>{item.leitura_kwh} kWh</Text>
+        <Text>Referência · {mesReferencia(item.data_programada)}</Text>
         <Text style={naoEnviadaNoPrazo(item) ? styles.naoEnviada : undefined}>{item.data_programada.split("-").reverse().join("/")} · {estados[estadoExibido(item)] ?? item.estado}</Text>
         {item.protocolo_cemig ? <Text>Protocolo {item.protocolo_cemig}</Text> : null}
         {item.estimativa_cemig != null ? <Text>Estimativa {Number(item.estimativa_cemig).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</Text> : null}

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useFocusEffect } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { naoEnviadaNoPrazo } from "../../utils/prazo-leitura";
+import { mesReferencia } from "../../utils/mes-referencia";
 import { Alert, AppState, Linking, Platform, ScrollView, useWindowDimensions, StyleSheet, Text, View } from "react-native";
 import Constants from "expo-constants";
 import * as IntentLauncher from "expo-intent-launcher";
@@ -23,9 +24,6 @@ import { isPreviewEnvironment } from "../../config/environment";
 import { CHAVE_ESTADO_AUTOLEITURA, obterSessao } from "../../storage/session";
 import { Colors, Radius, Spacing } from "../../theme";
 
-// Mês de referência (pedido de 18/12): "dezembro de 2026" a partir de uma data ISO ou de hoje.
-function mesReferencia(iso?: string) { const d = iso ? new Date(`${iso.slice(0, 10)}T12:00:00`) : new Date(); return Number.isNaN(d.getTime()) ? "" : `${MESES[d.getMonth()]} de ${d.getFullYear()}`; }
-const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 type LeituraRecebida = { id: string; unidade_id: string; leitura_kwh: number; data_programada: string; unidades_consumidoras: { numero: string } };
 
 export default function AutomaticReadingControl({ usinaId }: { usinaId: string }) {

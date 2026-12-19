@@ -1,3 +1,4 @@
+import { mesReferencia } from "../utils/mes-referencia";
 import { useCallback, useState } from "react";
 import { useFocusEffect, useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -59,6 +60,7 @@ export default function HistoricoAutoleituras() {
             <Card key={leitura.id}>
               <View style={styles.record}>
                 <Text style={styles.title}>{leitura.leitura_kwh.toLocaleString("pt-BR")} kWh</Text>
+                <Text style={styles.caption}>Referência · {mesReferencia(leitura.data_programada)}</Text>
                 <Text style={styles.caption}>Data programada · {formatarDataBrasileira(leitura.data_programada)}</Text>
                 {naoEnviadaNoPrazo(leitura) ? <View style={styles.alerta}>
                   <Ionicons name="alert-circle" size={18} color={Colors.danger} />
