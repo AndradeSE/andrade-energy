@@ -110,11 +110,20 @@ export default function QuickAccessCarousel({ items, storageKey = "geral", custo
   // 4 atalhos inteiros e o próximo cortado na borda, para mostrar que a fileira rola.
   const { width: larguraTela } = useWindowDimensions();
   const larguraCartao = Math.max(72, Math.min(96, (larguraTela - Spacing.lg - 32) / 4.45));
-  const sobra = itensOrdenados.length + 1 > 4;
+  // Até 4 atalhos: botões fixos na largura toda, sem carrossel nem Personalizar (pedido de 18/12).
+  const poucos = items.length <= 4;
+  const sobra = !poucos && itensOrdenados.length + 1 > 4;
   const dica = useScrollHint("acesso-rapido-dica-rolagem-v1", sobra, (larguraCartao + 8) * 0.9);
 
   return (<>
-    <View>
+    {poucos ? <View style={styles.fixedRow}>
+      {items.map((item) => (
+        <Pressable accessibilityLabel={item.label} key={itemId(item)} onPress={() => abrir(item)} style={({ pressed }) => [styles.card, styles.fixedCard, pressed && styles.cardPressed]}>
+          <View style={[styles.icon, item.image ? styles.imageIcon : undefined]}>{item.image ? <Image source={item.image} style={styles.shortcutImage} resizeMode="contain" /> : <Ionicons name={item.icon} size={24} color="#042E23" />}</View>
+          <Text adjustsFontSizeToFit minimumFontScale={0.75} numberOfLines={3} style={styles.label}>{item.label}</Text>
+        </Pressable>
+      ))}
+    </View> : <View>
     <ScrollView
       ref={dica.ref}
       onScroll={dica.onScroll}
@@ -143,7 +152,7 @@ export default function QuickAccessCarousel({ items, storageKey = "geral", custo
       </Pressable>
     </ScrollView>
     {!dica.atEnd ? <LinearGradient pointerEvents="none" colors={["rgba(247,249,247,0)", "rgba(247,249,247,0.85)"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ position: "absolute", top: 0, bottom: 0, right: -Spacing.lg, width: 26 }} /> : null}
-    </View>
+    </View>}
     <Modal visible={personalizando} transparent animationType="slide" onRequestClose={() => setPersonalizando(false)}>
       <View style={styles.backdrop}>
         <View style={styles.sheet}>
@@ -179,6 +188,8 @@ const styles = StyleSheet.create({
   content: { gap: 8, paddingHorizontal: Spacing.lg, paddingVertical: 3 },
   card: { width: 86, height: 80, alignItems: "center", justifyContent: "center", gap: 4, paddingHorizontal: 2, borderRadius: 14, backgroundColor: "#C8F3D4" },
   editCard: { backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#9CE8BC" },
+  fixedRow: { flexDirection: "row", gap: 8, paddingVertical: 3 },
+  fixedCard: { flex: 1, width: undefined },
   cardPressed: { opacity: 0.68, transform: [{ scale: 0.96 }] },
   badge: { position: "absolute", top: -2, right: 1, zIndex: 2, paddingHorizontal: 6, paddingVertical: 3, borderRadius: Radius.round, backgroundColor: "#E11D48" },
   badgeText: { color: "#FFFFFF", fontSize: 12, fontWeight: "900", letterSpacing: 0.5 },
