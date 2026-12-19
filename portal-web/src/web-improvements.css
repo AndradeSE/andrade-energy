@@ -240,3 +240,7 @@ main:is(.ae-dark,.cx-dark,.commercial-dark) .solar-launch .solar-app-icon { filt
 .reading-summary-web .reading-row strong{color:#fff}.reading-summary-web .reading-row span{color:#e2f5ec;font-size:13px}
 .reading-summary-web .reading-note,.reading-summary-web .data-state,.reading-summary-web [role=status],.reading-summary-web [role=alert]{margin:0;color:#e2f5ec;font-size:13px}
 .reading-summary-web .reading-protocols-toggle{justify-self:start;background:#fff;color:#00413e;border:0;font-weight:700}
+
+/* Botão de conversa por voz preenchido, igual aos apps: antes quase sumia (18/12). */
+#solar-web-panel .solar-input-pill .solar-wave, #solar-web-panel .solar-input-pill .solar-wave:hover:not(:disabled) { background: #008758 !important; color: #fff !important; }
+#solar-web-panel .solar-input-pill .solar-wave[aria-pressed="true"] { background: #a33131 !important; color: #fff !important; }
