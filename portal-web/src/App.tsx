@@ -259,8 +259,10 @@ function PortalQuickAccess({ items, storageKey, economyToken }: { items: PortalQ
   const ordered = lastUsed
     ? [...actions].sort((a, b) => Number(b.label === "Rateio mensal") - Number(a.label === "Rateio mensal") || Number(b.label === lastUsed) - Number(a.label === lastUsed))
     : actions;
-  return <><section className="portal-quick-access" aria-label="Acesso rápido">
-    <header><strong>Acesso rápido</strong><div className="quick-access-controls"><button type="button" aria-label="Atalhos anteriores" onClick={() => scrollActions(-1)}>‹</button><button type="button" aria-label="Próximos atalhos" onClick={() => scrollActions(1)}>›</button></div></header>
+  // Até 4 atalhos: botões fixos na largura toda, sem carrossel nem setas, igual aos apps (pedido de 18/12).
+  const fixed = ordered.length <= 4;
+  return <><section className={fixed ? "portal-quick-access quick-access-fixed" : "portal-quick-access"} aria-label="Acesso rápido">
+    <header><strong>Acesso rápido</strong>{fixed ? null : <div className="quick-access-controls"><button type="button" aria-label="Atalhos anteriores" onClick={() => scrollActions(-1)}>‹</button><button type="button" aria-label="Próximos atalhos" onClick={() => scrollActions(1)}>›</button></div>}</header>
     <div ref={quickTrack} className="quick-access-track" tabIndex={0} aria-label="Lista de atalhos">{ordered.map((item) => <button key={item.label} onClick={() => { safeWrite(localStorage, key, item.label); setLastUsed(item.label); item.onClick(); }}>
       {item.badge ? <em>NOVO</em> : null}<i className="quick-symbol" aria-hidden="true"><QuickIcon icon={String(item.icon)} /></i><span><strong>{item.label}</strong><small>{item.detail}</small></span>
     </button>)}</div>
