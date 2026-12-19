@@ -3,11 +3,10 @@ import { testCardInvoice } from "./cardSandbox";
 import { pendingFirst } from "./embeddedCard";
 import { supabase } from "../../config/supabase";
 
-import { cents, quotedPixFee } from "./pixFee";
+import { cents } from "./pixFee";
 
-// A tarifa nominal não basta quando há franquia ou desconto.
-export function checkSettlement(rows: any[], simulation: any, fees: any, base: number) {
-  const fee = quotedPixFee(fees);
+// Compare o líquido antes do repasse, como nas demais formas de pagamento.
+export function checkSettlement(rows: any[], simulation: any, base: number) {
   const gross = rows.reduce((s,p)=>s+cents(p.value),0);
   const net = rows.reduce((s,p)=>s+cents(p.netValue),0);
   const advance = cents(simulation.fee);
@@ -15,9 +14,7 @@ export function checkSettlement(rows: any[], simulation: any, fees: any, base: n
       net !== cents(simulation.value) || net-advance !== cents(simulation.netValue))
     return "inconsistent";
   if (simulation.isDocumentationRequired !== false) return "documentation";
-  if (fee === null)
-    return "variable-transfer";
-  return net-advance-fee === base ? "matched" : "requote";
+  return net-advance === base ? "matched" : "requote";
 }
 
 // Consulta apenas uma reserva de homologação. Nunca solicita antecipação nem pagamento.
@@ -43,10 +40,8 @@ export async function sandboxPreflight() {
     stage = "advance-simulation";
     const simulation = await request<any>("/anticipations/simulate",{method:"POST",
       body:JSON.stringify(count===1 ? {payment} : {installment:group.data[0].installment})});
-    stage = "account-fees";
-    const fees = await request<any>("/myAccount/fees");
     stage = "reconciliation";
-    console.info("card-preflight",checkSettlement(group.data,simulation,fees,offer.base));
+    console.info("card-preflight",checkSettlement(group.data,simulation,offer.base));
   } catch(e) {
     console.info("card-preflight",stage,e instanceof AsaasHttpError ? e.status : "unavailable");
   }
