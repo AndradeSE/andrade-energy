@@ -1,5 +1,14 @@
 [
   {
+    "numero": "OTA 20261218-210358",
+    "data": "18/12/2026",
+    "variant": "gerador",
+    "audience": "clients",
+    "melhorias": [
+      "Barras dos gráficos com largura normal em um só mês"
+    ]
+  },
+  {
     "numero": "OTA 20261218-162337",
     "data": "18/12/2026",
     "variant": "gerador",
