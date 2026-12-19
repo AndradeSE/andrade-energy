@@ -323,10 +323,13 @@ if (!cliente.usina_id) {
 
 // Reimportações preservam a data já emitida; revisões sem aceite não antecipam cobrança.
 vencimento = vencimentoEmissao;
+// A importação não pode ativar a escolha de pagamento pelo conteúdo do PDF.
+const dadosDaConta = { ...dados };
+delete (dadosDaConta as any).escolha_pagamento_v1;
 const fatura = await inserirFatura({
 
   empresa_id: cliente.empresa_id,
-  dados_extraidos: { ...dados, ...(creditosPagos ? { creditos_pre_pagos: creditosPagos } : {}) },
+  dados_extraidos: { ...dadosDaConta, ...(creditosPagos ? { creditos_pre_pagos: creditosPagos } : {}) },
 
   cliente_id: cliente.id,
 

@@ -1,3 +1,4 @@
+import {chosenMethod,eligibleForChoice} from "./paymentChoice";
 import { Request } from "express";
 
 import { buscarFaturaPorId, excluirFaturaPorId, listarFaturas as listarFaturasRepository } from "./faturas.repository";
@@ -90,11 +91,13 @@ export async function detalharFatura(id: string, empresaId?: string, consumidor 
   const status = String(fatura.status ?? "").toUpperCase();
   const valorCobranca = Number(fatura.valor_total_unificado ?? fatura.valor_total ?? 0);
   const diretoCemig = pagamentoDiretoCemig(fatura);
+  const choice = eligibleForChoice(fatura);
+  const method = choice ? await chosenMethod(id) : undefined;
   const semDadosPagamento = !fatura.codigo_pix || !fatura.linha_digitavel;
   // Ao abrir uma fatura válida, tenta completar automaticamente os dados
   // assíncronos do Asaas. Assim o cliente não depende de regeneração manual
   // para receber QR Pix e código de barras no documento.
-  if (!testCardInvoice(id) && !diretoCemig && !['RASCUNHO', 'CADASTRO', 'ANEXADA'].includes(status) && valorCobranca > 0 && semDadosPagamento) {
+  if ((!choice || method === "PIX_BOLETO") && !testCardInvoice(id) && !diretoCemig && !['RASCUNHO', 'CADASTRO', 'ANEXADA'].includes(status) && valorCobranca > 0 && semDadosPagamento) {
     const cobranca = await tentarCriarCobrancaAsaas(fatura.id, empresaId);
     if (cobranca) {
       fatura = await buscarFaturaPorId(id, empresaId) ?? fatura;
@@ -122,6 +125,8 @@ export async function detalharFatura(id: string, empresaId?: string, consumidor 
           : "Não há valor Andrade a cobrar nesta competência porque nenhuma energia foi compensada."
         : "A cobrança ainda não foi emitida. Abra novamente em alguns instantes ou procure o gestor.",
   }, consumidor);
+  if (choice && !method && consumidor) return {...links, escolher_pagamento:true,
+    cobranca_mensagem:"Escolha como pagar para emitir a cobrança."};
   const resumo = diretoCemig ? await resumoDireto(fatura) : undefined;
   if (!resumo) return testCardInvoice(id) ? { ...links, cartao_teste_exclusivo: true } : links;
   return { ...links, pdf_unificada_url: resumo, somente_conta_cemig: false,
