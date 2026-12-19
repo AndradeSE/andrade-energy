@@ -1,85 +1,127 @@
-import { useState } from "react";
-import { View, Text, Linking } from "react-native";
+import { Text, View, StyleSheet } from "react-native";
 import { Button } from "./ui";
+import { TouchableOpacity } from "./assistant/AssistantNativeControls";
 import api from "../config/api";
-const br = (n: number) =>
-  (n / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-export default function CardPreview({ id }: { id: string }) {
-  const [count, N] = useState(1),
-    [price, P] = useState<{ base: number; total: number; fee: number } | null>(
-      null,
-    ),
-    [busy, B] = useState(false),
-    [error, E] = useState("");
-  async function run() {
-    B(true);
-    E("");
-    try {
-      const path = "/faturas/" + encodeURIComponent(id) + "/cartao-teste",
-        body = { count, confirmTotal: price?.total };
-      const data = (await api.post(path, body)).data;
-      if (price) {
-        if (!/^https:\/\/sandbox\.asaas\.com\//.test(data.url)) throw Error();
-        await Linking.openURL(data.url);
-      } else if (data?.count === count && data.base + data.fee === data.total)
-        P(data);
-      else throw Error();
-    } catch {
-      P(null);
-      E("Simulação indisponível. Confira a fatura e o ambiente de testes.");
-    } finally {
-      B(false);
-    }
-  }
-  const change = (n: number) => {
-    N(n);
-    P(null);
-    E("");
-  };
-  const label = count === 1 ? "À vista" : count + " parcelas";
-  const detail = price
-    ? "Fatura " +
-      br(price.base) +
-      " · Taxas " +
-      br(price.fee) +
-      " · Total " +
-      br(price.total) +
-      (count > 1
-        ? " · " +
-          count +
-          "× de aproximadamente " +
-          br(Math.round(price.total / count))
-        : "")
-    : error;
-  const title = busy
-    ? "Aguarde…"
-    : price
-      ? "Confirmar teste no Asaas"
-      : "Simular cartão de crédito";
+import { useCardCheckout } from "./useCardCheckout";
+export default function CardPreview({
+  id,
+  onPaid,
+}: {
+  id: string;
+  onPaid: () => void;
+}) {
+  const c = useCardCheckout(
+    async (body) =>
+      (
+        await api.post(
+          "/faturas/" + encodeURIComponent(id) + "/cartao-teste",
+          body,
+          { timeout: 60000 },
+        )
+      ).data,
+    onPaid,
+  );
+  const visa = c.brand === "visa";
   return (
-    <View style={{ gap: 12, paddingVertical: 14 }}>
-      <Text>Cartão · teste sem valor financeiro</Text>
-      <View
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          justifyContent: "space-between",
-        }}
-      >
-        <Button
-          title="−"
-          disabled={busy || count === 1}
-          onPress={() => change(count - 1)}
-        />
-        <Text>{label}</Text>
-        <Button
-          title="+"
-          disabled={busy || count === 12}
-          onPress={() => change(count + 1)}
-        />
+    <View style={s.panel}>
+      <View style={s.row}>
+        <Text style={s.bold}>Cartão de crédito</Text>
+        <Text style={s.badge}>TESTE · ASAAS</Text>
       </View>
-      {!!detail && <Text>{detail}</Text>}
-      <Button title={title} disabled={busy} onPress={run} />
+      {c.state === "paid" ? (
+        <Text>Pagamento de teste confirmado</Text>
+      ) : (
+        <>
+          <View style={s.card}>
+            <View style={s.row}>
+              <Text style={s.white}>ANDRADE ENERGY</Text>
+              <Text style={s.white}>{visa ? "VISA" : "Mastercard"}</Text>
+            </View>
+            <Text style={[s.white, { fontSize: 19 }]}>
+              •••• •••• •••• {visa ? "2220" : "8275"}
+            </Text>
+            <View style={s.row}>
+              <Text style={s.white}>CLIENTE TESTE</Text>
+              <Text style={s.white}>12/31</Text>
+            </View>
+          </View>
+          <Text style={s.bold}>Cartão fictício</Text>
+          <View style={s.row}>
+            {["visa", "mastercard"].map((b) => (
+              <TouchableOpacity
+                key={b}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: c.brand === b }}
+                disabled={c.busy || c.state === "status"}
+                style={[s.option, c.brand === b && s.selected]}
+                onPress={() => c.choose(b)}
+              >
+                <Text>
+                  {b === "visa" ? "Visa • 2220" : "Mastercard • 8275"}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+          <View style={s.row}>
+            <Button
+              title="−"
+              disabled={c.disabled || c.count === 1}
+              onPress={() => c.change(c.count - 1)}
+            />
+            <Text>{c.count === 1 ? "À vista" : c.count + " parcelas"}</Text>
+            <Button
+              title="+"
+              disabled={c.disabled || c.count === 12}
+              onPress={() => c.change(c.count + 1)}
+            />
+          </View>
+          {c.items.map(([k, v]) => (
+            <View key={k} style={s.row}>
+              <Text>{k}</Text>
+              <Text style={s.bold}>{v}</Text>
+            </View>
+          ))}
+          {c.price && <Text style={s.bold}>{c.split}</Text>}
+          <Text>{c.note}</Text>
+          {!!c.error && <Text accessibilityLiveRegion="polite">{c.error}</Text>}
+          <Button title={c.title} onPress={c.run} disabled={c.busy} />
+        </>
+      )}
     </View>
   );
 }
+const s = StyleSheet.create({
+  panel: { gap: 14, paddingVertical: 18 },
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    flexWrap: "wrap",
+    gap: 8,
+  },
+  card: { padding: 18, gap: 22, backgroundColor: "#064b40", borderRadius: 18 },
+  white: { fontWeight: "700", color: "#fff", fontSize: 13 },
+  bold: { fontWeight: "700", fontSize: 16 },
+  badge: {
+    backgroundColor: "#caffac",
+    color: "#103532",
+    padding: 6,
+    borderRadius: 14,
+    fontSize: 11,
+    fontWeight: "700",
+  },
+  option: {
+    minHeight: 46,
+    borderWidth: 1,
+    borderColor: "#70938d",
+    borderRadius: 12,
+    padding: 10,
+    justifyContent: "center",
+    flexGrow: 1,
+  },
+  selected: {
+    backgroundColor: "#00997722",
+    borderColor: "#009977",
+    borderWidth: 2,
+  },
+});
