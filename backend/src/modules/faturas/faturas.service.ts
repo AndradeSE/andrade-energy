@@ -72,7 +72,12 @@ export async function listarFaturas(filtro?: { clienteId?: string; uc?: string; 
   return incluirLinksTemporariosDaLista(faturas);
 }
 
+import { testCardInvoice, reconcileTestCard } from "../faturas/cardSandbox";
 export async function detalharFatura(id: string, empresaId?: string, consumidor = false) {
+  if (testCardInvoice(id)) {
+    try { await reconcileTestCard(id); }
+    catch { console.warn("Conciliação de cartão Sandbox pendente."); }
+  }
   let fatura = await buscarFaturaPorId(id, empresaId);
   if (!fatura) throw new Error("Fatura não encontrada.");
   try {
@@ -89,7 +94,7 @@ export async function detalharFatura(id: string, empresaId?: string, consumidor 
   // Ao abrir uma fatura válida, tenta completar automaticamente os dados
   // assíncronos do Asaas. Assim o cliente não depende de regeneração manual
   // para receber QR Pix e código de barras no documento.
-  if (!diretoCemig && !['RASCUNHO', 'CADASTRO', 'ANEXADA'].includes(status) && valorCobranca > 0 && semDadosPagamento) {
+  if (!testCardInvoice(id) && !diretoCemig && !['RASCUNHO', 'CADASTRO', 'ANEXADA'].includes(status) && valorCobranca > 0 && semDadosPagamento) {
     const cobranca = await tentarCriarCobrancaAsaas(fatura.id, empresaId);
     if (cobranca) {
       fatura = await buscarFaturaPorId(id, empresaId) ?? fatura;
@@ -118,13 +123,14 @@ export async function detalharFatura(id: string, empresaId?: string, consumidor 
         : "A cobrança ainda não foi emitida. Abra novamente em alguns instantes ou procure o gestor.",
   }, consumidor);
   const resumo = diretoCemig ? await resumoDireto(fatura) : undefined;
-  if (!resumo) return links;
+  if (!resumo) return testCardInvoice(id) ? { ...links, cartao_teste_exclusivo: true } : links;
   return { ...links, pdf_unificada_url: resumo, somente_conta_cemig: false,
     cobranca_mensagem:"Pague diretamente à CEMIG pelos códigos da fatura Andrade Energy.",
     ...(consumidor ? { pdf_cemig_url:null, pdf_usina_url:null } : {}) };
 }
 
 export async function registrarBaixaFatura(id: string, empresaId: string) {
+  if (testCardInvoice(id)) throw new Error("Aguarde a confirmação do cartão Sandbox.");
   const sandboxObrigatorio = process.env.CONTINGENCY_ENVIRONMENT === "preview"
     || process.env.SUPABASE_URL?.includes("qqhcjieymypowunkixmk.supabase.co");
   if (sandboxObrigatorio && new URL(process.env.ASAAS_API_URL ?? "https://api-sandbox.asaas.com/v3").origin !== "https://api-sandbox.asaas.com") {

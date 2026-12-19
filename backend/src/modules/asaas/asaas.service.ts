@@ -68,7 +68,9 @@ export function dadosPixDaCobranca(pix: any) {
   };
 }
 
+import { testCardInvoice, reconcileTestCard } from "../faturas/cardSandbox";
 export async function criarCobrancaAsaas(faturaId: string, empresaId?: string, opcoes: { refaturar?: boolean } = {}) {
+  if (testCardInvoice(faturaId)) throw new Error("Fatura de teste reservada para cartão.");
   let empresaResolvida = empresaId;
   if (!empresaResolvida) {
     const { data: referencia, error: erroReferencia } = await supabase.from("faturas").select("empresa_id").eq("id", faturaId).maybeSingle();
@@ -229,6 +231,11 @@ export async function processarWebhookAsaas(body: any, token?: string) {
   const tokens = [process.env.ASAAS_WEBHOOK_TOKEN, process.env.ASAAS_COMERCIAL_WEBHOOK_TOKEN].filter(Boolean);
   if (!token || !tokens.includes(token)) throw new Error("Webhook Asaas não autorizado.");
   if (!body?.id || !body?.event) throw new Error("Evento Asaas inválido.");
+  const testId = process.env.ASAAS_TEST_INVOICE;
+  if (testId && testCardInvoice(testId) && String(body.payment?.externalReference).startsWith("sandbox-card-" + testId + ":")) {
+    if (["PAYMENT_CONFIRMED", "PAYMENT_RECEIVED"].includes(body.event)) await reconcileTestCard(testId);
+    return { recebido: true, teste: true };
+  }
   // A adesão pública mantém sua própria confirmação durável e aceita retentativas.
   // A consulta financeira sempre usa a conta comercial das assinaturas.
   const { processarAdesaoAsaas } = await import("../comercial/adesaoAssinatura.service.js");
