@@ -1,0 +1,154 @@
+.nova-portal .analysis19 {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  color: var(--p-ink);
+  --accent: #018168;
+  --second: #3077c3;
+}
+.nova-portal.ae-dark .analysis19 {
+  --accent: #42deb0;
+  --second: #87bfff;
+}
+.analysis19 :is(.anPanel, .anFilters, .anStats > div) {
+  padding: 20px;
+  border-radius: 18px;
+  border: 1px solid var(--p-line);
+  background: var(--p-card);
+  min-width: 0;
+}
+.analysis19 .anFilters,
+.analysis19 .anHeading,
+.analysis19 .anLegend {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.analysis19 .anFilters > div,
+.analysis19 .anHeading h2 {
+  margin-right: auto;
+}
+.analysis19 .anFilters label {
+  display: grid;
+  gap: 6px;
+  max-width: 100%;
+  font-size: 13px;
+}
+.analysis19 .anFilters select {
+  border: 1px solid var(--p-line);
+  border-radius: 10px;
+  padding: 10px;
+  background: var(--p-bg);
+  color: var(--p-ink);
+  width: 100%;
+  max-width: 380px;
+  min-width: 0;
+}
+.analysis19 .anStats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(172px, 100%), 1fr));
+  gap: 12px;
+}
+.analysis19 .anStats strong {
+  display: block;
+  margin-top: 8px;
+  font-size: clamp(18px, 1.6vw, 25px);
+  overflow-wrap: anywhere;
+}
+.analysis19 .anStats > div:first-child {
+  border-top: 3px solid var(--accent);
+}
+.analysis19 h2 {
+  font-size: 19px;
+  margin: 0;
+  color: inherit;
+}
+.analysis19 small,
+.analysis19 p {
+  font-size: 14px;
+  color: var(--p-mut);
+  line-height: 1.5;
+}
+.analysis19 .anPlot {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(42px, 1fr));
+  overflow: auto;
+  gap: 4px;
+}
+.analysis19 .anPlot button {
+  display: grid;
+  gap: 8px;
+  padding: 6px 0;
+  background: transparent;
+  color: inherit;
+  font-weight: 700;
+  font-size: 12px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.analysis19 .anPlot button:is(:hover, [aria-pressed="true"]) {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+}
+.analysis19 .anPlot span {
+  height: 156px;
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  gap: 4px;
+  border-bottom: 1px solid var(--p-line);
+}
+.analysis19 .anPlot i,
+.analysis19 .anLegend span:before {
+  width: 24%;
+  max-width: 24px;
+  background: var(--accent);
+  border-radius: 5px 5px 0 0;
+}
+.analysis19 .anLegend span:before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 6px;
+}
+.analysis19 .anPlot i + i,
+.analysis19 .anLegend span + span:before {
+  background: var(--second);
+}
+.analysis19 .anScroll {
+  overflow: auto;
+  margin-top: 14px;
+}
+.analysis19 table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.analysis19 :is(th, td) {
+  padding: 12px;
+  text-align: right;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--p-line);
+  color: inherit;
+}
+.analysis19 th:first-child {
+  text-align: left;
+}
+.analysis19 .anHeading button {
+  padding: 10px;
+  border-radius: 10px;
+  color: var(--accent);
+  background: var(--p-bg);
+  cursor: pointer;
+}
+main.nova-portal[data-palette=true] .analysis19 .anScroll table :is(td, th) {
+  color: var(--p-ink) !important;
+  background: var(--p-card) !important;
+}
+main.nova-portal[data-palette=true] .analysis19 .anScroll thead th {
+  background: var(--p-bg) !important;
+}

@@ -1,3 +1,4 @@
+import AnalysisPage,{analysisPages} from "./AnalysisPage";
 import { Download as InvoiceDownload } from "lucide-react";
 import InvoiceMethods from "./InvoiceMethods";
 import { commercialPages, CommercialOverview } from "./CommercialOverview";
@@ -3611,14 +3612,14 @@ function PortalHome({
       ...(type==="CONSUMIDOR"?{Carteira:"/faturas",Demonstrativos:"/faturas"}:{}),
       Contratos: type === "GERADOR" ? "/contratos" : "",
       Faturamento: "/faturas",
-      ...(type==="GERADOR" && !isCommercialWorkspace && !isCollaborator ? {Financeiro:"/faturas",Relatórios:"/faturas"} : {}),
+      ...(type==="GERADOR" && !isCommercialWorkspace && !isCollaborator ? {Financeiro:"/faturas",Relatórios:"/faturas",...Object.fromEntries(analysisPages.map(page=>[page,"/faturas"]))} : {}),
       Operação: "/fechamentos",
       "Contas de luz": "/faturas?categoria=concessionaria",
       Economia: type==="CONSUMIDOR"?"/faturas":`/dashboard/cliente?clienteId=${encodeURIComponent(clientId)}`,
     };
     const endpoint = endpoints[activeSection];
     if (!endpoint) return;
-    const plantScoped = type === "GERADOR" && !isCommercialWorkspace && ["Clientes", "Unidades consumidoras", "Faturas", "Contratos", "Faturamento","Financeiro","Relatórios"].includes(activeSection);
+    const plantScoped = type === "GERADOR" && !isCommercialWorkspace && ["Clientes", "Unidades consumidoras", "Faturas", "Contratos", "Faturamento","Financeiro","Relatórios",...analysisPages].includes(activeSection);
     if (plantScoped && !workspacePlantsReady) return;
     if (plantScoped && !activePlantId) { setSectionData([]); setSectionError("Selecione ou cadastre uma usina para ver os registros."); return; }
     setSectionLoading(true);
@@ -3787,6 +3788,7 @@ function PortalHome({
     {label:"Gestão",items:["Clientes","Unidades consumidoras","Contratos"]},
     {label:"Operação",items:["Operação",...(hasSectionPermission("Operação")?[...(!isCollaborator&&hasSectionPermission("Unidades consumidoras")?["Leituras"]:[]),"Rateio"]:[]),...(!isCollaborator?["Faturamento"]:[])]},
     {label:"Financeiro",items:["Faturas",...(!isCollaborator?["Financeiro","Carteira","Relatórios"]:[])]},
+    ...(!isCollaborator?[{label:"Análises",items:[...analysisPages]}]:[]),
     {label:"Empresa",items:[...(canManageTeam?["Colaboradores"]:[]),...(!isCollaborator?["Minha marca","Meu plano"]:[])]},
     {label:"Administração",items:session.usuario?.perfil==="ADMIN"?["Cotas de serviços","Alternar ambiente"]:[]}
   ]:[
@@ -3908,7 +3910,7 @@ function PortalHome({
     "Cotas de serviços": <SidebarIcon name="chart" />, Perfil: <SidebarIcon name="person" />,
     Economia: <SidebarIcon name="chart" />, "Minha unidade": <SidebarIcon name="bolt" />,
     Usinas: <SidebarIcon name="sun" />,
-    Leituras:<ScanLine/>,Rateio:<ChartPie/>,Relatórios:<ChartNoAxesCombined/>,Autoleitura:<ScanLine/>,Histórico:<FileClock/>,
+    Leituras:<ScanLine/>,Rateio:<ChartPie/>,"Análise financeira":<CircleDollarSign/>,"Fechamento anual":<ChartNoAxesCombined/>,"Comportamento financeiro":<UsersRound/>,Relatórios:<ChartNoAxesCombined/>,Autoleitura:<ScanLine/>,Histórico:<FileClock/>,
     Demonstrativos:<FileText/>,Solicitações:<MessagesSquare/>,"Falta de energia":<Unplug/>,Suporte:<LifeBuoy/>,
   };
   function selectGlobalSearch(target: string) {
@@ -4408,7 +4410,7 @@ function PortalHome({
           </div>
           {type === "CONSUMIDOR" && ["Faturas", "Contas de luz"].includes(activeSection) && <div className="ae-invoice-split" role="group" aria-label="Escolha as faturas">{([["Faturas", company.nome || "Andrade Energy"], ["Contas de luz", "Cemig"]] as const).map(([section, label]) => <button key={section} type="button" aria-pressed={activeSection === section} onClick={() => { if (activeSection === section) return; setSelectedRecord(null); setSearchQuery(""); setFilter(""); setDue(""); setActiveSection(section); }}>{label}</button>)}</div>}
           {!contractOnboardingBlocked && !isCommercialWorkspace && <div className="nova-shortcuts">
-            {(["Visão geral","Relatórios","Financeiro","Faturas","Carteira","Economia"].includes(activeSection))&&<button title={masked?"Mostrar valores do painel":"Ocultar valores do painel"} aria-pressed={masked} onClick={()=>setMasked(!masked)}><ToolIcon name={masked?"hide":"eye"}/>{masked?"Mostrar":"Ocultar"} valores do painel</button>}
+            {([...analysisPages,"Visão geral","Relatórios","Financeiro","Faturas","Carteira","Economia"].includes(activeSection))&&<button title={masked?"Mostrar valores do painel":"Ocultar valores do painel"} aria-pressed={masked} onClick={()=>setMasked(!masked)}><ToolIcon name={masked?"hide":"eye"}/>{masked?"Mostrar":"Ocultar"} valores do painel</button>}
             {activeSection!=="Visão geral"&&({
               Clientes:["Unidades consumidoras","Contratos","Faturas"],"Unidades consumidoras":["Clientes","Faturas"],"Operação":["Faturamento","Faturas"],Faturamento:["Faturas","Operação"],Faturas:["Faturamento","Financeiro","Contas de luz","Economia"],Financeiro:["Carteira","Faturas"],Carteira:["Financeiro"],Contratos:["Clientes","Minha unidade"],"Minha unidade":["Economia","Faturas"],Economia:["Faturas","Minha unidade"],"Contas de luz":["Faturas"],Perfil:[],Configurações:[]
             } as Record<string,string[]>)[activeSection]?.filter(i=>solarSections.includes(i)&&!(type==="CONSUMIDOR"&&["Faturas","Contas de luz"].includes(activeSection)&&["Faturas","Contas de luz"].includes(i))).map(i=><button key={i} onClick={()=>selectGlobalSearch(i)}>{sidebarIcons[i]}{portalSectionLabel(type,i)}</button>)}
@@ -4563,6 +4565,9 @@ function PortalHome({
             sectionLoading?<p role="status">Consultando faturas…</p>:sectionError?<p role="alert">{sectionError}</p>:<ClientWallet rows={sectionData} masked={masked} go={selectGlobalSearch}/>
           ) : management && !isCollaborator && activeSection === "Carteira" && session.token ? (
             <WalletPanel token={session.token} />
+          ) : analysisPages.includes(activeSection) && management && !isCollaborator ? (
+            sectionLoading ? <p role="status">Consultando faturas…</p> : sectionError ? <p role="alert">{sectionError}</p> :
+            <AnalysisPage key={activePlantId} page={activeSection} rows={sectionData} plant={String(workspacePlants.find(p=>String(p.id)===activePlantId)?.nome||"Usina selecionada")} masked={masked}/>
           ) : ["Financeiro","Relatórios"].includes(activeSection) && management && !isCollaborator ? (
             sectionLoading ? <p role="status">Consultando faturas…</p> : sectionError ? <p role="alert">{sectionError}</p> :
             <FinanceReport plant={String(workspacePlants.find(p=>String(p.id)===activePlantId)?.nome||"Usina selecionada")} reportsOnly={activeSection==="Relatórios"} key={activePlantId} rows={sectionData} invoices={()=>{setInvoiceFilter("Todas");selectGlobalSearch("Faturas")}} wallet={()=>selectGlobalSearch("Carteira")} />

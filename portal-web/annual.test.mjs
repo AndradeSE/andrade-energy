@@ -42,3 +42,24 @@ test("não pontua conta exclusiva da Cemig nem competência futura", () => {
   );
   assert.equal(analysis(rows, 2025, "", "2025-11-30").count, 0);
 });
+test("indicadores por mês e UC separam atraso, pontualidade e vencidas", () => {
+  const a = analysis(
+    [
+      row,
+      { ...row, id: "ok", cobrancas: [], pago_em: "2025-12-29" },
+      { ...row, id: "late", cobrancas: [] },
+      { ...row, id: "other", numero_instalacao: "999" },
+    ],
+    2025,
+    "U123",
+    "2026-02-01",
+  );
+  const dec = a.monthly[11];
+  assert.deepEqual(
+    [dec.count, dec.known, dec.delayed, dec.days, dec.overdue],
+    [3, 2, 1, 3, 1],
+  );
+  assert.equal(dec.late, 7995);
+  assert.equal(dec.cash, 7995);
+  assert.equal(a.monthly[0].known, 0);
+});

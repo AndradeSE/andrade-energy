@@ -29,6 +29,12 @@ export function analysis(
     settled: 0,
     cash: 0,
     late: 0,
+    known: 0,
+    delayed: 0,
+    days: 0,
+    count: 0,
+    overdue: 0,
+    missing: 0,
   }));
   let count = 0,
     known = 0,
@@ -113,21 +119,27 @@ export function analysis(
     count++;
     const bucket = monthly[m - 1],
       due = date(r.vencimento);
+    bucket.count++;
     bucket.billed += value;
     if (paid) {
       bucket.settled += value;
       if (!payment || !due) {
+        bucket.missing++;
         missing++;
         continue;
       }
+      bucket.known++;
       known++;
       const delta = (Date.parse(payment) - Date.parse(due)) / 86400000;
       if (delta > 0) {
+        bucket.days += delta;
+        bucket.delayed++;
         days += delta;
         delayed++;
       }
     } else if (due && due < now) {
       bucket.late += value;
+      bucket.overdue++;
       overdue++;
     }
   }
