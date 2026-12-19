@@ -282,15 +282,16 @@ export default function ClienteHome() {
               onPress: () => router.push("/historico-autoleituras"),
             }] : []),
             ...(isPreviewEnvironment && assistantHidden ? [{ id: "mostrar-assistente", icon: "chatbubble-ellipses-outline" as const, image: require("../../assets/images/assistant-chat-3d-v2.png"), label: "Mostrar Solar", onPress: () => void setFloatingHidden(String(user?.id ?? ""), false) }] : []),
-            ...(recebimentoObrigatorio ? [{
+            // Enquanto o cartão "Ativação obrigatória" está na tela, o atalho repetiria o mesmo destino (18/12).
+            ...(recebimentoObrigatorio && recebimentoAtivo ? [{
               id: "recebimento-automatico",
               icon: "mail-unread-outline" as const,
-              label: nomeEnvioAutomatico,
+              label: `Gerenciar ${nomeEnvioAutomatico.charAt(0).toLowerCase()}${nomeEnvioAutomatico.slice(1)}`,
               onPress: () => unidadeRecebimentoId
                 ? router.push({ pathname: "/unidades/recebimento-email", params: { unidadeId: unidadeRecebimentoId } })
                 : router.push("/selecionar-unidade"),
             }] : []),
-            { id: "sobre", icon: "information-circle-outline", label: "Sobre e atualizações", onPress: () => router.push("/sobre") },
+            // Sobre e atualizações saiu: já está no menu do topo como "Sobre o app" (18/12).
             {
               id: "trocar-unidade",
               icon: "layers-outline",
