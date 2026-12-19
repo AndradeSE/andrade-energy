@@ -24,28 +24,26 @@ export async function quote(
 }
 
 /** Valores em centavos. O líquido do cartão já desconta a adquirência.
- * A simulação deve informar apenas os custos adicionais, sem duplicá-los. */
+ * O Pix de saída segue a regra da carteira e não compõe o preço do cartão. */
 export async function quoteForSettlement(
   base: number,
   count: number,
   simulate: (total: number, count: number) => Promise<{
     cardNet: number;
     advanceFee: number;
-    transferFee: number;
   }>,
 ) {
-  let cardFee = 0, advanceFee = 0, transferFee = 0;
+  let cardFee = 0, advanceFee = 0;
   const offer = await quote(base, count, async (total, n) => {
     const fees = await simulate(total, n);
-    if (![fees.cardNet, fees.advanceFee, fees.transferFee].every(
+    if (![fees.cardNet, fees.advanceFee].every(
       v => Number.isSafeInteger(v) && v >= 0 && v <= total
     )) throw Error("incomplete settlement quote");
     cardFee = total - fees.cardNet;
     advanceFee = fees.advanceFee;
-    transferFee = fees.transferFee;
-    return fees.cardNet - advanceFee - transferFee;
+    return fees.cardNet - advanceFee;
   });
-  return { ...offer, cardFee, advanceFee, transferFee };
+  return { ...offer, cardFee, advanceFee };
 }
 
 /** Uma recusa de antecipação não estorna uma compra confirmada.

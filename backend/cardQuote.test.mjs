@@ -17,16 +17,23 @@ test("recusa parcelas e resposta inválidas", async () => {
 });
 
 import { quoteForSettlement, settlementPlan } from "./src/modules/faturas/cardQuote.ts";
-test("líquido integral após cartão, antecipação e transferência",async()=>{
+test("cliente paga somente cartão e antecipação de 1 a 12 vezes",async()=>{
   for(let n=1;n<=12;n++){
     const result=await quoteForSettlement(18745,n,async total=>({
       cardNet:total-49-Math.round(total*0.03),
-      advanceFee:Math.round(total*n*0.01),transferFee:99
+      advanceFee:Math.round(total*n*0.01)
     }));
-    assert.equal(result.total-result.cardFee-result.advanceFee-result.transferFee,18745);
-    assert.equal(result.fee,result.cardFee+result.advanceFee+result.transferFee);
+    assert.equal(result.total-result.cardFee-result.advanceFee,18745);
+    for (const transferFee of [0, 99, 200, null]) {
+      const other=await quoteForSettlement(18745,n,async total=>({
+        cardNet:total-49-Math.round(total*0.03),
+        advanceFee:Math.round(total*n*0.01),transferFee
+      }));
+      assert.deepEqual(other,result);
+    }
+    assert.equal(result.fee,result.cardFee+result.advanceFee);
   }
-  await assert.rejects(quoteForSettlement(18745,3,async total=>({cardNet:total,transferFee:0})));
+  await assert.rejects(quoteForSettlement(18745,3,async total=>({cardNet:total,advanceFee:undefined})));
 });
 test("compra confirmada permanece válida na recusa da antecipação",()=>{
   assert.deepEqual(settlementPlan("confirmed","denied"),{mode:"reconcile-installments",notifyGenerator:true});
