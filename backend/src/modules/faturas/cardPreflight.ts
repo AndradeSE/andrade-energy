@@ -5,17 +5,7 @@ import { supabase } from "../../config/supabase";
 
 import { cents } from "./pixFee";
 
-// Compare o líquido antes do repasse, como nas demais formas de pagamento.
-export function checkSettlement(rows: any[], simulation: any, base: number) {
-  const gross = rows.reduce((s,p)=>s+cents(p.value),0);
-  const net = rows.reduce((s,p)=>s+cents(p.netValue),0);
-  const advance = cents(simulation.fee);
-  if (!rows.length || net > gross || gross !== cents(simulation.totalValue) ||
-      net !== cents(simulation.value) || net-advance !== cents(simulation.netValue))
-    return "inconsistent";
-  if (simulation.isDocumentationRequired !== false) return "documentation";
-  return net-advance === base ? "matched" : "requote";
-}
+import {checkSettlement, estimateReplacement, simulateAdvance} from "./cardSettlement";
 
 // Consulta apenas uma reserva de homologação. Nunca solicita antecipação nem pagamento.
 export async function sandboxPreflight() {
@@ -38,10 +28,13 @@ export async function sandboxPreflight() {
     const payment = pendingFirst(group.data,offer,customer,ref);
     if (!payment || group.hasMore || group.totalCount !== count) return console.info("card-preflight mismatch");
     stage = "advance-simulation";
-    const simulation = await request<any>("/anticipations/simulate",{method:"POST",
-      body:JSON.stringify(count===1 ? {payment} : {installment:group.data[0].installment})});
+    const simulation = await simulateAdvance(payment,count===1 ? undefined : group.data[0].installment);
     stage = "reconciliation";
-    console.info("card-preflight",checkSettlement(group.data,simulation,offer.base));
+    const state=checkSettlement(group.data,simulation,offer.base);
+    if (state!=="requote") return console.info("card-preflight",state);
+    stage = "replacement-estimate";
+    const candidate=await estimateReplacement(offer.base,count,simulation);
+    console.info("card-preflight estimate-only", candidate.total, candidate.cardFee, candidate.advanceFee);
   } catch(e) {
     console.info("card-preflight",stage,e instanceof AsaasHttpError ? e.status : "unavailable");
   }
