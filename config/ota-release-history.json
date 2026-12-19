@@ -1,5 +1,14 @@
 [
   {
+    "numero": "OTA 20261218-212958",
+    "data": "18/12/2026",
+    "variant": "consumidor",
+    "audience": "internal",
+    "melhorias": [
+      "Solar com sinais de assistente, Acesso rapido sem repeticoes e tema escuro"
+    ]
+  },
+  {
     "numero": "OTA 20261218-210706",
     "data": "18/12/2026",
     "variant": "consumidor",
