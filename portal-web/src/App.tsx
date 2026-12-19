@@ -2853,9 +2853,9 @@ function RecordDetails({
       </button>
       {consumerBill ? <>
         <header className="payHero">
-          <span><em>{invoiceGroup(source)==="Pendentes"?"Em aberto":String(source.status||"")}</em>{month.charAt(0).toUpperCase()+month.slice(1)}</span>
+          <span><em>{invoiceGroup(source)==="Pendentes"?"Em aberto":String(source.status||"")}</em>Fatura de {month.charAt(0).toUpperCase()+month.slice(1)}</span>
           <b>{currency(source.valor_total_unificado??source.valor_total)}</b>
-          <span>Vencimento {formatPortalValue("vencimento",source.vencimento)} · UC {String(source.numero_instalacao || "—")}</span>
+          <div className="billMeta"><span>Vencimento<strong>{formatPortalValue("vencimento",source.vencimento)}</strong></span><span>Unidade consumidora<strong>{String(source.numero_instalacao || "—")}</strong></span></div>
         </header>
         {payable && <InvoiceMethods key={String(source.id)} bill={source} token={token||""} open={invoiceGroup(source)==="Pendentes"} onPaid={()=>{setDetails(d=>({...d,status:"PAGO"}));setMessage("Pagamento de teste confirmado.")}}/>}
       </> :
@@ -2892,7 +2892,7 @@ function RecordDetails({
           ].map(([label, value]) => <div key={String(label)}><dt>{String(label)}</dt><dd>{String(value)}</dd></div>)}
         </dl>
       ) : consumerBill ? (
-        <details className="payMore"><summary>Informações adicionais</summary>
+        <details className="payMore"><summary>Detalhes da cobrança</summary>
           <div className="detail-fields">{fields.filter(key=>!["status","numero_instalacao","referencia","vencimento","valor_total","valor_total_unificado"].includes(key)).map(key=><div key={key}><small>{labels[key]??key}</small><strong>{formatPortalValue(key,source[key])}</strong></div>)}</div>
         </details>
       ) : (
@@ -3021,7 +3021,7 @@ function RecordDetails({
         {message && <div className="invite-message">{message}</div>}
       </div>
       {section==="Faturas" && !loading && <InvoiceEvents record={source}/>}
-      {section === "Faturas" && !loading ? <div className="invoice-energy-cards">{[
+      {section === "Faturas" && !loading ? <div className="invoice-energy-cards">{consumerBill && <h3>Energia no mês</h3>}{[
         ["Energia compensada", source.energia_compensada],
         ["Energia injetada", source.energia_injetada],
         ["Saldo atual de energia", source.saldo_atual],
@@ -3057,10 +3057,10 @@ function RecordDetails({
           {clientArea === "invoices" ? <><div className="related-heading"><h3>Histórico de faturas</h3><span>{related.invoices.length} documento{related.invoices.length === 1 ? "" : "s"}</span></div><div className="related-invoices">{related.invoices.map((invoice) => <article key={String(invoice.id)}><strong>{String(invoice.referencia ?? "Fatura")}</strong><span>{Number(invoice.valor_total_unificado ?? invoice.valor_total ?? 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</span><small>{String(invoice.status ?? "")}</small></article>)}</div></> : null}
         </div>
       ) : null}
-      <div className="detail-footer">
+      {!consumerBill && <div className="detail-footer">
         <span>Dados sincronizados com o aplicativo</span>
         <button onClick={onClose}>Voltar</button>
-      </div>
+      </div>}
     </section>
   );
 }

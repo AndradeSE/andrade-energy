@@ -1,56 +1,397 @@
-.billHost .billScreen .payHero,.billHost .billScreen .pay19{display:grid;gap:14px;min-width:0;order:-4;padding:clamp(14px,3vw,24px);border-radius:20px}
-.billHost .billScreen .payHero{background:linear-gradient(118deg,#053831,#007359);color:white;gap:10px}
-.billHost .billScreen .payHero :is(b,span,em){color:white!important}
-.payHero b{font-size:34px;letter-spacing:-1px}
-.payHero em{float:right;font:600 13px system-ui;padding:5px 10px;border-radius:18px;background:#003c34}
-.billHost .billScreen .pay19{order:-3;background:#f0f7f5;color:#103c35;grid-template-columns:minmax(0,1fr)}
-.cx-dark .billHost .billScreen .pay19{background:#1c303c;color:#f0f7f5}
-.billHost .billScreen .pay19 :is(h3,p){margin:0;color:inherit}
-.pay19 nav{display:flex;gap:8px}
-.billHost .billScreen .pay19 nav button,.billHost .billScreen .pay19 .payCopy{display:flex;align-items:center;justify-content:center;gap:6px;border-radius:13px;border:1px solid #708e89;flex:1;min-width:0;min-height:48px;padding:10px 2px;color:inherit;background:transparent;font-weight:700}
-.billHost .billScreen .pay19 nav button{flex-direction:column;font-size:14px}
-.billHost .billScreen .pay19 nav button:disabled{opacity:1;cursor:default;border-style:dashed}
-.billHost .billScreen .pay19 nav small{font-size:10px;color:inherit!important}
-.billHost .billScreen .pay19 nav button[aria-pressed=true],.billHost .billScreen .pay19 .payCopy{color:white!important;background:#00674f!important;border-color:#28bd92}
-.pay19 code{overflow-wrap:anywhere;max-height:5em;overflow:auto;user-select:all;font-size:13px}
-.pay19 a{color:inherit;font-weight:700}
-.pay19 .ae-pix-qr{margin:0;display:flex;gap:14px;align-items:center;flex-wrap:wrap;justify-content:center}
-.pay19 figcaption{display:grid;gap:6px;flex:1 1 165px}
-.billHost .billScreen:has(.payHero) .detail-tools{order:-2}
-.billHost .billScreen:has(.payHero) .detail-tools>div{display:flex;flex-wrap:wrap;gap:10px;width:100%}
-.billHost .billScreen:has(.payHero) .detail-tools .tool-button{min-height:44px;height:auto;flex:1 1 185px}
-.payMore summary{font-weight:700;cursor:pointer;padding:12px 0}
+.billHost .billScreen .payHero,
+.billHost .billScreen .pay19 {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  order: -4;
+  padding: clamp(14px, 3vw, 24px);
+  border-radius: 20px;
+}
+.billHost .billScreen .payHero {
+  background: linear-gradient(118deg, #053831, #007359);
+  color: white;
+  gap: 10px;
+}
+.billHost .billScreen .payHero :is(b, span, em) {
+  color: white !important;
+}
+.payHero b {
+  font-size: 34px;
+  letter-spacing: -1px;
+}
+.payHero em {
+  float: right;
+  font: 600 13px system-ui;
+  padding: 5px 10px;
+  border-radius: 18px;
+  background: #003c34;
+}
+.billHost .billScreen .pay19 {
+  order: -3;
+  background: #f0f7f5;
+  color: #103c35;
+  grid-template-columns: minmax(0, 1fr);
+}
+.cx-dark .billHost .billScreen .pay19 {
+  background: #1c303c;
+  color: #f0f7f5;
+}
+.billHost .billScreen .pay19 :is(h3, p) {
+  margin: 0;
+  color: inherit;
+}
+.pay19 nav {
+  display: flex;
+  gap: 8px;
+}
+.billHost .billScreen .pay19 nav button,
+.billHost .billScreen .pay19 .payCopy {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 13px;
+  border: 1px solid #708e89;
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  padding: 10px 2px;
+  color: inherit;
+  background: transparent;
+  font-weight: 700;
+}
+.billHost .billScreen .pay19 nav button {
+  flex-direction: column;
+  font-size: 14px;
+}
+.billHost .billScreen .pay19 nav button:disabled {
+  opacity: 1;
+  cursor: default;
+  border-style: dashed;
+}
+.billHost .billScreen .pay19 nav small {
+  font-size: 10px;
+  color: inherit !important;
+}
+.billHost .billScreen .pay19 nav button[aria-pressed="true"],
+.billHost .billScreen .pay19 .payCopy {
+  color: white !important;
+  background: #00674f !important;
+  border-color: #28bd92;
+}
+.pay19 code {
+  overflow-wrap: anywhere;
+  max-height: 5em;
+  overflow: auto;
+  user-select: all;
+  font-size: 13px;
+}
+.pay19 a {
+  color: inherit;
+  font-weight: 700;
+}
+.pay19 .ae-pix-qr {
+  margin: 0;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.pay19 figcaption {
+  display: grid;
+  gap: 6px;
+  flex: 1 1 165px;
+}
+.billHost .billScreen:has(.payHero) .detail-tools {
+  order: -2;
+}
+.billHost .billScreen:has(.payHero) .detail-tools > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  width: 100%;
+}
+.billHost .billScreen:has(.payHero) .detail-tools .tool-button {
+  min-height: 44px;
+  height: auto;
+  flex: 1 1 185px;
+}
+.payMore summary {
+  font-weight: 700;
+  cursor: pointer;
+  padding: 12px 0;
+}
 
-.billHost{width:100%;min-width:0;scroll-margin-top:100px;container-type:inline-size}
-.billHost .billScreen{--sheet:#fff;--ink:#142f36;--edge:#cbded9;display:grid!important;grid-template-columns:minmax(0,1fr);align-items:start;column-gap:24px;color:var(--ink);width:100%;max-width:1220px;margin:0 auto}
-.cx-dark .billHost .billScreen{--sheet:#152630;--ink:#eff9fa;--edge:#37505e}
-.billHost .billScreen>*{min-width:0;margin-bottom:18px}
-.billHost .billScreen>.detail-back{order:-6;display:inline-flex!important;justify-self:start;width:auto;min-height:42px;align-items:center;padding:0 16px;border-radius:12px;background:var(--sheet)!important;color:var(--ink)!important;border:1px solid var(--edge);cursor:pointer}
-.billHost .billScreen>.payHero{position:static!important;background:linear-gradient(115deg,#033e36,#006e56)!important;display:grid!important;gap:14px}
-.billHost .billScreen>.pay19{display:flex!important;flex-direction:column;align-items:stretch;background:var(--sheet)!important;color:var(--ink)!important;border:1px solid var(--edge)}
-.billHost .billScreen .pay19 nav{display:grid!important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);height:auto;position:static}
-.billHost .billScreen .pay19 nav button{display:flex!important;height:auto!important;min-height:80px;max-height:100px}
-.billHost .billScreen .pay19 nav button:not([aria-pressed=true]){background:var(--sheet)!important;color:var(--ink)!important}
-.billHost .billScreen .pay19 :is(h3,p,small,label,strong,span,header,figcaption,b){color:inherit!important;background:transparent!important;position:static!important}
-.billHost .billScreen .pay19 .ae-checkout{display:grid!important;grid-template-columns:minmax(0,1fr);margin:0;padding:0;border:none;gap:14px;background:transparent!important}
-.billHost .billScreen .ae-checkout header{padding:0;height:auto;min-height:0;box-shadow:none;border:0}
-.billHost .billScreen .ae-checkout>header small{background:#d3f8b7!important;color:#103532!important}
-.billHost .billScreen .ae-checkout .ae-card-sample{width:100%;max-width:380px;justify-self:center;background:linear-gradient(130deg,#04312b,#00755c)!important;color:white!important;padding:clamp(12px,4cqi,22px)}
-.billHost .billScreen .ae-card-sample>div{font-size:clamp(13px,4cqi,20px);background:transparent!important}
-.billHost .billScreen .ae-card-options select{background:var(--sheet)!important;color:var(--ink)!important}
-.billHost .billScreen :is(.detail-tools,.payMore,.detail-fields,.invoice-energy-cards){border:1px solid var(--edge);padding:18px;border-radius:18px;background:var(--sheet)!important;color:var(--ink)!important}
-.billHost .billScreen .detail-tools h3{margin:0 0 14px}
-.billHost .billScreen .detail-tools .cx-line:empty{display:none}
-.billHost .billScreen .detail-tools .tool-button{display:flex;align-items:center;justify-content:center;text-align:center;border:1px solid var(--edge);border-radius:12px;padding:12px;color:var(--ink)!important;background:var(--sheet)!important}
-.billHost .billScreen .invoice-energy-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:12px}
-.billHost .billScreen .invoice-energy-cards article{display:grid;gap:6px}
-@container (min-width:910px){
-.billHost .billScreen:has(>.pay19){grid-template-columns:minmax(0,1fr) minmax(430px,1.08fr)}
-.billHost .billScreen:has(>.pay19)>*{grid-column:1}
-.billHost .billScreen:has(>.pay19)>.pay19{grid-column:2;grid-row:2/span 12}
+.billHost {
+  width: 100%;
+  min-width: 0;
+  scroll-margin-top: 100px;
+  container-type: inline-size;
 }
-@container (max-width:410px){
-.billHost .billScreen>.pay19{padding:10px}
-.billHost .billScreen .pay19 nav{gap:4px}
-.billHost .billScreen .pay19 nav button small{font-size:9px}
+.billHost .billScreen {
+  --sheet: #fff;
+  --ink: #142f36;
+  --edge: #cbded9;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  column-gap: 24px;
+  color: var(--ink);
+  width: 100%;
+  max-width: 1220px;
+  margin: 0 auto;
 }
+.cx-dark .billHost .billScreen {
+  --sheet: #152630;
+  --ink: #eff9fa;
+  --edge: #37505e;
+}
+.billHost .billScreen > * {
+  min-width: 0;
+  margin-bottom: 18px;
+}
+.billHost .billScreen > .detail-back {
+  order: -6;
+  display: inline-flex !important;
+  justify-self: start;
+  width: auto;
+  min-height: 42px;
+  align-items: center;
+  padding: 0 16px;
+  border-radius: 12px;
+  background: var(--sheet) !important;
+  color: var(--ink) !important;
+  border: 1px solid var(--edge);
+  cursor: pointer;
+}
+.billHost .billScreen > .payHero {
+  position: static !important;
+  background: linear-gradient(115deg, #033e36, #006e56) !important;
+  display: grid !important;
+  gap: 14px;
+}
+.billHost .billScreen > .pay19 {
+  display: flex !important;
+  flex-direction: column;
+  align-items: stretch;
+  background: var(--sheet) !important;
+  color: var(--ink) !important;
+  border: 1px solid var(--edge);
+}
+.billHost .billScreen .pay19 nav {
+  display: grid !important;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  height: auto;
+  position: static;
+}
+.billHost .billScreen .pay19 nav button {
+  display: flex !important;
+  height: auto !important;
+  min-height: 80px;
+  max-height: 100px;
+}
+.billHost .billScreen .pay19 nav button:not([aria-pressed="true"]) {
+  background: var(--sheet) !important;
+  color: var(--ink) !important;
+}
+.billHost
+  .billScreen
+  .pay19
+  :is(h3, p, small, label, strong, span, header, figcaption, b) {
+  color: inherit !important;
+  background: transparent !important;
+  position: static !important;
+}
+.billHost .billScreen .pay19 .ae-checkout {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+  padding: 0;
+  border: none;
+  gap: 14px;
+  background: transparent !important;
+}
+.billHost .billScreen .ae-checkout header {
+  padding: 0;
+  height: auto;
+  min-height: 0;
+  box-shadow: none;
+  border: 0;
+}
+.billHost .billScreen .ae-checkout > header small {
+  background: #d3f8b7 !important;
+  color: #103532 !important;
+}
+.billHost .billScreen .ae-checkout .ae-card-sample {
+  width: 100%;
+  max-width: 380px;
+  justify-self: center;
+  background: linear-gradient(130deg, #04312b, #00755c) !important;
+  color: white !important;
+  padding: clamp(12px, 4cqi, 22px);
+}
+.billHost .billScreen .ae-card-sample > div {
+  font-size: clamp(13px, 4cqi, 20px);
+  background: transparent !important;
+}
+.billHost .billScreen .ae-card-options select {
+  background: var(--sheet) !important;
+  color: var(--ink) !important;
+}
+.billHost
+  .billScreen
+  :is(.detail-tools, .payMore, .detail-fields, .invoice-energy-cards) {
+  border: 1px solid var(--edge);
+  padding: 18px;
+  border-radius: 18px;
+  background: var(--sheet) !important;
+  color: var(--ink) !important;
+}
+.billHost .billScreen .detail-tools h3 {
+  margin: 0 0 14px;
+}
+.billHost .billScreen .detail-tools .cx-line:empty {
+  display: none;
+}
+.billHost .billScreen .detail-tools .tool-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  padding: 12px;
+  color: var(--ink) !important;
+  background: var(--sheet) !important;
+}
+.billHost .billScreen .invoice-energy-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr));
+  gap: 12px;
+}
+.billHost .billScreen .invoice-energy-cards article {
+  display: grid;
+  gap: 6px;
+}
+@container (min-width:910px) {
+  .billHost .billScreen:has(> .pay19) {
+    grid-template-columns: minmax(0, 1fr) minmax(430px, 1.08fr);
+    grid-template-rows: repeat(12, max-content) 1fr;
+  }
+  .billHost .billScreen:has(> .pay19) > * {
+    grid-column: 1;
+  }
+  .billHost .billScreen:has(> .pay19) > .pay19 {
+    grid-column: 2;
+    grid-row: 2/14;
+  }
+}
+@container (max-width:410px) {
+  .billHost .billScreen > .pay19 {
+    padding: 10px;
+  }
+  .billHost .billScreen .pay19 nav {
+    gap: 4px;
+  }
+  .billHost .billScreen .pay19 nav button small {
+    font-size: 9px;
+  }
+}
+
+.billHost .billScreen:has(.payHero) > * {
+  margin-block: 0 16px !important;
+}
+.billHost .billScreen .billMeta {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  border-top: 1px solid #ffffff40;
+  padding-top: 16px;
+}
+.billHost .billScreen .billMeta span {
+  flex: 1 1 135px;
+  font-size: 13px;
+}
+.billHost .billScreen .billMeta strong {
+  display: block;
+  color: #fff !important;
+  font-size: 16px;
+  margin-top: 5px;
+}
+.billHost .billScreen:has(.payHero) .invoice-energy-cards {
+  order: -2;
+  gap: 16px;
+  padding: 20px;
+}
+.billHost .billScreen .invoice-energy-cards h3 {
+  grid-column: 1/-1;
+  margin: 0;
+}
+.billHost .billScreen:has(.payHero) .invoice-energy-cards article {
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.billHost .billScreen:has(.payHero) .detail-tools {
+  order: -1;
+  padding: 20px;
+}
+.billHost .billScreen:has(.payHero) .detail-tools > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.billHost .billScreen:has(.payHero) .detail-tools p {
+  margin: 0 0 6px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.billHost .billScreen:has(.payHero) .detail-tools .tool-button {
+  justify-content: flex-start;
+  text-align: left;
+  width: 100%;
+  padding: 12px 16px;
+}
+.billHost .billScreen .payMore {
+  padding: 6px 20px;
+}
+.billHost .billScreen :is(.pay19, .detail-tools, .invoice-energy-cards) h3 {
+  font-size: 18px;
+  line-height: 1.3;
+}
+.billHost .billScreen .pay19 > p {
+  font-size: 13px;
+  line-height: 1.45;
+}
+.billHost .billScreen .pay19 .ae-checkout {
+  border-top: 1px solid var(--edge);
+  padding-top: 16px;
+}
+.billHost .billScreen .ae-checkout .ae-card-sample {
+  max-width: none;
+  gap: 14px;
+  padding: 18px;
+}
+.billHost .billScreen .ae-checkout .ae-card-sample > div {
+  letter-spacing: 0.04em;
+}
+.billHost .billScreen .ae-checkout .ae-card-options label {
+  font-size: 14px;
+}
+.billHost .billScreen .ae-checkout .ae-card-options select {
+  font-size: 16px;
+}
+.billHost .billScreen .pay19 nav button:disabled {
+  border-style: solid;
+  border-color: var(--edge);
+}
+.billHost .billScreen:has(.payHero) .invoice-energy-cards > article {
+  padding: 12px !important;
+  border-radius: 12px;
+}
+.billHost .billScreen .pay19 .ae-checkout { border-radius: 0 }
+.billHost .billScreen .detail-tools :is(button, a).tool-button { justify-content: flex-start !important; text-align: left !important }
+
