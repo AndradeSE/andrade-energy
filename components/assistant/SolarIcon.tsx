@@ -26,7 +26,7 @@ export default function SolarIcon({busy=false,listening=false,size=64}:Props) {
   },[]);
   useEffect(()=>{
     if(reduce)return;
-    const tween=(toValue:number)=>Animated.timing(glow,{toValue,duration:busy||listening?700:1400,easing:Easing.inOut(Easing.sin),useNativeDriver:true,isInteraction:false});
+    const tween=(toValue:number)=>Animated.timing(glow,{toValue,duration:busy||listening?650:1300,easing:Easing.inOut(Easing.sin),useNativeDriver:true,isInteraction:false});
     const loop=Animated.loop(Animated.sequence([tween(1),tween(0)]));
     loop.start();
     return ()=>{loop.stop();glow.setValue(0)};
@@ -57,5 +57,7 @@ export default function SolarIcon({busy=false,listening=false,size=64}:Props) {
     {listening&&!reduce?[0,.5].map(offset=><Animated.View key={offset} style={[{position:"absolute",width:sphere,height:sphere,borderRadius:sphere/2,borderWidth:2,borderColor:"#ffda16"},rippleStyle(offset)]}/>):null}
     {busy?<Animated.Image source={require("../../assets/images/solar-ring.png")} style={{position:"absolute",width:ringSize,height:ringSize,transform:[{rotate:spin.interpolate({inputRange:[0,1],outputRange:["0deg","360deg"]})}]}}/>:null}
     <Image source={require("../../assets/images/solar-3d.png")} style={{width:size,height:size}}/>
+    {/* Estrela animada como na web: pulsa entre 80% e 108% (mais rápida pensando ou ouvindo). */}
+    <Animated.Image source={require("../../assets/images/solar-3d-star.png")} style={{position:"absolute",left:size*.657,top:size*.175,width:size*.186,height:size*.186,opacity:reduce?1:glow.interpolate({inputRange:[0,1],outputRange:[.68,1]}),transform:reduce?[]:[{scale:glow.interpolate({inputRange:[0,1],outputRange:[.8,1.08]})}]}}/>
   </View>;
 }
