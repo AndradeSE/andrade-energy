@@ -1,7 +1,7 @@
 {
-  "description": "Base restaurada do Consumidor: Home com autoleitura rural, detalhes recolhidos, troca UC redonda, protecao da logo inicial e camera. Alterar apenas apos revisar a diferenca e homologar no Preview. Atualizada em 14/12/2026 com a nova Início aprovada no Preview (autoleitura rural mantida). Home conferida com bf9cb84d do Preview com aviso de vencidas no saldo. 19/12: botão Detalhes removido a pedido do Vinícus (repetia o seletor de UC; medidor segue nas telas de unidade) e atalho Mostrar Solar com o ícone 3D.",
+  "description": "Base restaurada do Consumidor: Home com autoleitura rural, detalhes recolhidos, troca UC redonda, protecao da logo inicial e camera. Alterar apenas apos revisar a diferenca e homologar no Preview. Atualizada em 14/12/2026 com a nova Início aprovada no Preview (autoleitura rural mantida). Home conferida com bf9cb84d do Preview com aviso de vencidas no saldo. 19/12: botão Detalhes removido a pedido do Vinícus (repetia o seletor de UC; medidor segue nas telas de unidade) e atalho Mostrar Solar com o ícone 3D. 19/12: resumo mensal, últimas faturas e identificação das faturas pagas.",
   "files": {
-    "components/cliente/ClienteHome.tsx": "73b77a199f1e9595730140cb47294a71798d0618e0c4a9f78c3b8d96e248dd02",
+    "components/cliente/ClienteHome.tsx": "18f667290c2a8542ef4109029061c83811046bdfbc65e675c4db1a24b8f93ec1",
     "components/cliente/ClienteHeader.tsx": "c88a2cfe60f9bd9625502b76101c9014cdc888d9c2bf96db7c9e3998f7cc792a",
     "components/navigation/ContractAccessGate.tsx": "db66abd7aac9f287ab428abe0963a82ef50226749efe57efc1657c713db80bf2",
     "components/cliente/EconomiaChart.tsx": "6b105f1a006e8b5af73ae051d9d8d775677421689f74e5ff10f71f8df4fbcee4",
