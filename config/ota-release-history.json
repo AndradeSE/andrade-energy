@@ -1,5 +1,14 @@
 [
   {
+    "numero": "OTA 20261218-222836",
+    "data": "18/12/2026",
+    "variant": "consumidor",
+    "audience": "internal",
+    "melhorias": [
+      "Icone 3D da Solar"
+    ]
+  },
+  {
     "numero": "OTA 20261218-222120",
     "data": "18/12/2026",
     "variant": "consumidor",
