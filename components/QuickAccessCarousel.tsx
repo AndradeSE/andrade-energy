@@ -36,7 +36,7 @@ export default function QuickAccessCarousel({ shortcuts, items: supplied, storag
     if (!shortcuts?.length) return supplied;
     const primary = shortcuts.map(item => ({
       ...item,
-      id: item.label === "Rateio" ? "rateio-mensal" : item.label === "Faturar" ? "Faturar via PDF" : item.label,
+      id: item.id ?? (item.label === "Rateio" ? "rateio-mensal" : item.label === "Faturar" ? "Faturar via PDF" : item.label),
     }));
     return [...primary, ...supplied.filter(item => !primary.some(p=>p.id===(item.id??item.label) || p.label===item.label))];
   }, [shortcuts,supplied]);

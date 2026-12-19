@@ -142,9 +142,8 @@ export default function FloatingAssistant() {
   {chatMounted ? <Assistente floatingModal minimized={!textChatOpen} onMinimize={()=>setTextChatOpen(false)} onVoiceState={setChatVoiceActive} onClose={closeTextChat} /> : null}
   {!chatMounted && conversationRequest ? <Assistente voiceOnly embeddedVoiceWake={conversationRequest} onClose={() => { setWakeWordPaused(true); closeFloatingConversation(); }} /> : null}
   {!hidden && launcherAvailable ? <Animated.View {...pan.panHandlers} accessible accessibilityRole="button" accessibilityActions={[{ name: "activate" }]} onAccessibilityAction={() => acionar()} accessibilityLabel={conversationOpen ? "Conversa por voz aberta; toque para encerrar" : "Abrir a Solar"} style={[styles.button, { opacity: hideProgress.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [...animated.getTranslateTransform(), { translateX: hideProgress.interpolate({ inputRange: [0, 1], outputRange: [0, -120] }) }, { translateY: hideProgress.interpolate({ inputRange: [0, 1], outputRange: [0, -170] }) }, { scale: hideProgress.interpolate({ inputRange: [0, 1], outputRange: [1, 0.2] }) }] }]}>
-    <Animated.View pointerEvents="none" style={[styles.halo, { opacity: breathe.interpolate({ inputRange: [0, 1], outputRange: [0.18, 0.4] }), transform: [{ scale: breathe.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1.08] }) }] }]} />
     <Animated.View pointerEvents="none" style={{ transform: [{ translateY: breathe.interpolate({ inputRange: [0, 1], outputRange: [1, -2] }) }, { scale: breathe.interpolate({ inputRange: [0, 1], outputRange: [1, 1.045] }) }] }}>
-      <SolarIcon busy={phase==="connecting"} />
+      <SolarIcon busy={phase==="connecting"} listening={conversationOpen && phase==="listening"} />
       {audioActive ? <View style={styles.dotWave} pointerEvents="none">{[0, 1, 2].map(index => <Animated.View key={index} style={[styles.dotBar, { transform: [{ scaleY: wave.interpolate({ inputRange: [0, 1], outputRange: index === 1 ? [1, 2.5] : [2.2, 1] }) }] }]} />)}</View> : null}
     </Animated.View>
   </Animated.View> : null}
@@ -157,5 +156,4 @@ const styles = StyleSheet.create({
 
   dotWave: { position: "absolute", left: 21, bottom: 0, padding: 3, backgroundColor:"#004b3b", borderRadius: 9, flexDirection: "row", alignItems: "center", gap: 1 },
   dotBar: { width: 5, height: 5, borderRadius: 4, backgroundColor: "#FFF9E9" },
-  halo: { position: "absolute", width: 38, height: 38, borderRadius: 19, backgroundColor: "#16B778", shadowColor: "#B6DB5C", shadowOpacity: 0.35, shadowRadius: 8, elevation: 3 },
 });

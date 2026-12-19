@@ -5,7 +5,6 @@ import PlantWeatherCover from "../usinas/PlantWeatherCover";
 import { IndicatorGradient } from "../ui/IndicatorGradient";
 import { INVERTER_INTEGRATIONS_ENABLED } from "../../config/appVariant";
 import { canViewServiceQuotas } from "../../utils/service-quota-access";
-import { unidadesParaRecebimento } from "../../utils/unidadesRecebimento";
 import { Ionicons } from "@expo/vector-icons";
 import * as DocumentPicker from "expo-document-picker";
 import { Redirect, router, useFocusEffect } from "expo-router";
@@ -17,7 +16,7 @@ import { useAuth } from "../../contexts/AuthContext";
 import { useDashboardGestor } from "../../hooks/useDashboardGestor";
 import { importarFaturaGeradora } from "../../services/usinas.service";
 import { contarClientesAtivos } from "../../services/clientes-ativos";
-import { listarClientes, listarUnidadesGestor } from "../../services/clientes.service";
+import { listarClientes } from "../../services/clientes.service";
 import { obterLinkAplicativo, type AppDownload } from "../../services/app-download.service";
 import * as CarteiraService from "../../services/carteira.service";
 import {
@@ -72,10 +71,11 @@ const atalhos = [
   { icon: "flash-outline", label: "Unidades consumidoras", rota: "/unidades" },
   { icon: "flash-outline", label: "Nova unidade consumidora", rota: "/unidades/nova" },
   { icon: "document-attach-outline", label: "Faturar via PDF", rota: "/faturamento/manual" },
-  { icon: "receipt-outline", label: "Faturas emitidas", rota: "/faturas" },
-  { icon: "create-outline", label: "Faturamento manual", rota: "/faturamento/criar-manual" },
-  { icon: "business-outline", label: "Nova usina", rota: "/usinas/nova" },
   { icon: "layers-outline", label: "Trocar usina", rota: "/selecionar-unidade" },
+] as const;
+// Faturamento manual, Faturamento automático e Faturas emitidas ficam na aba Faturamento;
+// Nova usina fica em Trocar usina. Perfil e Sobre vão para o fim da fila (pedido de 18/12).
+const atalhosFim = [
   { icon: "person-outline", label: "Meu perfil", rota: "/perfil" },
   { icon: "information-circle-outline", label: "Sobre e atualizações", rota: "/sobre" },
 ] as const;
@@ -196,22 +196,6 @@ export default function DashboardGestor() {
     }
   }
 
-  async function abrirFaturamentoAutomatico() {
-    try {
-      const usinaId = String(usinaSelecionada?.id ?? usuario?.usina_id ?? "");
-      const unidades = unidadesParaRecebimento(await listarUnidadesGestor(usinaId), usinaId);
-      if (unidades.length === 1) {
-        router.push({ pathname: "/unidades/recebimento-email", params: { unidadeId: unidades[0].id, escopo: "usina" } });
-      } else {
-        Alert.alert("Faturamento automático", unidades.length ? "Escolha a UC na lista para configurar o recebimento de suas contas." : "Cadastre uma UC recebedora sob titularidade do gerador antes de configurar o recebimento.", [
-          { text: "Agora não", style: "cancel" }, { text: "Ver unidades", onPress: () => router.push("/unidades") },
-        ]);
-      }
-    } catch {
-      Alert.alert("Não foi possível consultar as unidades", "Confira sua conexão e tente novamente.");
-    }
-  }
-
   // Sem seleção, inclusive no primeiro cadastro, a Home não é o destino.
   // A lista permite escolher uma usina existente ou cadastrar a primeira.
   if (!usinaSelecionada?.id && !usuario?.usina_id) {
@@ -249,14 +233,16 @@ export default function DashboardGestor() {
   const ultimo = meses.findIndex(m=>m.toLowerCase()===historicoGeracao.at(-1)?.label.slice(0,3).toLowerCase());
   const renderShortcuts = (compact:boolean) => (
           <QuickAccessCarousel shortcuts={compact ? (colaborador ? [] : [
-              {icon:"people-outline",label:"Clientes",onPress:()=>router.push("/(tabs)/clientes")},
-              {icon:"document-text-outline",label:"Faturar",onPress:()=>router.push("/faturamento/manual" as any)},
-              {icon:"share-social-outline",label:"Rateio",onPress:()=>router.push("/operacao/rateio" as any)},
-              {icon:"wallet-outline",label:"Carteira",onPress:()=>void abrirCarteira()},
+              // Clientes e Carteira saíram: repetiam as abas Clientes e Financeiro (18/12).
+              {id:"Faturar via PDF",icon:"document-attach-outline",label:"Faturar via PDF",onPress:()=>router.push("/faturamento/manual" as any)},
+              {id:"rateio-mensal",icon:"git-merge-outline",label:"Rateio",onPress:()=>router.push("/operacao/rateio" as any)},
+              {id:"envio-leituras",icon:"speedometer-outline",label:"Envio de leituras",onPress:()=>router.push("/operacao/leituras" as any)},
+              {id:"Novo cliente",icon:"person-add-outline",label:"Novo cliente",onPress:()=>router.push("/clientes/novo")},
             ]) : undefined}
-            addedItemIds={["envio-leituras", "falta-de-energia", "Trocar usina", ...(podeTrocarAmbiente ? ["trocar-ambiente"] : [])]}
+            /* Os atalhos antes fixos entram uma vez na seleção e agora podem ser ocultados em Personalizar. */
+            addedItemIds={["envio-leituras", "falta-de-energia", "Trocar usina", ...(podeTrocarAmbiente ? ["trocar-ambiente"] : []), "simular-economia", "rateio-mensal", "compartilhar-app", ...(canViewServiceQuotas(usuario) ? ["cotas-servicos"] : [])]}
             storageKey={`gestor-home-${usuario?.id ?? "anonimo"}`}
-            pinnedIds={["simular-economia", "rateio-mensal", "envio-leituras", "compartilhar-app-gerador", ...(canViewServiceQuotas(usuario) ? ["cotas-servicos"] : []), ...(isPreviewEnvironment && assistantHidden ? ["mostrar-assistente"] : [])]}
+            pinnedIds={isPreviewEnvironment && assistantHidden ? ["mostrar-assistente"] : []}
             items={[
               {id:'simular-economia',icon:'calculator-outline' as const,label:'Calculadora de economia',onPress:()=>router.push('/simulacao-economia' as any)},
               ...(usinaSelecionada?.id && !colaborador ? [{ id: "falta-de-energia", icon: "flash-off-outline" as const, label: "Chamados de falta de energia", onPress: () => router.push("/operacao/falta-de-energia") }] : []),
@@ -276,24 +262,25 @@ export default function DashboardGestor() {
               }] : []),
               ...(!colaborador ? [
                 { id: "importar-producao", icon: "document-attach-outline" as const, label: importando ? "Importando produção…" : "Importar produção PDF", onPress: () => { if (!importando) void atualizarGeracao(); } },
-                { id: "recebimento-producao", icon: "mail-unread-outline" as const, label: "Recebimento da usina", onPress: abrirRecebimentoProducao },
-                { id: "faturamento-automatico", icon: "mail-outline" as const, label: "Faturamento automático", onPress: () => void abrirFaturamentoAutomatico() },
+                { id: "recebimento-producao", icon: "mail-unread-outline" as const, label: "Produção por e-mail", onPress: abrirRecebimentoProducao },
                 ...(INVERTER_INTEGRATIONS_ENABLED && usinaSelecionada?.id ? [{ id: "inversores", icon: "hardware-chip-outline" as const, label: "Inversores", onPress: () => router.push({ pathname: "/usinas/inversores", params: { id: usinaSelecionada.id } }) }] : []),
               ] : []),
               {
-                id: "compartilhar-app-gerador",
+                id: "compartilhar-app",
                 icon: "share-social-outline",
-                label: "Compartilhar app Gerador",
+                label: "Compartilhar app",
                 value: "Para Android",
-                onPress: () => void compartilharApp("gerador"),
+                onPress: () => Alert.alert("Compartilhar app", "Qual aplicativo você quer enviar?", [
+                  { text: "Cancelar", style: "cancel" },
+                  { text: "Gerador", onPress: () => void compartilharApp("gerador") },
+                  { text: "Consumidor", onPress: () => void compartilharApp("consumidor") },
+                ]),
               },
-              {
-                id: "Compartilhar app do cliente",
-                icon: "share-social-outline",
-                label: "Compartilhar app Consumidor",
-                value: "Para Android",
-                onPress: () => void compartilharApp("consumidor"),
-              },
+              ...atalhosFim.map((atalho) => ({
+                icon: atalho.icon,
+                label: atalho.label,
+                onPress: () => router.push(atalho.rota as any),
+              })),
             ]}
           />
   );
