@@ -1,3 +1,4 @@
+import { usePaymentScores } from "../../components/PaymentScore";
 import { invoiceReferencePeriod } from "../../utils/uc-energy-balance";
 import { Ionicons } from "@expo/vector-icons";
 import * as DocumentPicker from "expo-document-picker";
@@ -53,7 +54,7 @@ const acaoContratualDaUc = (unidade: any) => {
 };
 
 export default function ClienteDetalhe() {
-  const { id, area } = useLocalSearchParams<{
+  const score=usePaymentScores(); const { id, area } = useLocalSearchParams<{
     id: string;
     area?: "unidades" | "faturas";
   }>();
@@ -307,7 +308,7 @@ export default function ClienteDetalhe() {
               </View>
               <View style={styles.headingText}>
                 <Text style={styles.eyebrow}>CLIENTE</Text>
-                <Text style={styles.title}>{cliente.nome}</Text>
+                <Text style={styles.title}>{cliente.nome}</Text>{score(id,true)}
                 <Text style={styles.subtitle}>{cliente.cpf ? documento(cliente.cpf) : "CPF/CNPJ não informado"}</Text>
               </View>
               <Badge label={statusCadastro.label} variant={statusCadastro.variant} />
