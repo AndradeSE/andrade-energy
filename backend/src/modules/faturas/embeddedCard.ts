@@ -1,3 +1,4 @@
+import {checkSettlement, simulateAdvance} from "./cardSettlement";
 import { supabase } from "../../config/supabase";
 import { asaasRequest } from "../asaas/asaas.client";
 import { reconcileTestCard, testCardInvoice } from "./cardSandbox";
@@ -55,6 +56,9 @@ export async function payTestCard(id: string, offer: Offer, brand: string) {
     group.totalCount === offer.count &&
     pendingFirst(group.data, offer, customer, reference);
   if (!first) return await reconcileTestCard(id);
+  const advance = await simulateAdvance(first,offer.count===1 ? undefined : group.data[0].installment);
+  if (checkSettlement(group.data,advance,offer.base)!=="matched")
+    throw Error("settlement mismatch");
   // Compare-and-set across replicas. Never retry a charge on an ambiguous response.
   const { data: lock } = await supabase
     .from("asaas_cobrancas")
