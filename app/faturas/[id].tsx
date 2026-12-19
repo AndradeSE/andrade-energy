@@ -1,3 +1,4 @@
+import CardPreview from "../../components/CardPreview";import {isPreviewEnvironment} from "../../config/environment";
 import { Ionicons } from "@expo/vector-icons";
 import * as Clipboard from "expo-clipboard";
 import { router, useLocalSearchParams } from "expo-router";
@@ -302,7 +303,7 @@ export default function DetalheFatura() {
             <Text style={styles.payDueDate}>{cobrancaVencida ? "Venceu em" : "Vencimento"} {formatarDataBrasileira(fatura.vencimento)}</Text>
             <Text style={styles.summaryCaption}>{descricaoCobranca}</Text>
             {podePagar && pagaNaCemig ? <Text style={styles.payNote}>{fatura.pdf_cemig_url ? fatura.cobranca_mensagem || "Use o Pix ou o código de barras da conta original da CEMIG." : "A conta original da CEMIG ainda está em preparação aqui. Se precisar pagar agora, use a conta que a CEMIG enviou ou a segunda via no site dela."}</Text> : null}
-            {podePagar && !pagaNaCemig ? <View style={styles.payActions}>
+            {isPreviewEnvironment && !IS_GERADOR_APP && podePagar && !pagaNaCemig && situacao.label==="Em aberto" ? <CardPreview key={String(id)} id={String(id)}/>:null}{podePagar && !pagaNaCemig ? <View style={styles.payActions}>
               {fatura.codigo_pix ? <Button title="Copiar código Pix" onPress={() => void copiarPagamento(fatura.codigo_pix)} icon={<Ionicons name="qr-code-outline" size={20} color={Colors.surface} />} /> : null}
               {fatura.codigo_pix && fatura.pix_expira_em ? <Text style={styles.payNote}>Pix válido até {formatarDataBrasileira(fatura.pix_expira_em)}</Text> : null}
               {fatura.pdf_boleto_url ? <Button variant={fatura.codigo_pix ? "secondary" : "primary"} title="Abrir boleto" onPress={() => void abrirBoleto()} /> : null}
