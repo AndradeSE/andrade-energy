@@ -123,7 +123,7 @@ export async function detalharFatura(id: string, empresaId?: string, consumidor 
         : "A cobrança ainda não foi emitida. Abra novamente em alguns instantes ou procure o gestor.",
   }, consumidor);
   const resumo = diretoCemig ? await resumoDireto(fatura) : undefined;
-  if (!resumo) return links;
+  if (!resumo) return testCardInvoice(id) ? { ...links, cartao_teste_exclusivo: true } : links;
   return { ...links, pdf_unificada_url: resumo, somente_conta_cemig: false,
     cobranca_mensagem:"Pague diretamente à CEMIG pelos códigos da fatura Andrade Energy.",
     ...(consumidor ? { pdf_cemig_url:null, pdf_usina_url:null } : {}) };
