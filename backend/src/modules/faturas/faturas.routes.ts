@@ -1,4 +1,4 @@
-import {cardPreview} from './cardPreview';
+import {testCardInvoice} from './cardSandbox';
 import { consultarEncargosBoleto } from "./encargosBoleto.service";
 import { empresaIdDaRequisicao } from "../../utils/empresaScope";
 import { visualizarPaginaFatura } from "./visualizacaoFatura";
@@ -23,7 +23,14 @@ import { exigirContratoDaUc } from "../../middlewares/contratoAcesso.middleware"
 const router = Router();
 
 router.use(exigirAutenticacao);
-router.post('/:id/cartao-teste', exigirContratoDaUc, cardPreview);
+if (testCardInvoice(process.env.ASAAS_TEST_INVOICE ?? "")) {
+  router.post('/:id/cartao-teste', exigirContratoDaUc, async (req,res,next) => {
+    try {
+      const {cardPreview} = await import("./cardPreview.js");
+      await cardPreview(req,res);
+    } catch (error) { next(error); }
+  });
+}
 
 router.get(
   "/",
