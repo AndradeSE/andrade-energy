@@ -73,6 +73,15 @@ export async function payTestCard(id: string, offer: Offer, brand: string) {
     .maybeSingle()
     .throwOnError();
   if (!lock) return await reconcileTestCard(id);
+  // Preserve o valor antes da antecipação para conciliar o grupo confirmado.
+  const advanceFee=Math.round(advance.fee*100);
+  if (advanceFee>0) {
+    await supabase.from("asaas_eventos").insert({
+      evento_id:"quote:"+lock.id, tipo:"SANDBOX_CARD_QUOTE",
+      payload:{reference,base:offer.base,total:offer.total,advanceFee,
+        installment:group.data[0].installment??null,first}
+    }).throwOnError();
+  }
   try {
     const name = "Cliente Teste";
     await asaasRequest("/payments/" + first + "/payWithCreditCard", {

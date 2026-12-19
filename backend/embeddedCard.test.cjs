@@ -13,6 +13,7 @@ test('uma autorização para dois pedidos simultâneos, sem expor o cartão ao c
  let locked=false,submitted=0,paid=false,completed=false
  t.mock.method(global,'fetch',async(url,init)=>{
  const path=String(url),update=init?.method==='PATCH'
+ if(path.includes('/rest/v1/asaas_eventos'))return Response.json([])
  if(path.includes('/rest/v1/asaas_cobrancas')){
  if(update&&path.includes('status=eq.PENDING')){
  const result=locked?[]:[{id:'test'}];locked=true;return Response.json(result)
@@ -65,4 +66,26 @@ test('recotação usa apenas simulador de vendas sem cobrar ou transferir',async
  const price=await estimateReplacement(18745,3,{value:187.45,fee:5,isDocumentationRequired:false})
  assert.equal(price.total-price.advanceFee-price.cardFee,18745)
  assert.ok(price.total>19471)
+})
+test('líquido anterior à antecipação só concilia com a cotação correspondente',async t=>{
+ const {reconcileTestCard}=require('./src/modules/faturas/cardSandbox.ts')
+ let event, paid=0
+ t.mock.method(global,'fetch',async(url,init)=>{
+   const path=String(url),update=init.method==='PATCH'
+   if(path.includes('/rest/v1/asaas_cobrancas'))return Response.json(update?[]:[{id:'test',empresa_id:'company',asaas_customer_id:'mock',asaas_payment_id:ref,valor:202.08,valor_liquido:187.45}])
+   if(path.includes('/rest/v1/asaas_eventos'))return Response.json(event?[{payload:event}]:[])
+   if(path.includes('/rest/v1/faturas')){
+     if(update)paid++
+     return Response.json(update?[{id:'invoice'}]:{id:'invoice',valor_total:187.45,status:'ABERTA'})
+   }
+   if(path.includes('/payments?'))return Response.json({totalCount:3,hasMore:false,data:rows.map(p=>({...p,value:67.36,netValue:64.85,status:'CONFIRMED'}))})
+   throw Error('unexpected')
+ })
+ assert.equal(await reconcileTestCard('invoice'),false)
+ event={reference:ref,base:18745,total:20208,advanceFee:709,installment:'group',first:'pay_1'}
+ assert.equal(await reconcileTestCard('invoice'),false)
+ assert.equal(paid,0)
+ event.advanceFee=710
+ assert.equal(await reconcileTestCard('invoice'),true)
+ assert.equal(paid,1)
 })
