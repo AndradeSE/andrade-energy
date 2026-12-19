@@ -1,5 +1,23 @@
 [
   {
+    "numero": "OTA 20261219-074326",
+    "data": "19/12/2026",
+    "variant": "consumidor",
+    "audience": "clients",
+    "melhorias": [
+      "Home com histórico, comparação de contas e faturas"
+    ]
+  },
+  {
+    "numero": "OTA 20261219-073954",
+    "data": "19/12/2026",
+    "variant": "consumidor",
+    "audience": "internal",
+    "melhorias": [
+      "Home com histórico, comparação de contas e faturas"
+    ]
+  },
+  {
     "numero": "OTA 20261219-073116",
     "data": "19/12/2026",
     "variant": "consumidor",
