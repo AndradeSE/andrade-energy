@@ -5,6 +5,8 @@ import { asaasRequest } from "../asaas/asaas.client";
 import { pagamentoDiretoCemig } from "./pagamentoCemig.policy";
 import { quote } from "./cardQuote";
 
+import { testCardInvoice } from "./cardSandbox";
+import { exigirContratoAssinadoDaUc } from "../contratos/contratoUc.service";
 const locks = new Set<string>();
 export async function cardPreview(req: Request, res: Response) {
   const user = (req as any).usuario;
@@ -69,7 +71,23 @@ export async function cardPreview(req: Request, res: Response) {
     );
     if (req.body.confirmTotal === undefined) return res.json(price);
     if (req.body.confirmTotal !== price.total) return res.sendStatus(409);
-    const ref = "sandbox-card-" + id;
+    if (!testCardInvoice(id) || r.codigo_pix || r.linha_digitavel || r.pdf_boleto_url ||
+        !["ABERTA","PENDENTE"].includes(r.status)) return res.sendStatus(409);
+    await exigirContratoAssinadoDaUc(r.unidade_consumidora_id, r.empresa_id);
+    const ref = "sandbox-card-" + id + ":" + count;
+    const {data: prior} = await supabase.from("asaas_cobrancas").select("*")
+      .eq("fatura_id", id).maybeSingle().throwOnError();
+    if (prior) {
+      if (prior.asaas_payment_id !== ref || prior.asaas_customer_id !== customer ||
+          Math.round(prior.valor*100) !== price.total || prior.status !== "PENDING" ||
+          !prior.invoice_url || new URL(prior.invoice_url).origin !== "https://sandbox.asaas.com")
+        return res.sendStatus(409);
+      return res.json({url:prior.invoice_url});
+    }
+    for (const oldRef of [id, "sandbox-card-" + id]) {
+      const old = await asaasRequest<any>("/payments?externalReference=" + encodeURIComponent(oldRef));
+      if (old.totalCount !== 0) return res.sendStatus(409);
+    }
     const existing = await asaasRequest<any>(
       "/payments?externalReference=" + encodeURIComponent(ref),
     );
@@ -77,6 +95,13 @@ export async function cardPreview(req: Request, res: Response) {
       return res
         .status(409)
         .json({ message: "Já existe uma simulação para esta fatura." });
+    // A restrição UNIQUE(fatura_id) vale entre instâncias. Em timeout,
+    // mantenha a reserva até conferir o resultado no provedor.
+    const {error: reserved} = await supabase.from("asaas_cobrancas").insert({
+      fatura_id:id, empresa_id:r.empresa_id, asaas_customer_id:customer, asaas_payment_id:ref,
+      status:"PENDING", valor:price.total/100, valor_liquido:price.base/100
+    });
+    if (reserved) return res.sendStatus(reserved.code === "23505" ? 409 : 503);
     const result = await asaasRequest<any>("/payments", {
       method: "POST",
       body: JSON.stringify({
@@ -92,6 +117,8 @@ export async function cardPreview(req: Request, res: Response) {
     });
     const link = new URL(result.invoiceUrl);
     if (link.origin !== "https://sandbox.asaas.com") throw Error("url");
+    await supabase.from("asaas_cobrancas").update({invoice_url:link.href})
+      .eq("fatura_id",id).eq("asaas_payment_id",ref).throwOnError();
     return res.json({ url: link.href });
   } catch {
     return res
