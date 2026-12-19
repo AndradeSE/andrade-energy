@@ -82,7 +82,8 @@ export default function QuickAccessCarousel({ shortcuts, items: supplied, storag
     ? [...new Set([...disponiveis.slice(0,4), ...selecaoAnterior])] : selecaoAnterior;
   const ativos = limit
     ? [...new Set(selecaoValida?.length ? selecaoValida : [...defaultIds.filter(id => disponiveis.includes(id)), ...disponiveis])].slice(0, limit)
-    : [...new Set([...(selecaoValida?.length ? selecaoValida : disponiveis), ...pinnedIds.filter(id => disponiveis.includes(id))])];
+    // Fixados (como "Mostrar Solar") vêm primeiro, para não ficarem escondidos no fim da fileira.
+    : [...new Set([...pinnedIds.filter(id => disponiveis.includes(id)), ...(selecaoValida?.length ? selecaoValida : disponiveis)])];
 
   const itensOrdenados = useMemo(() => {
     const visiveis = ativos.map((id) => items.find((item) => itemId(item) === id)).filter((item): item is Item => Boolean(item));
@@ -150,7 +151,7 @@ export default function QuickAccessCarousel({ shortcuts, items: supplied, storag
             ...(index === buttons.length - 1 ? styles.editIcon : {}),
             opacity: pressed && index === buttons.length - 1 ? 0.8 : 1,
           })}>
-          <Ionicons name={item.icon} size={23} color="#042E23"/>
+          {item.image ? <Image source={item.image} style={{width:28,height:28}} resizeMode="contain"/> : <Ionicons name={item.icon} size={23} color="#042E23"/>}
           <Text numberOfLines={2} adjustsFontSizeToFit style={{color:"#042E23",fontWeight:"700",fontSize:12,lineHeight:14,textAlign:"center"}}>{item.label}</Text>
         </ShortcutButton>)}
       </ScrollView>}
