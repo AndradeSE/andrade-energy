@@ -23,6 +23,9 @@ import { isPreviewEnvironment } from "../../config/environment";
 import { CHAVE_ESTADO_AUTOLEITURA, obterSessao } from "../../storage/session";
 import { Colors, Radius, Spacing } from "../../theme";
 
+// Mês de referência (pedido de 18/12): "dezembro de 2026" a partir de uma data ISO ou de hoje.
+function mesReferencia(iso?: string) { const d = iso ? new Date(`${iso.slice(0, 10)}T12:00:00`) : new Date(); return Number.isNaN(d.getTime()) ? "" : `${MESES[d.getMonth()]} de ${d.getFullYear()}`; }
+const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 type LeituraRecebida = { id: string; unidade_id: string; leitura_kwh: number; data_programada: string; unidades_consumidoras: { numero: string } };
 
 export default function AutomaticReadingControl({ usinaId }: { usinaId: string }) {
@@ -206,7 +209,7 @@ export default function AutomaticReadingControl({ usinaId }: { usinaId: string }
       <IndicatorGradient radius={Radius.xl} />
       <View style={styles.summaryHeading}>
         <View style={styles.summaryIcon}><Ionicons name="speedometer-outline" size={23} color="#FFFFFF" /></View>
-        <View style={styles.unitIdentity}><Text style={styles.summaryTitle}>Leituras da usina</Text><Text style={styles.summaryCaption}>Acompanhe o que está pronto para envio à Cemig.</Text></View>
+        <View style={styles.unitIdentity}><Text style={styles.summaryTitle}>Leituras da usina</Text><Text style={styles.summaryCaption}>Acompanhe o que está pronto para envio à Cemig.</Text><Text style={styles.summaryStatusText}>Mês de referência: {mesReferencia()}</Text></View>
       </View>
       <View style={styles.summaryMetrics}>
         <View style={styles.summaryMetric}><Text style={styles.summaryValue}>{filaAutorizada.isError ? "—" : (filaAutorizada.data ? new Set(filaAutorizada.data.map(item => item.unidade_id)).size : "…")}</Text><Text style={styles.summaryCaption}>Faltam enviar</Text></View>
@@ -269,7 +272,7 @@ export default function AutomaticReadingControl({ usinaId }: { usinaId: string }
                 : filaAutorizada.data?.length ? filaAutorizada.data.map(leitura => {
                   const numero = leitura.unidades_consumidoras.numero;
                   const apelido = resumo.itens.find(item => item.id === leitura.unidade_id)?.apelido;
-                  return <TouchableOpacity key={leitura.id} accessibilityRole="button" style={styles.unitRow} disabled={enviando} onPress={() => escolherEnvio(leitura, numero)}><View style={styles.unitIdentity}><Text style={styles.unitName}>{apelido ? `${apelido} · ` : ""}UC {numero}</Text><Text style={styles.explanation}>{leitura.leitura_kwh} kWh · prazo {leitura.data_programada.split("-").reverse().join("/")}</Text></View><Ionicons name="chevron-forward" size={20} color={Colors.primaryDark} /></TouchableOpacity>;
+                  return <TouchableOpacity key={leitura.id} accessibilityRole="button" style={styles.unitRow} disabled={enviando} onPress={() => escolherEnvio(leitura, numero)}><View style={styles.unitIdentity}><Text style={styles.unitName}>{apelido ? `${apelido} · ` : ""}UC {numero}</Text><Text style={styles.explanation}>{mesReferencia(leitura.data_programada)} · {leitura.leitura_kwh} kWh · prazo {leitura.data_programada.split("-").reverse().join("/")}</Text></View><Ionicons name="chevron-forward" size={20} color={Colors.primaryDark} /></TouchableOpacity>;
                 }) : <Text style={styles.explanation}>Nenhuma leitura disponível para envio.</Text>}
             </> : null}
             <Button variant="secondary" title="Envio manual" onPress={() => Alert.alert("Envio manual", "Abra a Cemig para selecionar a UC e informar a leitura.", [
