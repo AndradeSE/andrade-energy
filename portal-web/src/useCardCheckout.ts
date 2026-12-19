@@ -79,21 +79,14 @@ export function useCardCheckout(
     ? [
         ["Fatura", br(price.base)],
         ["Taxa do cartão", br(price.fee)],
-        ["Total", br(price.total)],
+        ["VALOR TOTAL", br(price.total)],
       ]
     : [];
   const each = price ? Math.floor(price.total / count) : 0;
-  const split =
-    price && count > 1
-      ? price.total % count
-        ? count -
-          1 +
-          "× de " +
-          br(each) +
-          " e última de " +
-          br(each + (price.total % count))
-        : count + "× de " + br(each)
-      : "À vista";
+  const split = price && count > 1
+    ? count + "x de " + br(each) + (price.fee > 0 ? " com juros" : " sem juros") +
+      (price.total % count ? " · Última parcela ajustada para " + br(each + price.total % count) : "")
+    : "À vista";
   return {
     brand,
     choose,

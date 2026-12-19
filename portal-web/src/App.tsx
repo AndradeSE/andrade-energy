@@ -1,4 +1,4 @@
-import CardPreview from "./CardPreview";
+import InvoiceMethods from "./InvoiceMethods";
 import { commercialPages, CommercialOverview } from "./CommercialOverview";
 import { PanelsTopLeft, SunMedium, ArrowRight, LogOut as ExitIcon } from "lucide-react";
 import portalMark from "./assets/andrade-energy-logo-clara.png";
@@ -12,7 +12,7 @@ import { InvoiceDesk } from "./InvoiceDesk";
 import {ToolIcon,PortalDialog,InvoiceBreakdown,ServerCheck} from "./PortalTools";
 import { askConfirm, showAlert } from "./uiDialogs";
 import MonthlyBars from "./MonthlyBars";
-import PixQr from "./PixQr";
+
 import minhaEnergiaImage from "./assets/minha-energia.jpg";
 const MONTHS_SHORT = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
 import { ScanLine, BellRing, ChartPie, ChartNoAxesCombined, ShieldCheck, Bot, FileClock, MessagesSquare, Unplug, Activity, ArrowLeftRight, Bell, Building2, Calculator, CircleDollarSign, FilePlus2, FileText, FileUp, Gem, LifeBuoy, LogOut, Mail, Moon, PanelLeft, PanelLeftClose, PencilLine, ReceiptText, Settings, Smartphone, Sun, TrendingUp, UserCog, UserRound, Users, UsersRound, Zap, type LucideIcon } from "lucide-react";
@@ -2842,11 +2842,23 @@ function RecordDetails({
   if (consumerContract && !loading && !source.unidade_consumidora_id) {
     return <section className="section-workspace" role="status">{message || "Nenhum contrato disponível para esta unidade."}</section>;
   }
+  const consumerBill = !isGenerator && section==="Faturas" && !loading && !cemigOnly;
+  const payable = consumerBill && ["Pendentes","Vencidas"].includes(invoiceGroup(source));
+  const ref = String(source.referencia || source.competencia || "");
+  const month = /^(\d{4})-(0[1-9]|1[0-2])$/.test(ref) ? new Date(ref+"-01T12:00:00").toLocaleDateString("pt-BR",{month:"long",year:"numeric"}) : ref;
   return (
     <section className="section-workspace detail-page">
       <button className="detail-back" onClick={onClose}>
         ← Voltar para {consumerContract ? "a visão geral" : section.toLowerCase()}
       </button>
+      {consumerBill ? <>
+        <header className="payHero">
+          <span><em>{invoiceGroup(source)==="Pendentes"?"Em aberto":String(source.status||"")}</em>{month.charAt(0).toUpperCase()+month.slice(1)}</span>
+          <b>{currency(source.valor_total_unificado??source.valor_total)}</b>
+          <span>Vencimento {formatPortalValue("vencimento",source.vencimento)} · UC {String(source.numero_instalacao || "—")}</span>
+        </header>
+        {payable && <InvoiceMethods key={String(source.id)} bill={source} token={token||""} open={invoiceGroup(source)==="Pendentes"} onPaid={()=>{setDetails(d=>({...d,status:"PAGO"}));setMessage("Pagamento de teste confirmado.")}}/>}
+      </> :
       <div className="detail-title">
         {!consumerContract && <div>
           <span className="section-label">DETALHES</span>
@@ -2862,6 +2874,7 @@ function RecordDetails({
         </div>}
         <span className="table-status">{String(source.status ?? (consumerContract ? "—" : "ATIVO"))}</span>
       </div>
+      }
       {loading ? (
         <div className="detail-loading">
           Carregando informações completas...
@@ -2878,6 +2891,10 @@ function RecordDetails({
             ["Fim da vigência", plan === "SEM_FIDELIDADE" ? "Indeterminado" : source.vigencia_fim ? formatPortalValue("vencimento", source.vigencia_fim) : "—"],
           ].map(([label, value]) => <div key={String(label)}><dt>{String(label)}</dt><dd>{String(value)}</dd></div>)}
         </dl>
+      ) : consumerBill ? (
+        <details className="payMore"><summary>Informações adicionais</summary>
+          <div className="detail-fields">{fields.filter(key=>!["status","numero_instalacao","referencia","vencimento","valor_total","valor_total_unificado"].includes(key)).map(key=><div key={key}><small>{labels[key]??key}</small><strong>{formatPortalValue(key,source[key])}</strong></div>)}</div>
+        </details>
       ) : (
         <div className="detail-fields">
           {fields.map((key) => (
@@ -2897,12 +2914,11 @@ function RecordDetails({
         />
       ) : null}
       <div className="detail-tools">
-        <h3>{section==="Faturas"?(isGenerator?"Documentos e cobrança":"Pagamento e documentos"):"Ferramentas"}</h3>
+        <h3>{section==="Faturas"?(isGenerator?"Documentos e cobrança":"Documentos"):"Ferramentas"}</h3>
         <div>
-          {!isGenerator && ["Faturas","Contas de luz"].includes(section)&&!loading&&<div className="cx-line">{cemigOnly?<p role="status">{invoiceGroup(source)==="Pagas"?"Pagamento da conta Cemig confirmado.":"Você não recebeu energia da Andrade Energy. Pague apenas a Cemig."}</p>:section==="Faturas"&&["Pendentes","Vencidas"].includes(invoiceGroup(source))&&[["Pix",source.codigo_pix],["linha digitável",source.linha_digitavel??source.codigo_barras]].map(([label,value])=>typeof value==="string"&&value.trim()?<button key={String(label)} onClick={async()=>{try{await navigator.clipboard.writeText(value);setMessage("Código copiado.")}catch{setMessage("Não foi possível copiar. Consulte a fatura em PDF.")}}}>Copiar {String(label)}</button>:null)}</div>}
-          {!isGenerator && section==="Faturas" && !loading && !cemigOnly && token && source.id && invoiceGroup(source)==="Pendentes" && ["localhost","andrade-energy-portal-preview.andrade-energy-portal-web.workers.dev"].includes(location.hostname) ? <CardPreview onPaid={()=>{setDetails(d=>({...d,status:"PAGO"}));setMessage("Pagamento de teste confirmado.")}} key={String(source.id)} id={String(source.id)} token={token}/>:null}{!isGenerator && section==="Faturas" && !loading && !cemigOnly && ["Pendentes","Vencidas"].includes(invoiceGroup(source)) && typeof source.codigo_pix==="string" && source.codigo_pix.trim() ? <PixQr code={source.codigo_pix.trim()} /> : null}
+          {!isGenerator && ["Faturas","Contas de luz"].includes(section)&&!loading&&<div className="cx-line">{cemigOnly?<p role="status">{invoiceGroup(source)==="Pagas"?"Pagamento da conta Cemig confirmado.":"Você não recebeu energia da Andrade Energy. Pague apenas a Cemig."}</p>:null}</div>}
           {cemigDemonstrativa && invoiceGroup(source)!=="Pagas" && ["Faturas", "Contas de luz"].includes(section) ? <p>Para cobrança unificada, pague somente a fatura Andrade Energy.</p> : null}
-          {documentLinks.map(([label, url]) => (
+          {documentLinks.filter(([name])=>!payable||name!=="Boleto").map(([label, url]) => (
             <a
               className="tool-button"
               href={String(url)}

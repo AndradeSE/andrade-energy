@@ -1,0 +1,22 @@
+.detail-page .payHero,.detail-page .pay19{display:grid;gap:14px;min-width:0;order:-4;padding:clamp(14px,3vw,24px);border-radius:20px}
+.detail-page .payHero{background:linear-gradient(118deg,#053831,#007359);color:white;gap:10px}
+.detail-page .payHero :is(b,span,em){color:white!important}
+.payHero b{font-size:34px;letter-spacing:-1px}
+.payHero em{float:right;font:600 13px system-ui;padding:5px 10px;border-radius:18px;background:#003c34}
+.detail-page .pay19{order:-3;background:#f0f7f5;color:#103c35;grid-template-columns:minmax(0,1fr)}
+.ae-dark .detail-page .pay19{background:#1c303c;color:#f0f7f5}
+.detail-page .pay19 :is(h3,p){margin:0;color:inherit}
+.pay19 nav{display:flex;gap:8px}
+.detail-page .pay19 nav button,.detail-page .pay19 .payCopy{display:flex;align-items:center;justify-content:center;gap:6px;border-radius:13px;border:1px solid #708e89;flex:1;min-width:0;min-height:48px;padding:10px 2px;color:inherit;background:transparent;font-weight:700}
+.detail-page .pay19 nav button{flex-direction:column;font-size:14px}
+.detail-page .pay19 nav button:disabled{opacity:1;cursor:default;border-style:dashed}
+.detail-page .pay19 nav small{font-size:10px;color:inherit!important}
+.detail-page .pay19 nav button[aria-pressed=true],.detail-page .pay19 .payCopy{color:white!important;background:#00674f!important;border-color:#28bd92}
+.pay19 code{overflow-wrap:anywhere;max-height:5em;overflow:auto;user-select:all;font-size:13px}
+.pay19 a{color:inherit;font-weight:700}
+.pay19 .ae-pix-qr{margin:0;display:flex;gap:14px;align-items:center;flex-wrap:wrap;justify-content:center}
+.pay19 figcaption{display:grid;gap:6px;flex:1 1 165px}
+.detail-page:has(.payHero) .detail-tools{order:-2}
+.detail-page:has(.payHero) .detail-tools>div{display:flex;flex-wrap:wrap;gap:10px;width:100%}
+.detail-page:has(.payHero) .detail-tools .tool-button{min-height:44px;height:auto;flex:1 1 185px}
+.payMore summary{font-weight:700;cursor:pointer;padding:12px 0}
