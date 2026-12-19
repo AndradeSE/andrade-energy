@@ -13,7 +13,7 @@ export async function groqFallback(system: string, question: string, history: Tu
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
       body: JSON.stringify({
-        model: process.env.GROQ_ASSISTANT_MODEL || "llama-3.3-70b-versatile",
+        model: process.env.GROQ_ASSISTANT_MODEL || "openai/gpt-oss-120b",
         messages: [{ role: "system", content: system },
           ...history.map(turn => ({ role: turn.role === "model" ? "assistant" : "user", content: redactConversationText(turn.text) })),
           { role: "user", content: redactConversationText(question) }],
