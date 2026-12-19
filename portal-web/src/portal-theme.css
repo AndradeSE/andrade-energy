@@ -338,3 +338,35 @@ main.nova-portal[data-palette=true] {
     & .related-section .client-quick-nav button b {color:white!important;background:#00634b!important}
   }
 }
+
+/* Revisão de contraste de 18/12: cards claros que ficavam com texto claro no tema escuro. */
+main.nova-portal[data-palette=true]:is(.cx-dark,.ae-dark,.commercial-dark) {
+  & .company-card {background:var(--p-card)!important;border-color:var(--p-line)!important;color:var(--p-ink)!important}
+  & .company-card:is(:hover,.selected) {background:#11473c!important;border-color:var(--p-green)!important;box-shadow:inset 3px 0 var(--p-green)!important}
+  & .company-card strong {color:var(--p-ink)!important}
+  & .company-card :is(small,em), & .company-list-hint {color:var(--p-mut)!important}
+  & .company-card > span {color:var(--p-green)!important}
+  & .subscription-empty {background:var(--p-card)!important;border-color:var(--p-line)!important;color:var(--p-ink)!important}
+  & .subscription-empty h2 {color:var(--p-ink)!important}
+  & .subscription-empty p {color:var(--p-mut)!important}
+  & .subscription-empty > b {color:var(--p-green)!important}
+  & .commercial-generator-grid button em {color:var(--p-mut)!important}
+  & .commercial-generator-grid button i {color:var(--p-green)!important}
+  & .quota-workspace a {color:var(--p-green)!important}
+  & .quota-workspace section > span, & .quota-workspace article span {color:var(--p-mut)}
+  /* Painel da Solar acompanha o tema escolhido. */
+  & #solar-web-panel {background:var(--p-bg);border-color:var(--p-line);color:var(--p-ink)}
+  & #solar-web-panel > header {background:#0b332d}
+  & #solar-web-panel :is(.solar-empty,.solar-messages > article) {background:var(--p-card);color:var(--p-ink)}
+  & #solar-web-panel .solar-messages > .solar-user {background:#17483d}
+  & #solar-web-panel .solar-messages small, & #solar-web-panel .solar-empty p {color:var(--p-mut)}
+  & #solar-web-panel .solar-error {color:var(--p-red)}
+  & #solar-web-panel .solar-input-pill {background:var(--p-field);border-color:var(--p-line);box-shadow:none}
+  & #solar-web-panel .solar-input-pill textarea {color:var(--p-ink)}
+  & #solar-web-panel .solar-input-pill textarea::placeholder {color:var(--p-mut);opacity:1}
+  & #solar-web-panel .solar-input-pill button:not(.solar-send) {color:var(--p-ink)}
+  & #solar-web-panel .solar-input-pill button:hover:not(:disabled):not(.solar-send) {background:#264151}
+  & #solar-web-panel :is(.solar-confirmation,.solar-suggestions button) {background:var(--p-card);border-color:var(--p-line);color:var(--p-ink)}
+}
+/* Data do teste no Monitoramento: o cinza #c0c8c3 do rodapé era herdado e sumia no branco. */
+main.nova-portal .commercial-client-card footer span {color:inherit;margin:0}

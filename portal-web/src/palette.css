@@ -28,7 +28,7 @@ main.nova-portal[data-palette=true] {
  & .ph .ph-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
  & .ph>.ph-row{justify-content:flex-end}
  & .ph .ph-period{background:var(--p-card);border:1px solid var(--p-line);border-radius:9px;padding:11px 15px;display:flex;align-items:center;gap:10px;font-size:14px;max-width:100%}
- & .ph .ph-period :is(button,select){text-transform:capitalize;max-width:210px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+ & .ph .ph-period :is(button,select){text-transform:none;max-width:210px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
  & .ph select option{background:var(--p-card);color:var(--p-ink)}
  & .ph-grid,& .ph-metrics{display:grid;gap:20px;grid-template-columns:minmax(0,1.95fr) minmax(290px,1fr)}
  & .ph-wide,& .ph-grid:not(:has(.plant-weather)):has(.ph-hero){grid-template-columns:1fr}
