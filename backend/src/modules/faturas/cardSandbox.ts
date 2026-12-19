@@ -16,9 +16,22 @@ export async function reconcileTestCard(id: string) {
   if (!c || !String(c.asaas_payment_id).startsWith("sandbox-card-")) return false;
   const reference = c.asaas_payment_id;
   const group = await asaasRequest<any>("/payments?limit=100&externalReference=" + encodeURIComponent(reference));
-  if (group.hasMore || group.totalCount !== group.data?.length || !validateCardGroup(group.data, {
+  const base=Math.round(Number(c.valor_liquido)*100);
+  const total=Math.round(Number(c.valor)*100);
+  if(!Array.isArray(group.data) || group.hasMore || group.totalCount!==group.data.length) return false;
+  let expectedNet=base;
+    const {data:event}=await supabase.from("asaas_eventos").select("payload")
+      .eq("evento_id","quote:"+c.id).eq("tipo","SANDBOX_CARD_QUOTE").maybeSingle().throwOnError();
+  if (event) {
+    const q=event.payload;
+    if(!q || q.reference!==reference || q.base!==base || q.total!==total ||
+       !Number.isSafeInteger(q.advanceFee) || q.advanceFee<=0 || base+q.advanceFee>total ||
+       !group.data.some((p:any)=>p.id===q.first && (p.installment??null)===q.installment)) return false;
+    expectedNet=base+q.advanceFee;
+  }
+  if (!validateCardGroup(group.data, {
     reference, customer: c.asaas_customer_id, count: Number(reference.split(":")[1]),
-    total: Math.round(c.valor * 100), base: Math.round(c.valor_liquido * 100),
+    total, base: expectedNet,
   })) return false;
   const {data: invoice} = await supabase.from("faturas").select("*")
     .eq("empresa_id", c.empresa_id).eq("id", id).single().throwOnError();
