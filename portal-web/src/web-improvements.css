@@ -222,8 +222,8 @@
 .solar-launch .solar-launch-dots { left:32%; top:84%; width:36%; height:15%; padding:2px 4px; border-radius:12px; background:#004b3b; }
 
 /* Tema escuro: o disco verde sumia no fundo; anel claro e brilho dourado (18/12). */
-main:is(.ae-dark,.cx-dark,.commercial-dark) .solar-launch .solar-ring { stroke: #f1f5f9; }
-main:is(.ae-dark,.cx-dark,.commercial-dark) .solar-launch .solar-app-icon { filter: drop-shadow(0 0 10px #ffda1688) drop-shadow(0 3px 4px #0008); }
+
+main:is(.ae-dark,.cx-dark,.commercial-dark) .solar-launch .solar-app-icon { filter: drop-shadow(0 0 8px #ffda1666); }
 
 /* Resumo de leituras igual ao app Gerador (18/12). */
 .reading-summary-web{display:grid;gap:12px;margin:0 0 16px;padding:16px;border-radius:16px;background:linear-gradient(135deg,#00413e,#008758);color:#fff}
