@@ -1,3 +1,4 @@
+import {chosenMethod} from "../faturas/paymentChoice";
 import { supabase } from "../../config/supabase";
 import { transferirAutomaticamenteAssinatura } from "../comercial/comercial.service";
 import { statusAssinaturaPorEvento } from "./assinaturaStatus";
@@ -77,8 +78,12 @@ export async function criarCobrancaAsaas(faturaId: string, empresaId?: string, o
     if (erroReferencia || !referencia) throw new Error("Fatura não encontrada.");
     empresaResolvida = referencia.empresa_id;
   }
-  const { data: referenciaUc, error: erroUc } = await supabase.from("faturas").select("unidade_consumidora_id,usina_id,fatura_somente_andrade,valor_cemig,valor_total_unificado,valor_total,valor_usina,valor_andrade").eq("id", faturaId).eq("empresa_id", empresaResolvida).single();
+  const { data: referenciaUc, error: erroUc } = await supabase.from("faturas").select("dados_extraidos,unidade_consumidora_id,usina_id,fatura_somente_andrade,valor_cemig,valor_total_unificado,valor_total,valor_usina,valor_andrade").eq("id", faturaId).eq("empresa_id", empresaResolvida).single();
   if (erroUc || !referenciaUc?.unidade_consumidora_id) throw new Error("Fatura sem UC válida.");
+  if (referenciaUc.dados_extraidos?.escolha_pagamento_v1 === true) {
+    const method = await chosenMethod(faturaId);
+    if (method !== "PIX_BOLETO") return null;
+  }
   if (pagamentoDiretoCemig(referenciaUc)) {
     throw new Error("Use o Pix ou o código de barras da conta original da CEMIG.");
   }

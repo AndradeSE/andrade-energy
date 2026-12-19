@@ -1,3 +1,4 @@
+import {chooseOnce} from "./paymentChoice";
 import { payTestCard } from "./embeddedCard";
 import { Request, Response } from "express";
 import { supabase } from "../../config/supabase";
@@ -146,6 +147,8 @@ export async function cardPreview(req: Request, res: Response) {
       return res
         .status(409)
         .json({ message: "Já existe uma simulação para esta fatura." });
+    if (r.dados_extraidos?.escolha_pagamento_v1 === true && !(await chooseOnce(r,"CARTAO")))
+      return res.sendStatus(409);
     // A restrição UNIQUE(fatura_id) vale entre instâncias. Em timeout,
     // mantenha a reserva até conferir o resultado no provedor.
     const { error: reserved } = await supabase.from("asaas_cobrancas").insert({

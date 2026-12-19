@@ -1,3 +1,6 @@
+import {supabase} from "../../config/supabase";
+import {chooseOnce} from "./paymentChoice";
+import {exigirContratoAssinadoDaUc} from "../contratos/contratoUc.service";
 import {testCardInvoice} from './cardSandbox';
 import { consultarEncargosBoleto } from "./encargosBoleto.service";
 import { empresaIdDaRequisicao } from "../../utils/empresaScope";
@@ -23,6 +26,23 @@ import { exigirContratoDaUc } from "../../middlewares/contratoAcesso.middleware"
 const router = Router();
 
 router.use(exigirAutenticacao);
+router.post("/:id/escolher-pix-boleto", exigirContratoDaUc, async(req,res)=>{
+  res.set("Cache-Control","no-store");
+  const user=(req as any).usuario;
+  if(user?.perfil!=="LEITURA" || !user.cliente_id) return res.sendStatus(403);
+  try {
+    const empresa=empresaIdDaRequisicao(req);
+    const {data:f}=await supabase.from("faturas").select("*,cobrancas(status,pago_em)")
+      .eq("empresa_id",empresa).eq("cliente_id",user.cliente_id).eq("id",req.params.id)
+      .maybeSingle().throwOnError();
+    if(!f) return res.sendStatus(404);
+    if(testCardInvoice(f.id)) return res.sendStatus(409);
+    await exigirContratoAssinadoDaUc(f.unidade_consumidora_id,empresa);
+    if(!await chooseOnce(f,"PIX_BOLETO")) return res.sendStatus(409);
+    // A consulta seguinte emite pelos caminhos já usados no PDF e na tela.
+    return res.json({method:"PIX_BOLETO"});
+  } catch {return res.sendStatus(503);}
+});
 if (testCardInvoice(process.env.ASAAS_TEST_INVOICE ?? "")) {
   router.post('/:id/cartao-teste', exigirContratoDaUc, async (req,res,next) => {
     try {
