@@ -1,5 +1,23 @@
 [
   {
+    "numero": "OTA 20261219-074111",
+    "data": "19/12/2026",
+    "variant": "gerador",
+    "audience": "clients",
+    "melhorias": [
+      "Score por cliente e análises financeiras"
+    ]
+  },
+  {
+    "numero": "OTA 20261219-073807",
+    "data": "19/12/2026",
+    "variant": "gerador",
+    "audience": "internal",
+    "melhorias": [
+      "Score por cliente e análises financeiras"
+    ]
+  },
+  {
     "numero": "OTA 20261219-072805",
     "data": "19/12/2026",
     "variant": "gerador",
