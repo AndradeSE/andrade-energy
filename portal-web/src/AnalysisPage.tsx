@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { analysis, today, money } from "./annual";
+import { analysis, today, money, paymentScore } from "./annual";
 import "./AnalysisPage.css";
 export const analysisPages = [
   "Análise financeira",
@@ -40,6 +40,16 @@ export default function AnalysisPage({
   const a = useMemo(
     () => (scope ? analysis(rows, year, scope) : all),
     [all, scope, rows, year],
+  );
+  const [query, search] = useState("");
+  const normalize = (v: string) =>
+    v
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .trim();
+  const profiles = a.clients.filter(
+    (p) => scope || normalize(p.name).includes(normalize(query)),
   );
   const annual = page === analysisPages[1],
     behavior = page === analysisPages[2];
@@ -140,6 +150,113 @@ export default function AnalysisPage({
           </select>
         </label>
       </div>
+      {behavior && (
+        <div className="anPanel anScores">
+          <div className="anHeading">
+            <h2>Score por cliente · {year}</h2>
+            {scope ? (
+              <button
+                onClick={() => {
+                  setScope("");
+                  search("");
+                  select(-1);
+                }}
+              >
+                Todos os clientes
+              </button>
+            ) : (
+              <input
+                type="search"
+                aria-label="Buscar cliente"
+                placeholder="Buscar cliente"
+                value={query}
+                onChange={(e) => search(e.target.value)}
+              />
+            )}
+          </div>
+          <p>
+            De 0 a 100 ·{" "}
+            {scope.startsWith("U")
+              ? "Somente a UC selecionada"
+              : "Todas as UCs do cliente na usina"}
+          </p>
+          <details>
+            <summary>Como o score é calculado?</summary>
+            <p>
+              Percentual de faturas pagas até o vencimento entre pagamentos com
+              datas completas e vencidas em aberto, arredondado ao inteiro mais
+              próximo. Faturas em aberto no prazo e baixas sem datas completas
+              ficam de fora. A competência define o ano.
+            </p>
+            <p>
+              Excelente de 90 a 100 · Bom de 75 a 89 · Regular de 50 a 74 ·
+              Atenção abaixo de 50. Sem faturas avaliáveis, não há nota.
+            </p>
+          </details>
+          {profiles.length ? (
+            <div className="anScroll">
+              <table>
+                <thead>
+                  <tr>
+                    {[
+                      "Cliente",
+                      "Score",
+                      "Classificação",
+                      "Em dia / avaliadas",
+                      "Atraso médio",
+                      "Vencidas",
+                    ].map((t) => (
+                      <th key={t}>{t}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {profiles.map((p) => {
+                    const { score, label, base } = paymentScore(p);
+                    return (
+                      <tr key={p.key}>
+                        <th scope="row">
+                          {scope ? (
+                            p.name
+                          ) : (
+                            <button
+                              title="Ver histórico individual"
+                              onClick={() => {
+                                setScope(p.key);
+                                select(-1);
+                                search("");
+                              }}
+                            >
+                              {p.name} →
+                            </button>
+                          )}
+                        </th>
+                        <td>
+                          <strong>{display(score ?? "—")}</strong>
+                          {!masked && score !== null && (
+                            <meter
+                              min={0}
+                              max={100}
+                              value={score}
+                              aria-label="Score de pontualidade"
+                            />
+                          )}
+                        </td>
+                        <td>{display(label)}</td>
+                        <td>{display(p.known - p.delayed + " / " + base)}</td>
+                        <td>{display(delay(p))}</td>
+                        <td>{display(p.overdue)}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p role="status">Nenhum cliente com faturas neste filtro.</p>
+          )}
+        </div>
+      )}
       <div className="anStats">
         {stats.map(([k, v]) => (
           <div key={k}>

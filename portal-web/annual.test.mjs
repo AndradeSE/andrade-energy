@@ -63,3 +63,40 @@ test("indicadores por mês e UC separam atraso, pontualidade e vencidas", () => 
   assert.equal(dec.cash, 7995);
   assert.equal(a.monthly[0].known, 0);
 });
+import { paymentScore } from "./src/annual.ts";
+test("score por cliente agrega UCs, separa homônimos e ignora baixas sem data e não vencidas", () => {
+  const paid = {
+    ...row,
+    clientes: { nome: "Ana" },
+    cobrancas: [],
+    pago_em: "2025-12-29",
+  };
+  const a = analysis(
+    [
+      paid,
+      { ...row, id: "2", numero_instalacao: "456" },
+      { ...paid, id: "3", cliente_id: 2 },
+      { ...paid, id: "4", pago_em: null, status: "PAGA" },
+      { ...paid, id: "5", pago_em: null, vencimento: "2026-05-01" },
+      { ...paid, id: "6", pago_em: null },
+    ],
+    2025,
+    "",
+    "2026-02-01",
+  );
+  assert.equal(a.clients.length, 2);
+  assert.deepEqual(paymentScore(a.clients[0]), {
+    base: 3,
+    score: 33,
+    label: "Atenção",
+  });
+  assert.equal(paymentScore(a.clients[1]).score, 100);
+  for (const [known, delayed, expected] of [
+    [0, 0, null],
+    [10, 1, 90],
+    [4, 1, 75],
+    [2, 1, 50],
+    [1, 1, 0],
+  ])
+    assert.equal(paymentScore({ known, delayed, overdue: 0 }).score, expected);
+});

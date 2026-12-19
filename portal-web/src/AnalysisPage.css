@@ -145,10 +145,45 @@
   background: var(--p-bg);
   cursor: pointer;
 }
-main.nova-portal[data-palette=true] .analysis19 .anScroll table :is(td, th) {
+main.nova-portal[data-palette="true"] .analysis19 .anScroll table :is(td, th) {
   color: var(--p-ink) !important;
   background: var(--p-card) !important;
 }
-main.nova-portal[data-palette=true] .analysis19 .anScroll thead th {
+main.nova-portal[data-palette="true"] .analysis19 .anScroll thead th {
   background: var(--p-bg) !important;
+}
+.analysis19 .anScores .anScroll {
+  max-height: 390px;
+}
+.analysis19 .anScores thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.analysis19 .anScores button,
+.analysis19 .anScores summary {
+  color: var(--accent);
+  font-weight: 650;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+}
+.analysis19 .anScores input {
+  border-radius: 12px;
+  background: var(--p-bg);
+  border: 1px solid var(--p-line);
+  padding: 12px;
+  max-width: 100%;
+  color: var(--p-ink);
+}
+.analysis19 .anScores meter {
+  display: block;
+  width: 72px;
+  margin-left: auto;
+  accent-color: var(--accent);
+}
+.analysis19 .anScores tbody th {
+  white-space: normal;
+  min-width: 145px;
+  max-width: 300px;
 }

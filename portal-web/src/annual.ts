@@ -14,12 +14,43 @@ function date(v: any) {
     ? String(v)
     : d.toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
 }
+type Profile = {
+  key: string;
+  name: string;
+  count: number;
+  known: number;
+  delayed: number;
+  days: number;
+  overdue: number;
+  missing: number;
+};
+export function paymentScore(
+  p: Pick<Profile, "overdue" | "known" | "delayed">,
+) {
+  const base = p.known + p.overdue;
+  const score = base ? Math.round((100 * (p.known - p.delayed)) / base) : null;
+  return {
+    base,
+    score,
+    label:
+      score === null
+        ? "Sem histórico"
+        : score >= 90
+          ? "Excelente"
+          : score >= 75
+            ? "Bom"
+            : score >= 50
+              ? "Regular"
+              : "Atenção",
+  };
+}
 export function analysis(
   rows: Row[],
   year: number,
   scope: string,
   now = today(),
 ) {
+  const clients = new Map<string, Profile>();
   const seen = new Set(),
     groups = new Map<string, string>(),
     years = new Set([+now.slice(0, 4)]);
@@ -62,14 +93,14 @@ export function analysis(
       Number(r.valor_total_unificado ?? r.valor_total) === Number(r.valor_cemig)
     )
       continue;
+    const customer = Array.isArray(r.clientes) ? r.clientes[0] : r.clientes;
+    const clientId =
+      r.cliente_id ?? customer?.id ?? r.unidades_consumidoras?.cliente_id;
     const name =
-      r.clientes?.nome ||
-      r.cliente_nome ||
-      r.nome_cliente ||
-      "Cliente sem nome";
+      customer?.nome || r.cliente_nome || r.nome_cliente || "Cliente sem nome";
     const uc = r.numero_instalacao || r.unidade_consumidora_id;
     const keys = [
-      r.cliente_id ? "C" + r.cliente_id : "",
+      clientId ? "C" + clientId : "",
       uc ? "U" + (r.unidade_consumidora_id || uc) : "",
     ];
     if (keys[0]) groups.set(keys[0], "Cliente · " + name);
@@ -119,19 +150,36 @@ export function analysis(
     count++;
     const bucket = monthly[m - 1],
       due = date(r.vencimento);
+    const key = keys[0] || keys[1];
+    const profile = clients.get(key) ?? {
+      key,
+      name: keys[0] ? name : name + " · UC " + uc,
+      count: 0,
+      known: 0,
+      delayed: 0,
+      days: 0,
+      overdue: 0,
+      missing: 0,
+    };
+    if (key) clients.set(key, profile);
+    profile.count++;
     bucket.count++;
     bucket.billed += value;
     if (paid) {
       bucket.settled += value;
       if (!payment || !due) {
+        profile.missing++;
         bucket.missing++;
         missing++;
         continue;
       }
+      profile.known++;
       bucket.known++;
       known++;
       const delta = (Date.parse(payment) - Date.parse(due)) / 86400000;
       if (delta > 0) {
+        profile.days += delta;
+        profile.delayed++;
         bucket.days += delta;
         bucket.delayed++;
         days += delta;
@@ -139,6 +187,7 @@ export function analysis(
       }
     } else if (due && due < now) {
       bucket.late += value;
+      profile.overdue++;
       bucket.overdue++;
       overdue++;
     }
@@ -146,6 +195,12 @@ export function analysis(
   const sum = (k: "billed" | "settled" | "cash" | "late") =>
     monthly.reduce((a, b) => a + b[k], 0);
   return {
+    clients: [...clients.values()].sort(
+      (a, b) =>
+        b.overdue - a.overdue ||
+        b.delayed - a.delayed ||
+        a.name.localeCompare(b.name, "pt-BR"),
+    ),
     groups: [...groups],
     years: [...years].sort((a, b) => b - a),
     monthly,
