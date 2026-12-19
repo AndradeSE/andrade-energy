@@ -187,3 +187,8 @@ main.nova-portal[data-palette="true"] .analysis19 .anScroll thead th {
   min-width: 145px;
   max-width: 300px;
 }
+.nova-portal .clientScore19, .nova-dialog .clientScore19 {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.clientScore19[data-expanded=true]{padding:16px;border-radius:16px;border:1px solid #688e8466;margin:12px 0 16px}
+.clientScore19[data-expanded=true] small{flex-basis:100%;line-height:1.5}
+.clientScore19[data-expanded=true] strong{margin-right:auto}
+:is(.nova-portal,.nova-dialog) .clientScore19>span{display:inline-block!important;background:#d9f7ec!important;color:#07483d!important;padding:6px 10px;border-radius:12px;font-size:13px;font-weight:700;white-space:normal;line-height:1.4}

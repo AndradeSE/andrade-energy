@@ -1,3 +1,4 @@
+import {ClientScore,useClientScores} from "./ClientScore";
 import AnalysisPage,{analysisPages} from "./AnalysisPage";
 import { Download as InvoiceDownload } from "lucide-react";
 import InvoiceMethods from "./InvoiceMethods";
@@ -3721,6 +3722,7 @@ function PortalHome({
   useEffect(()=>{try{localStorage.setItem(foldKey,JSON.stringify(folded))}catch{}},[foldKey,folded]);
   const [extras,setExtras]=useState<{scope:string;units?:WebRecord[];invoices?:WebRecord[]}>({scope:""});
   const extraScope=JSON.stringify([activePlantId,activeSection,refreshKey,session.usuario?.id]);
+  const showClientScore=management&&!isCollaborator&&activeSection==="Clientes"&&hasSectionPermission("Faturas"); const clientScore=useClientScores(showClientScore&&extras.scope===extraScope?extras.invoices:undefined);
   const withUnits=management&&activeSection==="Clientes"&&hasSectionPermission("Unidades consumidoras");
   const withInvoices=management&&["Clientes","Unidades consumidoras"].includes(activeSection)&&hasSectionPermission("Faturas");
   useEffect(()=>{
@@ -3960,6 +3962,7 @@ function PortalHome({
     ],
     Clientes: [
       ["nome", "Cliente"],
+      ...(showClientScore?[["client_score","Score"]] as [string,string][]:[]),
       ["cpf", "CPF/CNPJ"],
       ["email", "E-mail"],
       ...(withUnits?[["unit_count","UCs"]] as [string,string][]:[]),
@@ -4033,7 +4036,7 @@ function PortalHome({
   const recordsForSection = (withUnits||withInvoices)?sectionData.map(row=>{
     if(activeSection==="Clientes"){
       const belongs=(r:WebRecord)=>!!row.id&&r.cliente_id===row.id;
-      return {...row,unit_count:related?.units?.filter(belongs).length,late_count:related?.invoices?.filter(r=>belongs(r)&&invoiceGroup(r)==="Vencidas").length} as WebRecord;
+      return {...row,client_score:showClientScore&&!masked?clientScore(row.id).score:null,unit_count:related?.units?.filter(belongs).length,late_count:related?.invoices?.filter(r=>belongs(r)&&invoiceGroup(r)==="Vencidas").length} as WebRecord;
     }
     const latest=related?.invoices?.filter(r=>(r.unidade_consumidora_id?r.unidade_consumidora_id===row.id:!!row.numero&&String(r.numero_instalacao)===String(row.numero))&&invoicePeriod(r.referencia)&&invoicePeriod(r.referencia)<=hojeBrasilia().slice(0,7)&&invoiceGroup(r)!=="Outras"&&!/^(ANEXADA|CADASTRO|EXCLUIDA)$/i.test(String(r.status))).sort((a,b)=>invoicePeriod(b.referencia).localeCompare(invoicePeriod(a.referencia)))[0];
     return {...row,energy_month:latest?brMonth(invoicePeriod(latest.referencia)):undefined,energy_used:latest?.consumo_kwh??latest?.consumo,energy_credit:latest?.saldo_atual} as WebRecord;
@@ -4410,7 +4413,7 @@ function PortalHome({
           </div>
           {type === "CONSUMIDOR" && ["Faturas", "Contas de luz"].includes(activeSection) && <div className="ae-invoice-split" role="group" aria-label="Escolha as faturas">{([["Faturas", company.nome || "Andrade Energy"], ["Contas de luz", "Cemig"]] as const).map(([section, label]) => <button key={section} type="button" aria-pressed={activeSection === section} onClick={() => { if (activeSection === section) return; setSelectedRecord(null); setSearchQuery(""); setFilter(""); setDue(""); setActiveSection(section); }}>{label}</button>)}</div>}
           {!contractOnboardingBlocked && !isCommercialWorkspace && <div className="nova-shortcuts">
-            {([...analysisPages,"Visão geral","Relatórios","Financeiro","Faturas","Carteira","Economia"].includes(activeSection))&&<button title={masked?"Mostrar valores do painel":"Ocultar valores do painel"} aria-pressed={masked} onClick={()=>setMasked(!masked)}><ToolIcon name={masked?"hide":"eye"}/>{masked?"Mostrar":"Ocultar"} valores do painel</button>}
+            {([...analysisPages,"Clientes","Visão geral","Relatórios","Financeiro","Faturas","Carteira","Economia"].includes(activeSection))&&<button title={masked?"Mostrar valores do painel":"Ocultar valores do painel"} aria-pressed={masked} onClick={()=>setMasked(!masked)}><ToolIcon name={masked?"hide":"eye"}/>{masked?"Mostrar":"Ocultar"} valores do painel</button>}
             {activeSection!=="Visão geral"&&({
               Clientes:["Unidades consumidoras","Contratos","Faturas"],"Unidades consumidoras":["Clientes","Faturas"],"Operação":["Faturamento","Faturas"],Faturamento:["Faturas","Operação"],Faturas:["Faturamento","Financeiro","Contas de luz","Economia"],Financeiro:["Carteira","Faturas"],Carteira:["Financeiro"],Contratos:["Clientes","Minha unidade"],"Minha unidade":["Economia","Faturas"],Economia:["Faturas","Minha unidade"],"Contas de luz":["Faturas"],Perfil:[],Configurações:[]
             } as Record<string,string[]>)[activeSection]?.filter(i=>solarSections.includes(i)&&!(type==="CONSUMIDOR"&&["Faturas","Contas de luz"].includes(activeSection)&&["Faturas","Contas de luz"].includes(i))).map(i=><button key={i} onClick={()=>selectGlobalSearch(i)}>{sidebarIcons[i]}{portalSectionLabel(type,i)}</button>)}
@@ -4646,7 +4649,7 @@ function PortalHome({
                           >
                             {(columns[activeSection] ?? []).map(([field,label]) => (
                               <td key={field} data-label={label} data-field={field}>
-                                {tableMode && field==="referencia" && invoicePeriod(item[field]) ? brMonth(invoicePeriod(item[field])) : tableMode && (field==="status"||field==="contract_status") ? <span className="wf-status" data-tone={statusText(activeSection==="Faturas"?invoiceGroup(item):item[field])}>{statusText(activeSection==="Faturas"&&invoiceGroup(item)!=="Outras"?invoiceGroup(item):item[field])}</span> : field === "status" ? (
+                                {field==="client_score"?<ClientScore masked={masked} info={clientScore(item.id)}/>:tableMode && field==="referencia" && invoicePeriod(item[field]) ? brMonth(invoicePeriod(item[field])) : tableMode && (field==="status"||field==="contract_status") ? <span className="wf-status" data-tone={statusText(activeSection==="Faturas"?invoiceGroup(item):item[field])}>{statusText(activeSection==="Faturas"&&invoiceGroup(item)!=="Outras"?invoiceGroup(item):item[field])}</span> : field === "status" ? (
                                   <span className="table-status">
                                     {activeSection === "Faturas" ? (invoiceGroup(item) === "Outras" ? formatCell(field, item[field]) : invoiceGroup(item)) : formatCell(field, item[field])}
                                   </span>
@@ -4713,7 +4716,7 @@ function PortalHome({
           {type === "CONSUMIDOR" && consumerUnitsReady && !consumerUnitsError && !consumerUnits.length && activeSection === "Visão geral" ? <button className="primary-action" type="button" onClick={() => setUnitRequestOpen(true)}>Solicitar cadastro de nova UC</button> : null}
           {unitRequestOpen && type === "CONSUMIDOR" && session.token ? <WebDialog title="Solicitar cadastro de nova UC" onClose={() => setUnitRequestOpen(false)}><ConsumerInvoiceUpload embedded token={session.token} clientId={String(session.usuario?.cliente_id ?? "")} /></WebDialog> : null}
           {listWithPanel && selectedRecord && session.token ? (
-            <PortalDialog title={({Clientes:"Cadastro do cliente","Unidades consumidoras":"Unidade consumidora",Contratos:"Contrato"} as Record<string,string>)[activeSection]} close={()=>setSelectedRecord(null)}><div className="id-detail"><RecordDetails key={String(selectedRecord.id)} section={activeSection} record={selectedRecord} token={session.token} isGenerator onClose={()=>setSelectedRecord(null)}/></div></PortalDialog>
+            <PortalDialog title={({Clientes:"Cadastro do cliente","Unidades consumidoras":"Unidade consumidora",Contratos:"Contrato"} as Record<string,string>)[activeSection]} close={()=>setSelectedRecord(null)}><div className="id-detail">{showClientScore&&<ClientScore expanded masked={masked} info={clientScore(selectedRecord.id)}/>}<RecordDetails key={String(selectedRecord.id)} section={activeSection} record={selectedRecord} token={session.token} isGenerator onClose={()=>setSelectedRecord(null)}/></div></PortalDialog>
           ) : null}
           {actionOpen && session.token ? (
             <ActionDialog
