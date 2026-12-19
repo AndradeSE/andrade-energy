@@ -28,14 +28,16 @@ export async function replaceOnce() {
        cents(Number(f.valor_total_unificado??f.valor_total))!==18745) throw Error("invoice");
     stage="original";
     const old=await call(query);
-    const key=assertGroup(old,19471);
+    const key=assertGroup(old,20207);
     stage="verify";
     const exact=await call("/installments/"+key+"/payments");
-    if(assertGroup(exact,19471)!==key || !exact.data.every((p:any)=>old.data.some((x:any)=>x.id===p.id))) throw Error("group");
+    if(assertGroup(exact,20207)!==key || !exact.data.every((p:any)=>old.data.some((x:any)=>x.id===p.id))) throw Error("group");
+    const previous=await simulateAdvance(old.data[0].id,key);
+    if(cents(previous.netValue)!==18744 || cents(previous.fee)!==710 || checkSettlement(old.data,previous,18745)!=="requote") return;
     stage="lock";
     const {data:lock}=await supabase.from("asaas_cobrancas").update({status:"REPLACING_TEST"})
       .eq("empresa_id",f.empresa_id).eq("fatura_id",id).eq("asaas_customer_id",customer)
-      .eq("asaas_payment_id",ref).eq("status","PENDING").eq("valor",194.71).eq("valor_liquido",187.45)
+      .eq("asaas_payment_id",ref).eq("status","PENDING").eq("valor",202.07).eq("valor_liquido",187.45)
       .select("id").maybeSingle().throwOnError();
     if(!lock) return;
     stage="remove";
@@ -46,14 +48,14 @@ export async function replaceOnce() {
     if(remaining.totalCount!==0 || remaining.data?.length!==0) throw Error("not empty");
     stage="create";
     await call("/payments",{method:"POST",body:JSON.stringify({customer,billingType:"CREDIT_CARD",
-      externalReference:ref,dueDate:f.vencimento,totalValue:202.07,installmentCount:3,description:"TESTE sem valor financeiro"})});
+      externalReference:ref,dueDate:f.vencimento,totalValue:202.08,installmentCount:3,description:"TESTE sem valor financeiro"})});
     stage="validate";
     const group=await call(query);
-    const next=assertGroup(group,20207);
+    const next=assertGroup(group,20208);
     if(next===key) throw Error("unchanged");
     stage="save";
-    await supabase.from("asaas_cobrancas").update({valor:202.07,status:"PENDING",atualizado_em:new Date().toISOString()})
-      .eq("id",lock.id).eq("status","REPLACING_TEST").eq("valor",194.71).select("id").single().throwOnError();
+    await supabase.from("asaas_cobrancas").update({valor:202.08,status:"PENDING",atualizado_em:new Date().toISOString()})
+      .eq("id",lock.id).eq("status","REPLACING_TEST").eq("valor",202.07).select("id").single().throwOnError();
     stage="simulate";
     const sim=await simulateAdvance(group.data[0].id,next);
     console.info("card-replacement verified",checkSettlement(group.data,sim,18745),cents(sim.value),cents(sim.fee),cents(sim.netValue));
