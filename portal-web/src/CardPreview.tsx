@@ -1,88 +1,89 @@
-import { useState } from "react";
 import { portalRequest } from "./FinancialUpdatesWeb";
-const br = (n: number) =>
-  (n / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+import { useCardCheckout } from "./useCardCheckout";
+import "./CardPreview.css";
 export default function CardPreview({
   id,
   token,
+  onPaid,
 }: {
   id: string;
   token: string;
+  onPaid: () => void;
 }) {
-  const [count, N] = useState(1),
-    [price, P] = useState<{ base: number; total: number; fee: number } | null>(
-      null,
-    ),
-    [busy, B] = useState(false),
-    [error, E] = useState("");
-  async function run() {
-    B(true);
-    E("");
-    try {
-      const path = "/faturas/" + encodeURIComponent(id) + "/cartao-teste",
-        body = { count, confirmTotal: price?.total };
-      const data = await portalRequest(token, path, "POST", body);
-      if (price) {
-        if (!/^https:\/\/sandbox\.asaas\.com\//.test(data.url)) throw Error();
-        window.location.assign(data.url);
-      } else if (data?.count === count && data.base + data.fee === data.total)
-        P(data);
-      else throw Error();
-    } catch {
-      P(null);
-      E("Simulação indisponível. Confira a fatura e o ambiente de testes.");
-    } finally {
-      B(false);
-    }
-  }
-  const change = (n: number) => {
-    N(n);
-    P(null);
-    E("");
-  };
-  const label = count === 1 ? "À vista" : count + " parcelas";
-  const detail = price
-    ? "Fatura " +
-      br(price.base) +
-      " · Taxas " +
-      br(price.fee) +
-      " · Total " +
-      br(price.total) +
-      (count > 1
-        ? " · " +
-          count +
-          "× de aproximadamente " +
-          br(Math.round(price.total / count))
-        : "")
-    : error;
-  const title = busy
-    ? "Aguarde…"
-    : price
-      ? "Confirmar teste no Asaas"
-      : "Simular cartão de crédito";
+  const c = useCardCheckout(
+    (body) =>
+      portalRequest(
+        token,
+        "/faturas/" + encodeURIComponent(id) + "/cartao-teste",
+        "POST",
+        body,
+      ),
+    onPaid,
+  );
   return (
-    <fieldset
-      style={{ borderRadius: 14, padding: 16, display: "grid", gap: 12 }}
-      disabled={busy}
-    >
-      <legend>Cartão · teste sem valor financeiro</legend>
-      <select
-        aria-label="Parcelas"
-        value={count}
-        onChange={(e) => change(+e.target.value)}
-      >
-        {Array.from({ length: 12 }, (_, i) => (
-          <option key={i} value={i + 1}>
-            {i ? i + 1 + " parcelas" : "À vista"}
-          </option>
-        ))}
-      </select>
-      <span aria-live="polite">
-        {label} · {detail}
-      </span>
-      <button type="button" onClick={run}>
-        {title}
-      </button>
-    </fieldset>
+    <section className="ae-checkout" aria-label="Cartão de crédito">
+      <header>
+        <strong>Cartão de crédito</strong>
+        <small>TESTE · ASAAS</small>
+      </header>
+      {c.state === "paid" ? (
+        <strong role="status">Pagamento de teste confirmado</strong>
+      ) : (
+        <>
+          <div className="ae-card-sample">
+            <header>
+              <span>ANDRADE ENERGY</span>
+              <b>{c.brand === "visa" ? "VISA" : "Mastercard"}</b>
+            </header>
+            <div>••••　••••　••••　{c.brand === "visa" ? "2220" : "8275"}</div>
+            <header>
+              <span>CLIENTE TESTE</span>
+              <span>12/31</span>
+            </header>
+          </div>
+          <div className="ae-card-options">
+            <label>
+              Cartão fictício
+              <select
+                value={c.brand}
+                disabled={c.busy || c.state === "status"}
+                onChange={(e) => c.choose(e.target.value)}
+              >
+                <option value="visa">Visa • 2220</option>
+                <option value="mastercard">Mastercard • 8275</option>
+              </select>
+            </label>
+            <label>
+              Parcelamento
+              <select
+                value={c.count}
+                disabled={c.disabled}
+                onChange={(e) => c.change(Number(e.target.value))}
+              >
+                {Array.from({ length: 12 }, (_, i) => (
+                  <option key={i} value={i + 1}>
+                    {i ? i + 1 + " parcelas" : "À vista"}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <div aria-live="polite">
+            {c.items.map(([k, v]) => (
+              <div className="ae-card-line" key={k}>
+                <span>{k}</span>
+                <strong>{v}</strong>
+              </div>
+            ))}
+            {c.price && <strong>{c.split}</strong>}
+            <p>{c.note}</p>
+            {c.error && <p role="alert">{c.error}</p>}
+          </div>
+          <button type="button" disabled={c.busy} onClick={c.run}>
+            {c.title}
+          </button>
+        </>
+      )}
+    </section>
   );
 }

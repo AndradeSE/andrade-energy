@@ -1,0 +1,82 @@
+.ae-checkout {
+  display: grid;
+  gap: 16px;
+  border: 1px solid #73978d80;
+  padding: clamp(14px, 3vw, 24px);
+  border-radius: 20px;
+  margin-block: 16px;
+  min-width: 0;
+}
+.ae-checkout header,
+.ae-checkout .ae-card-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.ae-checkout small {
+  background: #caffac;
+  color: #103532;
+  border-radius: 20px;
+  padding: 5px 10px;
+  font-weight: 800;
+}
+.ae-checkout .ae-card-sample {
+  display: grid;
+  gap: 24px;
+  background:
+    radial-gradient(circle at 95% 100%, #09896a, transparent 65%), #053830;
+  border-radius: 18px;
+  padding: 22px;
+  box-shadow: 0 8px 18px #052a291c;
+}
+.ae-checkout .ae-card-sample :is(header, span, b, div) {
+  color: white !important;
+  background: transparent !important;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+}
+.ae-checkout .ae-card-sample > div {
+  font: 600 clamp(13px, 3vw, 21px) monospace;
+  letter-spacing: 0;
+}
+.ae-card-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+  gap: 12px;
+}
+.ae-card-options label {
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+}
+.ae-card-options select {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid #70938d;
+  border-radius: 10px;
+  padding: 8px;
+}
+.ae-card-line {
+  padding-block: 7px;
+}
+.ae-card-line:nth-child(3) {
+  border-top: 1px solid #80989170;
+  margin: 5px 0;
+  font-size: 1.16em;
+}
+.ae-checkout p {
+  font-size: 14px;
+  line-height: 1.45;
+  margin: 10px 0 0;
+}
+.ae-checkout > button {
+  background: #00664f !important;
+  color: #fff !important;
+  min-height: 48px;
+  font-weight: 700;
+  border: 0;
+  border-radius: 12px;
+  cursor: pointer;
+}
